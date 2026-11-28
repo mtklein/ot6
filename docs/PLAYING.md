@@ -68,9 +68,8 @@ from how hurt he is, so he announces it again on his first turn back and
 uses it on the turn after. A move that has been announced always comes unless
 you break the boss first (or the boss falls, or you drain away the MP the
 move needs). AtmaWeapon's Flare Star, Atma's Ultima, the Gold
-Dragon's Bolt 3 and Kefka's Goner work this way. So do the early bosses: the Whelk
-("It draws in!", before its head hides), the Marshal ("Strike as one!"),
-Vargas ("Feel the wind!"), Ultros at the Lete River ("Squirm, BANON!"),
+Dragon's Bolt 3 and Kefka's Goner work this way. So do the early bosses: the
+Marshal ("Strike as one!"), Ultros at the Lete River ("Squirm, BANON!"),
 TunnelArmr ("Laser charges!"), Telstar ("It radios in!"), the GhostTrain
 ("Whistle blows!", two turns ahead), Rizopas ("Waters swell!"), Kefka at
 Narshe ("Frost creeps!"), Dadaluma ("He crouches!", after three spells cast
@@ -80,8 +79,7 @@ Number 128 ("Its core heats!", when one of his blades falls), each of the
 Cranes ("Deck groans!"), Ultros at Esper Mountain ("He looms over you!",
 once he has crept all the way forward; enough hits push him back a step
 until he holds the edge),
-FlameEater ("It swells with flame!"), Chupon on the
-airship ("It inhales!", after he has been hit three times), the Air Force's
+FlameEater ("It swells with flame!"), the Air Force's
 MissileBay ("Missiles lock on!", once it is badly damaged; breaking the bay
 stops it, breaking the Air Force does not), AtmaWeapon once it is badly hurt ("Vast energy
 focused" again, one turn ahead this time) and Nerapa ("The wheel turns!",
@@ -99,8 +97,7 @@ the canvas is up; outside that warning, the fifth blow he takes still
 sends him back at once, with no line), Umaro ("He digs out a Green Cherry!") and Tritoch ("Frost
 climbs the cliff!", with a Rasp, a turn before Ice 3; it casts Ice 3 at
 no other time). Where a boss counts what you do to earn its move
-(Dadaluma your spells, Chupon your hits, Nerapa your Fights, Dullahan your
-hits), a break starts the count over. Breaking Phunbaba at any time before
+(Dadaluma your spells, Nerapa your Fights, Dullahan your hits), a break starts the count over. Breaking Phunbaba at any time before
 he breathes takes his breath away for the fight: when you drive him off,
 he leaves without it. Breaking the demon while the **!** is up keeps him
 out for the break, and the count of blows that sends him back starts over.

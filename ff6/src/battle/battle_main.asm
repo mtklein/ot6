@@ -17082,7 +17082,7 @@ GHOSTTRAIN_HP_OT6    = 2600
 ; $8B-$ED, is turned into a Fight, @029a; Fight, Magic and Jump are an Imp's).
 ; Bytes +$14 and +$15 of a record are its blocked status 1 and 2 (LoadRageProp;
 ; a set bit is immunity): Imp $20 in +$14, Mute $08 and Berserk $10 in +$15.
-; The seven bodies that were open, each spliced over vanilla's byte
+; The bodies that were open, each spliced over vanilla's byte
 ; (tools/check_fuse_immune.py checks every row's body in the built ROM):
 ;   $064 Marshal     $00 -> $10 (Berserk; his move, two Battles, costs no MP)
 ;   $106 GhostTrain  (its max HP, #400, above)
@@ -17091,7 +17091,9 @@ GHOSTTRAIN_HP_OT6    = 2600
 ;   $110 Umaro       $6B -> $7B (Berserk; wt/v052-tg-wor1: the Green
 ;                    Cherry is an item, which Mute and an Imp keep)
 ;   $118 Nerapa      $CE -> $DE (Berserk)
-;   $12F Chupon      $63 -> $7B (Berserk and Mute: Fire Ball costs 20)
+;   ($12F Chupon was spliced $63 -> $7B for his announced Fire Ball,
+;    wt/v052-tg-wob3; he announces nothing again by the owner's ruling of
+;    2026-11-28, so his byte is vanilla's: Berserk and Mute reach him)
 ;   $149 Ice Dragon  $82 -> $9A (Berserk and Mute: Absolute 0 costs 20;
 ;                    wt/v052-tg-wor2)
 ;   $150 Gold Dragon $EB -> $FB (Berserk)
@@ -17114,9 +17116,7 @@ MonsterProp:
         ot6_imm2 $110, $7B                      ; (wt/v052-tg-wor1: Umaro, Berserk)
         .incbin "monster_prop.dat", $110 * 32 + OT6_IMM2 + 1, $118 * 32 - $110 * 32 - 1
         ot6_imm2 $118, $DE
-        .incbin "monster_prop.dat", $118 * 32 + OT6_IMM2 + 1, $12F * 32 - $118 * 32 - 1
-        ot6_imm2 $12F, $7B
-        .incbin "monster_prop.dat", $12F * 32 + OT6_IMM2 + 1, $149 * 32 - $12F * 32 - 1
+        .incbin "monster_prop.dat", $118 * 32 + OT6_IMM2 + 1, $149 * 32 - $118 * 32 - 1
         ot6_imm2 $149, $9A                      ; (wt/v052-tg-wor2: the Ice Dragon, Berserk and Mute)
         .incbin "monster_prop.dat", $149 * 32 + OT6_IMM2 + 1, $150 * 32 - $149 * 32 - 1
         ot6_imm2 $150, $FB

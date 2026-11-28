@@ -9,6 +9,16 @@ deliberate jank preservation.
 
 Stated once, assumed by every block:
 
+- **A fight with a gimmick of its own stays vanilla's** (owner,
+  2026-11-28: "in general i think that for fights that already have a gimmick (eg
+  whelk, vargas, magi master, chupon, tentacles, zone eater, maybe
+  more..) no need to change it. let's just flesh out boss fights that
+  are less interesting up to the level of those fights."). The contract is for the fights that had
+  none: the Whelk (its head hiding in its shell), Vargas (SABIN and the
+  Pummel finish) and Chupon (the Sneeze) announce nothing, and their
+  scripts are vanilla's again (blocks 1, 3 and 19). Whether another
+  built telegraph sits on such a fight is a later unit's call, not this
+  rule's.
 - **One telegraph per boss.** The boss announces its big move on its
   turn ("gathering power" register) and fires it on its next turn, so
   the fuse is one full ATB cycle. **Breaking the boss during the fuse
@@ -54,12 +64,14 @@ Stated once, assumed by every block:
   cancel, the trigger's reset, the **!**, and the rule that hits on a
   Broken boss wind no fuse, on the one fuse vanilla wrote for a World of
   Balance boss, AtmaWeapon's (block 21, `battle_atmaweapon`), and on
-  three in the World of Ruin. The authored telegraphs of blocks 1-5
-  (the Whelk to TunnelArmr, wt/v051-tg-wob1), 7-10 (Telstar, the
+  three in the World of Ruin. The authored telegraphs of blocks 2, 4
+  and 5 (the Marshal, the Lete River Ultros, TunnelArmr, wt/v051-tg-wob1;
+  blocks 1 and 3, the Whelk's and Vargas's, and 19, Chupon's, were taken
+  out again by the owner's rulings of 2026-11-28), 7-10 (Telstar, the
   GhostTrain, Rizopas, Kefka at Narshe, wt/v051-tg-wob2) and 11-16
   (Dadaluma, the opera Ultros, Ifrit and Shiva, Number 024, Number 128,
-  the Cranes, wt/v052-tg-wob2) and 17-22 (the bridge Ultros, FlameEater,
-  Chupon on the deck, the MissileBay, AtmaWeapon's last phase, Nerapa,
+  the Cranes, wt/v052-tg-wob2) and 17-22 but 19 (the bridge Ultros, FlameEater,
+  the MissileBay, AtmaWeapon's last phase, Nerapa,
   wt/v052-tg-wob3) are built too (each block's **Built** line), so every
   World of Balance boss block is. The fuse
   block's idiom for writing them, and its worked example, are in
@@ -74,9 +86,9 @@ Stated once, assumed by every block:
 
   | # | Boss | Fuse | Race or warning |
   |---|---|---|---|
-  | 1 | Whelk | 2 turns | Race: unboosted beams from the announce break the head in the fuse, 5 of 5 keys; the prize is the head kept out |
+  | 1 | Whelk | — | None: vanilla's fight by the owner's rulings (2026-11-28; block 1); the first announced move is the Marshal's |
   | 2 | Marshal | 1 turn | Race (while a Lobo stands): broken in the fuse 3 of 3 chipping from the open, 2 of 3 from the announce |
-  | 3 | Vargas | 1 turn | Warning: the trio holds no key while an Ipooh stands, and SABIN's Pummel ends the fight |
+  | 3 | Vargas | — | None: vanilla's fight by the owner's ruling (2026-11-28; block 3) |
   | 4 | Ultros ① | 1 turn | Warning: TERRA's sword breaks him before his first announce (the six-class line: 6 party actions, scenario_hub.log; the four-class lab's 3 of 3 agrees); a race only for a party that banks to the announce |
   | 5 | TunnelArmr | 1 turn | Warning: LOCKE's boosted Fight breaks it before it announces (3 of 3); at the announce the answer is CELES's Runic |
   | 6 | Kefka ×2 (camp) | — | None: no big move, no gauge (block 6) |
@@ -92,7 +104,7 @@ Stated once, assumed by every block:
   | 16 | Cranes | 1 turn each | The line kills both before either clock (4 of 4 keys); banked, the left Crane's quake stopped on the 3 keys that announced |
   | 17 | Ultros ③ | 1 turn | Warning: the line keeps him back and breaks him first (5 of 5, WON 5); a party that holds lets him reach the edge and takes the wave at 7 shields (5 of 5, WON 5) |
   | 18 | FlameEater | 1 turn | The line breaks it before any line (5 of 5, WON 5); banked, broken in the fuse on 4 of 5 (WON 4, LOST 1) |
-  | 19 | Chupon | 1 turn | Warning for the line: Fire Ball with 1-2 shields left (5 of 5, WON 5); aimed and banked, broken in the fuse on 3 of 4 (WON 4) |
+  | 19 | Chupon | — | None: vanilla's fight by the owner's ruling (2026-11-28; block 19) |
   | 20 | MissileBay | 1 turn, under 1,536 HP | The line breaks the bay before its gate on 4 of 5 and WON 5 of 5; a party that hits only the bay LOST 3 of 5, the Launcher never announced |
   | 21 | AtmaWeapon, last phase | 1 turn | The line ends the fight in the break window that crosses 6,144 (5 of 5, WON 5); banked, broken in the fuse on the 3 keys that announced (WON 5) |
   | 22 | Nerapa | 1 turn | Warning the line never meets: broken before six Fights are counted (5 of 5, WON 5) |
@@ -229,39 +241,31 @@ beams; Terra adds TekMissile and Bio Blast).
 | Head | 4 | fire + ranged |
 | Shell | — (no gauge) | — |
 
-- **Telegraph:** the head announces that it is drawing into its shell
-  → two turns later it draws in. Break the head during the fuse to cancel
-  the hide: it stays out, Broken, for the whole window. (This block's
-  first design had the shell charge a Mega Volt; the lead's ruling below
-  replaced it.)
-- **Built** (wt/v051-tg-wob1, `battle_whelk`; the lead's ruling,
-  2026-11-24: the opening teaches and does not punish, and "not every move
-  needs to be announced"). The telegraph is the fight's own rhythm, the
-  head drawing into its shell, with no new damage. Where vanilla's shell
-  drew the head in on its clock, it now calls the head in (a battle
-  switch); the head says **"It draws in!"** and glows, glows again on its
-  next turn, and on the turn after that draws in itself, vanilla's "Gruuu"
-  and fade. **The rhythm is not vanilla's:** the call comes on vanilla's
-  clock (the shell's ten-count), but the hide lands about two of the
-  head's turns after it; the shell's clock, restarted at the call, has
-  run its count by then, so the shell shows the head again on its next
-  turn and the head stays in for less than one shell interval; and it
-  hides about half as often as vanilla's head. A break of the head in between cancels the hide, and every
-  break of the head sets a hold (`Ot6FuseTbl`'s `OT6_FUSE_HOLD`) that keeps
-  the shell from calling it in until the head's first turn back: the
-  Broken head stays out for its whole window, which is the reward. The
-  shell's Mega Volt counter and its show turns are vanilla's; on its other
-  turns the head attacks as vanilla's did (an earlier cut of this branch
-  had the head cast an announced Mega Volt, about half each member's HP).
-  **A two-turn fuse, 4 shields kept** (the lab, `build/attempts/wt/v051-tg-wob1/lab2/`,
-  keys $FD $11 $39 $51 $69): a party that Defends until the line and then
-  beams the head unboosted (one Fire Beam a member, one shield each) breaks
-  it in the fuse 5 of 5, 4 actions after the line ("BROKEN IN THE FUSE (4
-  action(s) from the announce; cancel fired)"); with a one-turn fuse the
-  window held 3 actions against 4 shields. A party that dumps a banked
-  boost kills the head in the fuse instead (5 of 5), and one that beams
-  from the open breaks it in the fuse or before the line, 4 beams in (3
-  draws). The line's own fight (`arvis_wake`) takes no new damage.
+- **Telegraph: none; vanilla's fight** (the owner's ruling, 2026-11-28:
+  "we should leave whelk as vanilla. 'it draws in' is confusing ... we can
+  start with the ! attacks after whelk." The reason, as the owner gave it:
+  the announce is confusing for returning players, who know the vanilla
+  fight; and the same day's general rule, at the top of the contract).
+  The head and the shell run their scripts as they were before
+  wt/v051-tg-wob1 (`AIScript::_308`, `_256`): the shell draws the head in
+  on its clock ("Gruuu", fade) and shows it again, as vanilla's does; the
+  head has no row in `Ot6FuseTbl`, says no line and shows no "!" mark. Its
+  4 shields and its fire + ranged row stay. `battle_whelk` plays the fight
+  and asserts it: no announce, no mark, no row, and the two scripts' bytes
+  those of the tree before that merge. The first announced move of the
+  game is the Marshal's (block 2). The announce's line, "It draws in!",
+  stays in the monster dialogue as entry $8E, unused, so no later line is
+  renumbered.
+- **History** (wt/v051-tg-wob1, v0.51-v0.52; the merge c4daa0a7): the head
+  announced that it was drawing into its shell ("It draws in!", the
+  shell's clock calling it in by battle switch 1, two glowing turns, then
+  the hide), a break in between cancelled the hide, and every break held
+  the head out for its window (`OT6_FUSE_HOLD`, which Phunbaba's second
+  visit still uses). The lab then (`build/attempts/wt/v051-tg-wob1/lab2/`)
+  found it a race: unboosted beams from the announce broke the head in
+  the fuse on 5 of 5 keys. The hide's rhythm was not vanilla's (the head
+  hid about half as often), and the line read as a new mechanic to a
+  player who knows the fight.
 - **Break story:** the guards warn you away from the shell, and Fire
   Beam is the probe the game points you at. Three beams and a
   TekMissile break the game's first boss within two rounds, which
@@ -371,25 +375,27 @@ him ($01), about 9500 frames in.
 **Shields:** 5 · **Weak:** poison, holy + blunt. Ipoohs: 2 ·
 fire + sword.
 
-- **Telegraph:** he drops into his wind stance → **Gale Cut** hits
-  the party. This is the same move the script later uses to knock the
-  trio out of the fight; it is his only named move, and it is used as
-  the fuse.
-- **Built** (wt/v051-tg-wob1, `battle_vargas` 9). His rotation is now
-  Battle, Battle (arms it), **"Feel the wind!"** with a glow, Gale Cut;
-  vanilla's was Battle, Gale Cut, Battle. The fuse block is the script's
-  first, so his SABIN lines and his 50-count double Battle wait for the
-  move (at most two turns). The Pummel finish and the `battle_event`
-  $07/$08 counters are unchanged. Lab (build/attempts/wt/v051-tg-wob1/lab/, the lib's fight driver, keys
-  $C0/$D4): the line comes on his 3rd turn, Gale Cut on his 4th, with 3
-  party actions between and no break: in phase one the trio holds no key
-  while an Ipooh stands (BioBlaster's group targeting, above), so the race
-  is not winnable there, by the design's own rule that he cannot be broken
-  before SABIN joins. In phase two SABIN alone takes one shield an AuraBolt
-  against 5, and his first Pummel ends the fight. The telegraph here warns
-  (Defend, heal) rather than races. Fuse: one turn; shields kept at 5.
-  **Damage** (`build/attempts/wt/v051-tg-wob1/s6/damage.txt`: the boss suite's unbroken case with the party's HP at each member's own maximum, the line's levels and gear, the party Defending): Gale Cut took 48 of EDGAR's 280 (17%), 49 of LOCKE's
-  279 (17%) and 52 of TERRA's 241 (21%).
+- **Telegraph: none; vanilla's fight** (the owner's ruling, 2026-11-28:
+  "in general i think that for fights that already have a gimmick (eg
+  whelk, vargas, magi master, chupon, tentacles, zone eater, maybe
+  more..) no need to change it. let's just flesh out boss fights that
+  are less interesting up to the level of those fights."). His script and the Ipoohs' are vanilla's again
+  (`AIScript::_259`, `_333`): his rotation Battle, Gale Cut, Battle, his
+  SABIN lines, the 50-count double Battle, the `battle_event` $07/$08
+  counters and the Pummel finish. He has no row in `Ot6FuseTbl`; his
+  line, "Feel the wind!", stays in the monster dialogue as entry $90,
+  unused, so no later line is renumbered. His 5 shields and his row stay.
+  `battle_vargas` 9 plays a fresh battle to his Gale Cut and asserts it
+  comes unannounced (no line, no "!", no row) and that both scripts'
+  bytes are vanilla's.
+- **History** (wt/v051-tg-wob1, v0.51-v0.52): his rotation was Battle,
+  Battle (arming), "Feel the wind!" with a glow, Gale Cut, and a break
+  in between cancelled it. Lab then (build/attempts/wt/v051-tg-wob1/lab/):
+  a warning, not a race, since the trio holds no key while an Ipooh
+  stands. **Damage** (`build/attempts/wt/v051-tg-wob1/s6/damage.txt`,
+  the party Defending): Gale Cut took 48 of EDGAR's 280 (17%), 49 of
+  LOCKE's 279 (17%) and 52 of TERRA's 241 (21%); vanilla's is the same
+  move.
 - **Break story:** phase one gives the trio very little chip.
   BioBlaster's poison is their only key and takes Vargas down 1 while
   the script has the fight going against you. Sabin then arrives with his MetalKnuckle (a knuckle, Blunt on every Fight since v0.51), Pummel ×2 for Blunt and AuraBolt for holy, which supply the chip; Vargas cannot be broken before Sabin joins. **The escorts
@@ -1530,37 +1536,27 @@ is an `Ot6ElemAddTbl` row, `$0168` `.byte $04`. Water is NOT added and
 must not be — `$168` absorbs water, as does every Ultros record
 (`+23 = $80`, all four). `$12f` Chupon weak = `$82` = ice|water.)
 
-- **Telegraph:** Chupon's temper. Ultros announces nothing on the deck
-  (his tentacles are the Lete's telegraph); "Better not irritate him!",
-  his own line, is the tutorial. Chupon's dying Sneeze, which sneezes
-  the whole party out and ends the battle (vanilla's `if_self_dead`
-  counter), is unchanged: it is the unit's one dying counterattack, and
-  no fuse touches it. (The airship Chupon, `$12F`, has no Sneeze
-  before that: Battle and Fire Ball.)
-- **Built (wt/v052-tg-wob3, `battle_chupon`).** Every blow that strikes
-  Chupon is counted (his counter, battle variable 3, which nothing else
-  in this fight uses); on his first turn with three counted, "It
-  inhales!" (dialogue `$94`, Ifrit's line) and a glow announce it, and
-  Fire Ball on the whole party comes on his next turn. The count is the
-  fuse block's own condition and only climbs until the move's turn
-  clears it. A break in between cancels it and clears the count
-  (`Ot6FuseTbl` row `$012F`, `OT6_FUSE_VAR3`): three more blows earn it
-  again. Blows on a Broken Chupon count nothing. Fire Ball comes only
-  announced (his rotation's second turn Fights where vanilla could pick
-  it). Hitting him starts the clock, and only Ranged breaks him, so
-  the race is the deck's: chip him down with EDGAR's AutoCrossbow and
-  break him in the fuse.
-  Lab (one turn, 4 shields, TERRA, LOCKE and EDGAR, from the deck,
-  gen_fc_landing's driver options playing until Chupon comes down,
-  `build/attempts/wt/v052-tg-wob3/H-chupon/`): a **warning** for the
-  line, a race for a party that aims at him. The line's own fighter met
-  the line on 5 of 5 keys (`$14 $23 $79 $E4 $F6`) with 2-3 shields left
-  and took the Fire Ball with 1-2 left, 3 actions after it, and WON 5 of
-  5. A party that Defends to the line, its arming blows aimed at
-  Chupon, and then chips broke him in the fuse on 3 of 4 keys that ran,
-  4 actions after the line, before any line on the fourth, and WON 4 of
-  4 (the fifth run stopped on the lab's own cursor, "the target select
-  never reached monster 0"). Kept at 4. Fire Ball took 21-23% of each
+- **Telegraph: none; vanilla's fight** (the owner's ruling, 2026-11-28:
+  "in general i think that for fights that already have a gimmick (eg
+  whelk, vargas, magi master, chupon, tentacles, zone eater, maybe
+  more..) no need to change it. let's just flesh out boss fights that
+  are less interesting up to the level of those fights."). Chupon's script and Ultros's are vanilla's again
+  (`AIScript::_303`, `_360`): Chupon's Battle, then Battle, Battle or
+  Fire Ball, and his dying Sneeze, which sneezes the whole party out and
+  ends the battle. He has no row in `Ot6FuseTbl`, and his blocked-status
+  byte is vanilla's `$63` again (the `$7B` splice made him immune to
+  Berserk and Mute for an announced Fire Ball): Berserk and Mute reach
+  him. "It inhales!" is Ifrit's and Shiva's line only. His 4 shields and
+  his row stay. `battle_chupon` plays the deck for three of his turns and
+  asserts no line, no "!", no row, both scripts' bytes and his status
+  byte vanilla's.
+- **History** (wt/v052-tg-wob3, v0.52): every blow on Chupon was counted
+  (battle variable 3); at three, "It inhales!" and a glow, then Fire
+  Ball on the party, a break in between cancelling it and the count, and
+  his rotation's own Fire Ball taken out. Lab then
+  (`build/attempts/wt/v052-tg-wob3/H-chupon/`): a warning for the line
+  (5 of 5 keys took the Fire Ball, WON 5), a race for a party that aimed
+  at him (broken in the fuse on 3 of 4). Fire Ball took 21-23% of each
   member's HP (`H-dmg/`).
   Chupon's arrival is Ultros's counter under 12,800 HP, and it comes on
   cue even if Ultros is Broken (#329): `battle_ultros4.lua` breaks him

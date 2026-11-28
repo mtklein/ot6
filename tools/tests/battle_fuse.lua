@@ -61,8 +61,8 @@
 -- at f... (... against a chance of 128 in 256) does not arm the fuse"; fuse_old_order
 -- (Ot6FuseCzar=FA0B0100F147C6F9022400FB0000: the CzarDragon's fire turn with its clears after the move) at "in the
 -- turn that fires, the trigger's clears come before the move".
--- wt/v051-tg-wob1's vargas_hand (Vargas's fuse condition, switch 0 -> 1) is red at "Vargas: the blocks before the
--- fuse block and its own conditions are the ones read by hand" (build/attempts/wt/v051-tg-wob1/merged/mutants-merged/).
+-- (wt/v051-tg-wob1's vargas_hand read Vargas's row, gone with the owner's ruling of 2026-11-28; the HAND reading it
+-- proved red is the same code for every row, and wt/v052-tg-wor1's dull_hand below proves it still.)
 -- wt/v052-tg-wor1's review round (build/attempts/wt/v052-tg-wor1/r2/mutants2/): a fuse block with no move after its
 -- label is read through its fire block (the earlier block conditioned on the switch its announce sets: the Tentacles',
 -- Umaro's, Phunbaba's second visit's); umaro_fire_roll (Umaro's fire block's cherry a rolled item, F6 00 F8 F0) is red
@@ -85,7 +85,9 @@ local function opSize(b) return b >= 0xF0 and SIZE[b - 0xF0] or 1 end
 local WANT = { [0x117] = "AtmaWeapon", [0x17D] = "Atma", [0x12A] = "Kefka", [0x150] = "the Gold Dragon",
   [0x137] = "the CzarDragon (the worked example)",
   -- ---- wt/v051-tg-wob1: World of Balance bosses 1-5 (bosses-wob.md) ----
-  [0x134] = "the Whelk's head", [0x064] = "the Marshal", [0x103] = "Vargas", [0x12C] = "the Lete River Ultros",
+  -- (the Whelk's head, $134, and Vargas, $103, had rows until the owner's ruling of 2026-11-28: a fight with a
+  -- gimmick of its own is vanilla's.  They have none, checked below and in battle_whelk and battle_vargas)
+  [0x064] = "the Marshal", [0x12C] = "the Lete River Ultros",
   [0x104] = "TunnelArmr",
   -- ---- end wt/v051-tg-wob1 ----
 }
@@ -108,7 +110,7 @@ WANT[0x10E] = "the right Crane"
 -- ---- wt/v052-tg-wob3: World of Balance bosses 17-22 (bosses-wob.md; AtmaWeapon's last phase is its second row) ----
 WANT[0x12E] = "the bridge Ultros"
 WANT[0x116] = "FlameEater"
-WANT[0x12F] = "Chupon"
+-- (Chupon, $12F, had a row until the owner's ruling of 2026-11-28, as the Whelk's and Vargas's above; battle_chupon)
 WANT[0x147] = "the MissileBay"
 WANT[0x118] = "Nerapa"
 -- ---- end wt/v052-tg-wob3 ----
@@ -203,24 +205,15 @@ local HAND = {
   ["137@0012"] = { blocks = "earlier [0B 08 00 / 15 24 00 / 0A 80 00]; own [14 24 00]",
     why = "the CzarDragon: the earlier block is the arming block, shut while switch 0 is set (if_monster_switch_clr "
       .. "0); its own condition is switch 0, cleared only by the move's turn or the cancel" },
-  -- ---- wt/v051-tg-wob1: World of Balance bosses 1-5 (bosses-wob.md).  Each fuse block is its script's first, so no
-  -- block comes before it; its one condition is a monster switch that only an ordinary turn of its own script sets
-  -- and only the move's turn or the cancel clears (no counter of these five touches it).
-  ["134@0000"] = { blocks = "earlier none; own [14 00 01]",
-    why = "the Whelk's head: the fuse block is the script's first; battle switch 1, the shell's call, set only by "
-      .. "the shell's call block (_256), which stands behind battle switches 0 and 1 clear, so it cannot be set "
-      .. "again while lit; cleared by the move's turn or the cancel.  The head leaves the field only by its own "
-      .. "move: the shell's script no longer draws it in (SHELL_GUARD below checks it), and its show block acts "
-      .. "only on a head that is gone" },
+  -- ---- wt/v051-tg-wob1: World of Balance bosses 2, 4 and 5 (bosses-wob.md; 1 and 3, the Whelk and Vargas, are
+  -- vanilla's again).  Each fuse block is its script's first, so no block comes before it; its one condition is a
+  -- monster switch that only an ordinary turn of its own script sets and only the move's turn or the cancel clears
+  -- (no counter of these three touches it).
   ["064@0011"] = { blocks = "earlier [13 01 01 / 15 24 01]; own [14 24 00]",
     why = "the Marshal: the earlier block is vanilla's alone block (one monster left), which now also drops an "
       .. "armed fuse; switch 1, set by the announce, shuts it from the announce to the move, and only the move's "
       .. "turn or the cancel clears it.  His own condition is switch 0, set by his rotation's second turn, cleared "
       .. "by the move's turn, the cancel, or the alone block before an announce; he has no counter" },
-  ["103@0000"] = { blocks = "earlier none; own [14 24 00]",
-    why = "Vargas: the fuse block is the script's first, ahead of his SABIN lines and 50-count block; switch 0, set "
-      .. "by his rotation's second Battle, cleared by the move's turn or the cancel; his counters set battle "
-      .. "switches only" },
   ["12C@0000"] = { blocks = "earlier none; own [14 24 00]",
     why = "the Lete River Ultros: the fuse block is the script's first, ahead of his opening and one-time lines; "
       .. "switch 0, set by his rotation's second turn, cleared by the move's turn or the cancel; his counters "
@@ -299,10 +292,6 @@ local HAND = {
     why = "FlameEater: the fuse block is the script's first, ahead of its opening, its clock, its Reflect and its "
       .. "Bomblet calls; monster switch 2 (0 and 1 are the opening's and the calls'), set only by its rotation's last "
       .. "turn and cleared only by the move's turn or the cancel; its counters touch none" },
-  ["12F@0000"] = { blocks = "earlier none; own [0D 03 03]",
-    why = "Chupon: the fuse block is the script's first; its condition is battle variable 3 at 3 or more, which only "
-      .. "his counter adds to (one a blow) and only the move's turn or the cancel clears: it cannot fall between the "
-      .. "announce and the move.  Ultros's script touches battle variable 0 and monster switches only" },
   ["147@0000"] = { blocks = "earlier none; own [14 24 00]",
     why = "the MissileBay: the fuse block is the script's first, ahead of both rotations; monster switch 0, set by "
       .. "its rotations' Missile turns, cleared only by the move's turn or the cancel; its counter touches none" },
@@ -520,7 +509,8 @@ local function staticChecks()
         -- (a command is a move too: `cmd`, $F4 -- Dadaluma's Jump, wt/v052-tg-wob2)
         if x >= hi and move == nil and b == 0xF4 then move, moveAt = rb(AI + x + 1), x end
         -- (a call for backup is a move too: restore_monsters, $F5 with op 0 -- Telstar's waves, wt/v051-tg-wob2;
-        -- and so is a withdrawal, kill_monsters, op 1 -- the Whelk's head drawing into its shell, wt/v051-tg-wob1)
+        -- and so is a withdrawal, kill_monsters, op 1 -- the Whelk's head drawing into its shell, wt/v051-tg-wob1,
+        -- until the owner's ruling of 2026-11-28; no row withdraws now, and the rule stays for the next that does)
         if x >= hi and move == nil and b == 0xF5 and (rb(AI + x + 2) == 0x00 or rb(AI + x + 2) == 0x01) then
           move, moveAt = b, x
         end
@@ -716,30 +706,11 @@ local function staticChecks()
   for _, t in ipairs({ 0x11B, 0x13C, 0x13D, 0x13E }) do
     H.assertEq(seen[t], 4, string.format("the Tentacle $%03X has four rows (one a seat; wt/v052-tg-wor1)", t))
   end
-  -- ---- wt/v051-tg-wob1: the Whelk's shell no longer draws the head in (no `kill_monsters MONSTER_2`, $F5 $08 $01
-  -- $02, in its script): it calls the head in (set_battle_switch 0, 1: $F9 $01 $00 $01), and only behind the head's
-  -- hold, `if_battle_switch_clr 0, 0` ($FC $15 $00 $00), in the same block: else a Broken head could be called in
-  -- (bosses-wob.md block 1)
-  do
-    local start = rw(PTRS + 2 * 0x100)
-    local x, guard, kills, calls, guarded = start, false, 0, 0, 0
-    while rb(AI + x) ~= 0xFF do
-      local b = rb(AI + x)
-      if b == 0xFC and rb(AI + x + 1) == 0x15 and rb(AI + x + 2) == 0x00 and rb(AI + x + 3) == 0x00 then guard = true end
-      if b == 0xF5 and rb(AI + x + 2) == 0x01 and rb(AI + x + 3) == 0x02 then kills = kills + 1 end
-      if b == 0xF9 and rb(AI + x + 1) == 0x01 and rb(AI + x + 2) == 0x00 and rb(AI + x + 3) == 0x01 then
-        calls = calls + 1
-        if guard then guarded = guarded + 1 end
-      end
-      x = x + opSize(b)
-      if b == 0xFE then guard = false end
-    end
-    H.log(string.format("[fuse] SHELL_GUARD: the shell's script draws the head in %d time(s); calls it in %d "
-      .. "time(s), %d behind the hold", kills, calls, guarded))
-    H.assertEq(kills == 0 and calls >= 1 and guarded == calls, true, "the Whelk's shell does not draw the head in, "
-      .. "and calls it in only behind the head's hold (if_battle_switch_clr 0, 0 in the same block)")
+  -- the fights with a gimmick of their own announce nothing (the owner's ruling, 2026-11-28: vanilla's fights;
+  -- battle_whelk, battle_vargas and battle_chupon play them)
+  for sp, name in pairs({ [0x134] = "the Whelk's head", [0x103] = "Vargas", [0x12F] = "Chupon" }) do
+    H.assertEq(seen[sp], nil, string.format("%s ($%03X) has no row in Ot6FuseTbl (its fight is vanilla's)", name, sp))
   end
-  -- ---- end wt/v051-tg-wob1 ----
   H.log(string.format("[fuse] PASS static: %d rows", rows))
 end
 

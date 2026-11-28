@@ -42,6 +42,10 @@
 --      hit's numeral, then the broken shield on the second's, with the
 --      cleave on that frame, not on the first's.
 
+--   9. vanilla's fight: a fresh battle, watched to his Gale Cut, announces
+--      nothing (no line $90, no "!" mark, no fuse row), and his and the
+--      Ipoohs' scripts are vanilla's bytes (the owner's ruling, 2026-11-28).
+
 -- BioBlaster's targeting byte is $6a = ONE_SIDE|INIT_GROUP|MULTI_TARGET|
 -- ENEMY without $01 MANUAL, so it aims at monster group A (the two Ipoohs)
 -- until no live monster is left in it, then at Vargas.
@@ -420,6 +424,7 @@ local phase2Req, phase2Blob = nil, nil  -- SABIN's first menu, for 7
 
 -- 8: the break as the screen has it (#539).  Read only.
 local TW = { on = false }
+local nv   -- section 9's watch (M.noAnnounceWatch)
 local function twReset()
   TW.hud, TW.live, TW.ch, TW.liveCh, TW.num, TW.ends, TW.sfx = {}, {}, {}, {}, {}, {}, {}
   TW.ctr, TW.mul, TW.busy = nil, nil, nil
@@ -620,10 +625,10 @@ end
 -- the seed is the axis): over seed shifts 0, 3, 7, 11, 19, 23, 29 and 37 the
 -- run ended at f20,062 to f22,321 (build/attempts/wt/v026-suites/r/vargas/),
 -- so 45,000 was 2.0x the longest.  It was 150,000, then 200,000 (#314), with
--- no derivation.  Section 9 (#561) adds a second battle played three times:
--- on wt/v051-tg-wob1 its cases ran from f21,436 to f43,761, 22,325 frames
--- (build/attempts/wt/v051-tg-wob1/suites/), so 90,000 is 2.0x the longest
--- before plus that.
+-- no derivation.  Section 9 adds a second battle, watched to his Gale Cut
+-- (vanilla's fight again, 2026-11-28; it was a telegraph's three cases,
+-- 22,325 frames on wt/v051-tg-wob1, when 90,000 was set: 2.0x the longest
+-- before plus that, kept as a bound on the shorter section).
 H.run({ maxFrames = 90000 }, {
   H.loadState(DOOR),
   H.waitFrames(30),
@@ -918,61 +923,62 @@ H.run({ maxFrames = 90000 }, {
   H.cond(function() return true end, brokenBranch("broken-pummel", 0, true), {}),
 
   -- ===================================================================== --
-  -- 9: the telegraph (#561, bosses-wob.md block 3).  The fuse block is the
-  -- first of his turn script: his rotation's second Battle sets monster
-  -- switch 0, the next turn says "Feel the wind!" (dlg $90) and glows, and
-  -- the turn after it clears the switch and fires Gale Cut.  A break in
-  -- between cancels it (Ot6FuseTbl's row $0103): the rotation starts over.
-  -- A fresh battle from the door, played three times from a snapshot at its
-  -- open (M.fuseCases: the gauge, the row's classes and HP held are its
-  -- DECLARED staging -- VARGAS at 11,500, above the 10,880 line his counter
-  -- brings SABIN in at, so the trio fights it).  The trio Defends; the
-  -- breaking Fight is aimed at him (the Ipoohs stand in front).
-  -- Mutant (build/attempts/wt/v051-tg-wob1/merged/mutants-merged/): vargas_no_clear (Ot6FuseTbl+69=FF) is red at "monster switch 0
-  -- is clear after the cancel".
+  -- 9: vanilla's fight (bosses-wob.md block 3; the owner's ruling of
+  -- 2026-11-28: "for fights that already have a gimmick (eg whelk, vargas,
+  -- ...) no need to change it").  From wt/v051-tg-wob1 (merge c4daa0a7) to
+  -- v0.52 he announced Gale Cut ("Feel the wind!", dlg $90, a fuse row);
+  -- that is gone.  A fresh battle from the door, watched
+  -- (M.noAnnounceWatch) while the trio Defends through the real menu until
+  -- his Gale Cut (attack $E6) is dispatched: it comes, and no body speaks
+  -- line $90, his mark cell never reads the lit-fuse mark and OT6_FUSE's
+  -- lit bit is never set.  Then from the ROM (M.vanillaScripts): he and the
+  -- Ipoohs have no row in Ot6FuseTbl and their scripts are byte for byte
+  -- the ones built before c4daa0a7, vanilla's (the v0.50 release ROM's and
+  -- the base ROM's bytes agree).  Nothing is written.
+  -- Mutant (build/attempts/wt/v053-whelk-vanilla/mutants/): vargas_announce
+  -- (his rotation's Gale Cut turn made `dlg $90` + `wait`) is red at
+  -- "vargas: no body says the removed announce".
   -- ===================================================================== --
   H.call(function() TW.on = false; mode = "hold" end),
   H.loadState(DOOR),
   H.waitFrames(30),
   H.fuseEngage(function()
-    H.assertEq(H.mapId() & 0x1ff, 98, "booted on map 98, VARGAS's ledge (the telegraph's battle)")
+    H.assertEq(H.mapId() & 0x1ff, 98, "booted on map 98, VARGAS's ledge (section 9's battle)")
     local ph = 0
     return H.driveUntil(function() return H.battleLoadStarted() end, 20000, {
       H.call(function()
         ph = (ph + 1) % 8
         H.setPad(ph < 4 and { "a" } or {})
       end),
-    }, "the VARGAS scene reaches battle 66 (the telegraph's battle)")
+    }, "the VARGAS scene reaches battle 66 (section 9's battle)")
   end, VARGAS, "VARGAS"),
-  H.fuseCases({
-    tag = "vargas", species = VARGAS, write = { byte = function(a, v) H.writeByte(a, v) end,
-      word = function(a, v) H.writeWord(a, v) end },
-    line = 0x90, move = { cmd = 0x0C, atk = 0xE6 }, turns = 1, glows = 1,
-    arm = "idle", aim = true, openHold = true,
-    bossHp = 11500,
-    lineShot = 30,
-    -- each case opens with the Ipoohs Fought down (VARGAS's HP held meanwhile): the target cursor reaches him
-    -- only once they are (kitBattle's steer refused him with both standing, 15 presses)
-    prelude = function(W)
-      return H.kitBattle({}, { care = false, maxFrames = 20000, giveUp = function() return ipoohsDown() end })
-    end,
-    -- his rotation's first Battle just taken (his last command a Battle, $00/$EE), no fuse armed: the prelude's
-    -- Fights can run a whole fuse first, so this waits for the rotation's first turn after it
-    partway = function(W)
-      local c, last = W.cells(), W.cmds[#W.cmds]
-      return c ~= nil and (c.mvar & 0x01) == 0 and last ~= nil and last.cmd == 0x00 and last.arg == 0xEE
-    end,
-    earned = function(C, W)
-      local pre, post, l2 = C.brk.pre, C.brk.post, C.lines[2]
-      H.assertEq(pre.mvar & 0x01, 1, "vargas: monster switch 0 stood at the break (the fuse was armed)")
-      H.assertEq(post.mvar & 0x01, 0, "vargas: monster switch 0 is clear after the cancel")
-      local back = l2.turn - C.rec.turn
-      -- exactly four: his 50-count block (its clock, 1,600 frames, runs through the 2,139-frame break and was reset
-      -- no later than the break) takes his first turn back, "Come on. What's the matter?" and two Battles; then
-      -- the rotation's two Battles, the second arming; then the line
-      H.assertEq(back, 4, string.format("vargas: the trigger was earned again in full: the line returned on his "
-        .. "turn %d back (the 50-count block's turn, the rotation's two Battles, then the line)", back))
-    end,
-  }),
-  H.logStep("[vargas] PASS 9: the announce, the schedule, the cancel and the trigger earned again"),
+  H.call(function()
+    nv = H.noAnnounceWatch(VARGAS, { [0x90] = true })
+    nv.start()
+  end),
+  H.lazy(function()
+    return H.kitBattle({}, { idle = "defend", maxFrames = 20000, giveUp = function()
+      for _, c in ipairs(nv.W.cmds) do if c.arg == 0xE6 then return true end end
+      return #nv.W.turns >= 8 or not H.battleLoadStarted()
+    end })
+  end),
+  H.call(function()
+    nv.stop()
+    local gale = nil
+    for _, c in ipairs(nv.W.cmds) do if c.arg == 0xE6 and gale == nil then gale = c end end
+    H.assertEq(gale ~= nil, true, string.format("vargas: his Gale Cut (attack $E6) came while watched (%d of his "
+      .. "turns)", #nv.W.turns))
+    H.log(string.format("[vargas] f%d his Gale Cut dispatched (command $%02X, his turn %d)", gale.f, gale.cmd,
+      gale.turn))
+    nv.check("vargas")
+  end),
+  H.call(function()
+    H.vanillaScripts("vargas", {
+      [VARGAS] = "FC140000FC150004FC090508EFF31200F9010004FEFC140004FC150002FC080508F9010002F34300FEFC0B3200FB0000F30A"
+        .. "00EEEEFEEEFDF0E6E6E6FDEEFFFC120000F50C01FFFEFC025D5DF709F50B01FFFEFC050000FC063655FC150000F9010000F3"
+        .. "4200F707FEFC050000FC140000FC150001FC063651F708F9010001FEFF",
+      [IPOOH] = "F0EEEEEFFFFC120600FB0630FF",
+    })
+  end),
+  H.logStep("[vargas] PASS 9: vanilla's fight -- his Gale Cut unannounced, no mark, no row; the scripts' bytes"),
 })
