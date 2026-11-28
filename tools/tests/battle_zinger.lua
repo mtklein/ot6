@@ -24,7 +24,13 @@
 --      60,000 frames after the hide on any key.  19,000 is 1.5x the line's
 --      longest.  (Earlier grids: wt/v051-tg-wob1's ten keys 4,690 to 30,132,
 --      its tail the driver's cure refilling the host, which 54143478
---      stopped; eight keys 3,544 to 13,921; v0.43's 22 keys 3,764 to 6,375);
+--      stopped; eight keys 3,544 to 13,921; v0.43's 22 keys 3,764 to 6,375).
+--      wt/v053-whelk-vanilla's replay drew a party cure that counted the
+--      host among the hurt and refilled it (#565: "2 hurt (worst 20%)",
+--      RELM 960 -> 3542; never within 19,600 frames, build/attempts/
+--      wt/v053-whelk-vanilla/replay1/red/battle_zinger-red.log); the
+--      driver no longer counts the host a patient (M.zingerHost), and the
+--      same snapshot's host fell 13,272 frames after the hide;
 --   3. Wrexsoul is back ($33F8 cleared, its slot standing) within 600 frames
 --      of the fall;
 -- then the control: the same snapshot, ZINGER_OFF set, the fight driven to

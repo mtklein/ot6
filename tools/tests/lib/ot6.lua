@@ -14041,6 +14041,15 @@ end
 -- whole party stands for every actor.  ZINGER_OFF (a global) turns it off,
 -- the control arm.
 M.zingers = {}           -- every Zinger plan this run, oldest first (battle_zinger reads them)
+-- the party entity a Zinger hides in, standing, while the line is on (ZINGER_OFF: never); nil when none
+function M.zingerHost()
+  if ZINGER_OFF then return nil end
+  local za, zt = M.readByte(0x33F8), M.readByte(0x33F9)
+  if za == 0xFF or za < 8 or zt >= 8 or zt % 2 ~= 0 then return nil end
+  local host = zt // 2
+  if M.readWord(0x3BF4 + host * 2) == 0 then return nil end
+  return host
+end
 function Driver:zingerPlan(actor, plan)
   if ZINGER_OFF or plan == nil then return plan end
   local za, zt = M.readByte(0x33F8), M.readByte(0x33F9)
@@ -15654,6 +15663,18 @@ function Driver:makePlanRules(actor)
         local said = string.format("[%s] actor=%d no heal on entity %d (%d/%d): it is SEIZED "
           .. "(held, $3403), and no heal reaches a held member until its holder Discards it "
           .. "or dies (#425)", self.tag or "fight", actor, e, hp, maxhp)
+        if said ~= self.healSaid then self.healSaid = said; M.log(said) end
+      elseif hp > 0 and hp < maxhp and e == M.zingerHost() then
+        -- the member Wrexsoul hides in (Zinger: $33F8/$33F9) is not a
+        -- patient while the Zinger line is on: only its fall brings him
+        -- back, and a cure that counts it among the hurt refills it.  On
+        -- wt/v053-whelk-vanilla's replay a party cure planned on "2 hurt
+        -- (worst 20%)", the host the worst, took RELM from 960 to 3542 and
+        -- she stood 19,600 frames after the hide (#565; build/attempts/
+        -- wt/v053-whelk-vanilla/replay1/red/battle_zinger-red.log).  The
+        -- others are still patients, one at a time or together.
+        local said = string.format("[%s] actor=%d no heal on entity %d (%d/%d): Wrexsoul hides in it "
+          .. "(Zinger), and only its fall brings him back", self.tag or "fight", actor, e, hp, maxhp)
         if said ~= self.healSaid then self.healSaid = said; M.log(said) end
       elseif liftOnly and not liftSet[e] then
         -- (the budget reopened for a lift: a member it did not reopen for
