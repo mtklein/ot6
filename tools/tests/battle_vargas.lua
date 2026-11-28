@@ -964,13 +964,13 @@ H.run({ maxFrames = 90000 }, {
   end),
   H.call(function()
     nv.stop()
+    nv.check("vargas")   -- (first: an announce re-added is red here, whatever else it moved)
     local gale = nil
     for _, c in ipairs(nv.W.cmds) do if c.arg == 0xE6 and gale == nil then gale = c end end
     H.assertEq(gale ~= nil, true, string.format("vargas: his Gale Cut (attack $E6) came while watched (%d of his "
       .. "turns)", #nv.W.turns))
     H.log(string.format("[vargas] f%d his Gale Cut dispatched (command $%02X, his turn %d)", gale.f, gale.cmd,
       gale.turn))
-    nv.check("vargas")
   end),
   H.call(function()
     H.vanillaScripts("vargas", {

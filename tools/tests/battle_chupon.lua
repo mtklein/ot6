@@ -93,9 +93,9 @@ H.run({ maxFrames = 40000 }, {
     giveUp = function() return #V.W.turns >= TURNS or not H.battleLoadStarted() end }),
   H.call(function()
     V.stop()
+    V.check("chupon")   -- (first: an announce re-added is red here, whatever else it moved)
     H.assertEq(#V.W.turns >= TURNS, true, string.format("Chupon took %d turns while watched (%d)", TURNS,
       #V.W.turns))
-    V.check("chupon")
     H.log(string.format("[chupon] PASS played: %d of Chupon's turns watched; no announce, no mark, no lit fuse",
       #V.W.turns))
   end),

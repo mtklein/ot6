@@ -78,6 +78,7 @@ H.run({ maxFrames = 40000 }, {
   end),
   H.call(function()
     V.stop()
+    V.check("whelk")   -- (first: an announce re-added is red here, whatever else it moved)
     H.assertEq(hidAt ~= nil and backAt ~= nil, true, "the shell drew the head in and showed it again while the party "
       .. "Defended (the battle stayed up)")
     -- the hide is the shell's, vanilla's: its "Gruuu" comes before the head leaves, from the shell's entity
@@ -88,7 +89,6 @@ H.run({ maxFrames = 40000 }, {
       .. "(dlg $05) before the head left the field at f%d (said by entity %s)", tostring(shellEnt), hidAt,
       gruuu and tostring(gruuu.ent) or "none"))
     H.assertEq(#V.W.turns >= 1, true, "the head took a turn while watched")
-    V.check("whelk")
     H.log(string.format("[whelk] PASS played: the head hid at f%d (the shell's \"Gruuu\" at f%d) and was back at "
       .. "f%d; no announce, no mark, no lit fuse", hidAt, gruuu.f, backAt))
   end),
