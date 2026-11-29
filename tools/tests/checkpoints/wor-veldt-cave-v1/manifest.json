@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "e0b60b8544ed3d4d666c87165bd29870314c633ccf1e54024c008403f4f7c82c",
+  "sha256": "5884e685fa4b668e47430ff908d71fcc9a7fe4b0053664c39bb439e211320e77",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "e0b60b8544ed3d4d666c87165bd29870314c633ccf1e54024c008403f4f7c82c",
-    "generator_sig": "75204ab002f44faa1abeea1a40b6f1538730675f29ca420f228721e99d28e769 gen_wor_veldt build/checkpoints/wor-ragnarok-v1/manifest.json build/checkpoints/wor-ragnarok-v1/wor-ragnarok.sram",
+    "payload_sha256": "5884e685fa4b668e47430ff908d71fcc9a7fe4b0053664c39bb439e211320e77",
+    "generator_sig": "ff00a268c95cc176df819aafd39b81c3e63a95fa67ac7acb526a8e9e069eed46 gen_wor_veldt build/checkpoints/wor-ragnarok-v1/manifest.json build/checkpoints/wor-ragnarok-v1/wor-ragnarok.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-ragnarok-v1/manifest.json",
-        "sha256": "58c7a0586b10d68b82b8d5ab9e1f0067b0de3a2bd07bc50efca3f71c9379e23b"
+        "sha256": "78a11cc618092a946e5c79eb7c558cbbe247bdd6e6615075100e3ac187989893"
       }
     ]
   }
