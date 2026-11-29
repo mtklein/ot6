@@ -37,7 +37,7 @@
 --      a constant: #235 was a wrong constant nobody checked;
 --   6. the two #165 rules on the Rizopas seed $64 numbers: the kill-this-
 --      turn estimate (H.killEstimate: hits to the last chip shielded, the
---      rest x4) that lets a press beat lethal-next-round care only when it
+--      rest x2, #571) that lets a press beat lethal-next-round care only when it
 --      ends the fight, and the raise decision (H.raiseDecision: Fenix
 --      Down's maxhp/8 against the enemy's smallest hit) that refuses a
 --      raise into a certain re-kill;
@@ -304,9 +304,10 @@ H.run({ maxFrames = 3000 }, {
   end),
 
   -- 6. the two #165 rules, on the Rizopas seed $64 numbers (care_i50.log
-  -- of the lab: SABIN's Fight landed 74 a hit shielded; Rizopas at 553 HP
-  -- behind 1 shield; CYAN 358 max HP raised to 44 and killed by a -44
-  -- Battle four times).
+  -- of the lab: SABIN's Fight landed 74 a hit shielded under v0.53's
+  -- halving, 148 whole; Rizopas at 553 HP behind 1 shield; CYAN 358 max HP
+  -- raised to 44 and killed by a -44 Battle four times).  Since #571 a
+  -- shielded body takes the hit whole (148) and a Broken one x2 of it.
   --
   -- `hits` is LANDED hits (#235).  SABIN carries one weapon at the falls,
   -- so the three-hit volley below is his 2-BP Fight -- six swings, three
@@ -316,23 +317,23 @@ H.run({ maxFrames = 3000 }, {
     local sabinHits = select(1, H.fightHits(1, 2)) + select(2, H.fightHits(1, 2))
     H.assertEq(sabinHits, 3,
       "SABIN, one weapon, 2 BP: three landed hits -- the volley priced below")
-    -- M.killEstimate: hits to the last chip land shielded, the rest x4
-    local est, toBreak, broken = H.killEstimate({ per = 74, hits = sabinHits, chips = 3, need = 1 })
-    H.assertEq(est, 74 + 2 * 4 * 74, "SABIN's 2-BP Fight (3 landed hits, 74 a hit) into 1 shield: 74 shielded then two broken hits = 666")
+    -- M.killEstimate: hits to the last chip land shielded (whole), the rest Broken, x2 (#571)
+    local est, toBreak, broken = H.killEstimate({ per = 148, hits = sabinHits, chips = 3, need = 1 })
+    H.assertEq(est, 148 + 2 * 2 * 148, "SABIN's 2-BP Fight (3 landed hits, 148 a hit) into 1 shield: 148 shielded then two broken hits = 740")
     H.assertEq(toBreak * 10 + broken, 12, "one hit to the break, two broken")
-    H.assertEq(est >= 553, true, "666 covers Rizopas's 553: a kill this turn")
-    est = H.killEstimate({ per = 49, hits = 3, chips = 3, need = 1 })
-    H.assertEq(est, 49 + 2 * 4 * 49, "the same volley at 49 a hit is 441")
-    H.assertEq(est >= 553, false, "441 is short of 553: break but not kill, so care first")
-    est = H.killEstimate({ per = 74, hits = 3, chips = 3, need = 0 })
-    H.assertEq(est, 3 * 4 * 74, "a broken gauge puts every hit in the window: 888")
-    est = H.killEstimate({ per = 74, hits = 1, chips = 1, need = 1 })
-    H.assertEq(est, 74, "0 BP: one landed hit, the break itself, nothing broken")
+    H.assertEq(est >= 553, true, "740 covers Rizopas's 553: a kill this turn")
+    est = H.killEstimate({ per = 98, hits = 3, chips = 3, need = 1 })
+    H.assertEq(est, 98 + 2 * 2 * 98, "the same volley at 98 a hit is 490")
+    H.assertEq(est >= 553, false, "490 is short of 553: break but not kill, so care first")
+    est = H.killEstimate({ per = 148, hits = 3, chips = 3, need = 0 })
+    H.assertEq(est, 3 * 2 * 148, "a broken gauge puts every hit in the window: 888")
+    est = H.killEstimate({ per = 148, hits = 1, chips = 1, need = 1 })
+    H.assertEq(est, 148, "0 BP: one landed hit, the break itself, nothing broken")
     H.assertEq(H.killEstimate({ per = 74, hits = 3, chips = 1, need = 2 }), nil, "chips short of the shields: no estimate")
     H.assertEq(H.killEstimate({ per = 0, hits = 3, chips = 3, need = 1 }), nil, "nothing measured yet: no estimate")
     est, toBreak, broken = H.killEstimate({ per = 100, hits = 6, chips = 3, need = 2 })
     H.assertEq(toBreak * 10 + broken, 42, "a Genji pair with one chipping hand: 2 chips of 3 spread over 6 landed hits is 4 to the break, 2 broken")
-    H.assertEq(est, 4 * 100 + 2 * 400, "priced accordingly: 1200")
+    H.assertEq(est, 4 * 100 + 2 * 200, "priced accordingly, the broken hits x2 (#571): 800")
     -- M.raiseDecision: Fenix Down's maxhp/8 against the smallest hit
     local raiseHp, ok = H.raiseDecision({ maxhp = 358, power = H.itemPower(0xF0), smallestHit = 44 })
     H.assertEq(raiseHp, 44, "Fenix Down raises CYAN (358) to 44 (measured: [raise] t=6113 entity 1 to 44 hp)")
