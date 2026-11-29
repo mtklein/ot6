@@ -131,7 +131,7 @@ OT6_BREAK_SPELL = $0c
         bne     @more
         lda     #OT6_BREAK_TICKS
         sta     OT6_BROKEN_TICKS,y      ; shields down: Break
-        jsr     Ot6HitBroke             ; #542: a hit it rides is judged shielded
+        jsr     Ot6HitBroke             ; #542: a hit it rides is judged unbroken
         bra     @out                    ; (the flash: the script's numeral or
                                         ;   its end, #539's Ot6ShowFlush)
 @more:  lda     $01,s
