@@ -359,7 +359,8 @@ wt/v052-tg-wor1 (#561): six bosses' telegraphs (blocks 1, 2, 4, 8, 9 and
   that could not happen (the review's blocker).
 - **Phunbaba's turn fuse, denied by any break.** His second visit (block 4)
   announces on his turn and breathes on his next, the fire block first; his
-  row carries `OT6_FUSE_HOLD` (the Whelk's), so every break of him, lit or
+  row carries `OT6_FUSE_HOLD` (the Whelk's first, until the owner's ruling of
+  2026-11-28 made that fight vanilla's again), so every break of him, lit or
   not, sets battle switch 0 (the breath denied for the fight) and clears
   switch 1; his counter ends the battle at his line only once it is denied.
 - **The suites' landed case.** Each of the six suites plays one case with

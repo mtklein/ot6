@@ -274,6 +274,77 @@ local DRIVE = {
 
 local function coversSince(n) return #covers - n end
 
+-- 6a, staged and read (a function, so a read with two movers in its window stages it again)
+local function case6a(tries)
+  local again = false
+  return H.seqStep({
+    H.call(function()
+      H.vars.pipMark = #pipArms
+      H.vars.stagedF = H.frame
+      H.writeByte(PIPPEND, knight + 1)             -- a paint owed to the knight
+      pendLast = knight + 1
+      H.log("staged a pending pip for the knight")
+    end),
+    H.driveUntil(function() return H.readByte(PIPPEND) == 0 end, 6000, DRIVE,
+      "the pending pip is delivered (numeral frame, or Ot6ActionEnd's backstop)"),
+    H.waitFrames(6),                               -- the row's staging after it
+    H.call(function()
+      local arms = armsFor(knight, H.vars.stagedF, H.frame)
+      H.assertEq(#arms >= 1, true,
+        "the pending paint was DELIVERED to the blocker -- a scheduled pip is "
+        .. "never dropped, hit or miss")
+      local at = arms[#arms]
+      local viaNumeral = false
+      for _, n in ipairs(numerals) do if n == at then viaNumeral = true end end
+      -- the delivery was the blocker's (armsFor filters by the slot + 1 the
+      -- clear replaced).  Since #540 Ot6PipStage draws every row from the
+      -- rule, so what the cells show is battle_bpdisplay's to assert.
+      H.assertEq(H.readByte(PIPPEND), 0, "with nothing left pending")
+      H.log(string.format("6a: delivered at f%d (staged f%d, +%d) via %s",
+        at, H.vars.stagedF, at - H.vars.stagedF,
+        viaNumeral and "the numeral frame (the damage/'Miss' path)"
+                    or "Ot6ActionEnd's backstop (a numeral-less action)"))
+
+      -- the delivery, seen on screen's source rather than in OT6_PIPPEND: the
+      -- knight's staged row shows one pip fewer than his bank allows the frame
+      -- before it, and one more within three frames of it (the staging runs
+      -- once a main-loop frame), with his bank, pending and marks unmoved
+      -- (the staging write lands at stagedF; the row is held from the next
+      -- staging, so the frame before the delivery shows the held face)
+      local b4, af, aff = faces[at - 1], nil, nil
+      for f = at, at + 3 do
+        if faces[f] and b4 and faces[f].idx ~= b4.idx then af = faces[f]; aff = f; break end
+      end
+      local tl = {}
+      for f = at - 2, at + 40 do
+        if faces[f] then tl[#tl + 1] = string.format("f%d:p%s/b%d/m%02X/q%d", f, tostring(faces[f].idx), faces[f].bank,
+          faces[f].mark, faces[f].pend) end
+      end
+      H.log(string.format("6a: the knight's row face %s at f%d, then %s; %s",
+        b4 and ("p" .. tostring(b4.idx)) or "?", at - 1, af and ("p" .. tostring(af.idx) .. " at f" .. aff) or "unchanged",
+        table.concat(tl, " ")))
+      -- (a display mark that moved inside the window (OT6_BPMARK: a member's turn ending, a window opening) is a
+      -- second mover, and the face's step cannot be told apart from it: that read is not the property's, and the
+      -- case is staged again, three times at most.  wt/v053-whelk-vanilla's replay drew one, $41 -> $50 at f2843
+      -- between the delivery at f2842 and the face's step at f2845, build/attempts/wt/v053-whelk-vanilla/replay1/red/)
+      if af ~= nil and b4 ~= nil and af.mark ~= b4.mark and tries < 3 then
+        H.log(string.format("6a: the display marks moved inside the window ($%02X -> $%02X): two movers, staged "
+          .. "again (try %d)", b4.mark, af.mark, tries + 1))
+        again = true
+        return
+      end
+      H.assertEq(b4 ~= nil and af ~= nil and af.idx == (b4.idx or -9) + 1, true,
+        "6a: the knight's row gained its pip within three frames of the delivery (OT6_PIPROWW)")
+      H.assertEq(af.bank == b4.bank and af.pend == b4.pend and af.mark == b4.mark, true,
+        "6a: and nothing else moved the face: bank, pending and marks the same either side")
+    end),
+    H.lazy(function()
+      if again then return case6a(tries + 1) end
+      return H.waitFrames(1)
+    end),
+  })
+end
+
 H.run({ maxFrames = 60000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -561,56 +632,7 @@ H.run({ maxFrames = 60000 }, {
   -- pending value.
   H.driveUntil(function() return H.readByte(PIPPEND) == 0 end, 6000, DRIVE,
     "the next-round cover's deferred pip is delivered too"),
-  H.call(function()
-    H.vars.pipMark = #pipArms
-    H.vars.stagedF = H.frame
-    H.writeByte(PIPPEND, knight + 1)             -- a paint owed to the knight
-    pendLast = knight + 1
-    H.log("staged a pending pip for the knight")
-  end),
-  H.driveUntil(function() return H.readByte(PIPPEND) == 0 end, 6000, DRIVE,
-    "the pending pip is delivered (numeral frame, or Ot6ActionEnd's backstop)"),
-  H.waitFrames(6),                               -- the row's staging after it
-  H.call(function()
-    local arms = armsFor(knight, H.vars.stagedF, H.frame)
-    H.assertEq(#arms >= 1, true,
-      "the pending paint was DELIVERED to the blocker -- a scheduled pip is "
-      .. "never dropped, hit or miss")
-    local at = arms[#arms]
-    local viaNumeral = false
-    for _, n in ipairs(numerals) do if n == at then viaNumeral = true end end
-    -- the delivery was the blocker's (armsFor filters by the slot + 1 the
-    -- clear replaced).  Since #540 Ot6PipStage draws every row from the
-    -- rule, so what the cells show is battle_bpdisplay's to assert.
-    H.assertEq(H.readByte(PIPPEND), 0, "with nothing left pending")
-    H.log(string.format("6a: delivered at f%d (staged f%d, +%d) via %s",
-      at, H.vars.stagedF, at - H.vars.stagedF,
-      viaNumeral and "the numeral frame (the damage/'Miss' path)"
-                  or "Ot6ActionEnd's backstop (a numeral-less action)"))
-
-    -- the delivery, seen on screen's source rather than in OT6_PIPPEND: the
-    -- knight's staged row shows one pip fewer than his bank allows the frame
-    -- before it, and one more within three frames of it (the staging runs
-    -- once a main-loop frame), with his bank, pending and marks unmoved
-    -- (the staging write lands at stagedF; the row is held from the next
-    -- staging, so the frame before the delivery shows the held face)
-    local b4, af, aff = faces[at - 1], nil, nil
-    for f = at, at + 3 do
-      if faces[f] and b4 and faces[f].idx ~= b4.idx then af = faces[f]; aff = f; break end
-    end
-    local tl = {}
-    for f = at - 2, at + 40 do
-      if faces[f] then tl[#tl + 1] = string.format("f%d:p%s/b%d/m%02X/q%d", f, tostring(faces[f].idx), faces[f].bank,
-        faces[f].mark, faces[f].pend) end
-    end
-    H.log(string.format("6a: the knight's row face %s at f%d, then %s; %s",
-      b4 and ("p" .. tostring(b4.idx)) or "?", at - 1, af and ("p" .. tostring(af.idx) .. " at f" .. aff) or "unchanged",
-      table.concat(tl, " ")))
-    H.assertEq(b4 ~= nil and af ~= nil and af.idx == (b4.idx or -9) + 1, true,
-      "6a: the knight's row gained its pip within three frames of the delivery (OT6_PIPROWW)")
-    H.assertEq(af.bank == b4.bank and af.pend == b4.pend and af.mark == b4.mark, true,
-      "6a: and nothing else moved the face: bank, pending and marks the same either side")
-  end),
+  H.lazy(function() return case6a(0) end),
 
   -- 6b. the backstop, isolated: switch the numeral trigger off and stage
   -- another pending paint, so only Ot6ActionEnd can deliver it.

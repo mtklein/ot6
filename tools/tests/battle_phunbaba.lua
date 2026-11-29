@@ -323,6 +323,17 @@ local function breakInFuse()
     end),
     aimedFight(function() return markOn() end, 6000),
     H.waitFrames(2),
+    -- (his turn can come before the aimed Fight lands: the breath then ends the battle, the race lost, not the
+    -- mechanism; the case is played again from its open, its Defends first a little longer, three times at most.
+    -- wt/v053-whelk-vanilla's replay drew one: the Fight confirmed at f31754, his turn at f31802, the two BabaBreaths,
+    -- build/attempts/wt/v053-whelk-vanilla/replay1/red/battle_phunbaba-red.log)
+    H.cond(function() return not up() and #W.breaks == C.nBreaks and #breaths(C.li) >= 1 end, {
+      H.call(function()
+        say(string.format("try %d: his turn came before the aimed Fight landed, and the breath ended the battle "
+          .. "(%d breath(s)); the next try", C.try or 1, #breaths(C.li)))
+        C.lost = true
+      end),
+    }, { H.seqStep({
     H.call(function()
       WRITE.byte(0x3E9C + W.ent(), C.row)   -- (his own row back: the quiet Fights after chip nothing again)
       H.assertEq(#W.breaks > C.nBreaks, true, C.name .. ": the aimed Fight took his last shield")
@@ -335,6 +346,7 @@ local function breakInFuse()
     end),
     defendUntil(function() return not W.litBit() and not markOn() end, 900),
     H.call(function() H.assertEq(markOn(), false, C.name .. ": the mark is gone after the breaking hit") end),
+    }) }),
   })
 end
 -- his turns after he recovers: n of them, no line and no breath
@@ -367,10 +379,25 @@ local function crossNoBreath(what)
   })
 end
 
+local function brokenTry(k)
+  return H.cond(function() return k == 1 or C.lost end, {
+    open("broken", true),
+    H.call(function()
+      C.try, C.t0 = k, H.frame
+      say(string.format("try %d: %d frames of Defends first", k, 360 * (k - 1)))
+    end),
+    defendUntil(function() return H.frame >= C.t0 + 360 * (k - 1) end, 360 * k),
+    toLine("to be broken"),
+    breakInFuse(),
+  }, {})
+end
 local broken = H.seqStep({
-  open("broken", true),
-  toLine("to be broken"),
-  breakInFuse(),
+  brokenTry(1),
+  brokenTry(2),
+  brokenTry(3),
+  H.call(function()
+    H.assertEq(C.lost == nil, true, "broken: the aimed Fight landed in the fuse before his turn, in one of three tries")
+  end),
   quietTurns(3, "broken"),
   crossNoBreath("broken"),
   onToTerra("broken", 4, nil),

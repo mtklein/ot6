@@ -14041,6 +14041,15 @@ end
 -- whole party stands for every actor.  ZINGER_OFF (a global) turns it off,
 -- the control arm.
 M.zingers = {}           -- every Zinger plan this run, oldest first (battle_zinger reads them)
+-- the party entity a Zinger hides in, standing, while the line is on (ZINGER_OFF: never); nil when none
+function M.zingerHost()
+  if ZINGER_OFF then return nil end
+  local za, zt = M.readByte(0x33F8), M.readByte(0x33F9)
+  if za == 0xFF or za < 8 or zt >= 8 or zt % 2 ~= 0 then return nil end
+  local host = zt // 2
+  if M.readWord(0x3BF4 + host * 2) == 0 then return nil end
+  return host
+end
 function Driver:zingerPlan(actor, plan)
   if ZINGER_OFF or plan == nil then return plan end
   local za, zt = M.readByte(0x33F8), M.readByte(0x33F9)
@@ -15654,6 +15663,18 @@ function Driver:makePlanRules(actor)
         local said = string.format("[%s] actor=%d no heal on entity %d (%d/%d): it is SEIZED "
           .. "(held, $3403), and no heal reaches a held member until its holder Discards it "
           .. "or dies (#425)", self.tag or "fight", actor, e, hp, maxhp)
+        if said ~= self.healSaid then self.healSaid = said; M.log(said) end
+      elseif hp > 0 and hp < maxhp and e == M.zingerHost() then
+        -- the member Wrexsoul hides in (Zinger: $33F8/$33F9) is not a
+        -- patient while the Zinger line is on: only its fall brings him
+        -- back, and a cure that counts it among the hurt refills it.  On
+        -- wt/v053-whelk-vanilla's replay a party cure planned on "2 hurt
+        -- (worst 20%)", the host the worst, took RELM from 960 to 3542 and
+        -- she stood 19,600 frames after the hide (#565; build/attempts/
+        -- wt/v053-whelk-vanilla/replay1/red/battle_zinger-red.log).  The
+        -- others are still patients, one at a time or together.
+        local said = string.format("[%s] actor=%d no heal on entity %d (%d/%d): Wrexsoul hides in it "
+          .. "(Zinger), and only its fall brings him back", self.tag or "fight", actor, e, hp, maxhp)
         if said ~= self.healSaid then self.healSaid = said; M.log(said) end
       elseif liftOnly and not liftSet[e] then
         -- (the budget reopened for a lift: a member it did not reopen for
@@ -19697,6 +19718,88 @@ function M.fuseWatch(species, write)
   return W
 end
 
+-- ---- a fight that announces nothing (the owner's ruling, 2026-11-28) -------
+-- "for fights that already have a gimmick (eg whelk, vargas, magi master,
+-- chupon, tentacles, zone eater, maybe more..) no need to change it": the
+-- Whelk, Vargas and Chupon are vanilla's fights again (bosses-wob.md "The
+-- boss contract").  Their suites play the fight and read the ROM:
+-- M.noAnnounceWatch(species, lines) arms M.fuseWatch for the body (no
+-- writer: it writes nothing) and a watch of every monster's `dlg` (any body,
+-- the boss's own and its partners'); V.on = true starts it.  V.check(tag)
+-- asserts no body spoke any of `lines` (a set of battle-dialogue ids: the
+-- removed announce's), the body's HUD mark cell never read the lit-fuse
+-- mark, and OT6_FUSE's lit bit was never set for it.
+function M.noAnnounceWatch(species, lines)
+  local NOWRITE = { byte = function() error("noAnnounceWatch writes nothing") end,
+    word = function() error("noAnnounceWatch writes nothing") end }
+  local W = M.fuseWatch(species, NOWRITE)
+  local V = { W = W, on = false, said = {}, dlgs = {}, lit = 0 }
+  emu.addMemoryCallback(function()
+    if not V.on then return end
+    local x = emu.getState()["cpu.x"] & 0xFF
+    if x < 8 or M.readByte(0xB5) ~= 0x21 then return end
+    local id = M.readByte(0xB6)
+    V.dlgs[#V.dlgs + 1] = { f = M.frame, ent = x, id = id }
+    if lines[id] then V.said[#V.said + 1] = { f = M.frame, ent = x, id = id } end
+    M.log(string.format("[noannounce] f%d monster entity %d speaks battle dialogue $%02X", M.frame, x, id))
+  end, emu.callbackType.exec, M.sym("_dispatcher"), M.sym("_dispatcher"))
+  emu.addEventCallback(function()
+    if not V.on then return end
+    if W.litBit() then V.lit = V.lit + 1 end
+  end, emu.eventType.endFrame)
+  function V.start() V.on, W.on = true, true end
+  function V.stop() V.on, W.on = false, false end
+  function V.check(tag)
+    local marked = 0
+    for _, m in ipairs(W.marks) do if m.w == W.FUSE_WORD then marked = marked + 1 end end
+    local ids = {}
+    for id in pairs(lines) do ids[#ids + 1] = string.format("$%02X", id) end
+    table.sort(ids)
+    M.log(string.format("[%s] no announce: %d monster line(s) spoken while watched, %d of them %s; the body's turns "
+      .. "%d, its commands %d; lit-fuse mark %d time(s), lit bit %d frame(s)", tag, #V.dlgs, #V.said,
+      table.concat(ids, "/"), #W.turns, #W.cmds, marked, V.lit))
+    M.assertEq(#V.said, 0, string.format("%s: no body says the removed announce (battle dialogue %s): the fight "
+      .. "announces nothing", tag, table.concat(ids, "/")))
+    M.assertEq(marked, 0, tag .. ": the body's mark cell never reads the lit-fuse \"!\" mark")
+    M.assertEq(V.lit, 0, tag .. ": OT6_FUSE's lit bit is never set for the body")
+  end
+  return V
+end
+
+-- M.vanillaScripts(tag, want): want = { [species] = hex }.  For each species: no row of Ot6FuseTbl is its, and its
+-- two AI scripts (its turns' to the first $FF, its counter's to the next) are byte for byte `hex`.
+function M.vanillaScripts(tag, want)
+  local function rb(a) return M.readRomByte(a & 0x3FFFFF) end
+  local function rw(a) return rb(a) | (rb(a + 1) << 8) end
+  local SIZE = { [0] = 4, 2, 4, 3, 4, 4, 4, 2, 3, 4, 4, 3, 4, 1, 1, 1 }   -- AICmdSizeTbl (battle_main.asm)
+  local AI, PTRS, TBL = M.sym("AIScript"), M.sym("AIScriptPtrs"), M.sym("Ot6FuseTbl")
+  local rowsOf, rows, r = {}, 0, TBL
+  while rw(r) ~= 0xFFFF do
+    rows = rows + 1
+    rowsOf[rw(r)] = (rowsOf[rw(r)] or 0) + 1
+    r = r + 8
+  end
+  local sps = {}
+  for sp in pairs(want) do sps[#sps + 1] = sp end
+  table.sort(sps)
+  for _, sp in ipairs(sps) do
+    M.assertEq(rowsOf[sp] or 0, 0, string.format("%s: species $%03X has no row in Ot6FuseTbl (%d rows)", tag, sp, rows))
+    local x, t, ends = rw(PTRS + 2 * sp), {}, 0
+    while ends < 2 do
+      local b = rb(AI + x)
+      local n = b >= 0xF0 and SIZE[b - 0xF0] or 1
+      for k = 0, n - 1 do t[#t + 1] = string.format("%02X", rb(AI + x + k)) end
+      x = x + n
+      if b == 0xFF then ends = ends + 1 end
+    end
+    local got = table.concat(t)
+    M.log(string.format("[%s] species $%03X's script: %s", tag, sp, got))
+    M.assertEq(got, want[sp], string.format("%s: species $%03X's script is the one built before the announce was "
+      .. "added (vanilla's bytes)", tag, sp))
+  end
+  M.log(string.format("[%s] PASS static: no row of %d is theirs; %d script(s) vanilla's bytes", tag, rows, #sps))
+end
+
 -- M.monsterDlgReads(): the monster dialogue as the game reads it (wt/v052-tg-wob3: the English dialogue and its
 -- pointer table moved into their own segment in bank $CF's fill, text_main.asm).  Watches reads of the pointer
 -- table (MonsterDlgPtrs, 256 words) and of the text block behind it (MonsterDlg up to $CFC050, where monster_text
@@ -19877,7 +19980,7 @@ end
 --                           a case's waits ride that out, and only the battle's end counts as the boss gone
 --   cfg.prelude(W)          (optional) a step each case plays right after its open (Vargas's: the Ipoohs Fought
 --                           down, so that the cursor can reach him); the boss's turns run meanwhile
---   cfg.bswIgnore           (optional) battle switch bits a break itself sets (OT6_FUSE_HOLD: the Whelk's hold),
+--   cfg.bswIgnore           (optional) battle switch bits a break itself sets (OT6_FUSE_HOLD: Phunbaba's hold),
 --                           left out of the "outside" case's before/after comparisons
 --   cfg.allTargets          (optional) the move is queued on every standing member: its $B8 at dispatch covers
 --                           the standing party (Mega Volt, TekLaser on both, Kefka's Ice 2)

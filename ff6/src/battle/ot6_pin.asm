@@ -190,7 +190,8 @@ OT6_MARK_STATUS = STATUS3::SLOW | STATUS3::STOP | STATUS3::HASTE
 ; From Ot6BgHudLine, every frame a monster's line is live, right after its
 ; gauge read.  y = the slot offset (0,2..10), a = the gauge to draw
 ; (Ot6ShownGauge: $40 for a dead or petrified body, whose line draws empty
-; and so shows no mark).  Writes OT6_MARKCELL for the slot: the held mark
+; and so shows no mark; a body with no gauge, shieldless and unbroken, shows
+; none either).  Writes OT6_MARKCELL for the slot: the held mark
 ; while the slot is held (#539: OT6_SHOWN's odd byte, which Ot6Hold
 ; snapshots and each event's hit sets), else the live status 3; and, for a
 ; body whose fuse is lit (#561: OT6_FUSE bit 0, ot6_fuse.asm), the fuse's
@@ -209,6 +210,12 @@ OT6_MARK_STATUS = STATUS3::SLOW | STATUS3::STOP | STATUS3::HASTE
         lda     $03,s
         bit     #$40
         bne     @none           ; dead or petrified: no mark
+        and     #$bf            ; (bit 6 is clear here: the count and bit 7)
+        beq     @none           ; no gauge (shieldless, unbroken): no mark,
+                                ;   the trap's nor the fuse's (the owner's
+                                ;   flashback soldiers, battle 115: Stopped
+                                ;   scene bodies with no shield row showed
+                                ;   the knife, 2026-11-28)
         lda     f:Ot6HitBitTbl,x
         and     OT6_HOLD
         beq     @live

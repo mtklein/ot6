@@ -4373,13 +4373,11 @@ AIScript::_256:
                 end_if
         if_monster_timer 10
         if_monsters_alive MONSTER_2
-        if_battle_switch_clr 0, 0       ; ot6: not while the head is held out
-        if_battle_switch_clr 0, 1       ;   (a break), nor while it is called
-                set_battle_switch 0, 1  ; ot6: vanilla drew the head in here
-                reset_monster_timer     ;   ("Gruuu", kill_monsters MONSTER_2);
-                end                     ;   now it calls the head in, and the
-                                        ;   head announces it and draws in on
-                                        ;   its own turns (_308, its fuse)
+                dlg $05
+; Gruuu……
+                kill_monsters MONSTER_2, FADE_DOWN
+                reset_monster_timer
+                end
 
         if_self_dead
                 boss_death
@@ -4414,24 +4412,7 @@ AIScript::_257:
 ; ------------------------------------------------------------------------------
 
 ; vargas
-; OT6 (#561, wt/v051-tg-wob1; docs/design/bosses-wob.md block 3): his
-; telegraph.  The fuse block comes first, so that no other block (his Sabin
-; lines, his 50-count double Battle) can take the move's turn (ot6_fuse.asm,
-; the idiom): his rotation's second Battle arms it (monster switch 0), the
-; next turn says "Feel the wind!" and glows, and the turn after it is Gale
-; Cut, the rotation's own.  A break in between clears the switch: the rotation starts
-; over from its first turn.  Below the fuse block everything is vanilla's but
-; the rotation's middle turn, which was the Gale Cut the fuse now fires.
 AIScript::_259:
-        if_monster_switch_set 0
-                dlg $90
-; Feel the wind!
-                short_glow MONSTER_1
-                wait
-Ot6FuseVargas:                  ; the fuse is lit here (Ot6FuseTbl's row)
-                clr_monster_switch 0    ; the trigger's clear first, then the move
-                attack GALE_CUT
-                end_if
         if_battle_switch_set 0, 0
         if_battle_switch_clr 0, 4
         if_status_clr SABIN, CONDEMNED
@@ -4457,9 +4438,10 @@ Ot6FuseVargas:                  ; the fuse is lit here (Ot6FuseTbl's row)
                 attack BATTLE
                 end_if
         attack BATTLE
-        wait                    ; ot6: vanilla's next turn was `attack
-        attack BATTLE           ;   GALE_CUT` x3, which the fuse block fires
-        set_monster_switch 0    ; ot6: arms the fuse block (above)
+        wait
+        attack GALE_CUT, GALE_CUT, GALE_CUT
+        wait
+        attack BATTLE
         end
 
         if_self_dead
@@ -6861,39 +6843,16 @@ Ot6FuseUltros3:                 ; the fuse is lit here (Ot6FuseTbl's row)
 ; ------------------------------------------------------------------------------
 
 ; chupon
-; OT6 (bosses-wob.md block 19, wt/v052-tg-wob3): the airship deck's telegraph is Chupon's, and his temper its
-; trigger ("Better not irritate him!", Ultros's own line).  Every blow that strikes him is counted (his counter,
-; battle variable 3: nothing else in this fight uses it); on his first turn with three counted, "It inhales!" (battle
-; dialogue $94, Ifrit's line) and a glow announce it, and Fire Ball on the whole party comes on his next turn.  The
-; count is the fuse block's own condition: it only climbs until the move's turn clears it.  A break in between
-; cancels it and clears the count (Ot6FuseTbl, OT6_FUSE_VAR3): three more blows earn it again.  Blows that land on a
-; Broken Chupon count nothing (a counter that only counts is skipped while he is Broken, ot6_break.asm).  The fuse
-; block comes first, so his rotation cannot take the Fire Ball's turn, and Fire Ball comes only announced (his
-; rotation's second turn Fights where vanilla could pick it).  His dying Sneeze, which ends the battle, is vanilla's,
-; unchanged.  Ultros (_360) announces nothing on the deck.
 AIScript::_303:
-        if_battle_var_greater 3, 3
-                dlg $94
-; It inhales!
-                short_glow MONSTER_1
-                wait
-Ot6FuseChupon:                  ; the fuse is lit here (Ot6FuseTbl's row)
-                set_battle_var 3, 0     ; the trigger's clear first, then the move
-                set_target ALL_CHARS
-                attack FIRE_BALL
-                end_if
         attack BATTLE
         wait
-        attack BATTLE, BATTLE, BATTLE   ; ot6: Fire Ball comes only announced
-        end                             ;   (vanilla BATTLE, BATTLE, FIRE_BALL)
+        attack BATTLE, BATTLE, FIRE_BALL
+        end
 
         if_self_dead
                 set_target ALL_CHARS
                 attack SNEEZE
                 end_battle
-                end_if
-        if_hit                          ; ot6: his temper, counted (the fuse
-                add_battle_var 3, 1     ;   block above)
                 end_retal
 
 ; ------------------------------------------------------------------------------
@@ -6928,40 +6887,8 @@ AIScript::_305:
 ; ------------------------------------------------------------------------------
 
 ; head
-; OT6 (#561, wt/v051-tg-wob1; docs/design/bosses-wob.md block 1): the Narshe
-; Whelk's head (the WoR Presenter's is _309) carries the Whelk's telegraph, on
-; the body that holds the gauge, and the telegraph is the fight's own rhythm:
-; when the shell's clock calls the head in (battle switch 1, set by the
-; shell's _256 where vanilla's shell drew it in), the head says "It draws
-; in!" and glows, glows again on its next turn, and on the turn after that
-; draws into the shell, vanilla's "Gruuu" and FADE_DOWN.  The rhythm is not
-; vanilla's: the call comes on vanilla's clock, the hide about two head turns
-; later, the shell (its clock run by then) shows the head again on its next
-; turn, so the head stays in for less than one shell interval and hides about
-; half as often.  Every break of the
-; head, lit or not, clears the call (a lit one is cancelled: Ot6FuseTbl's row)
-; and sets battle switch 0 (OT6_FUSE_HOLD), which keeps the shell from calling
-; it in again, so the Broken head stays out for its whole window; its first
-; turn back clears the hold.  No new damage: the head attacks as
-; vanilla's did on its other turns (`attack BATTLE, BATTLE, SPECIAL`), and the
-; shell's Mega Volt counter is vanilla's.
 AIScript::_308:
-        if_battle_switch_set 0, 1
-                dlg $8e
-; It draws in!
-                short_glow MONSTER_2
-                wait
-Ot6FuseWhelk:                   ; the fuse is lit from here (Ot6FuseTbl's row)
-                short_glow MONSTER_2
-                wait
-Ot6FuseWhelkFire:               ; ... to here, the turn that fires it
-                clr_battle_switch 0, 1  ; the call's clear first, then the hide
-                dlg $05
-; Gruuu……
-                kill_monsters MONSTER_2, FADE_DOWN
-                end_if
         attack BATTLE, BATTLE, SPECIAL
-        clr_battle_switch 0, 0  ; ot6: a break's hold ends at its first turn back
         end
 
         if_self_dead

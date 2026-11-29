@@ -108,12 +108,13 @@ OT6_FUSE_SWITCH = $80           ; lit by a battle switch, not by a `wait`
 OT6_FUSE_HOLD   = $04           ; every break of this body, lit or not, sets
                                 ;   battle switch 0 and clears the battle
                                 ;   switches the row's +6 mask clears
-                                ;   (Ot6FuseHold): the Whelk's head, whose
-                                ;   battle switch 0 keeps the shell from
-                                ;   calling it in and whose +6 mask is that
-                                ;   call, so a break sends a pending call away
-                                ;   and the Broken head stays out for its
-                                ;   whole window
+                                ;   (Ot6FuseHold): Phunbaba's second visit,
+                                ;   whose battle switch 0 denies the breath
+                                ;   for the fight and whose +6 mask is its
+                                ;   lighting switch 1, so a break sends a
+                                ;   pending breath away (wt/v052-tg-wor1; the
+                                ;   Whelk's head, its first row, is vanilla's
+                                ;   again by the owner's ruling, 2026-11-28)
 OT6_FUSE_SETB0  = $20           ; the cancel also SETS battle switch 0 (a
                                 ;   lit row's once-flag: Umaro's cherry,
                                 ;   vanilla's "eaten" switch, so a break in
@@ -172,17 +173,18 @@ Ot6FuseTbl:
         ; ---- wt/v051-tg-wob1: World of Balance bosses 1-5 (bosses-wob.md) ----
         ; Each fuse block is its script's first, lit by a monster switch an
         ; ordinary turn sets; a break clears what the move's turn clears.
-        ; the Whelk's head: called in by the shell (battle switch 1), two
-        ; glowing turns, then it draws into the shell.  Every break of the
-        ; head, lit or not, clears the call and sets battle switch 0
-        ; (OT6_FUSE_HOLD), the hold that keeps the shell from calling it in
-        ; again until its first turn back
-        ot6_fuse $0134, Ot6FuseWhelk, Ot6FuseWhelkFire, $ff, $fd, OT6_FUSE_HOLD
+        ; (the Whelk's head announced nothing before wt/v051-tg-wob1 and
+        ; announces nothing again, by the owner's ruling of 2026-11-28: a
+        ; fight with a gimmick of its own is vanilla's; the Marshal's is the
+        ; first announced move).
+        ; Its line, "It draws in!", stays in monster_dlg_en.json as entry
+        ; $8E, unused, so no later line is renumbered
         ; the Marshal: switches 0 and 1, armed and announced (his rotation
         ; again)
         ot6_fuse $0064, Ot6FuseMarshal, Ot6FuseMarshal, $fc, $ff, 0
-        ; Vargas: switch 0 (his rotation again)
-        ot6_fuse $0103, Ot6FuseVargas, Ot6FuseVargas, $fe, $ff, 0
+        ; (Vargas, a fight with a gimmick of its own, announces nothing again:
+        ; the owner's ruling of 2026-11-28.  His line, "Feel the wind!",
+        ; stays in monster_dlg_en.json as entry $90, unused)
         ; the Lete River Ultros: switch 0 (his rotation again)
         ot6_fuse $012c, Ot6FuseUltros1, Ot6FuseUltros1, $fe, $ff, 0
         ; TunnelArmr: switch 0 (its rotation again)
@@ -244,9 +246,9 @@ Ot6FuseTbl:
         ; rotation's last turn (monster switch 2; 0 and 1 are its opening and
         ; its calls)
         ot6_fuse $0116, Ot6FuseFlameEater, Ot6FuseFlameEater, $fb, $ff, 0
-        ; Chupon: "It inhales!" (Ifrit's line), Fire Ball; armed by three blows
-        ; counted (battle variable 3), which a break clears
-        ot6_fuse $012f, Ot6FuseChupon, Ot6FuseChupon, $ff, $ff, OT6_FUSE_VAR3
+        ; (Chupon, a fight with a gimmick of its own, announces nothing again:
+        ; the owner's ruling of 2026-11-28; "It inhales!" is Ifrit's and
+        ; Shiva's line)
         ; the Air Force's MissileBay: "Missiles lock on!", Launcher; armed under
         ; 1,536 HP by a Missile turn (monster switch 0).  The bay's row: a break of the body
         ; leaves it lit

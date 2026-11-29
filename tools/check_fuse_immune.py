@@ -21,7 +21,7 @@ the species' blocked status bytes (MonsterProp +$14 and +$15, as LoadRageProp lo
 Imp $20 in +$14, Mute $08 and Berserk $10 in +$15).
 
     python3 tools/check_fuse_immune.py [--rom R] [--dbg D]   check (prints every row's verdict)
-    python3 tools/check_fuse_immune.py --selftest            four mutants red: Chupon open to Mute, Nerapa open to
+    python3 tools/check_fuse_immune.py --selftest            four mutants red: the Ice Dragon open to Mute, Nerapa open to
                                                              Berserk, Number 024 open to Imp (vanilla's bytes), and
                                                              the Tentacle $11B's real fire block (seat 1) casting
                                                              Fire (MP 4: it is open to Mute)
@@ -180,7 +180,7 @@ def main():
     s = syms(a.dbg)
     if a.selftest:
         fails = []
-        for sp, off, val, what in ((0x12F, 0x15, 0x63, "Chupon open to Mute and Berserk"),
+        for sp, off, val, what in ((0x149, 0x15, 0x82, "the Ice Dragon open to Mute and Berserk"),
                                    (0x118, 0x15, 0xCE, "Nerapa open to Berserk"),
                                    (0x10A, 0x14, 0xCF, "Number 024 open to Imp")):
             m = bytearray(rom)
@@ -207,7 +207,7 @@ def main():
         if fails:
             print("check_fuse_immune selftest: FAIL: " + "; ".join(fails))
             return 1
-        print("check_fuse_immune selftest: PASS (Chupon's, Nerapa's and Number 024's vanilla bytes are caught, and a "
+        print("check_fuse_immune selftest: PASS (the Ice Dragon's, Nerapa's and Number 024's vanilla bytes are caught, and a "
               "Fire in the Tentacle $11B's real fire block; the tree's ROM is clean)")
         return 0
     bad, lines = check(rom, s)

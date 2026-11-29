@@ -36,8 +36,12 @@ local STATE = "build/states/train_b68_entry.mss.lua"
 
 local TRAIN = 0x106
 
--- The cap: its run ended at f34,113 on the merged ROM (wt/v051-tg-wob1), so 70,000 is about 2x the longest.
-H.run({ maxFrames = 70000 }, {
+-- The cap: its run ended at f34,113 on the merged ROM (wt/v051-tg-wob1), and at f72,927 on wt/v053-whelk-vanilla's
+-- replay, whose draw gave the train its ordinary turns (the count toward the toot) rarely: its monster timer stood at
+-- 15 or more on most of its turns, so Acid Rain's block took them (the unbroken case's arming took 15 of its turns;
+-- build/attempts/wt/v053-whelk-vanilla/replay1/red/battle_ghosttrain-red.log, frame budget exceeded at 70,000;
+-- replay1/repair/battle_ghosttrain-measure.log).  150,000 is about 2x the longest.
+H.run({ maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

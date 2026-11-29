@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "6f12f222fc55585455805be63352ab09fae74af0d8bfe82bcd233766855880b0",
+  "sha256": "c5c47e232eca7e99bfb08b2a4a16859faf46c577d18b64bbefbfcb073890aab4",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "6f12f222fc55585455805be63352ab09fae74af0d8bfe82bcd233766855880b0",
-    "generator_sig": "b25d73250c5431bb52b848f657320092d126d0c364c32697cb0eadbc779635b0 gen_wor_tomb build/checkpoints/wor-kohlingen-v1/manifest.json build/checkpoints/wor-kohlingen-v1/wor-kohlingen.sram",
+    "payload_sha256": "c5c47e232eca7e99bfb08b2a4a16859faf46c577d18b64bbefbfcb073890aab4",
+    "generator_sig": "f94ce8f2a25615cfeb10854cefad7a815ea7bd3a0bd24d8a1b36c8b18c713991 gen_wor_tomb build/checkpoints/wor-kohlingen-v1/manifest.json build/checkpoints/wor-kohlingen-v1/wor-kohlingen.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-kohlingen-v1/manifest.json",
-        "sha256": "99c6326e7a646b79727d6c8c38bf5c778c90f1fac298add148f2160b1b1c51da"
+        "sha256": "2c3c0ce085a34ca068d07365952600e618685652df6a18e871f34c27be2a792e"
       }
     ]
   }
