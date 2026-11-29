@@ -13,7 +13,7 @@
 -- that tier.  A Runic absorb of an elemental spell arms the blade too, at
 -- the tier of the spell absorbed.  The rune joins her weapon's swings only
 -- on a body that is weak to it and neither absorbs, nulls nor halves it;
--- there the hit is multiplied by the tier (x2, x3, x4), chips one shield and
+-- there the hit takes its tier on its state's factor (x1, x1.5, x2; #571), chips one shield and
 -- is drawn in the element's colours.  While Break Blade runs (three of her
 -- turns) every landed hit of her weapon takes one shield, whatever the
 -- body's keys, and the rune waits.
@@ -50,7 +50,7 @@
 --     pressed on the row (a level-33 pool pays every tier), then put back;
 --   * Mute on her (she wears a Ribbon), for check 13, taken off after it.
 -- Everything asserted is read at the ROM's own routines (exec hooks on
--- Ot6RunicBP, Ot6RuneArm, Ot6TargetPre, Ot6Chip, Ot6RuneWeakMul, Ot6HitJoin,
+-- Ot6RunicBP, Ot6RuneArm, Ot6TargetPre, Ot6Chip, Ot6WeakHit, Ot6StateDmg, Ot6HitJoin,
 -- Ot6SwingPal_ext, LoadSpriteAnimPal, Ot6BpBegin, Ot6ActionEnd, Cmd_0b) and
 -- from RAM around her own action (its begin and its end), so a monster's
 -- turn in between is not counted to her.
@@ -530,8 +530,9 @@ local function arm()
   end)
 
   -- her hits: which pass (a weapon swing, or a spell or item pass), and per target the element byte, the
-  -- damage before the weak branch's multiplier (Ot6RuneWeakMul, entered only on that branch) and after it
-  -- (Ot6HitJoin), Ot6Chip, and the shields the hit took
+  -- damage as the weak branch notes the weakness (Ot6WeakHit, entered only on that branch; #571: it no longer
+  -- multiplies a monster's hit), the damage the state factor leaves (CalcMaxDmg, after Ot6StateDmg: x1.3
+  -- unbroken or x2 Broken, then the rune's tier), Ot6Chip, and the shields the hit took
   on(H.sym("Ot6WeaponClass"), function()
     local x = reg("x")
     S.cls = { swing = x < 8, ent = x & 0xFE, hand = x & 1 }
@@ -544,12 +545,17 @@ local function arm()
     local x, y = reg("x"), reg("y")
     if x ~= her() then return end
     S.hit = { f = H.frame, y = y, swing = S.cls ~= nil and S.cls.swing and S.cls.ent == x, hand = S.cls and S.cls.hand,
-      s0 = y >= 8 and H.readByte(0x3E38 + y) or 0, bb = bblade(), chip = false, weak = false, joined = false }
+      s0 = y >= 8 and H.readByte(0x3E38 + y) or 0, bb = bblade(), chip = false, weak = false, joined = false,
+      br0 = y >= 8 and H.readByte(0x3E88 + y) ~= 0 and (H.readByte(0x3ECB) & (1 << ((y - 8) // 2))) == 0 }
     S.hits[#S.hits + 1] = S.hit
   end)
   on(H.sym("Ot6Chip"), function() if S.hit ~= nil and reg("y") == S.hit.y then S.hit.chip = true end end)
-  on(H.sym("Ot6RuneWeakMul"), function()
+  on(H.sym("Ot6WeakHit"), function()
     if S.hit ~= nil and reg("y") == S.hit.y then S.hit.weak, S.hit.pre = true, H.readWord(0xF0) end
+  end)
+  on(H.sym("CalcMaxDmg"), function()
+    local h = S.hit
+    if h ~= nil and h.joined and h.out == nil and reg("y") == h.y then h.out = H.readWord(0xF0) end
   end)
   on(H.sym("Ot6HitJoin"), function()
     local h = S.hit
@@ -870,18 +876,30 @@ local function palTables(i)
   return H.readRomByte((H.sym("Ot6SwingPalTbl") & 0x3FFFFF) + i),
     H.readRomByte((H.sym("Ot6SwingHitPalTbl") & 0x3FFFFF) + i)
 end
--- the swings of a Fight the rune bites: every one carries the bit, takes the weak branch at the tier's
--- multiplier (x2, x3, x4: the damage word after Ot6RuneWeakMul against before it) and chips one shield
+-- the swings of a Fight the rune bites: every one carries the bit, takes the weak branch, lands at its state's
+-- factor and the tier's on top (#571: x1.3 on an unbroken body or x2 on one Broken before it, then x1, x1.5 or
+-- x2 at tiers 1-3, the old x2/x3/x4's ratio: the damage CalcMaxDmg reads against the weak branch's), and
+-- chips one shield
+local function runeOwed(v, brk, t)
+  v = brk and math.min(v * 2, 0xFFFF) or math.min(v + (v * 77) // 256, 0xFFFF)
+  if t == 2 then v = math.min(v + v // 2, 0xFFFF) elseif t == 3 then v = math.min(v * 2, 0xFFFF) end
+  return v
+end
 local function bites(tag, r, t)
   local bit, n = S.RB.bit, #r.swings
   H.assertEq(r.act.rune0, bit, tag .. ": her blade held the rune as she swung")
   H.assertEq(count(r.swings, function(h) return (h.el & bit) ~= 0 end), n, tag .. ": every swing's hit carries "
     .. "the rune's bit (Ot6HitJoin's $11A1)")
   H.assertEq(count(r.swings, function(h) return h.weak end), n, tag .. ": every swing took the weak branch "
-    .. "(Ot6RuneWeakMul ran once a swing)")
-  H.assertEq(count(r.swings, function(h) return h.weak and h.pre > 0 and h.dmg == h.pre * (t + 1) end), n,
-    string.format("%s: a tier-%d rune's hit is x%d (the damage after the weak branch's multiplier against "
-      .. "before it)", tag, t, t + 1))
+    .. "(Ot6WeakHit ran once a swing)")
+  for _, h in ipairs(r.swings) do
+    H.log(string.format("[spellblade] %s: swing f%d %s: weak branch %d, out %d (owed %d at tier %d)", tag, h.f,
+      h.br0 and "Broken" or "unbroken", h.pre or -1, h.out or -1, h.pre and runeOwed(h.pre, h.br0, t) or -1, t))
+  end
+  H.assertEq(count(r.swings, function(h) return h.weak and h.pre > 0 and h.dmg == h.pre
+      and h.out == runeOwed(h.pre, h.br0, t) end), n,
+    string.format("%s: a tier-%d rune's hit is its state's factor (x1.3 unbroken, x2 Broken) times x%s (#571)",
+      tag, t, ({ "1", "1.5", "2" })[t]))
   H.assertEq(count(r.swings, function(h) return h.chip and h.loss == 1 end), n, tag .. ": Ot6Chip ran once a swing "
     .. "and took one shield, whatever the tier")
   H.assertEq(count(r.procs, function(h) return (h.el & bit) ~= 0 end), 0, tag .. ": a pass that is no swing (her "
@@ -895,7 +913,7 @@ local function noBite(tag, r)
   H.assertEq(count(r.swings, function(h) return (h.el & bit) ~= 0 end), 0, tag .. ": no swing carried the rune's bit "
     .. "(Ot6HitJoin's $11A1)")
   H.assertEq(count(r.swings, function(h) return h.chip or h.weak end), 0, tag .. ": no swing took the weak branch "
-    .. "(Ot6Chip, Ot6RuneWeakMul)")
+    .. "(Ot6Chip, Ot6WeakHit)")
   H.assertEq(r.act.sh0 - r.act.sh1, 0, tag .. ": no shield was chipped")
   H.assertEq(#r.pals >= 1, true, tag .. ": her swing was drawn")
   H.assertEq(count(r.pals, function(p) return p.used ~= p.own or p.usedHit ~= p.ownHit end), 0, tag .. ": the swing "
