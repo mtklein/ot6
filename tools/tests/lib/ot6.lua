@@ -2141,11 +2141,22 @@ function M.dmgWatch(opts)
         h.broke and " (this hit broke it)" or ""), h.cls, h.bpcls or 0, h.dout, h.char and h.elemOwed or h.owed,
       ok and "" or "  ** not the rule"))
   end, emu.callbackType.exec, M.sym("CalcMaxDmg"))
+  -- the rule a bad hit broke, named for the failure (each mutant goes red at its own rule)
+  function w.ruleOf(h)
+    if h.din ~= h.elemOwed then
+      return h.char and "RULE char-weak: a member's weakness is vanilla's x2"
+        or "RULE no-vanilla-x2: a monster's element block takes no weakness factor"
+    end
+    if h.brk and not h.heal then return "RULE broken-flat: a hit on a body already Broken is x2, no weakness factor on top" end
+    if h.broke then return "RULE breaking-hit: the hit that breaks is judged unbroken (x1.3 on a weakness, no x2)" end
+    if h.owed ~= h.din then return "RULE unbroken-weak: an unbroken weakness hit is x1.3" end
+    return "RULE unbroken-whole: an unbroken hit off every weakness is whole, shields or none"
+  end
   function w.check(what)
     for _, h in ipairs(w.bad) do
-      error(string.format("%s: the hit at f%d on %s %d (base %d, element block %d owed %d, out %d owed %d) is not "
-        .. "the damage rule (DESIGN.md \"Damage by state\")", what, h.f, h.char and "member" or "monster", h.slot,
-        h.base, h.din, h.elemOwed, h.dout, h.char and h.elemOwed or h.owed), 0)
+      error(string.format("%s: %s -- the hit at f%d on %s %d (base %d, element block %d owed %d, out %d owed %d) is "
+        .. "not the damage rule (DESIGN.md \"Damage by state\")", what, w.ruleOf(h), h.f, h.char and "member" or "monster",
+        h.slot, h.base, h.din, h.elemOwed, h.dout, h.char and h.elemOwed or h.owed), 0)
     end
   end
   function w.summary()
