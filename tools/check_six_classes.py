@@ -24,7 +24,7 @@ ff6-en.dbg's symbols and held to it, rule by rule:
   glyph   Ot6ClassGlyphTbl, the HUD's cell for each class bit, is the same
           six cells, all different, and all white (Ot6ElemPalTbl 8..13)
   font    those six cells' art in the ROM's small font differs pairwise, and
-          the dagger, blunt, katana and spear are the redrawn art (ART)
+          is vanilla FF6's own item-type icon for each (ART, #571)
   skill   Ot6SkillClassTbl holds exactly the design's (ability, class) rows
   kit     Ot6KitClassTbl: a thief's hit, the coins, Umaro's club, a hire,
           Gau's fangs
@@ -117,64 +117,68 @@ KIT = [("a thief's hit", DAGGER), ("the coins", RANGED), ("Umaro's club", BLUNT)
        ("a hire's swing", SWORD | DAGGER | BLUNT | RANGED | KATANA | SPEAR), ("Gau's fangs", DAGGER)]
 GAU = 0x0B
 
-# the redrawn icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white), as
-# the owner was shown them (build/attempts/wt/v051-six-classes/glyphs-v3.png):
-# the spear upright, the dagger level with its point to the left, blunt a
-# mallet, the katana vanilla's mirrored (a thin blade up to the right).  The
-# sword and ranged (the thrown star) are vanilla's own cells.
+# the six icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white): since #571 each is FF6's
+# own item-type icon nearest Octopath's (owner, 2026-11-28: "use the preexisting game weapon type
+# icon that most closely resembles the octopath one"; Ranged: "let's stick with shuriken"), the
+# vanilla font's cells unchanged.  v0.51-v0.53 redrew the spear, dagger and blunt cells and mirrored
+# the katana (build/attempts/wt/v051-six-classes/glyphs-v3.png); the old and new rows side by side
+# are build/attempts/wt/v054-octopath/icons/old-new.png.
 ART = {
-    SPEAR: ["   #    ",
-            "  ###.  ",
-            "  ###.  ",
-            "   #..  ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   "],
-    DAGGER: ["        ",
-             "     #. ",
-             "     #. ",
-             "######oo",
-             " oooo#oo",
-             " ....#..",
-             "     #. ",
-             "      . "],
-    BLUNT: [" #####  ",
-            " #####. ",
-            " #####. ",
-            "  .o... ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   "],
+    SWORD: [  # $D9, the sword
+        "#o      ",
+        "#oo     ",
+        ".#oo    ",
+        " .#oo # ",
+        "  .#oo #",
+        "   .#o# ",
+        "   #.## ",
+        "   .# .#"],
+    SPEAR: [  # $DA, the lance
+        "#o      ",
+        "o##     ",
+        ".#o #   ",
+        " ..#    ",
+        "  #.o   ",
+        " ...oo  ",
+        "    .oo ",
+        "     .oo"],
+    DAGGER: [  # $D8, the dagger
+        "        ",
+        "        ",
+        "  #o    ",
+        "  .#o   ",
+        "   .#o  ",
+        "    ..o ",
+        "    .ooo",
+        "     .oo"],
+    KATANA: [  # $DB, the katana
+        "#       ",
+        "#o      ",
+        ".#o     ",
+        " .#o    ",
+        "  .#o # ",
+        "   ..#  ",
+        "    #.o ",
+        "    . .#"],
+    RANGED: [  # $DE, the shuriken
+        "#oo.  #.",
+        ".#o. #o.",
+        " .###oo.",
+        "  # #...",
+        "oo###   ",
+        "o#..o#  ",
+        "#.  oo# ",
+        ".   ...."],
+    BLUNT: [  # $DC, the rod
+        " ooo    ",
+        "oooo    ",
+        "oo.oo   ",
+        ".o.oo   ",
+        " ...oo  ",
+        "    .oo ",
+        "     .oo",
+        "      .."],
 }
-# vanilla's katana icon, a thin blade up to the left; the build's is this, mirrored
-VANILLA_KATANA = ["#       ",
-                  "#o      ",
-                  ".#o     ",
-                  " .#o    ",
-                  "  .#o # ",
-                  "   ..#  ",
-                  "    #.o ",
-                  "    . .#"]
-ART[KATANA] = [r[::-1] for r in VANILLA_KATANA]
-# vanilla's own art for the two cells the build keeps
-ART[SWORD] = ["#o      ",
-              "#oo     ",
-              ".#oo    ",
-              " .#oo # ",
-              "  .#oo #",
-              "   .#o# ",
-              "   #.## ",
-              "   .# .#"]
-ART[RANGED] = ["#oo.  #.",
-               ".#o. #o.",
-               " .###oo.",
-               "  # #...",
-               "oo###   ",
-               "o#..o#  ",
-               "#.  oo# ",
-               ".   ...."]
 
 
 def load_syms(dbg_path):

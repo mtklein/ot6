@@ -1302,6 +1302,15 @@ check("six_classes",
       ["tools/check_six_classes.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "build/mutants/sixpike.sfc", "ff6/tools/char_table/text_en.json",
        "ff6/tools/char_table/small_symbols_en.json"])
+# #571: one weakness order (Octopath's, with OT6's keys) everywhere a row or
+# the six types are listed: the ROM's draw-order table the HUD walks, and the
+# lists and tables of the player docs, the booklet's source and the school's
+# advisor.  The selftest swaps two keys in each kind of place.
+check("weak_order",
+      "python3 tools/check_weak_order.py --selftest && python3 tools/check_weak_order.py",
+      ["tools/check_weak_order.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
+       "docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md", "docs/release-notes-next.md",
+       "README.md", "tools/manual/manual.html", "ff6/src/text/dlg1_en.json"])
 check("spell_grants",
       "python3 tools/check_spell_grants.py --selftest"
       " && python3 tools/check_spell_grants.py",

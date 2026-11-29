@@ -16,11 +16,11 @@ every weapon one class, `Ot6SkillClassTbl` every class-bearing skill.
 | Class | Weapons | Skills that carry it | Who really holds it | Icon |
 |---|---|---|---|---|
 | **Sword** | the straight swords (every sword but the five curved ones) | Edgar's Chain Saw | Terra, Celes, Leo (Edgar and Locke when they carry one) | $d9 |
-| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs (his empty hand, and his Fight while he rages) | Locke's Trickshot and Dismantle | Locke, Shadow, Gau, Sabin (with claws) | $d8 |
 | **Spear** | spears and lances | Edgar's Drill | Edgar, Mog | $da |
+| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs (his empty hand, and his Fight while he rages) | Locke's Trickshot and Dismantle | Locke, Shadow, Gau, Sabin (with claws) | $d8 |
 | **Katana** | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | every SwdTech that cuts (Dispatch, Slash, Quadra Slam, Stunner, Cleave) | Cyan, Terra and Celes (with a curved sword) | $db |
-| **Blunt** | bare fists; the knuckles (MetalKnuckle, Kaiser, Fire Knuckle); rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon | $dc |
 | **Ranged** | thrown stars; Darts, Doom Darts; Cards, Trump, Dice; the boomerangs and rings (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss | Setzer, Shadow (Throw), Edgar (AutoCrossbow) | $de |
+| **Blunt** | bare fists; the knuckles (MetalKnuckle, Kaiser, Fire Knuckle); rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon | $dc |
 
 Spear is thin on purpose: Edgar and Mog. A plan on another branch (#567)
 would let the Dragoon Boots' wearer equip a spear; it is not built.
@@ -104,8 +104,8 @@ weakness became one class its own weapons went to:
 | Was | Is one of |
 |---|---|
 | slash | Sword or Katana |
-| pierce | Dagger, Spear or Ranged |
-| bludgeon | Blunt or Ranged |
+| pierce | Spear, Dagger or Ranged |
+| bludgeon | Ranged or Blunt |
 | special ¤ | Ranged or Blunt |
 
 Which one, in order (`tools/six_classes/split.py`, whose `--report-only`
@@ -139,7 +139,7 @@ Each weapon's item icon is its break class icon, on every surface
 that renders item names: item menu, shops, equip, battle lists. The
 icon byte is the first byte of the item name, so a single data table
 covers every surface, and the item menu's type column reads
-DAGGER / SWORD / SPEAR / KATANA / BLUNT / RANGED from the same byte.
+SWORD / SPEAR / DAGGER / KATANA / RANGED / BLUNT from the same byte.
 Classless weapons (Heal Rod) show a small dash. Armor, relic, tool, and
 consumable icons are unchanged from vanilla.
 
@@ -150,17 +150,17 @@ white, side by side, so each blade is on its own axis
 | Class | Cell | Glyph |
 |---|---|---|
 | Sword | $d9 | vanilla's sword: a broad blade up and to the left |
-| Katana | $db | vanilla's katana, mirrored: a thin blade up and to the right |
 | Spear | $da | redrawn: upright, a leaf head on a thin shaft |
 | Dagger | $d8 | redrawn: level, the point to the left |
-| Blunt | $dc | redrawn: a mallet, a broad head on a short shaft |
+| Katana | $db | vanilla's katana, mirrored: a thin blade up and to the right |
 | Ranged | $de | vanilla's thrown star |
+| Blunt | $dc | redrawn: a mallet, a broad head on a short shaft |
 
 The first hit on a hidden weakness names it: "Weak against swords",
 "daggers", "spears", "katanas", "blunt" or "ranged".
 
 The line under a monster has four weakness cells, elements first, then
-classes in the order Sword, Dagger, Blunt, Ranged, Katana, Spear. A body
+classes in the order Sword, Spear, Dagger, Katana, Ranged, Blunt. A body
 with more weaknesses than cells has them all the same. A body every class
 breaks (the Intangir, the Speck) shows one cell for the six: a '?' until
 any weapon chips it, then the any-weapon mark, vanilla's sparkle at $df
@@ -181,11 +181,11 @@ scenario split is the stress test:
 | Narshe intro | (magitek: TekMissile is Ranged) | fire, bolt | beam-weak, tutorial-obvious |
 | Figaro → Kolts | **Dagger, Dagger, Spear** going up, Ranged with Edgar's AutoCrossbow (a Sword if he buys the Mithril Blade); Blunt only after Sabin | **fire, poison** (+cure) | authored: poison is the second key ✦ |
 | **Locke scenario** | Dagger only | none | *everything* in occupied South Figaro takes a Dagger ✦ |
-| **Sabin scenario** | Blunt, and Dagger with a claw from Mobliz (Sabin), Katana (Cyan), Dagger and Ranged (Shadow), Dagger (Gau) | holy, fire, wind | Phantom Train: holy + Katana featured |
+| **Sabin scenario** | Blunt (Sabin; Dagger with a claw from Mobliz), Katana (Cyan), Dagger and Ranged (Shadow), Dagger (Gau) | fire, wind, holy | Phantom Train: holy + Katana featured |
 | **Terra/Banon scenario** | Sword, Spear and Ranged (Edgar), Blunt (Banon's rod) | fire, ice, bolt, poison | mage-check spread |
 | Zozo | reunited | most | first dungeon needing a per-encounter read |
 | Opera → Vector | + Setzer (Ranged: cards, dice, darts) | — | fliers that take a point + enemies weak to what is thrown |
-| Magitek factory | all | all | armored spread: Blunt and Dagger featured |
+| Magitek factory | all | all | armored spread: Dagger and Blunt featured |
 | Sealed Gate / Thamasa | + Strago/Relm (Blunt: rods, brushes) | + lores | spirits: elements first |
 | Floating Continent | final WoB party | all | final check: every class and element locks once |
 

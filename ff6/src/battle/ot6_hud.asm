@@ -388,119 +388,110 @@
         longa
         sta     OT6_HUDLEAD,y
         shorta0
-        ; weakness slots into cells 1-4: elements first (vanilla's own
-        ; data), then the class weaknesses, sharing the same four cells.
-        ; a fifth weakness is truncated, which is the deliberate cap: the
+        ; weakness slots into cells 1-4, in Octopath's fixed order (#571):
+        ; one draw-order table (Ot6WeakOrderTbl, ot6_icons.asm) names the
+        ; fourteen keys, the weapon types first, then the elements, and the
+        ; same table orders every other place a row is shown.  A key the
+        ; body is weak to claims the next cell: its icon once revealed, else
+        ; a grey '?'.  A fifth weakness is truncated, the deliberate cap: the
         ; row is five cells wide (the shadow strip has no room for more
-        ; without moving the $57c0+ occupants), and no authored WoB species
-        ; exceeds 4 total today (speck's 4 classes ride an element-free
-        ; body). revealed-vs-'?' behavior is identical on both axes.
+        ; without moving the $57c0+ occupants).  A body every type breaks
+        ; (the Intangir, the Speck) shows one cell for the six at the first
+        ; type's place, the any-weapon mark (#566), '?' until any type of it
+        ; is revealed.
 @slots: phx                     ; base on stack for the cap test
-        lda     #$01
-        sta     OT6_SCR_BIT
         lda     #$00
-        sta     OT6_SCR_IDX     ; element index
-@elem:  lda     OT6_SCR_BIT
-        beq     @cls            ; elements walked: on to the classes
-        and     $3be8,y
-        beq     @next
+        sta     OT6_SCR_IDX     ; the draw-order position
+        sta     OT6_SCR_BIT     ; nonzero: the any-weapon cell is drawn
+@ord:   lda     OT6_SCR_IDX
+        cmp     #OT6_WEAK_KEYS
+        jcs     @edone          ; all fourteen walked
+        phx
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     f:Ot6WeakOrderTbl,x
+        sta     $3ed3           ; scratch: the key (0-7 element, 8-13 type)
+        tax
+        lda     f:Ot6KeyBitTbl,x
+        plx
+        sta     $3ed2           ; scratch: its bit on its axis
+        lda     $3ed3
+        cmp     #$08
+        bcs     @cls
+        lda     $3ed2
+        and     $3be8,y         ; weak elements
+        jeq     @next
         inx
         inx                     ; claim the next cell
         txa
         sec
         sbc     $01,s           ; cells used so far (byte diff, same page)
         cmp     #$09
-        jcs     @edone          ; past slot cell 4 (offsets +6..+12);
-                                ;   long branch: the class loop sits between
-        lda     OT6_SCR_BIT
-        and     $3e91,y
+        jcs     @edone          ; past slot cell 4 (offsets +6..+12)
+        lda     $3ed2
+        and     $3e91,y         ; revealed elements
         beq     @q
-        phx
-        lda     OT6_SCR_IDX
-        longa
-        and     #$00ff
-        tax
-        shorta0
-        lda     f:Ot6ElemGlyphTbl,x
-        sta     $3ed3           ; scratch: glyph (strip's old slot, free)
-        lda     f:Ot6ElemPalTbl,x
-        ora     #$21
-        plx
-        sta     f:$7e0000+OT6_SHADOW+5,x
-        lda     $3ed3
-        sta     f:$7e0000+OT6_SHADOW+4,x
-        bra     @next
-@q:     lda     #OT6_QMARK_ATTR ; '?' in grey: attr first, as above
-        sta     f:$7e0000+OT6_SHADOW+5,x
-        lda     #OT6_QMARK
-        sta     f:$7e0000+OT6_SHADOW+4,x
-@next:  asl     OT6_SCR_BIT
-        inc     OT6_SCR_IDX
-        bra     @elem
-@cls:   ; class-weakness slots: same claim/cap flow, from the authored
-        ; class mask (OT6_BP_CLASS monster half, seeded at battle init) and the
-        ; revealed-classes byte the chips and codex maintain. the icons
-        ; are the vanilla item-class glyphs, white (the default $21 attr
-        ; from the fill is already in place, so only the glyph byte is
-        ; written; the '?' writes its grey attr first).
-        lda     #$01
-        sta     OT6_SCR_BIT
-        lda     #$00
-        sta     OT6_SCR_IDX     ; class index 0-5
-        lda     $3ea4,y         ; #566: a body every class breaks says so in
-        and     #OT6_CLASSES    ;   ONE cell, the any-weapon mark (six icons
-        cmp     #OT6_CLASSES    ;   would not fit the line's four cells): the
-        bne     @cbit           ;   mark once any class of it is revealed
+        bra     @icon
+@cls:   lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
+        and     #OT6_CLASSES
+        cmp     #OT6_CLASSES
+        bne     @one
+        lda     OT6_SCR_BIT
+        bne     @next           ; the any-weapon cell is drawn: no type
+        inc     OT6_SCR_BIT     ;   has its own
         inx
         inx                     ; claim the next cell
         txa
         sec
         sbc     $01,s
         cmp     #$09
-        bcs     @edone          ; past slot cell 4
+        jcs     @edone          ; past slot cell 4
         lda     $3ea5,y
         and     #OT6_CLASSES
-        beq     @anyq
+        beq     @q
         lda     #OT6_ANYWEAPON
         sta     f:$7e0000+OT6_SHADOW+4,x
-        bra     @edone
-@anyq:  lda     #OT6_QMARK_ATTR ; '?' in grey, attr first
-        sta     f:$7e0000+OT6_SHADOW+5,x
-        lda     #OT6_QMARK
-        sta     f:$7e0000+OT6_SHADOW+4,x
-        bra     @edone
-@cbit:  lda     OT6_SCR_BIT
-        cmp     #OT6_CLASSES+1
-        bcs     @edone          ; all six classes walked
-        and     $3ea4,y         ; monster class weaknesses (OT6_BP_CLASS + 8)
-        beq     @cnext
+        bra     @next
+@one:   lda     $3ed2
+        and     $3ea4,y
+        beq     @next
         inx
         inx                     ; claim the next cell
         txa
         sec
-        sbc     $01,s           ; cells used so far (byte diff, same page)
+        sbc     $01,s
         cmp     #$09
-        bcs     @edone          ; past slot cell 4
-        lda     OT6_SCR_BIT
-        and     $3ea5,y         ; revealed classes (OT6_BOOST_REVEALED + 8)
-        beq     @cq
-        phx
-        lda     OT6_SCR_IDX
+        jcs     @edone          ; past slot cell 4
+        lda     $3ed2
+        and     $3ea5,y         ; revealed types (OT6_BOOST_REVEALED + 8)
+        beq     @q
+@icon:  phx
+        lda     $3ed3
         longa
         and     #$00ff
         tax
         shorta0
-        lda     f:Ot6ClassGlyphTbl,x
-        plx
-        sta     f:$7e0000+OT6_SHADOW+4,x
-        bra     @cnext
-@cq:    lda     #OT6_QMARK_ATTR ; '?' in grey, attr first
+        lda     f:Ot6ElemPalTbl,x       ; the key's colour (types: white)
+        ora     #$21
+        xba
+        cpx     #$0008
+        bcs     @tg
+        lda     f:Ot6ElemGlyphTbl,x
+        bra     @put
+@tg:    lda     f:Ot6ClassGlyphTbl-8,x
+@put:   plx
+        longa                   ; whole-word store: the nmi flush can fire
+        sta     f:$7e0000+OT6_SHADOW+4,x        ;   between two byte stores
+        shorta0
+        bra     @next
+@q:     lda     #OT6_QMARK_ATTR ; '?' in grey: attr first, as above
         sta     f:$7e0000+OT6_SHADOW+5,x
         lda     #OT6_QMARK
         sta     f:$7e0000+OT6_SHADOW+4,x
-@cnext: asl     OT6_SCR_BIT
-        inc     OT6_SCR_IDX
-        bra     @cbit
+@next:  inc     OT6_SCR_IDX
+        jmp     @ord
 @edone: plx
 @done:  ; commit: recompute-and-compare, adopted only on quiet ticks.
         ; the anchor holds while OT6_SCRIPTBUSY is up (a battle script may

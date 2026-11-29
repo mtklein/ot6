@@ -156,15 +156,21 @@ local function hudText(t)
   for i = 1, 4 do p[i] = string.format("%04X", t[i]) end
   return table.concat(p, " ")
 end
--- which weakness cell a class takes on a body: its elements first, then its
--- classes in bit order (ot6_hud.asm @slots); 1..4, or more when the line has
--- no cell left for it.  A body every class breaks has one cell for them all,
--- the any-weapon mark (ot6_hud.asm @cls).
+-- which weakness cell a class takes on a body: the one order (#571, ot6_hud.asm @slots), the types first in
+-- Octopath's order -- Sword, Spear, Dagger, Katana, Ranged, Blunt -- then the elements; 1..4, or more when the
+-- line has no cell left for it.  A body every class breaks has one cell for them all, the any-weapon mark,
+-- at the first type's place.
 local ALL, ANYWEAPON = 0x3F, 0xDF
+local ORDER = { 0x01, 0x20, 0x02, 0x10, 0x08, 0x04 }
 local function everyClass(s) return (row(s) & ALL) == ALL end
 local function hudCellOf(s, bit)
-  if everyClass(s) then return bits(weakElems(s)) + 1 end
-  return bits(weakElems(s)) + bits(row(s) & (bit - 1)) + 1
+  if everyClass(s) then return 1 end
+  local before = 0
+  for _, b in ipairs(ORDER) do
+    if b == bit then break end
+    before = before | b
+  end
+  return bits(row(s) & before) + 1
 end
 
 -- ---- what one attack did, read at the ROM's own stores ----------------------

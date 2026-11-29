@@ -128,17 +128,17 @@ fist, which is Blunt.
 | Type | Icon | Weapons | Skills |
 |---|---|---|---|
 | Sword | a broad blade, up and to the left | swords, but the five curved ones | Edgar's Chain Saw |
-| Dagger | a short blade lying level | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs | Locke's Trickshot and Dismantle |
 | Spear | a spear standing upright | spears and lances | Edgar's Drill |
+| Dagger | a short blade lying level | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs | Locke's Trickshot and Dismantle |
 | Katana | a thin blade, up and to the right | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
-| Blunt | a mallet | bare fists; MetalKnuckle, Kaiser and Fire Knuckle; rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
 | Ranged | a throwing star | Shuriken and the other thrown stars; Darts; Cards, Trump and Dice; boomerangs, the Hawk Eye and the other thrown rings | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
+| Blunt | a mallet | bare fists; MetalKnuckle, Kaiser and Fire Knuckle; rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
 
 Skills have a type of their own: Edgar's AutoCrossbow is Ranged and his
 Chain Saw a Sword hit, whatever he holds. A weapon with an element hits the
 weapon's type and its element at once. The first hit on a weapon weakness you
-had not found says which it was: "Weak against swords", daggers, spears,
-katanas, blunt or ranged.
+had not found says which it was: "Weak against swords", spears, daggers,
+katanas, ranged or blunt.
 
 Each character has a type of their own, and most can equip a second:
 
@@ -169,7 +169,7 @@ Glove, Gauntlet and Merit Award.
 
 ### Elements
 
-Fire, ice, lightning, wind, earth, water, holy and poison. A spell hits the
+Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the
 weakness of its element, and the Magic list shows each spell's element as
 an icon. A hit on an elemental weakness also does FF6's usual extra damage.
 
