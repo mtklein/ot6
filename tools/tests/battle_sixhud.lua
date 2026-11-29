@@ -70,14 +70,15 @@ local ELEMS = {   -- fire, ice, bolt, wind, pearl, poison, earth, water
 }
 -- Ot6ClassGlyphTbl's index for a class bit (the table is in bit order)
 local function bitIndex(b) local i = 0; while b > 1 do b = b >> 1; i = i + 1 end; return i end
--- ' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white: vanilla FF6's own item-type icons (#571)
+-- ' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white: vanilla FF6's own item-type icons (#571), the rod's
+-- head raised from grey to the white stroke (vanilla's rod is grey alone, the '?' grey)
 local ART = {
   sword  = { "#o      ", "#oo     ", ".#oo    ", " .#oo # ", "  .#oo #", "   .#o# ", "   #.## ", "   .# .#" },
   spear  = { "#o      ", "o##     ", ".#o #   ", " ..#    ", "  #.o   ", " ...oo  ", "    .oo ", "     .oo" },
   dagger = { "        ", "        ", "  #o    ", "  .#o   ", "   .#o  ", "    ..o ", "    .ooo", "     .oo" },
   katana = { "#       ", "#o      ", ".#o     ", " .#o    ", "  .#o # ", "   ..#  ", "    #.o ", "    . .#" },
   ranged = { "#oo.  #.", ".#o. #o.", " .###oo.", "  # #...", "oo###   ", "o#..o#  ", "#.  oo# ", ".   ...." },
-  blunt  = { " ooo    ", "oooo    ", "oo.oo   ", ".o.oo   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
+  blunt  = { " ###    ", "####    ", "##.##   ", ".#.##   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
 }
 local ANYWEAPON = 0xDF                  -- the design: the mark for a body every class breaks
 local QMARK = (H.HUD_QMARK_ATTR << 8) | 0xBF

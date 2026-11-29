@@ -120,7 +120,7 @@ GAU = 0x0B
 # the six icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white): since #571 each is FF6's
 # own item-type icon nearest Octopath's (owner, 2026-11-28: "use the preexisting game weapon type
 # icon that most closely resembles the octopath one"; Ranged: "let's stick with shuriken"), the
-# vanilla font's cells unchanged.  v0.51-v0.53 redrew the spear, dagger and blunt cells and mirrored
+# vanilla font's cells (the rod's head raised from grey to white, below).  v0.51-v0.53 redrew the spear, dagger and blunt cells and mirrored
 # the katana (build/attempts/wt/v051-six-classes/glyphs-v3.png); the old and new rows side by side
 # are build/attempts/wt/v054-octopath/icons/old-new.png.
 ART = {
@@ -169,11 +169,11 @@ ART = {
         "o#..o#  ",
         "#.  oo# ",
         ".   ...."],
-    BLUNT: [  # $DC, the rod
-        " ooo    ",
-        "oooo    ",
-        "oo.oo   ",
-        ".o.oo   ",
+    BLUNT: [  # $DC, the rod: vanilla's drew it in grey alone, the '?' grey; its head is raised to the white
+        " ###    ",  # stroke the other five are drawn in, so a revealed Blunt does not read as an unrevealed
+        "####    ",  # weakness (#397's rule: the gauge and the types white, the '?' grey)
+        "##.##   ",
+        ".#.##   ",
         " ...oo  ",
         "    .oo ",
         "     .oo",
