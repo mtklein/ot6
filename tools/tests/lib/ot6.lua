@@ -2099,7 +2099,8 @@ function M.dmgWatch(opts)
     local y = emu.getState()["cpu.y"] & 0xFF
     if y > 0x12 or (y & 1) == 1 then cur = nil; return end
     local mon = y >= 8
-    cur = { y = y, char = not mon, slot = mon and (y - 8) // 2 or y // 2, base = M.readWord(0xF0), f = M.frame }
+    cur = { y = y, char = not mon, slot = mon and (y - 8) // 2 or y // 2, base = M.readWord(0xF0), f = M.frame,
+      x = emu.getState()["cpu.x"] & 0xFF }
     if mon then
       cur.sh = M.readByte(0x3E38 + y)
       cur.brk = M.readByte(0x3E88 + y) ~= 0

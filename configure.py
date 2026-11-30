@@ -644,6 +644,9 @@ TEST_ENV = {
     # learns it; the Continue, a walk and two or more battles (9k frames)
     "battle_bumrush": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
+    # #571: a multi-hit action's later hits land Broken (SABIN's 1-BP Fight by Duncan's house)
+    "battle_laterhits": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
     # #388 review: GOGO's Mimic of it under three points runs Pummel, from the
     # factory's save in Kefka's Tower (party 3: SABIN and GOGO together)
     # #554: Bum Rush's four blows play one animation (staged HP so all land)
@@ -1081,6 +1084,7 @@ for tag, t, mutant, want in (
         ("break_octvan2x", "battle_break", "octvan2x", "RULE no-vanilla-x2"),
         ("charweak_octcharweak", "battle_charweak", "octcharweak", "RULE char-weak"),
         ("charweak_octhalf", "battle_charweak", "octhalf", "RULE unbroken-whole"),
+        ("laterhits_octstack", "battle_laterhits", "octstack", "RULE broken-flat"),
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
