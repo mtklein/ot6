@@ -499,7 +499,7 @@ local function branch(cls, side)
         -- there run differently, and the dealt draws now show both)
         if not (r.brk0[q] and not broken(q)) and r.here0[q] then
           H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
-        else
+        elseif shields(q) ~= r.shAll0[q] then
           H.log(string.format("[six] %s: slot %d was Broken or not standing as the record opened (%d -> %d "
             .. "shields): its gauge refilled, no chip", name, q, r.shAll0[q], shields(q)))
         end

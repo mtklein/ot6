@@ -19427,6 +19427,12 @@ function M.kitBattle(plan, opts)
       pulse("a")
     elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened then
       pulse("b")   -- a window this entry did not open (an earlier entry's, closing)
+    elseif st == 0x24 then
+      -- the Row window, which no entry opens: a LEFT read at the command
+      -- window (a target select's side tap landing as it closed) opened it.
+      -- Back out; the entry is entered again from the command window
+      -- (battle_sixchip's blunt arm sat in it for 9,000 frames, #571's replay)
+      pulse("b")
     elseif st == 0x2A and p.mtek ~= nil then
       -- the MagiTek list (#373, BATTLE.ST_MTEK: two columns, entry = row * 2 + column, the column at $893F and the
       -- row at $8943 per actor): p.mtek is the entry (0 = Fire Beam, the attack $83 + entry)
