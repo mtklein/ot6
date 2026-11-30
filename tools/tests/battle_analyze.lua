@@ -16,7 +16,12 @@
 -- whose weaknesses the HUD has not all revealed, when the field has one),
 -- then at 1 BP in a battle with two or more scannable bodies.  Everyone
 -- else Defends.  A battle with no such body is fought out and the next
--- taken.  Nothing is written.
+-- taken.  One declared write (tools/state_write_waivers.txt): as the 1 BP
+-- cast's message tail enters Ot6ScanWeakMsgs, its scratch weak mask ($EE)
+-- is set to all eight elements, so the order rule has eight messages to
+-- order whatever the drawn body is weak to (a body weak to poison and wind
+-- or pearl, the only pairs vanilla's bit order puts apart, comes by no
+-- draw here); $EE is the routine's input and nothing reads it after.
 --
 -- Which bodies a cast read is taken from the reveal itself: the pending
 -- bytes Ot6AnalyzeOne writes (OT6_RVPEND_ELEM $7EED45 + 2*slot, _CLS
@@ -35,7 +40,11 @@
 --      holds them for the species;
 --   2. at 1 BP: Ot6AnalyzeOne read every present, scannable body, and each
 --      one's revealed bytes hold its weaknesses afterwards;
---   1b. Scan's "weak against" messages name the weak elements in the one order (#571, Ot6ScanWeakMsgs);
+--   1b. Scan's "weak against" messages (the $2D6F writes Ot6ScanWeakMsgs
+--       makes, which come after STRAGO's Ot6ActionEnd, read once the battle
+--       is over): unboosted, exactly the target's weak elements less its
+--       halved, absorbed and nulled ones, in the one order; at 1 BP, the
+--       eight injected, in the one order (RULE scan-order, #571);
 --   3. Scan cost its price at each boost (3 MP; at 1 BP the x2.5 ladder
 --      every boosted spell pays, H.battleSpellPrice), and the bank paid the
 --      boost.
@@ -57,6 +66,10 @@ local function codexBase()
 end
 local function codexElem(sp) return emu.read(codexBase() + 0x10 + sp, emu.memType.snesMemory) end
 local function codexCls(sp) return emu.read(codexBase() + 0x190 + sp, emu.memType.snesMemory) end
+local function scanMask(s)     -- Scan's $EE: weak elements less halved, absorbed and nulled (battle_main's tail)
+  local e = ent(s)
+  return H.readByte(0x3BE0 + e) & ~(H.readByte(0x3BE1 + e) | H.readByte(0x3BCC + e) | H.readByte(0x3BCD + e)) & 0xFF
+end
 local function body(s)
   local e = ent(s)
   return { present = present(s), sp = species(s), weak = H.readByte(0x3BE0 + e) & ~H.readByte(0xEDD8 + e - 8) & 0xFF,
@@ -68,7 +81,7 @@ local function unread(b)
   return b.present and b.scan and ((b.weak & ~b.rev) ~= 0 or (b.cls & ~b.rcls) ~= 0)
 end
 
-local seat, rec, recs = nil, nil, {}
+local seat, rec, recs, msgCast = nil, nil, {}, nil
 local function inAnalyzeOne(st)
   local pc = (st["cpu.k"] << 16) | st["cpu.pc"]
   local a = H.sym("Ot6AnalyzeOne")
@@ -90,13 +103,27 @@ local function arm()
     local e = seat * 2
     rec = { pend = H.readByte(0x3E9D + e), bank0 = H.readByte(0x3E9C + e), mp0 = H.readWord(0x3C08 + e),
       b0 = bodies(), f = H.frame, read = {} }
+    msgCast = rec
   end, emu.callbackType.write, 0x7E3410, 0x7E3410)
-  -- Scan's "weak against <element>" messages ($2D6F = $15 + the element's bit index), as the cast prints them
+  -- Scan's "weak against <element>" messages ($2D6F = $15 + the element's bit index), as Ot6ScanWeakMsgs
+  -- writes them.  They print after the level, HP and MP lines, well after STRAGO's Ot6ActionEnd, so they go
+  -- to the last cast armed (msgCast), whatever its window; only the routine's own writes count
+  local sw0, sw1 = H.sym("Ot6ScanWeakMsgs"), H.sym("Ot6KeyBitTbl")   -- the proc, and the table after it
   emu.addMemoryCallback(function(_, v)
-    if rec == nil or rec.ended or v < 0x15 or v > 0x1C then return end
-    rec.msgs = rec.msgs or {}
-    rec.msgs[#rec.msgs + 1] = v - 0x15
+    if msgCast == nil then return end
+    local st = emu.getState()
+    local pc = (st["cpu.k"] << 16) | st["cpu.pc"]
+    if pc < sw0 or pc >= sw1 then return end
+    msgCast.msgs = msgCast.msgs or {}
+    msgCast.msgs[#msgCast.msgs + 1] = v - 0x15
   end, emu.callbackType.write, 0x7E2D6F, 0x7E2D6F)
+  -- the injection: the 1 BP cast's tail enters with $EE = every element (declared above)
+  emu.addMemoryCallback(function()
+    if msgCast == nil or msgCast.pend ~= 1 or msgCast.injected then return end
+    msgCast.injected = true
+    msgCast.eeIn = H.readByte(0x00EE)
+    H.writeByte(0x00EE, 0xFF)
+  end, emu.callbackType.exec, sw0, sw0)
   local ae = H.sym("Ot6ActionEnd")
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or seat == nil then return end
@@ -132,16 +159,15 @@ local function holds(n, o, what)
 end
 -- #571 review: Scan's messages name the weak elements in the one order (fire, ice, bolt, wind, pearl, poison, earth,
 -- water: Ot6ScanWeakMsgs walks Ot6WeakOrderTbl), not vanilla's bit order (poison before wind)
-local ELEM_RANK = { [0] = 0, [1] = 1, [2] = 2, [4] = 3, [5] = 4, [3] = 5, [6] = 6, [7] = 7 }
-local function checkMsgs(r, what)
-  local m, ranks = r.msgs or {}, {}
-  for i, b in ipairs(m) do ranks[i] = ELEM_RANK[b] end
-  H.log(string.format("[analyze] %s: Scan's weak-against messages, by element bit: %s", what,
-    #m > 0 and table.concat(m, " ") or "none"))
-  for i = 2, #ranks do
-    H.assertEq(ranks[i] > ranks[i - 1], true, string.format("%s: RULE scan-order: Scan's messages come in the one "
-      .. "order (element bits %s)", what, table.concat(m, " ")))
-  end
+local ONE_ORDER = { 0, 1, 2, 4, 5, 3, 6, 7 }   -- element bits, as Ot6WeakOrderTbl walks them
+local function checkMsgs(r, what, mask)
+  local m, want = r.msgs or {}, {}
+  for _, b in ipairs(ONE_ORDER) do if (mask >> b) & 1 == 1 then want[#want + 1] = b end end
+  local got, exp = table.concat(m, " "), table.concat(want, " ")
+  H.log(string.format("[analyze] %s: Scan's weak-against messages, by element bit: %s (the mask $%02X in the one "
+    .. "order: %s)", what, #m > 0 and got or "none", mask, #want > 0 and exp or "none"))
+  H.assertEq(got, exp, string.format("%s: RULE scan-order: Scan prints one message a weak element of $%02X, in the "
+    .. "one order (fire ice bolt wind pearl poison earth water)", what, mask))
 end
 local function checkPrice(r, boost)
   H.assertEq(r.pend, boost, string.format("the cast ran at the %d BP planned", boost))
@@ -160,7 +186,6 @@ local function readHolds(r, s, what)
 end
 local function checkOne(r, t)
   checkPrice(r, 0)
-  checkMsgs(r, "unboosted")
   readHolds(r, t, string.format("unboosted, the target (slot %d)", t))
   for s = 0, 5 do
     if s ~= t then
@@ -325,6 +350,7 @@ H.run({ maxFrames = 600000 }, {
           return
         end
         r.done = true
+        r.stage, r.mask = stage, scanMask(target)
         if stage == 1 then checkOne(r, target) else checkAll(r) end
         H.log(string.format("[analyze] stage %d passed", stage))
         stage = stage + 1
@@ -332,6 +358,18 @@ H.run({ maxFrames = 600000 }, {
       H.cond(function() return H.battleLoadStarted() end, { H.kitBattle({}, {}) }, {}),
     }),
   }, "the two counted casts"),
+  -- the messages print after the action's end: the last battle is fought out before they are read
+  H.cond(function() return H.battleActive() end, { H.kitBattle({}, {}) }, {}),
+  H.call(function()
+    for _, r in ipairs(recs) do
+      if r.stage == 1 then
+        checkMsgs(r, "unboosted", r.mask)
+      elseif r.stage == 2 then
+        H.assertEq(r.injected == true, true, "at 1 BP: the cast's message tail entered Ot6ScanWeakMsgs")
+        checkMsgs(r, string.format("at 1 BP (its target's own mask $%02X, all eight injected)", r.eeIn or 0), 0xFF)
+      end
+    end
+  end),
   H.call(function()
     H.log("[analyze] PASS: STRAGO's Magic list holds Scan; unboosted it read its target's species, at 1 BP every "
       .. "enemy; 3 MP and the boost ladder; the codex learned them")
