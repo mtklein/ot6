@@ -993,7 +993,7 @@ MUTANTS = {
     # nops: x1.69); the rune's tier 2 and tier 3 multiplies gone (each jsr
     # three nops); the tier's gate back to v0.54's rune-bit-only test (a
     # heal, or a hit that never reached the weak branch, tiered); Broken's
-    # x2 gone (BrokenX2's jsr three nops); and the flush rewrite: line 0's
+    # x2 gone (BrokenX2's jsr three nops); and the flush rewrite: every line's
     # lead-cell address (the fast path's dec) dropped, and the hoisted
     # veil's 16x16 test masked to nothing
     "octtype": ("TypeWeak=80", None, None),
@@ -1002,14 +1002,18 @@ MUTANTS = {
     "octtier3": ("TierDouble=eaeaea", None, None),
     "octruneheal": ("RuneGate=eaeaeaeaeaaf38ee7e2902c902", None, None),
     "octnobrk": ("BrokenX2=eaeaea", None, None),
-    "flushaddr": ("@flushaddr0=ea", None, None),
+    "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
+    # Scan's messages back in vanilla's bit order for poison, wind and pearl
+    # (the one order's Wind, Pearl, Poison keys rewritten Poison, Wind, Pearl)
+    "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushveil": ("@flushveil+4=0000", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
            implicit=["tools/build/mutant_rom.py", "build/ot6.sfc", "ff6/rom/ff6-en.dbg"],
            cmd=f"mkdir -p build/mutants && python3 tools/build/mutant_rom.py build/ot6.sfc "
-               f"ff6/rom/ff6-en.dbg build/mutants/{name}.sfc '{edit}'",
+               f"ff6/rom/ff6-en.dbg build/mutants/{name}.sfc "
+               + " ".join(f"'{e}'" for e in edit.split()),
            desc=f"mutant ROM {name}")
     if fx is None:
         continue
@@ -1109,7 +1113,8 @@ for tag, t, mutant, want in (
         ("spellblade_octtier3", "battle_spellblade", "octtier3", "a tier-3 rune's hit is its state's factor"),
         ("spellblade_octruneheal", "battle_spellblade", "octruneheal", "RULE rune-tier"),
         ("break_octnobrk", "battle_break", "octnobrk", "RULE broken-flat"),
-        ("banner_flushaddr", "battle_banner", "flushaddr", "hud line 0 cell 0 present"),
+        ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
+        ("analyze_scanorder", "battle_analyze", "scanorder", "RULE scan-order"),
         ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),

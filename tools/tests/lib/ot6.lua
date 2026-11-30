@@ -11821,7 +11821,7 @@ function Driver:partyWindow(actor, slot)
        and M.readWord(0x3C1C + e2 * 2) > 0 and self.dmgSeen[e2] then
       local mult = broken and M.brokenX(keyedOn(e2, slot)) or 1
       window = window + math.floor(self.dmgSeen[e2] * mult)
-      parts[#parts + 1] = string.format("e%d:%dx%d", e2, self.dmgSeen[e2], mult)
+      parts[#parts + 1] = string.format("e%d:%dx%.3g", e2, self.dmgSeen[e2], mult)   -- mult 2/1.3 keyed
     end
   end
   return window, table.concat(parts, " "), broken
