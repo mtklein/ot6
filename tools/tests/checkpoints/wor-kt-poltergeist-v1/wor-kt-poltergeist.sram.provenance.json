@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "199fc1d52ab493414d708a27fa653bb907c98645843d8a8d4ed6e5d5fd083860",
-  "generator_sig": "be87cd237ef2a1b3c29dea1b0c502708a0f55669db001c3e10ee5ff396f33665 gen_wor_kt_poltergeist build/checkpoints/wor-kt-doom-v1/manifest.json build/checkpoints/wor-kt-doom-v1/wor-kt-doom.sram",
+  "payload_sha256": "99481bd3c387c9af20fb5785a6b443c4859660d1529df169a82f4c002169fcc9",
+  "generator_sig": "dc4bc893fa3975d90951d8721db5b724fc9beba6683acca523d6b42769cae287 gen_wor_kt_poltergeist build/checkpoints/wor-kt-doom-v1/manifest.json build/checkpoints/wor-kt-doom-v1/wor-kt-doom.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-kt-doom-v1/manifest.json",
-      "sha256": "44a2e607f6205f0e360f249e1dd7f56315e7a93f6a5826e25221bca5da1b7a98"
+      "sha256": "33aa8dafa7dc6e17fb4e3593f8c55fd9083b15ce384668d026824fd990e74975"
     }
   ]
 }

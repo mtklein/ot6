@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "d67666df435d4f265459c458a6dd4b9242e7268dc7b8b579718707dc8119d4bc",
-  "generator_sig": "bbaa4f74be49556fb347c3fe57d81c337706986555c69ad8fe8482f6133d872d gen_esper_mtn build/checkpoints/fire-out-v1/manifest.json build/checkpoints/fire-out-v1/fire-out.sram",
+  "payload_sha256": "2f17e1fc6e259d72ea0ba56aa1481b3d37b75804afdb6776d047a78697d33aa2",
+  "generator_sig": "ab0f8e066d14199f8c47e1335641f00cf4adf873ef6661198083440e20e4b4e0 gen_esper_mtn build/checkpoints/fire-out-v1/manifest.json build/checkpoints/fire-out-v1/fire-out.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/fire-out-v1/manifest.json",
-      "sha256": "abe4f9ed623df5c813d147f7bcf9093f19aaa58e37fee179b6fbbe8238457728"
+      "sha256": "145909b16b26912c944281860ca3e8a84b3f924749e4863d6b3e944c21dfa5e9"
     }
   ]
 }

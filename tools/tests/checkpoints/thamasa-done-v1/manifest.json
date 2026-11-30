@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "b693f85ffc0e01b7199aa86db37284872c39b5bc26237240a0fc60cf98d87f3d",
+  "sha256": "95bf2dedb4c67e74ab32b67929c555adda2545e941d99930c57a77f3fa7ad15c",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "b693f85ffc0e01b7199aa86db37284872c39b5bc26237240a0fc60cf98d87f3d",
-    "generator_sig": "07bb0270eb31a97482e977d54213ce863baff4c48c5c731a2eae75c6937d22d9 gen_massacre build/checkpoints/ultros-won-v1/manifest.json build/checkpoints/ultros-won-v1/ultros-won.sram",
+    "payload_sha256": "95bf2dedb4c67e74ab32b67929c555adda2545e941d99930c57a77f3fa7ad15c",
+    "generator_sig": "4219c955e8535f39d9e300f10701e8e3c0c26a5a28572bd987e5463a62c51863 gen_massacre build/checkpoints/ultros-won-v1/manifest.json build/checkpoints/ultros-won-v1/ultros-won.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/ultros-won-v1/manifest.json",
-        "sha256": "b12eccd1395d1b9d71aacd149cfff2e4be1d74d148cac69a1c6781af1e06fe3f"
+        "sha256": "81ca5a38cfa4474f053fc859fa91b0f6cb50530fa74b6552a8ea3736a5f35bba"
       }
     ]
   }

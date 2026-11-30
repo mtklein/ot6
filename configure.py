@@ -981,13 +981,13 @@ MUTANTS = {
     # test `and OT6_HITBRK` becomes `and #$00`); the shielded x0.5 back;
     # vanilla's weakness x2 back on monsters (Ot6WeakHit's `bcc @char` a
     # bra); nobody's weakness doubled (Ot6WeakHit an rtl); Spear and Dagger
-    # swapped in the draw order
+    # swapped in the draw order (the table bytes 13, 9 written 9, 13)
     "octstack": ("StateFlat=eaea", None, None),
     "octbrk2x": ("StateBrk=2900ea", None, None),
     "octhalf": ("Ot6ShieldedMulW=08", None, None),
     "octvan2x": ("WeakWho=80", None, None),
     "octcharweak": ("Ot6WeakHit=6b", None, None),
-    "octorder": ("Ot6WeakOrderTbl+1=09", None, None),
+    "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",

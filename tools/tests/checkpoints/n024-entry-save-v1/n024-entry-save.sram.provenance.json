@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "4496b8e8c47443863ee5b3dc288346850119d1dd715672d34899601433b140e0",
-  "generator_sig": "6e8632a3fad2707ff9a3352a5a53aeaf883ec8e6011b3ee2c81395b08d1ab410 gen_n024_save_checkpoint",
+  "payload_sha256": "eb53f18c2186adf803afe35b7b62a3f091c844f1859ae948b8488ac8b325b144",
+  "generator_sig": "b8416e01b3dd0b9c6f12255bd6a9622ba09befbcdcd01826d59b7b0d09cdb47a gen_n024_save_checkpoint",
   "ancestors": [
     {
       "path": "build/states/n024_entry.stamp",
-      "sha256": "06600f200c43dac8fafaf20e7fa594cd30325b61030dc64df4e0556f8e10cd3f"
+      "sha256": "17fcbf944f51b5d26ee9c7c928798f301968fdb632fdf53beb8a874e949832f9"
     }
   ]
 }
