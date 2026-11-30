@@ -691,15 +691,17 @@ Ot6WeakOrderTbl:
 ; less halved, absorbed and nulled), message $15 + the element's bit index,
 ; walked in the one order (Ot6WeakOrderTbl's element keys), so the reading
 ; Scan prints names the weaknesses as the HUD row draws them.  Any widths;
-; db = $7e.  Preserves x/y; clobbers a.
+; db = $7e.  Preserves x/y; clobbers a.  x/y go on the stack at i16 (the
+; rep before the pushes): Scan's tail calls this at i8, and a push at i8
+; pulled back at i16 left the rtl two bytes off (every Scan hung the fight).
 .proc Ot6ScanWeakMsgs
         php
+        rep     #$10            ; i16 first: the pushes and the pulls one
+        .i16                    ;   width (an i8 caller's high bytes are 0)
         phx
         phy
         sep     #$20
         .a8
-        rep     #$10
-        .i16
         ldy     #$0000          ; the draw-order position
 @ord:   tyx
         lda     f:Ot6WeakOrderTbl,x
