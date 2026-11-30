@@ -70,8 +70,18 @@ local function highCase()
     H.call(function()
       B = H.fuseWatch(BAY, WRITE); B.on = true; B.pin = { boss = 2500, party = true }
     end),
+    -- (the case ends once three of the bay's turns have each recorded what they did: a turn is noted as it
+    -- starts and its command after, so ending at the third turn's start judged it with its Missile unrecorded,
+    -- "3 bay turn(s) at 2,500 HP: 2 Missile(s), 0 other attack(s)" on wt/v055-order-icons' replay,
+    -- build/attempts/wt/v055-order-icons/repairs/battle_airforce-red1.log)
     H.kitBattle({}, { idle = "defend", care = false, maxFrames = 12000,
-      giveUp = function() return #B.turns >= 3 or not H.battleLoadStarted() end }),
+      giveUp = function()
+        local acts = 0
+        for _, c in ipairs(B.cmds) do
+          if (c.cmd == 0x21 and c.arg == 0x9E) or c.arg == MISSILE or c.cmd < 0x20 then acts = acts + 1 end
+        end
+        return (#B.turns >= 3 and acts >= 3) or not H.battleLoadStarted()
+      end }),
     H.call(function()
       local miss, other, lines = 0, 0, 0
       for _, c in ipairs(B.cmds) do

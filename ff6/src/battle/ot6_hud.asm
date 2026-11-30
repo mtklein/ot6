@@ -1608,6 +1608,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 @attr:  xba
         pla                     ; a = the tile, b = the attribute
         longa
+        jsr     Ot6PipBufSync   ; the text engine's copy holds it too
         cmp     OT6_PIPROWW,x
         beq     @same
         sta     OT6_PIPROWW,x
@@ -1621,6 +1622,34 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         cpx     #$0008
         bcc     @row
 @out:   ply
+        plx
+        rts
+.endproc
+
+; [ the party window's buffered copy of a row's boost cell ]
+; The battle menu's tile map for $7800-$78ff is drawn in WRAM at w7e5855 (a
+; word a cell, from $7800) and copied whole to vram when a window redraws
+; (tfr_poi_set, btlgfx_main.asm).  The text engine staged each row's cell
+; there at the last window open (Ot6PipGlyph_ext), so a copy after the face
+; moved painted the old face over the flush's until the round of four rows
+; came back to it: on wt/v055-order-icons' replay STRAGO's spent boost showed
+; its arrows for three frames that way (battle_bpdisplay: "arrows held 3
+; frames after a spent boost began"; the buffer read "r2 src $216D" with the
+; row staged $2173; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).
+; So every frame the staged face goes into the buffer as well.  a16/i16;
+; a = the row's word, x = menu row * 2.  Preserves a and x.
+.proc Ot6PipBufSync
+        .a16
+        .i16
+        phx
+        pha
+        lda     f:Ot6PipRowAddr,x
+        sec
+        sbc     #$7800
+        asl
+        tax
+        pla
+        sta     f:$7e5855,x     ; w7e5855 (btlgfx_ram.inc)
         plx
         rts
 .endproc
