@@ -63,6 +63,15 @@ local function seatOf(c)
   return nil
 end
 local function raging(e) return (H.readByte(0x3EF9 + e * 2) & 0x01) ~= 0 end
+-- a status that takes the member's turn from the menu: Death, Petrify, Zombie ($3EE4 $C2), Sleep, Muddle, Berserk
+-- ($3EE5 $B0), Stop ($3EF8 $10).  A battle that deals GAU one before his rage cannot show it (#570's replay: a Veldt
+-- group Berserked him, "0B:350/0010", and the A presses meant for the rage list fell on nothing he could choose while
+-- he swung bare, until the 4000-frame drive timed out): it is fought out and the next battle tries, as one that ends
+-- before the rage does.
+local function cannotAct(e)
+  return (H.readByte(0x3EE4 + e * 2) & 0xC2) ~= 0 or (H.readByte(0x3EE5 + e * 2) & 0xB0) ~= 0
+    or (H.readByte(0x3EF8 + e * 2) & 0x10) ~= 0
+end
 
 -- every class Ot6WeaponClass loaded: who swung, with what, raging or not
 local swings, armed, cleared = {}, false, 0
@@ -153,7 +162,8 @@ local function battle(i)
     -- 2. the rage: Rage's window, then A on whatever GAU has open until he rages
     H.cond(function() return H.battleLoadStarted() end, {
       H.kitBattle({ { who = GAU, cmd = CMD_RAGE, boost = 0 } }, { idle = "defend", care = false, maxFrames = 20000,
-        giveUp = function() return H.readByte(MSTATE) == ST_RAGE or raging(seatOf(GAU) or 0) end }),
+        giveUp = function() return H.readByte(MSTATE) == ST_RAGE or raging(seatOf(GAU) or 0)
+          or cannotAct(seatOf(GAU) or 0) end }),
       -- the list's cursor to the chosen rage (scroll $892B, column $892F, row $8933, by seat)
       H.driveUntil(function()
         local g = seatOf(GAU)
@@ -172,15 +182,26 @@ local function battle(i)
         H.call(function() H.setPad({}) end),
         H.waitFrames(8),
       }, tag .. ": the rage list's cursor on the chosen rage"),
-      H.driveUntil(function() return raging(seatOf(GAU) or 0) or not H.battleLoadStarted() end, 4000, {
+      H.driveUntil(function()
+        return raging(seatOf(GAU) or 0) or not H.battleLoadStarted() or cannotAct(seatOf(GAU) or 0)
+      end, 4000, {
         H.call(function()
           local g = seatOf(GAU)
           H.setPad((H.readByte(MENU) ~= 0 and (H.readByte(ACTOR) & 3) == g and H.frame % 16 < 4) and { a = true } or {})
         end),
       }, tag .. ": GAU rages"),
       H.release(),
-      H.kitBattle({}, { idle = "defend", care = false, maxFrames = 30000,
-        giveUp = function() return count("gau raging") >= 1 end }),
+      H.cond(function() return H.battleLoadStarted() and not raging(seatOf(GAU) or 0) end, {
+        H.call(function()
+          local g = seatOf(GAU) or 0
+          H.log(string.format("[sixgau] %s: GAU cannot take his rage (statuses $%02X/$%02X/$%02X): the battle is "
+            .. "fought out and another follows", tag, H.readByte(0x3EE4 + g * 2), H.readByte(0x3EE5 + g * 2),
+            H.readByte(0x3EF8 + g * 2)))
+        end),
+      }, {
+        H.kitBattle({}, { idle = "defend", care = false, maxFrames = 30000,
+          giveUp = function() return count("gau raging") >= 1 end }),
+      }),
     }, {}),
     H.release(),
     H.call(function()

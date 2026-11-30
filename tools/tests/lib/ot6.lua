@@ -19676,6 +19676,9 @@ function M.fuseWatch(species, write)
         end
       end
     end
+    -- (W.pin.untilMove: the pin ends the frame the move is dispatched, before its damage resolves -- M.fuseLanded's
+    -- cfg.holdParty)
+    if W.pin and W.pin.untilMove and W.pin.untilMove() then W.pin = nil end
     if W.pin and not (W.pinPause ~= nil and M.frame < W.pinPause) then
       -- the DECLARED pins (see the header): the boss's HP, and every standing member's
       if W.pin.boss and M.readWord(0x3BF4 + e) > 0 then write.word(0x3BF4 + e, W.pin.boss) end
@@ -20918,10 +20921,14 @@ end
 --   cfg.tag, cfg.species, cfg.line, cfg.move = { cmd, atk } (atk nil: any), cfg.turns, cfg.arm, cfg.landed,
 --   cfg.settle, cfg.settled(W) (optional: frames to watch after the move, 420 by default, ended early once
 --   settled(W) is true)
+--   cfg.holdParty with cfg.write (optional, a DECLARED write): every standing member's HP held at its own maximum
+--   (W.pin.party "max") from the open until the move is dispatched, so a member the move can hurt stands when it
+--   lands however long the party waits for the arming; the pin ends as the move is dispatched, so its damage is the
+--   game's own against a full bar.  The boss's HP is not held.
 function M.fuseLanded(cfg)
   local NOWRITE = { byte = function() error(cfg.tag .. " landed: no writes") end,
     word = function() error(cfg.tag .. " landed: no writes") end }
-  local W = M.fuseWatch(cfg.species, NOWRITE)
+  local W = M.fuseWatch(cfg.species, cfg.holdParty and cfg.write or NOWRITE)
   local tag = cfg.tag
   local fuses, t0 = 0, nil
   local function say(s) M.log(string.format("[fuse] f%d %s landed: %s", M.frame, tag, s)) end
@@ -20989,7 +20996,14 @@ function M.fuseLanded(cfg)
   return M.seqStep({
     M.call(function()
       W.reset(); W.on = true; W.pin = nil; t0 = M.frame
-      say("from the battle's open; nothing staged, nothing held")
+      if cfg.holdParty then
+        assert(cfg.write, cfg.tag .. " landed: holdParty needs the suite's declared writer (cfg.write)")
+        W.pin = { party = "max", untilMove = function() return landedYet() ~= nil end }
+        say("from the battle's open; the party's HP held at each member's maximum until the move (declared), "
+          .. "nothing else staged")
+      else
+        say("from the battle's open; nothing staged, nothing held")
+      end
     end),
     M.waitUntil(function() return W.ent() ~= nil and M.battleActive() end, 3000, tag .. " landed: the boss on the field", 2),
     oneFuse(), oneFuse(), oneFuse(),

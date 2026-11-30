@@ -215,6 +215,12 @@ them, so the HUD draws a held copy of each monster's gauge (`OT6_HOLD`,
 (`Ot6NumQueued` notes it as the numeral is queued, `Ot6RevealPoll` shows it
 when the script reaches that numeral), and the script's end shows the rest.
 Display only: every rule reads the live state.
+The line shares the text layer with the attack-name box at the top of the
+screen, which vanilla centres by scrolling that layer for the whole upper
+screen; while a centred name is up, the layer's scroll is split so only the
+box's two text rows (scanlines 16-31) take the centred scroll and the line
+stays under its monster (#570, `ot6_namebox.asm`: hdma #2's tables $05 and
+$11 give way to split copies while `OT6_BOXOFS` is set).
 
 **Sources of chip by character.** This is what makes party composition a
 puzzle: weapon attacks chip by weapon class; spells chip by element; each

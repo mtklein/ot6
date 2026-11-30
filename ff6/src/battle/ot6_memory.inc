@@ -192,6 +192,21 @@ OT6_RESTAGE          := $57d4
 .assert OT6_SPECIES + 11 < OT6_PIPCUR, error, "OT6 species and pip scratch overlap"
 .assert OT6_RESTAGE = $57d4, error, "OT6 restage byte moved outside owned range"
 
+; The attack-name box's centring (#570, ot6_namebox.asm), in the six bytes
+; below OT6_MAPBASE: the tail of vanilla's w7e5755 list-row buffer, whose
+; writers stop at $576b (vanilla's rows, 19 bytes) and $5764 (OT6's kit rows,
+; ot6_cmdmenu.asm).  OT6_BOXOFS: the centring offset GfxCmd_01/GfxCmd_11 are
+; showing a name with, 0 when no centred box is up (never 0 while one is: the
+; offset is ($68 - width)/2 + 2).  Cleared by InitBP; written by
+; Ot6NameBoxCentre_ext and Ot6NameBoxClose_ext.  OT6_BOXSCROLL: the bg3
+; h and v scroll for the box's text rows, w7e4af5 less the offset, which the
+; nmi derives (Ot6NameBoxScroll) on every frame the offset is set, before the
+; hdma #2 table is picked; read only by the split tables' box entry.
+OT6_BOXOFS           := $57b0   ; word
+OT6_BOXSCROLL        := $57b2   ; 4 bytes: bg3 h scroll, v scroll
+.assert OT6_BOXSCROLL = OT6_BOXOFS + 2, error, "the box scroll must follow its offset"
+.assert OT6_BOXSCROLL + 4 = OT6_MAPBASE, error, "the name box's cells must end where the HUD scratch begins"
+
 ; BG HUD line shadow buffer.
 OT6_SHADOW           := $ecf1
 .assert OT6_SHADOW + (14 * 6) - 1 <= $ed44, error, "OT6 HUD shadow exceeds owned range"

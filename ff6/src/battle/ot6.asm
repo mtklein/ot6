@@ -151,6 +151,10 @@
 ; the Dragoon Boots' spear permit (#567), appended for the same reason.
         .include "ot6_spear.asm"
 
+; the attack-name box centred on its own rows (#570), appended for the same
+; reason.
+        .include "ot6_namebox.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.

@@ -14,10 +14,15 @@
 --
 -- Boots icedragon_entry (gen_wor_icedragon: the Ice Dragon's battle, event battle 132, as it comes up).  From a
 -- snapshot at the battle's open:
---   landed    (M.fuseLanded) nothing staged and nothing held: the party Defends and thaws no one; a member is frozen,
---             the line comes, and Absolute 0 on its next turn, and lands: a member's HP falls (each member's effect
---             logged).
---   thaw      nothing staged and nothing held: the party Defends until a member is Frozen, then a standing member who
+--   landed    (M.fuseLanded) the party's HP held at each member's maximum until Absolute 0 is dispatched (declared,
+--             cfg.holdParty), nothing else staged: the party Defends and thaws no one; a member is frozen, the line
+--             comes, and Absolute 0 on its next turn, and lands: a member's HP falls (each member's effect logged).
+--             The hold is the precondition that a member Absolute 0 can hurt still stands when it comes: unheld, the
+--             replay at #570 (its first freeze on the dragon's 14th turn) left only MOG, whom it does not hurt,
+--             standing ("seat 3 char $0A a target: 2208 -> 2208", build/attempts/wt/v054-hud-namebox/).
+--   thaw      the party's HP held at each member's maximum (declared, W.pin), nothing else staged, for the same
+--             precondition (unheld, #570's replay left only MOG, whom N. Cross does not freeze, standing, and no
+--             freeze came in 20,000 frames): the party Defends until a member is Frozen, then a standing member who
 --             knows Fire casts it on the frozen seat (kitBattle's allySeat).  Tried until both of these are seen (six
 --             freezes at most, Absolute 0 waited out between):
 --               thawed     the Fire thawed the member before the dragon's next turn was read, no one else Frozen: that
@@ -31,7 +36,7 @@
 --   and over the whole suite: on every pair of the dragon's consecutive turns with no break between, the earlier turn
 --   arms (switch 0 read set at the later turn) exactly when it was read with switch 0 clear and a member Frozen; and
 --   Absolute 0 comes only announced; the script names Absolute 0 once.
--- A mechanism test, not play (the landed and thaw cases write nothing).
+-- A mechanism test, not play (the landed and thaw cases only hold the party's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge and the row's classes, and holds the party's HP, through
 -- them, and nothing else)
@@ -248,6 +253,7 @@ H.run({ maxFrames = 140000 }, {
   H.call(function() gen = gen + 1 end),
   H.fuseLanded({
     tag = "icedragon", species = ICEDRAGON, line = LINE, move = { cmd = 0x0C, atk = ABS0 }, turns = 1,
+    holdParty = true, write = WRITE,
     landed = function(Wl, l, m)
       local fell = effect("icedragon", m)
       H.assertEq(fell >= 1, true, "icedragon landed: Absolute 0 landed (a target's HP fell within 420 frames)")
@@ -256,9 +262,11 @@ H.run({ maxFrames = 140000 }, {
   H.fuseRestore(S, "icedragon landed"),
   H.call(function()
     gen = gen + 1
-    W = H.fuseWatch(ICEDRAGON, NOWRITE)
+    W = H.fuseWatch(ICEDRAGON, WRITE)
     W.reset(); W.on = true
-    H.log("[icedragon] case thaw, from the battle's open; nothing staged, nothing held")
+    W.pin = { party = "max" }
+    H.log("[icedragon] case thaw, from the battle's open; the party's HP held at each member's maximum (declared), "
+      .. "nothing else staged")
   end),
   oneTry(), oneTry(), oneTry(), oneTry(), oneTry(), oneTry(),
   H.call(function()

@@ -155,6 +155,8 @@ CODE_EXT_INC = 1
                                 ;   from Ot6RestageGate_ext exactly as
                                 ;   DrawMagicListText is for the magic list
 .global DoMonsterEntryExit
+.global Ot6NameBoxCentre_ext, Ot6NameBoxClose_ext, Ot6Hdma2Pick_ext ; #570:
+.global Ot6Hdma2SplitPtrs, _c2d150 ;   the name box's own scroll rows (ot6_namebox.asm)
 .global MonsterOverlap          ; per-species $8057 seed (btlgfx data);
                                 ;   the hud anchor re-derives load-time
                                 ;   rows from it (ot6.asm Ot6BgHudLine)

@@ -19,6 +19,7 @@
 .include "code_ext.inc"
 
 .include "btlgfx_ram.inc"
+.include "../battle/ot6_memory.inc"    ; ot6 #570: OT6_BOXSCROLL (non-emitting)
 
 ; ot6: bank C1 owns the menu states, so the confirm half of "an unaffordable
 ; row is greyed AND refused" (docs/design/mp-economy.md, ruling 2) is stated
@@ -759,9 +760,10 @@ hdma_line_data_set:
         sta     w7e800e
         clc
         adc     w7e7b8a
-        and     #$7f
-        asl
-        tax
+        jsl     Ot6Hdma2Pick_ext        ; ot6 #570: same size, was `and #$7f /
+                                        ;   asl / tax`; while a centred name box
+                                        ;   is up, $05/$11 give way to their
+                                        ;   split copies (ot6_namebox.asm)
         lda     f:_c2d150,x
         sta     f:hDMA2::ADDR_L
         lda     f:_c2d150+1,x
@@ -22938,9 +22940,10 @@ GfxCmd_11:
         jsr     WaitFrame
         lda     #$17
         sta     w7e898d
-        clr_ax
-        stx     w7e4af5
-        rts
+        jsl     Ot6NameBoxClose_ext     ; ot6 #570: same size, was `clr_ax /
+        rts                             ;   stx w7e4af5 / rts`: the clear, and
+        nop                             ;   the box's own scroll rows end
+                                        ;   (ot6_namebox.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -23000,9 +23003,10 @@ GfxCmd_01:
         jsr     WaitFrame
         lda     #$17
         sta     w7e898d
-        clr_ax
-        stx     w7e4af5
-        rts
+        jsl     Ot6NameBoxClose_ext     ; ot6 #570: same size, was `clr_ax /
+        rts                             ;   stx w7e4af5 / rts`: the clear, and
+        nop                             ;   the box's own scroll rows end
+                                        ;   (ot6_namebox.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -23110,10 +23114,10 @@ chg_center:
         clc
         adc     #$0002
         sta     $10
-        lda     w7e4af5
-        sec
-        sbc     $10
-        sta     w7e4af5
+        jsl     Ot6NameBoxCentre_ext    ; ot6 #570: same size, was `lda w7e4af5
+        nop5                            ;   / sec / sbc $10 / sta w7e4af5`: the
+                                        ;   offset scrolls the box's rows only
+                                        ;   (ot6_namebox.asm)
         shorta0
         rts
 
@@ -48919,6 +48923,53 @@ GetBitMask_near:
 @fa9e:  tax
         lda     f:BitOrTbl,x
         rts
+
+; ------------------------------------------------------------------------------
+
+; ot6 #570: hdma #2 tables $05 and $11 split for a centred name box, picked
+; in their place by Ot6Hdma2Pick_ext (ot6_namebox.asm) while OT6_BOXOFS is
+; set.  Lines 16-31, the box's two text rows, read the box's scroll
+; (OT6_BOXSCROLL); every other line reads what the vanilla table gives it.
+; Appended to the segment so that nothing in bank $c2 moves.  Pointers are
+; reached as offsets from _c2d150, like the vanilla tables'.
+Ot6Hdma2SplitPtrs:
+        .addr   Ot6Hdma2Split05, Ot6Hdma2Split11
+
+; split $05 (_c2d24b)
+Ot6Hdma2Split05:
+        .byte   16
+        .addr   w7e4af5
+        .byte   16
+        .addr   OT6_BOXSCROLL
+        .byte   32
+        .addr   w7e4af5
+        .byte   64
+        .addr   w7e4af5
+        .byte   23
+        .addr   w7e4af5
+        .byte   73 | BIT_7
+        .addr   w7e4d51
+        .byte   0
+
+; split $11 (_c2d281)
+Ot6Hdma2Split11:
+        .byte   16
+        .addr   w7e4af5
+        .byte   16
+        .addr   OT6_BOXSCROLL
+        .byte   32
+        .addr   w7e4af5
+        .byte   $40
+        .word   w7e4af5
+        .byte   $17
+        .word   w7e4af5
+        .byte   $8c
+        .addr   w7e4d51
+        .byte   $30
+        .word   w7e7b86
+        .byte   $8d
+        .word   w7e4d51+$f0
+        .byte   $00
 
 ; ------------------------------------------------------------------------------
 

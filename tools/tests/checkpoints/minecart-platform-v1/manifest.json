@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "c4f844bbe2b6f939d3f5cb08087c05f99cfd02e2a65f2c30d05d842a8b95e9d5",
+  "sha256": "b4ff9d75e1f618c46ecc46979a87ab39ae17db2c2ef21a295785587449b021f0",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "c4f844bbe2b6f939d3f5cb08087c05f99cfd02e2a65f2c30d05d842a8b95e9d5",
+    "payload_sha256": "b4ff9d75e1f618c46ecc46979a87ab39ae17db2c2ef21a295785587449b021f0",
     "generator_sig": "5bee9d7f9b55f21aa2533c0745faa6bcd2caa54f16e2d43eed7d0c2234cbb812 gen_minecart_platform_checkpoint",
     "ancestors": [
       {
         "path": "build/states/minecart_entry.stamp",
-        "sha256": "7aed5f732971db894a32263a0601e83d46815f6add692cb540ec00f61bee24f3"
+        "sha256": "d13bdbe02204134045e7c5c80bb97fe464cef4fa6866a84cd861e4cb45bf7d1c"
       }
     ]
   }

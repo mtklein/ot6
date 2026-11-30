@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "7365ee64e75fb3eee6acdcef50b1bb83cbd3424b4f7c016f1b16fd5c5bb185fd",
+  "sha256": "e19da0699b5fa928efa752374ae9488734b27cf881f050dc205faf4262809946",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "7365ee64e75fb3eee6acdcef50b1bb83cbd3424b4f7c016f1b16fd5c5bb185fd",
-    "generator_sig": "dcc1ab8944960ed4ec9fc0a51e1cecef695bf95e772c5ab8c37d9f116bf48ead gen_voyage build/checkpoints/banquet-done-v1/manifest.json build/checkpoints/banquet-done-v1/banquet-done.sram",
+    "payload_sha256": "e19da0699b5fa928efa752374ae9488734b27cf881f050dc205faf4262809946",
+    "generator_sig": "55b5492e3bdbdce216ed736e4f3705686fd27c0aece0128f4715e1fd229f66bc gen_voyage build/checkpoints/banquet-done-v1/manifest.json build/checkpoints/banquet-done-v1/banquet-done.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/banquet-done-v1/manifest.json",
-        "sha256": "d59a983c1e118af7a47e112f564f530427e305a597d8feaecd4bc87a3179cbc9"
+        "sha256": "de9e89df16e02a861e87912dc42de9cedc262ad8074ad589e0771e06f1a92313"
       }
     ]
   }

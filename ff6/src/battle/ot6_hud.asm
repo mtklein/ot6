@@ -719,6 +719,8 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         php
         longi
         shorta0
+        jsr     Ot6NameBoxScroll        ; #570: the name box's own scroll,
+                                        ;   before _c103fb picks the table
         phx
         phy
         phb
