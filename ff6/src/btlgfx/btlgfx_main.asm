@@ -11124,24 +11124,15 @@ DrawRageListText:
 
 DrawDanceListText:
 @4d08:  phy
-        asl
-        tay
-        clr_ax
-@4d0d:  lda     f:DanceListText,x
-        sta     w7e5755,x
-        inx
-        cpx     #$000d
-        bne     @4d0d
-        lda     $267e,y
-        sta     w7e5755+5
-        lda     $267f,y
-        sta     w7e5755+11
-        jsl     Ot6DanceRowDecorate     ; ot6: leading MP cost + grey per
-                                        ;   column
+        jsl     Ot6DanceRowBuild        ; ot6 #573: one dance per row, Lore's
+                                        ;   (a = the entry; was two cells a
+                                        ;   row from DanceListText, each with
+                                        ;   a leading price)
         jsr     InitListTextTfr
         jsr     DrawListText
         ply
         rts
+        .res    25, $ea                 ; (the old body's bytes)
 
 ; ------------------------------------------------------------------------------
 
@@ -12930,7 +12921,7 @@ CloseRageWindow:
 
 UpdateMenuState_20:
 CloseDanceWindow:
-@570d:  lda     #$16
+@570d:  lda     #$12            ; ot6 #573: close Lore's window (was $16)
         sta     w7e7bf0
         clr_a
         jmp     _c15a2c
@@ -13322,15 +13313,15 @@ OpenDanceWindow:
         lda     w7e7ba5
         bmi     @596d
         jsr     _c15a17
-        stz     w7e7ba6
-        lda     #$80
-        sta     w7e7ba5
+        jsl     Ot6DanceOpenTop ; ot6 #573: the rows drawn from the list's
+        nop4                    ;   scroll (was `stz w7e7ba6`: row 0), and
+                                ;   w7e7ba5 = $80
 @596d:  lda     w7e7ba6
         jsr     DrawDanceListText
         jsr     _c15729
         bcc     @5982
-        lda     #$15
-        sta     w7e7bf0
+        lda     #$11            ; ot6 #573: Lore's window with its side window
+        sta     w7e7bf0         ;   (was $15, the full-width list's)
         lda     #$0a
         jmp     _c15a2c
 @5982:  rts
@@ -20448,6 +20439,48 @@ _85a9:  lda     #$03
 ; [ update menu state $21: dance ]
 
 UpdateMenuState_21:
+.if LANG_EN
+; ot6 #573 (owner: "doing it like lore will be fine"): one dance per row in
+; Lore's window, the side window's "MP Needed" the highlighted dance's
+; price.  w7e8937 (vanilla's column) is the list's scroll, w7e893b the row:
+; the entry is scroll + row, and Down at the last row scrolls while dances
+; lie below (Ot6DanceMove, ot6_dense.asm), as the kit window's list does.
+@85b4:  stz     w7e88e3
+        stz     w7e88ef         ; the scroll bar, redrawn below
+        lda     w7e7bcb
+        beq     @85c2
+        lda     #$20
+        sta     w7e7bc2
+        rts
+@85c2:  ldy     w7e62ca
+        jsl     Ot6DanceCursorIn ; $36 = 0, $37 = the row, $39 = 0: one column
+        jsr     GetCursorInput
+        jsl     Ot6DanceMove    ; scroll at an end, else store; clamped
+        lda     $09
+        bpl     @85f0
+        inc     $96
+        jsr     CloseDanceWindow
+        rts
+@85f0:  lda     $04
+        bpl     @860b
+        jsl     Ot6DanceEntryX  ; x = scroll + row (was _c1849e: row*2 + col)
+        lda     $267e,x
+        bmi     @8609
+        ; ot6: the dance window's confirm refusal (a price the pool cannot
+        ; pay), vanilla's own "not available" buzz at @8609.  X is kept.
+        jsl     Ot6DanceConfirmMP
+        bcc     @8609
+        lda     $267e,x
+        inc     $96
+        sta     w7e7a85
+        lda     #$02                    ; self-target
+        sta     w7e7a84
+        jmp     _c17795
+@8609:  inc     $95
+@860b:  jsl     Ot6DanceCursorOut ; the cursor (Lore's x), the scroll bar and
+        rts                     ;   the side window's price
+        .res    30, $ea         ; (vanilla's two-column body's bytes)
+.else
 @85b4:  stz     w7e88e3
         lda     w7e7bcb
         beq     @85c2
@@ -20465,15 +20498,10 @@ UpdateMenuState_21:
         jsr     GetCursorInput
         lda     $3c
         bne     @85e6
-.if LANG_EN
-        jsl     Ot6DenseDanceStore   ; ot6: store the cursor, then keep it on
-        nop6                    ;   a listed dance (ot6_dense.asm)
-.else
         lda     $36
         sta     w7e8937,y
         lda     $37
         sta     w7e893b,y
-.endif
 @85e6:  lda     $09
         bpl     @85f0
         inc     $96
@@ -20508,6 +20536,7 @@ UpdateMenuState_21:
         sta     w7e88e3+2
         inc     w7e88e3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

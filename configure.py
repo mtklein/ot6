@@ -1006,6 +1006,22 @@ MUTANTS = {
     # #573 point 1: the side window's price never set (Ot6KitNeeded returns
     # at once, an rtl): "MP Needed" keeps whatever the last list left there
     "kitneeded": ("Ot6KitNeeded=6b", None, None),
+    # #573 round three: the side window's price set only when a row is drawn,
+    # never on a cursor move (Ot6KitScrollBar's `jsl Ot6KitNeeded` made four
+    # nops): "MP Needed" trails the cursor until the next draw
+    "kitlag": ("Ot6KitScrollBar=eaeaeaea", None, None),
+    # #573 round three, the Dance list in Lore's look: the side window's
+    # price never set for a dance (Ot6DanceNeedSet returns at once, an rts),
+    # and each row's three leading blanks made one (Ot6DanceRowBuild's
+    # `lda #$03` operand): the names in the cursor's columns
+    "danceneeded": ("Ot6DanceNeedSet=60", None, None),
+    "dancegap": ("Ot6DanceRowBuild+20=01", None, None),
+    # #573 round three: a monster line's cells blanked in place again at the
+    # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
+    # shadow line and the lead cell), so a flush that lands inside the
+    # rebuild paints the line blank while the others show
+    "hudstage": ("@hudstage=9ff5ec7e @hudstage+4=9ff7ec7e @hudstage+8=9ff9ec7e "
+                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea", None, None),
     # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
@@ -1149,7 +1165,7 @@ for tag, t, mutant, want in (
 # scroll veil gone (A1), the numeral's line test gone (A5), the emptied
 # party row's blank gone (A4).  It Continues the summit capture the Kolts
 # leg made, publishes nothing, and its screenshots stay in its own directory.
-for mutant in ("hudscroll", "pipgone"):
+for mutant in ("hudscroll", "pipgone", "hudstage"):
     t, tag = "gen_vargas", f"vargas_{mutant}"
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
@@ -1182,7 +1198,13 @@ for tag, t, mutant, want in (
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
-        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
+        # #573 round three: the price on the cursor's move (battle_mantrarefuse
+        # walks SABIN's Blitz list) on kitlag; the Dance list's price and
+        # layout (battle_densekits, MOG's list) on danceneeded and dancegap
+        ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
+        ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
+        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

@@ -3800,6 +3800,17 @@ end
 function M.kitEntry(slot)
   return M.readByte(0x895F + (slot or 0)) + M.readByte(0x8967 + (slot or 0))
 end
+-- The Dance list's entry under the slot's cursor (#573: one dance per row
+-- in Lore's window; $8937, vanilla's column, is the list's scroll and
+-- $893B the row), and the pad direction toward entry `want`.
+function M.danceEntry(slot)
+  return M.readByte(0x8937 + (slot or 0)) + M.readByte(0x893B + (slot or 0))
+end
+function M.danceStep(slot, want)
+  local cur = M.danceEntry(slot)
+  if want > cur then return "down" elseif want < cur then return "up" end
+  return nil
+end
 function M.kitStep(slot, want)
   local cur = M.kitEntry(slot)
   if want > cur then return "down" elseif want < cur then return "up" end
@@ -5484,9 +5495,20 @@ function M.hudScreenWatch()
     local split = (nh > 0 and nh < (sum.live or 0)) and table.concat(hid, ",") or nil
     if split then
       S.split = S.split or {}
+      S.alone = S.alone or {}
       for k = 0, 5 do
         local r = sum.hidden[k]
-        if r then S.split[r] = (S.split[r] or 0) + 1 end
+        if r then
+          S.split[r] = (S.split[r] or 0) + 1
+          S.alone[r] = (S.alone[r] or 0) + 1
+          -- #573 round three: a line the map shows blank (or the builder
+          -- switched off) while its fellows show is the builder's rebuild
+          -- met by the flush, not a reason to hide: a violation
+          if r == "map-blank" or r == "line-off" then
+            bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
+              (sum.live or 0) - nh)
+          end
+        end
       end
     end
     if split ~= S.splitCur then
@@ -5520,12 +5542,15 @@ end
 --     and the side window owns the rest (the old full-width rows ran to 31);
 --   * no digit on a line: a price lives in the side window, not the row;
 --   * the side window's number is the highlighted entry's price (scroll +
---     row), judged once the entry and the boost have held 8 frames (it is
---     priced in the battle's main loop, which trails the cursor by a frame,
---     and by up to 3 while an animation holds the loop): for a Tool or a
---     Blitz with no boost pending, H.abilityCost's; with a boost pending,
---     H.toolPrice's escalation of it (or the flat price, for a row the boost
---     buys nothing on: Mantra).
+--     row), on the frame the cursor moves (the menu update sets it from the
+--     price kept when the row was drawn, as vanilla's Lore sets its own),
+--     once the boost has held 8 frames (a boost re-prices the rows as they
+--     are restaged, one a frame): for a Tool or a Blitz with no boost
+--     pending, H.abilityCost's; with a boost pending, H.toolPrice's
+--     escalation of it (or the flat price, for a row the boost buys nothing
+--     on: Mantra); for a dance, Ot6DanceCost's, escalated as a boost does.
+-- The Dance list (menu state $21) is held to the same look: one dance per
+-- row in Lore's window, the entry scroll ($8937) + row ($893B).
 -- Returns a list of violation strings and the counts { lines, named }.
 M.KIT_LINES = { 0x7C20, 0x7C60, 0x7CA0, 0x7CE0, 0x7D20 }
 function M.kitListCheck()
@@ -5552,16 +5577,30 @@ function M.kitListCheck()
     end
   end
   local a = M.readByte(0x62CA) & 3
-  local mode = M.readByte(0x6168)
-  local e = M.kitEntry(a)
-  local id = e < 8 and M.readByte(0x4005 + e * 3) or 0xFF
+  local dance = M.readByte(0x7BC2) == 0x21
+  local mode = dance and 0xDA or M.readByte(0x6168)
+  local e = dance and M.danceEntry(a) or M.kitEntry(a)
+  local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
   local need = M.readByte(0x6178)
   sum.need, sum.id = need, id
   local boost = M.readByte(0x3E9D + a * 2)
-  local key = string.format("%d/%d/%d/%d", a, mode, e, boost)
+  -- the number is set in the menu update on the frame the cursor moves (as
+  -- vanilla's Lore sets it), so a cursor move is judged on its own frame;
+  -- the rows' prices move with a boost once they are restaged (one row a
+  -- frame), so the boost (and the list) must have held 8 frames
+  local key = string.format("%d/%d/%d", a, mode, boost)
   local settled = M.kitNeedKey == key and M.frame - (M.kitNeedAt or 0) >= 8
   if M.kitNeedKey ~= key then M.kitNeedKey, M.kitNeedAt = key, M.frame end
-  if settled and (mode == 0 or mode == 1) and id ~= 0xFF then
+  if settled and dance and id ~= 0xFF then
+    -- Ot6DanceCost's flat price (its `lda #imm`), x2.5 a pending point
+    local base = M.readRomByte((M.sym("Ot6DanceCost") & 0x3FFFFF) + 1)
+    local want = M.boostPrice(base, boost)
+    sum.checkedNeed = true
+    if need ~= want then
+      bad[#bad + 1] = string.format("the side window says %d MP Needed for dance entry %d ($%02X), whose price is %d "
+        .. "(base %d, boost %d)", need, e, id, want, base, boost)
+    end
+  elseif settled and (mode == 0 or mode == 1) and id ~= 0xFF then
     local base = M.abilityCost(id)
     if base ~= nil then
       -- with a boost pending, the escalated price (x2.5 a point) or, for a
@@ -5578,7 +5617,8 @@ function M.kitListCheck()
   end
   return bad, sum
 end
--- Check every frame the kit window rests open (menu state $30, 8 frames in,
+-- Check every frame the kit window or the Dance list rests open (menu state
+-- $30 or $21, 8 frames in,
 -- so its four lines are staged); the run fails at its end on any violation,
 -- or when no such frame was seen (the control).  M.kitList: frames, bad,
 -- lines, priced, first.
@@ -5589,7 +5629,8 @@ function M.kitListWatch()
   local since = nil
   rawAddEventCallback(function()
     local K = M.kitList
-    if not M.battleActive() or M.readByte(0x7BCA) == 0 or M.readByte(0x7BC2) ~= 0x30 then since = nil; return end
+    local st = M.readByte(0x7BC2)
+    if not M.battleActive() or M.readByte(0x7BCA) == 0 or (st ~= 0x30 and st ~= 0x21) then since = nil; return end
     since = since or M.frame
     if M.frame - since < 8 then return end
     local bad, sum = M.kitListCheck()
@@ -5600,7 +5641,8 @@ function M.kitListWatch()
       K.bad = K.bad + 1
       if not K.first then K.first = M.frame end
       if K.bad <= 20 then
-        for _, b in ipairs(bad) do print(string.format("[kitlist] f%d kit %d: %s", M.frame, M.readByte(0x6168), b)) end
+        for _, b in ipairs(bad) do print(string.format("[kitlist] f%d %s: %s", M.frame, M.readByte(0x7BC2) == 0x21
+          and "dance" or ("kit " .. M.readByte(0x6168)), b)) end
       end
     end
   end, emu.eventType.endFrame)
@@ -27329,6 +27371,10 @@ function M.run(opts, steps)
           .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
           .. "(%d with its digits drawn by a shown line)",
           S.frames, S.bad, S.first and (" (first f" .. S.first .. ")") or "", S.scrolled, S.numerals or 0, S.numDrawn or 0))
+        local al, an = {}, 0
+        for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
+        M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
+          .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
         if S.bad > 0 then
           M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
             .. "first f%d (the [hudscreen] lines above say how)", S.bad, S.first))

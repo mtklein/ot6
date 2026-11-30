@@ -276,11 +276,8 @@ end
 local function toDance(s, id)
   local cell = danceCell(id)
   assert(cell, string.format("the Dance list holds dance %d", id))
-  local row, col = cell // 2, cell % 2
-  local cr, cc = H.readByte(0x893B + s), H.readByte(0x8937 + s)
-  if cr ~= row then return cr < row and "down" or "up" end
-  if cc ~= col then return cc < col and "right" or "left" end
-  return "a"
+  local step = H.danceStep(s, cell)   -- one column since #573
+  return step or "a"
 end
 -- a dancer's start from his command window: pending p, Dance, the cell of id
 local function danceStart(c, s, p, id, mark)

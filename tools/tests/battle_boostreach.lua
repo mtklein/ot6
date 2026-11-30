@@ -172,24 +172,9 @@ end
 -- ---- observers ---------------------------------------------------------------
 local armed, installed = nil, false
 local function ev(c, s) c.log[#c.log + 1] = string.format("f%d %s", H.frame, s) end
-local drawn = {}       -- the Tools list's drawn price per tool id (Ot6ToolRowDecorate's cost cells)
 local function installObservers()
   if installed then return end
   installed = true
-  -- only the decorator's own stores are the drawn cost (DrawToolsListText's
-  -- template writes the same cells first)
-  local dec = H.sym("Ot6ToolRowDecorate")
-  local function inDec()
-    local st = emu.getState()
-    local pc = (st["cpu.k"] << 16) | st["cpu.pc"]
-    return pc >= dec and pc < dec + 0x80
-  end
-  emu.addMemoryCallback(function(_, v)
-    if H.readByte(0x6168) == 0 and inDec() then drawn[H.readByte(0x575A)] = v end
-  end, emu.callbackType.write, 0x7E5758, 0x7E5758)
-  emu.addMemoryCallback(function(_, v)
-    if H.readByte(0x6168) == 0 and inDec() then drawn[H.readByte(0x5760)] = v end
-  end, emu.callbackType.write, 0x7E575E, 0x7E575E)
   local function cx() return emu.getState()["cpu.x"] & 0xFF end
   local function onExec(a, fn)
     emu.addMemoryCallback(function() if armed and armed.sent and not armed.endF then fn(armed) end end,
@@ -314,7 +299,8 @@ local function actorPress(c, st)
     if i == nil then return "b" end
     local step = H.kitStep(s, i)          -- one column since #573
     if step then return step end
-    c.listPrice = drawn[c.item]        -- the price the row drew, pending boost and all
+    c.listPrice = H.readByte(0x6178)   -- the price the list shows, pending boost and all: the side
+                                       --   window's "MP Needed" for the highlighted Tool (#573)
     return onRow(c, s)
   end
   if c.cmd == CMD_ITEM and st == ST_ITEM then

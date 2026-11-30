@@ -225,7 +225,6 @@
         bcc     :+              ; carry = this tick saw the numeral, so
         jsr     Ot6PipPending   ;   a deferred cover pip paints on it too
 :       jsr     Ot6PipStage     ; stage the four live pip-row words
-        jsr     Ot6WalletStage  ; stage the costed-list MP wallet
         lda     OT6_FUSEPOLL    ; #561: a body with a fuse stands in this
         beq     :+              ;   battle?  then one slot's lit bit a frame
         jsr     Ot6FusePoll     ;   (ot6_fuse.asm; inline gate, as below)
@@ -293,13 +292,14 @@
         ; is only committed at the very end (and only when it changes):
         ; the NMI flush can fire mid-rebuild, so the enable is the commit.
         longa
-        lda     #$21ff
-        sta     f:$7e0000+OT6_SHADOW+4,x
-        sta     f:$7e0000+OT6_SHADOW+6,x
-        sta     f:$7e0000+OT6_SHADOW+8,x
-        sta     f:$7e0000+OT6_SHADOW+10,x
-        sta     f:$7e0000+OT6_SHADOW+12,x
-        sta     OT6_HUDLEAD,y   ; the lead cell too (db = $7e here)
+        lda     #$21ff          ; (#573: into the stage, OT6_HUDSTAGE, and
+@hudstage:                      ; (mutant_rom.py's seam: the six stores)
+        sta     f:$7e0000+OT6_HUDSTAGE+0        ;   the line's cells take the
+        sta     f:$7e0000+OT6_HUDSTAGE+2        ;   built ones at @done: blanked
+        sta     f:$7e0000+OT6_HUDSTAGE+4        ;   in place, a flush that fell
+        sta     f:$7e0000+OT6_HUDSTAGE+6        ;   inside the rebuild painted
+        sta     f:$7e0000+OT6_HUDSTAGE+8        ;   the line blank for a frame)
+        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell too
         shorta0
         ; the shield gauge (#397): the lead cell and cell 0.  shielded: the
         ; emblem (fixed cell $71) in the lead cell and the slot's count tile
@@ -349,9 +349,9 @@
         ora     OT6_STILLHELD   ;   (one test a line while nothing is)
         bne     @pbroke
         lda     #OT6_BROKEN_ATTR ; broken: the slot's cell in the lead cell,
-        xba                     ;   palette 7; cell 0 stays empty.  whole-
-        longa                   ;   word store: the nmi flush can fire
-        sta     OT6_HUDLEAD,y   ;   between two byte stores
+        xba                     ;   palette 7; cell 0 stays empty
+        longa
+        sta     f:$7e0000+OT6_HUDSTAGE+10
         shorta0
         bra     @slots
 @pbroke:
@@ -361,7 +361,7 @@
         xba                     ;   holds the break or waits on the next
         pla
         longa
-        sta     OT6_HUDLEAD,y
+        sta     f:$7e0000+OT6_HUDSTAGE+10
         shorta0
         bra     @slots
 @gauge: lda     OT6_UNDERPAINT  ; #538: anything painted on a shield line?
@@ -370,9 +370,9 @@
         lda     #OT6_GAUGE_ATTR ; whole-word stores, as above
         xba
         longa                   ; a = attr << 8 | the slot's cell
-        sta     f:$7e0000+OT6_SHADOW+4,x        ; cell 0: the count tile
+        sta     f:$7e0000+OT6_HUDSTAGE+0        ; cell 0: the count tile
         lda     #(OT6_GAUGE_ATTR << 8) | OT6_EMBLEM
-        sta     OT6_HUDLEAD,y   ; the lead cell: the emblem
+        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell: the emblem
         shorta0
         bra     @slots
 @pgauge:
@@ -382,13 +382,13 @@
         xba
         pla
         longa                   ; a = attr << 8 | the slot's cell
-        sta     f:$7e0000+OT6_SHADOW+4,x
+        sta     f:$7e0000+OT6_HUDSTAGE+0
         shorta0
         jsr     Ot6StillAttr    ; the emblem: green while Still Life waits
         xba
         lda     #OT6_EMBLEM
         longa
-        sta     OT6_HUDLEAD,y
+        sta     f:$7e0000+OT6_HUDSTAGE+10
         shorta0
         ; weakness slots into cells 1-4, in Octopath's fixed order (#571):
         ; one draw-order table (Ot6WeakOrderTbl, ot6_icons.asm) names the
@@ -427,13 +427,7 @@
         bra     @anyw
 @anyq:  longa
         lda     #(OT6_QMARK_ATTR << 8) | OT6_QMARK      ; '?' in grey
-@anyw:  pha
-        lda     #$0002
-        clc
-        adc     $03,s
-        tax
-        pla
-        sta     f:$7e0000+OT6_SHADOW+4,x
+@anyw:  sta     f:$7e0000+OT6_HUDSTAGE+2        ; cell 1
         shorta0
 @walk:  ldx     #$0000          ; the draw-order position
 @ord:   lda     $3ece
@@ -480,18 +474,33 @@
         inc     $3ed2
         lda     $3ed2
         and     #$00ff
-        clc
-        adc     $05,s           ; the line's base (past the position and
-        tax                     ;   the word)
+        tax                     ; the cell's offset in the stage
         pla
-        sta     f:$7e0000+OT6_SHADOW+4,x        ; whole word: the nmi flush
-        shorta0                                 ;   can fire between bytes
+        sta     f:$7e0000+OT6_HUDSTAGE,x
+        shorta0
 @skip:  plx                     ; the position
         inx
         cpx     #OT6_WEAK_KEYS
         jcc     @ord
 @edone: plx
-@done:  ; commit: recompute-and-compare, adopted only on quiet ticks.
+@done:  ; the built cells into the line, each a whole word (#573: a flush
+        ; landing between two of these paints old and new cells side by side
+        ; for a frame, never a blank line); x = the shadow line base
+        longa
+        lda     f:$7e0000+OT6_HUDSTAGE+0
+        sta     f:$7e0000+OT6_SHADOW+4,x
+        lda     f:$7e0000+OT6_HUDSTAGE+2
+        sta     f:$7e0000+OT6_SHADOW+6,x
+        lda     f:$7e0000+OT6_HUDSTAGE+4
+        sta     f:$7e0000+OT6_SHADOW+8,x
+        lda     f:$7e0000+OT6_HUDSTAGE+6
+        sta     f:$7e0000+OT6_SHADOW+10,x
+        lda     f:$7e0000+OT6_HUDSTAGE+8
+        sta     f:$7e0000+OT6_SHADOW+12,x
+        lda     f:$7e0000+OT6_HUDSTAGE+10
+        sta     OT6_HUDLEAD,y   ; (db = $7e here)
+        shorta0
+        ; commit: recompute-and-compare, adopted only on quiet ticks.
         ; the anchor holds while OT6_SCRIPTBUSY is up (a battle script may
         ; be driving monster-position transients, listed at
         ; Ot6ScriptBegin_ext) and recomputes on script-free frames, where
@@ -1009,63 +1018,6 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         pld                     ; d = 0
         plb                     ; db = 0
         shorta0
-        ; wallet pseudo-line: current MP over the open costed list ($7c00
-        ; ability-list map, single band).  the one-shot close/switch blank
-        ; uses the same defer-when-late fix as the lines (a magic or item
-        ; list opening over a stale wallet would show it); the steady-state
-        ; cell writes rewrite every nmi like everything else here.
-        ;
-        ; the whole wallet+rows pass is v-gated as a unit: it grows the nmi
-        ; tail to ~13 words, and on a late-entry nmi the tail can wrap past
-        ; vblank.  everything here is steady-state or defer-retry, so a
-        ; skipped nmi repaints in full on the next one.
-@pip:
-        ; wallet pseudo-line: current MP over the open costed list ($7c00
-        ; ability-list map, single band).  Painted only when it changes,
-        ; never per frame: a steady-state repaint every cell costs ~13 extra
-        ; words a frame, enough to push the engine's own line transfers past
-        ; vblank and hang the window state machines that wait on them.  A
-        ; change-only write costs zero words on a quiet frame, and the value
-        ; only moves on open/close and when the charge debits MP.
-        longa
-        lda     f:$7e0000+OT6_WALLETCUR
-        cmp     f:$7e0000+OT6_WALLETPREV
-        bne     @wpaint
-        lda     f:$7e0000+OT6_WALLETSIG
-        cmp     f:$7e0000+OT6_WALLETSIGP
-        beq     @pipline                 ; unchanged: write nothing at all
-@wpaint:
-        shorta0
-        jsr     @late
-        bcs     @pipline        ; late: hold prev/sig, redo next nmi
-        longa
-        lda     f:$7e0000+OT6_WALLETPREV
-        beq     @wcur
-        cmp     f:$7e0000+OT6_WALLETCUR
-        beq     @wcur
-        sta     hVMADDL                  ; closed/moved: blank the old cells
-        lda     #$21ff          ; $21ff: this is a menu map (no anim flips its
-        sta     hVMDATAL        ;   $2105 sections to 16x16), so the field
-        sta     hVMDATAL        ;   map's $01ee rule does not apply here
-        sta     hVMDATAL
-        sta     hVMDATAL
-        sta     hVMDATAL
-@wcur:  lda     f:$7e0000+OT6_WALLETSIG
-        sta     f:$7e0000+OT6_WALLETSIGP
-        lda     f:$7e0000+OT6_WALLETCUR
-        sta     f:$7e0000+OT6_WALLETPREV
-        beq     @pipline
-        sta     hVMADDL
-        lda     f:$7e0000+OT6_WALLETCELLS+0
-        sta     hVMDATAL
-        lda     f:$7e0000+OT6_WALLETCELLS+2
-        sta     hVMDATAL
-        lda     f:$7e0000+OT6_WALLETCELLS+4
-        sta     hVMDATAL
-        lda     f:$7e0000+OT6_WALLETCELLS+6
-        sta     hVMDATAL
-        lda     f:$7e0000+OT6_WALLETCELLS+8
-        sta     hVMDATAL
 @pipline:
         ; the boost cells (#540): one name row's pip cell a frame, in the
         ; party-window menu map: the lowest row Ot6PipStage marked dirty,
@@ -1823,136 +1775,6 @@ Ot6CharBitTbl:
 Ot6PipRowAddr:
         .word   $7834,$7874,$78b4,$78f4
 
-; ------------------------------------------------------------------------------
-
-; [ stage the costed-list MP wallet: current MP where the costs are ]
-;
-; while the Dance list is open (menu state $21; the tools shell's lists
-; dropped it in #573) the actor's
-; current MP is painted as [M][P][d][d][d] into the list window's top row,
-; right side: map words $7c16-$7c1a, i.e. row 0 cols 22-26 of the $7c00
-; ability-list map (the list rows stage at $7c00 rows 1/3/5/7 cols 2-26,
-; row 0 is never staged and renders legibly on the window's top edge).
-; the value is read from $3c08, the cell CalcAttackEffect's universal
-; charge debits, so the wallet drops on the frame the queued verb's cost
-; is paid.  cells stage here in the main loop; the nmi flush paints them
-; every frame and one-shot-blanks on close/switch, so a follow-up Magic or
-; Item list never inherits a stale wallet.
-; a8/i16, db=$7e.  clobbers a; preserves x/y.
-.proc Ot6WalletStage
-        .a8
-        .i16
-        lda     $7bca           ; battle menu open?
-        beq     @off
-        lda     $7bc2           ; menu state
-        cmp     #$30            ; the kit window (Lore's look, #573): its side
-        bne     :+              ;   window's "MP Needed", priced here in the
-        phy                     ;   main loop
-        longa
-        lda     $62ca
-        and     #$0003
-        tay
-        shorta0
-        jsl     Ot6KitNeeded
-        ply
-        bra     @off
-:       cmp     #$21            ; dance list browse (open $1f -> browse $21)
-        ; (#573: not the tools shell's, $30, since its rows went to one column
-        ;   with a price each: the readout stood on the window's top border
-        ;   over the first row, and vanilla shows a caster's MP only in
-        ;   Magic's own side window, which a full-width list has no room for;
-        ;   a row the caster cannot pay for is greyed, as a spell is)
-        beq     @on
-@off:   longa
-        clr_a
-        sta     f:$7e0000+OT6_WALLETCUR
-        shorta0
-        rts
-@on:    phx
-        phy
-        lda     $62ca           ; active character slot -> entity offset
-        and     #$03
-        asl
-        longa
-        and     #$00ff
-        tax
-        lda     $3c08,x         ; current MP: the charge's own cell
-        cmp     #999+1
-        bcc     :+
-        lda     #999            ; display cap (three digits)
-:       sta     OT6_SCR_IDX     ; 16-bit scratch (walkers own the even words)
-        sta     f:$7e0000+OT6_WALLETSIG  ; content signature for the flush's
-                                ;   change-only paint (the digits below are
-                                ;   a pure function of this value)
-        ; letters: 'M' 'P', white ($8c/$8f: the battle list font's M and P)
-        lda     #$218c
-        sta     f:$7e0000+OT6_WALLETCELLS+0
-        lda     #$218f
-        sta     f:$7e0000+OT6_WALLETCELLS+2
-        shorta0
-        lda     #$00
-        sta     OT6_SCR_COLS    ; leading-zero latch (0 = still leading)
-        ; hundreds
-        ldy     #$0000
-        longa
-        lda     OT6_SCR_IDX
-@h:     cmp     #100
-        bcc     :+
-        sbc     #100            ; (carry set by the cmp)
-        iny
-        bra     @h
-:       sta     OT6_SCR_IDX     ; remainder < 100
-        shorta                  ; plain SEP #$20 (shorta0's tdc would eat A)
-        .a8
-        tya                     ; hundreds digit 0-9
-        jsr     @digit
-        sta     f:$7e0000+OT6_WALLETCELLS+4
-        lda     #$21
-        sta     f:$7e0000+OT6_WALLETCELLS+5
-        ; tens
-        ldy     #$0000
-        lda     OT6_SCR_IDX     ; remainder (< 100: the low byte is whole)
-@t:     cmp     #10
-        bcc     :+
-        sbc     #10
-        iny
-        bra     @t
-:       sta     OT6_SCR_IDX     ; ones
-        tya                     ; tens digit 0-9
-        jsr     @digit
-        sta     f:$7e0000+OT6_WALLETCELLS+6
-        lda     #$21
-        sta     f:$7e0000+OT6_WALLETCELLS+7
-        lda     OT6_SCR_IDX     ; ones digit: always drawn
-        clc
-        adc     #$b4            ; small-font digits $b4-$bd
-        sta     f:$7e0000+OT6_WALLETCELLS+8
-        lda     #$21
-        sta     f:$7e0000+OT6_WALLETCELLS+9
-        longa
-        lda     #$7c16          ; row 0 col 22 of the $7c00 list map
-        sta     f:$7e0000+OT6_WALLETCUR
-        shorta0
-        ply
-        plx
-        rts
-; digit 0-9 in A -> glyph byte, blanking leading zeros; latch OT6_SCR_COLS
-@digit: cmp     #$00
-        bne     @dig
-        lda     OT6_SCR_COLS
-        beq     @blank
-        lda     #$b4            ; an interior zero draws
-        rts
-@blank: lda     #$ff            ; a leading zero is a blank cell
-        rts
-@dig:   pha
-        lda     #$01
-        sta     OT6_SCR_COLS
-        pla
-        clc
-        adc     #$b4
-        rts
-.endproc
 
 ; ------------------------------------------------------------------------------
 
@@ -2035,10 +1857,12 @@ Ot6PipRowAddr:
         lda     $7bca           ; menu closed: stale flag
         beq     @drop
         lda     $7bc2           ; the per-frame menu state: $0e = magic list,
-        cmp     #$0e            ;   $30 = kit window; either one up and
-        beq     @browse         ;   browsing (idle machinery).  in any other
-        cmp     #$30            ;   state nothing can consume a request, so
-        bne     @drop           ;   drop it rather than hold it
+        cmp     #$0e            ;   $30 = kit window, $21 = dance list (#573:
+        beq     @browse         ;   its prices and greys move with a boost);
+        cmp     #$21            ;   one up and browsing (idle machinery).  in
+        beq     @browse         ;   any other state nothing can consume a
+        cmp     #$30            ;   request, so drop it rather than hold it
+        bne     @drop
 @browse:
         lda     $7ba9           ; a line transfer is still queued:
         bne     @no             ; let the nmi drain it first
@@ -2057,8 +1881,13 @@ Ot6PipRowAddr:
                                 ;   do this same 16-bit ldx)
         lda     $7bc2
         cmp     #$0e
-        bne     @kittop
+        bne     @dancetop
         lda     $8913,x         ; magic list scroll top (OpenMagicWindow's)
+        bra     @havetop
+@dancetop:
+        cmp     #$21
+        bne     @kittop
+        lda     $8937,x         ; dance list scroll top (Ot6DanceOpenTop's)
         bra     @havetop
 @kittop:
         lda     $895f,x         ; kit window scroll top (MakeToolsList_04's)
@@ -2092,9 +1921,15 @@ Ot6PipRowAddr:
         ; say something $7bc2 already says.
 @draw:  lda     $7bc2
         cmp     #$0e
-        bne     @drawkit
+        bne     @drawdance
         lda     $7ba6
         jsr_c1  DrawMagicListText
+        bra     @drawn
+@drawdance:
+        cmp     #$21
+        bne     @drawkit
+        lda     $7ba6
+        jsr_c1  DrawDanceListText
         bra     @drawn
 @drawkit:
         lda     $7ba6

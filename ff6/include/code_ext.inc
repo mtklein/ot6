@@ -144,8 +144,9 @@ CODE_EXT_INC = 1
                                  ;   for the menu (ot6_esper.asm)
 .global Ot6LadderTbl, Ot6RungLabelTbl, Ot6RungCostTbl, Ot6EsperBattleInit, Ot6EsperImmune
 .global Ot6RungDescText         ; the esper page's help line for a rung (ot6_esper.asm)
-.global Ot6DanceRowDecorate      ; #34: DrawDanceListText's per-row MP cost
-                                 ;   (flat Ot6DanceCost)
+.global Ot6DanceRowBuild, Ot6DanceOpenTop, Ot6DanceCursorIn, Ot6DanceMove ; #573: the Dance
+.global Ot6DanceEntryX, Ot6DanceCursorOut ;   list in Lore's window (ot6_dense.asm)
+.global DrawDanceListText, _c18269, ListCursorYPosTbl
 .global Ot6RestageGate_ext, Ot6FramePost_ext, Ot6NmiScratchRestore_ext
 .global Ot6FontRestoreMark_ext
 .global Ot6DangerStep, Ot6MarkRandom, Ot6AllowSubBattle
@@ -193,7 +194,7 @@ CODE_EXT_INC = 1
 .global Ot6DenseLoreAtTop, Ot6DenseLoreStore, Ot6DenseLoreOpen, Ot6DenseLoreBar
 .global Ot6DenseRageAtTop, Ot6DenseRageStore, Ot6DenseRageOpen, Ot6DenseRageBar
 ; #541's sequel: Mog's Dance list and Locke's thief list packed
-.global Ot6DanceList, Ot6DenseDanceOpen, Ot6DenseDanceStore, Ot6ToolsCursorStore
+.global Ot6DanceList, Ot6DenseDanceOpen, Ot6ToolsCursorStore
 
 .endif
 

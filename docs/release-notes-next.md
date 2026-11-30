@@ -5,15 +5,12 @@ and its effect. Cite evidence in the commit message.
 
 ## What's changed
 
-- The shield icons under an enemy stay with it while it attacks; when an
-  attack's effect sweeps the battlefield they step aside and come back
-  together.
-- An enemy at the edge of the screen keeps all its shield icons on the
-  screen.
-- Damage numbers land just above an enemy's shield icons, so a number never
-  reads as a shield count.
-- When Sabin faces Vargas alone, no stray boost dot shows on the empty rows
-  below his name.
+- Shield icons stay with their enemy while it attacks; when an attack's
+  effect sweeps the battlefield, they all step aside and come back together.
+- An enemy at the edge of the screen keeps all its shield icons on screen,
+  in back attacks too.
+- Damage numbers on enemies appear just above their shield icons, so a
+  number never reads as a shield count.
 - Edgar's Tools, Sabin's Blitzes and the other skill lists look like the
   Magic list: one skill per row, with your MP and the highlighted skill's
   cost beside it.

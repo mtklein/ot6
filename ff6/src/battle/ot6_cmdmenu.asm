@@ -171,8 +171,41 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
         lda     #$03
         sta     $5756           ; +1: three (Lore's)
         stz     $575b           ; +6: end (the price is laid after the draw)
+        jsr     Ot6KitPriceKeep ; the price, for the side window
         plp
         rtl
+.endproc
+
+; [ a kit row's price, kept for the side window ]
+; #573: the row's price ($575c, priced as the row is drawn: at the open, on a
+; scroll, and when a boost moves the prices, OT6_RESTAGE) is kept by entry
+; (y / 3) in OT6_LISTPRICE, 0 for an empty row; when the row is the
+; cursor's, w7e6178 takes it at once.  in: y = the entry's wItemList offset.
+; a8/i16, db=$7e.  preserves x and y.
+.proc Ot6KitPriceKeep
+        .a8
+        .i16
+        phx
+        tya                     ; y = entry * 3 (<= 21)
+        ldx     #$0000
+:       cmp     #$03
+        bcc     :+
+        sbc     #$03
+        inx
+        bra     :-
+:       lda     $4005,y
+        cmp     #$ff
+        beq     :+
+        lda     $575c
+        bra     :++
+:       lda     #$00            ; an empty row
+:       sta     f:$7e0000+OT6_LISTPRICE,x
+        phy
+        ldy     $62ca
+        jsl     Ot6KitNeeded    ; the cursor's row: the side window now
+        ply
+        plx
+        rts
 .endproc
 
 ; [ the kit window's length: its entries, packed from the top ]
@@ -244,6 +277,7 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
 .proc Ot6KitScrollBar
         .a8
         .i16
+        jsl     Ot6KitNeeded    ; the side window's price, this frame
         phy
         jsr     Ot6KitMaxScroll
         beq     @none           ; fits the window: no bar
@@ -266,14 +300,17 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
 .endproc
 ; [ the highlighted entry's price, for the side window ]
 ; #573: the kit window uses Lore's window, whose side window shows the
-; caster's MP and w7e6178 as "nn MP Needed" (nmi_player_mp_set).  Each frame
-; the kit window is open, in the battle's main loop (Ot6WalletStage's call,
-; never the menu update's: the price leaves share scratch with Ot6Boost's own
-; pricing, which an nmi-time call would trample), the entry under the cursor
-; (scroll + row) is priced as its row is: Ot6PendToolPrice for a tool,
-; Ot6KitRowCost for any other kit's entry, the pending boost included, so R
-; and L move it.  An empty row: 0.
-; in: y = the slot.  a8/i16, db=$7e.  preserves y.
+; caster's MP and w7e6178 as "nn MP Needed" (nmi_player_mp_set).  The entry
+; under the cursor (scroll + row) gives its kept price (OT6_LISTPRICE,
+; Ot6KitPriceKeep: priced when its row was drawn, the pending boost
+; included, so R and L move it once the rows are restaged), 0 on an empty
+; row.  It only reads: it runs in the menu update (UpdateMenuState_30 each
+; frame, through Ot6KitScrollBar; and a row's draw), on the frame the cursor
+; moves, as vanilla's Magic and Lore set w7e6178.  (Priced in the battle's
+; main loop instead, it trailed the cursor by 1-8 frames; priced in the menu
+; update, it met Ot6Boost's own pricing scratch: R on Pummel stopped raising
+; a boost.)
+; in: y = the slot.  a8/i16, db=$7e.  preserves x and y.
 .proc Ot6KitNeeded
         .a8
         .i16
@@ -281,29 +318,27 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
         lda     $895f,y
         clc
         adc     $8967,y
-        pha
+        and     #$07
+        pha                     ; [$01,s] the entry
         asl
         clc
-        adc     $01,s           ; * 3 (no scratch byte: the stack)
-        sta     $01,s
+        adc     $01,s           ; entry * 3: its wItemList offset
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     $4005,x
+        cmp     #$ff
+        beq     @zero
         pla
         longa
         and     #$00ff
         tax
-        shorta0
-        lda     $4005,x
-        cmp     #$ff
-        beq     @zero
-        pha
-        lda     $6168
-        bne     @kit
-        pla
-        jsl     Ot6PendToolPrice
+        shorta
+        lda     f:$7e0000+OT6_LISTPRICE,x
         bra     @set
-@kit:   pla
-        jsl     Ot6KitRowCost
-        bra     @set
-@zero:  lda     #$00
+@zero:  pla
+        lda     #$00
 @set:   sta     $6178
         plx
         rtl
@@ -312,56 +347,6 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
 Ot6KitBarStep:
         .word   $2400, $1200, $0c00, $0900
 ; ------------------------------------------------------------------------------
-
-; [ draw one Dance menu row: a leading 2-digit price per name, greyed if
-;   the caster cannot afford it ]
-;
-; DrawDanceListText (btlgfx, bank C1) jsl's here after copying the template
-; and storing the two row ids, the same shape as Ot6ToolRowDecorate, on the
-; dance window.  Dance's price is flat (Ot6DanceCost, the same authority the
-; charge reads), so both columns stamp the same number; an empty ($ff) cell
-; draws a 0, which cmd $02 renders as two blanks.  Each column re-lays to
-; [font][cost][name] so one font command colors price and name as a unit,
-; the tools transform verbatim: column 1's "$05,$04 draw-4-spaces" (+0/+1)
-; and its "$04,$21 font" (+2/+3) become [font][cost], column 2's "$05,$02
-; gap" (+6/+7) and font (+8/+9) likewise; the name commands (+4,+10) and ids
-; (+5,+11) stay put.  Row width 2+12+2+12 = 28 tiles, narrower than vanilla's
-; 30.
-;
-; entry from a jsl: db=$7e, a8 on return, i16 (Ot6AbilityGrey needs it).
-; w7e5755 = $5755 near; literals below are its offsets.  clobbers A only.
-.proc Ot6DanceRowDecorate
-        php
-        sep     #$20
-        .a8
-        .i16
-        lda     $575a           ; +5 = column-1 dance id (caller wrote it)
-        jsl     Ot6DanceRowCost ;   id -> cost (0 for an $ff empty cell)
-        pha                     ; park column-1 cost
-        jsl     Ot6AbilityGrey  ;   cost -> $04 grey / $00 white
-        ora     #$21
-        sta     $5756           ; +1: font palette (colors cost + name)
-        lda     #$04
-        sta     $5755           ; +0: font command
-        lda     #$02
-        sta     $5757           ; +2: number command
-        pla
-        sta     $5758           ; +3: column-1 cost value
-        lda     $5760           ; +11 = column-2 dance id
-        jsl     Ot6DanceRowCost
-        pha                     ; park column-2 cost
-        jsl     Ot6AbilityGrey
-        ora     #$21
-        sta     $575c           ; +7: font palette
-        lda     #$04
-        sta     $575b           ; +6: font command
-        lda     #$02
-        sta     $575d           ; +8: number command
-        pla
-        sta     $575e           ; +9: column-2 cost value
-        plp
-        rtl
-.endproc
 
 ; [ a dance row's price: the flat Ot6DanceCost, 0 for an empty cell ]
 ; in: A = the row's dance id ($ff = empty).  out: A = cost.  preserves X,Y.
