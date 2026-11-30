@@ -13,9 +13,12 @@
 --
 -- Boots reddragon_entry (gen_wor_locke: the Red Dragon's battle, event battle 138, as it comes up).  From a snapshot
 -- at the battle's open:
---   landed    (M.fuseLanded, lib/ot6.lua) nothing staged and nothing held: the party Defends; its clock runs, the line
---             comes and Flare Star on its next turn, and lands: a member's HP falls.  The effect is logged member by
---             member.
+--   landed    (M.fuseLanded, lib/ot6.lua) nothing staged but the boss's HP, held at its open (declared, #571
+--             review): the party Defends; its clock runs, the line comes and Flare Star on its next turn, and lands: a
+--             member's HP falls.  The effect is logged member by member.  (UMARO, whom no one commands, fights on his
+--             own; under #571's numbers he took it from 30,000 to 815 in two clocks whose arming rolls both missed, so
+--             the case ended with no fuse: build/attempts/wt/v054-octopath/review/battle_reddragon-red1.log.  Held,
+--             no draw of his or of the rolls ends the case before a fuse.)
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
 --   out: the gauge, the row's classes for the breaking Fight, HP held -- its at 20,000, above its Flare phase, since
 --   UMARO fights on his own -- and the party's):
@@ -32,7 +35,7 @@
 --   names Flare Star once (the fuse's); every roll of its arming block arms exactly when it is under the chance (a roll
 --   whose turn a break purged excepted, and logged).
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (the landed case writes nothing).
+-- test, not play (the landed case writes only the boss's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge and the row's classes, and holds the party's HP, through
 -- them, and nothing else)
@@ -50,6 +53,7 @@ end
 local function ent() local s = slotOf(); return s and 8 + 2 * s end
 
 local seen, unannounced = {}, 0
+local holdLanded = nil   -- the landed case's declared hold: the boss's HP at the battle's open
 local CW = nil
 local rollsSeen, gen = {}, 0
 local brks = {}
@@ -90,6 +94,10 @@ local function watchAll()
     if e == nil then return end
     local r = rollsSeen[#rollsSeen]
     if r ~= nil and r.gen == gen and H.readByte(0x3DAC + e) & 0x02 ~= 0 then r.armed = true end
+    if holdLanded ~= nil then
+      local hp = H.readWord(0x3BF4 + e)
+      if hp > 0 and hp < holdLanded then WRITE.word(0x3BF4 + e, holdLanded) end
+    end
   end, emu.eventType.endFrame)
 end
 local function effect(m)
@@ -124,7 +132,13 @@ H.run({ maxFrames = 160000 }, {
     watchAll()
   end),
   H.fuseSnap(S),
-  H.call(function() gen = gen + 1 end),
+  H.call(function()
+    gen = gen + 1
+    local e = ent()
+    H.assertEq(e ~= nil, true, "red landed: the Red Dragon is on the field at the open")
+    holdLanded = H.readWord(0x3BF4 + e)
+    H.log(string.format("[red] landed: its HP held at %d, its open's (declared)", holdLanded))
+  end),
   H.fuseLanded({
     tag = "red", species = RED, line = LINE, move = { cmd = 0x0C, atk = FLARESTAR }, turns = 1,
     landed = function(W, l, m)
@@ -133,6 +147,7 @@ H.run({ maxFrames = 160000 }, {
       H.assertEq(fell >= 1, true, "red landed: Flare Star landed (a target's HP fell within 420 frames)")
     end,
   }),
+  H.call(function() holdLanded = nil end),
   H.fuseRestore(S, "red"),
   H.fuseCases({
     tag = "red", species = RED, write = WRITE,
