@@ -945,9 +945,11 @@ the divine in the eighth:
   no line take no boost (R is refused, `Ot6RuneNoBoost`, and a boost raised
   on the command window first is dropped before it costs anything,
   `Ot6KeepBoost`).  An absorb takes the tier of the spell absorbed: Fire 3
-  caught is a tier-3 fire rune.  On a body the rune bites, the hit's
-  weakness multiplier is x2 at tier 1 (vanilla's), x3 at tier 2 and x4 at
-  tier 3 (`Ot6RuneWeakMul`); the chip stays one a hit at every tier.
+  caught is a tier-3 fire rune.  On a body the rune bites, the hit takes
+  its state's factor (x1.3 unbroken, x2 Broken; #571, `Ot6StateDmg`) and
+  the tier on top: x1 at tier 1, x1.5 at tier 2, x2 at tier 3, the ratio
+  of the x2/x3/x4 weakness multipliers it had until #571; the chip stays
+  one a hit at every tier.
 - **Blade rows follow what she can cast.**  A row is listed for each element
   some spell in her battle Magic list carries (`Ot6BladeCost` walks the list
   the Magic window draws: her natural spells and the ones her worn esper

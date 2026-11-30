@@ -102,7 +102,7 @@ $3a70=1   chip hook entered, target already 0, no shield write
 
 `Ot6Chip` and `Ot6ClassChip` both bail on `lda OT6_BROKEN_TICKS,y / bne done`
 (`ot6_break.asm:846-847`, `:964-965`) while the hit itself continues down
-`Ot6HitJoin` into `Ot6BrokenDmg`'s ×2. The surplus hits of an over-large
+`Ot6HitJoin` into `Ot6StateDmg`'s ×2. The surplus hits of an over-large
 volley are therefore not wasted: they change from break rate into damage at
 the point the target breaks. This property matters for the design, because a
 hit count larger than a given enemy's gauge still does something useful, and
@@ -130,8 +130,9 @@ ignore-defence), Bum Rush's is `$20` (ignore-defence, magic damage), and Drill
 gets `$20` at runtime from `ToolsEffect_05` (`battle_main.asm:7384-7386`).
 All three ignore defence.
 
-OT6's own ×0.5 shielded attenuation (`Ot6ShieldedDmg`, called from
-`Ot6HitJoin`) is likewise a per-hit multiplier and likewise distributes.
+OT6's own state factor (`Ot6StateDmg`, called from `Ot6HitJoin`: ×1.3 on an
+unbroken weakness, ×2 Broken since #571; through v0.53 also a ×0.5 while
+shielded) is likewise a per-hit multiplier and likewise distributes.
 
 What the split does cost runs the other way, and is small. FF6's physical
 damage is **affine in power rather than linear**: `CalcDmg`

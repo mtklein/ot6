@@ -399,98 +399,90 @@
         ; (the Intangir, the Speck) shows one cell for the six at the first
         ; type's place, the any-weapon mark (#566), '?' until any type of it
         ; is revealed.
-@slots: phx                     ; base on stack for the cap test
-        lda     #$00
-        sta     OT6_SCR_IDX     ; the draw-order position
-        sta     OT6_SCR_BIT     ; nonzero: the any-weapon cell is drawn
-@ord:   lda     OT6_SCR_IDX
-        cmp     #OT6_WEAK_KEYS
+@slots: phx                     ; [1,s] the line's base, for the cap test
+        stz     OT6_SCR_IDX     ; the draw-order position (a word: x reads it)
+        stz     OT6_SCR_IDX+1
+        stz     OT6_SCR_BIT     ; nonzero: the any-weapon cell is drawn
+        stz     $3ed2           ; the cells claimed so far, x2
+        ; the walk keeps x on the table (the position, then the key) and
+        ; works out a cell's address only when it draws one: it runs for
+        ; every live line on every frame, so the skip of a key the body is
+        ; not weak to stays as short as the old bit walkers' (the suites
+        ; that time a numeral against the HUD's repaint read the frame).
+@ord:   ldx     OT6_SCR_IDX
+        cpx     #OT6_WEAK_KEYS
         jcs     @edone          ; all fourteen walked
-        phx
-        longa
-        and     #$00ff
-        tax
-        shorta0
+        inc     OT6_SCR_IDX
         lda     f:Ot6WeakOrderTbl,x
-        sta     $3ed3           ; scratch: the key (0-7 element, 8-13 type)
-        tax
+        tax                     ; the key (b is 0: shorta0 above)
         lda     f:Ot6KeyBitTbl,x
-        plx
-        sta     $3ed2           ; scratch: its bit on its axis
-        lda     $3ed3
-        cmp     #$08
+        cpx     #$0008
         bcs     @cls
-        lda     $3ed2
         and     $3be8,y         ; weak elements
-        jeq     @next
-        inx
-        inx                     ; claim the next cell
-        txa
-        sec
-        sbc     $01,s           ; cells used so far (byte diff, same page)
-        cmp     #$09
-        jcs     @edone          ; past slot cell 4 (offsets +6..+12)
-        lda     $3ed2
-        and     $3e91,y         ; revealed elements
-        beq     @q
-        bra     @icon
-@cls:   lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
+        beq     @ord
+        lda     $3e91,y         ; revealed elements
+        bra     @claim
+@cls:   sta     $3ecf           ; the type's bit
+        lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
         and     #OT6_CLASSES
         cmp     #OT6_CLASSES
-        bne     @one
-        lda     OT6_SCR_BIT
-        bne     @next           ; the any-weapon cell is drawn: no type
-        inc     OT6_SCR_BIT     ;   has its own
-        inx
-        inx                     ; claim the next cell
+        beq     @any
+        lda     $3ecf
+        and     $3ea4,y
+        beq     @ord
+        lda     $3ea5,y         ; revealed types (OT6_BOOST_REVEALED + 8)
+@claim: and     f:Ot6KeyBitTbl,x
+        sta     $3ecf           ; nonzero: revealed
         txa
-        sec
-        sbc     $01,s
+        sta     $3ed3           ; scratch: the key
+        lda     $3ed2
+        clc
+        adc     #$02            ; claim the next cell
+        sta     $3ed2
         cmp     #$09
-        jcs     @edone          ; past slot cell 4
+        jcs     @edone          ; past slot cell 4 (offsets +6..+12)
+        lda     $3ecf
+        beq     @q
+        lda     $3ed3
+        tax                     ; the key again (b is 0)
+        lda     f:Ot6ElemPalTbl,x
+        bra     @icon
+@any:   lda     OT6_SCR_BIT     ; a body every type breaks: one cell for the
+        bne     @ord            ;   six, at the first type's place
+        inc     OT6_SCR_BIT
+        lda     $3ed2
+        clc
+        adc     #$02
+        sta     $3ed2
+        cmp     #$09
+        jcs     @edone
         lda     $3ea5,y
         and     #OT6_CLASSES
         beq     @q
-        lda     #OT6_ANYWEAPON
-        sta     f:$7e0000+OT6_SHADOW+4,x
-        bra     @next
-@one:   lda     $3ed2
-        and     $3ea4,y
-        beq     @next
-        inx
-        inx                     ; claim the next cell
-        txa
-        sec
-        sbc     $01,s
-        cmp     #$09
-        jcs     @edone          ; past slot cell 4
-        lda     $3ed2
-        and     $3ea5,y         ; revealed types (OT6_BOOST_REVEALED + 8)
-        beq     @q
-@icon:  phx
-        lda     $3ed3
         longa
-        and     #$00ff
-        tax
-        shorta0
-        lda     f:Ot6ElemPalTbl,x       ; the key's colour (types: white)
-        ora     #$21
+        lda     #($21 << 8) | OT6_ANYWEAPON
+        bra     @put
+@q:     longa
+        lda     #(OT6_QMARK_ATTR << 8) | OT6_QMARK      ; '?' in grey
+        bra     @put
+        .a8                     ; (the two arms above left the assembler a16)
+@icon:  ora     #$21            ; the key's colour (types: white)
         xba
         cpx     #$0008
         bcs     @tg
         lda     f:Ot6ElemGlyphTbl,x
-        bra     @put
+        bra     @w
 @tg:    lda     f:Ot6ClassGlyphTbl-8,x
-@put:   plx
-        longa                   ; whole-word store: the nmi flush can fire
-        sta     f:$7e0000+OT6_SHADOW+4,x        ;   between two byte stores
-        shorta0
-        bra     @next
-@q:     lda     #OT6_QMARK_ATTR ; '?' in grey: attr first, as above
-        sta     f:$7e0000+OT6_SHADOW+5,x
-        lda     #OT6_QMARK
-        sta     f:$7e0000+OT6_SHADOW+4,x
-@next:  inc     OT6_SCR_IDX
+@w:     longa
+@put:   pha                     ; attr << 8 | glyph
+        lda     $3ed2
+        and     #$00ff
+        clc
+        adc     $03,s           ; the line's base
+        tax
+        pla
+        sta     f:$7e0000+OT6_SHADOW+4,x        ; whole word: the nmi flush
+        shorta0                                 ;   can fire between bytes
         jmp     @ord
 @edone: plx
 @done:  ; commit: recompute-and-compare, adopted only on quiet ticks.

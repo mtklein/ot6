@@ -42,7 +42,7 @@ touches vanilla behavior where a pillar requires it.
 | Edgar | Machinist | Spear (Ranged: the AutoCrossbow; Sword: the Chain Saw) | — | seven Tools, learned by acquisition; divine: Overclock. Air Anchor is a findable extra |
 | Sabin | Monk | Blunt (fists, knuckles), Dagger (claws) | Fire/Wind/Holy | the 8 Blitzes, selected from a menu |
 | Cyan | Samurai | Katana | Wind | the 8 SwdTech, priced in BP (see below) |
-| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, x2, x3 or x4 by the tier; divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
+| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, the hit's state factor times x1, x1.5 or x2 by the tier (#571; x2, x3, x4 until then); divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
 | Gau | Beast Tamer | Dagger (his fangs) | varies by rage | Rage learned without limit on the Veldt, 8 equipped (see below); no divine (a varied set needs none; owner, 2026-11-15) |
 | Setzer | Gambler/Merchant | Ranged (cards, dice, darts) | — | Slot from the start (signature), with Coin Toss and Hired Help (paid in gil) behind it; divine: Jackpot, a Fixed-Dice triple, never Slot itself (kits.md) |
 | Strago | Scholar | Blunt (rod) | varies by lore | Lores (five equipped), Aqua Rake as the free row; **Analyze** (Scan: reveals every weakness of a species), always his, 3 MP; divine: Study, his Scan at a full boost, which learns every lore the monsters present could cast; Bserk, learned by watching a monster inflict Berserk (kits.md) |
@@ -52,12 +52,17 @@ touches vanilla behavior where a pillar requires it.
 | Umaro | Berserker | Blunt (club, fists) | Ice | takes no orders; four arms (Fight, Charge, Throw, Storm); divine: Storm, ice on every enemy, on a dump of all three points (kits.md "Umaro") |
 | Gogo | Mime | Blunt (rod) | — | bonus character; has access to every job and masters none |
 
-**Break classes (6),** after Octopath's six: Sword (the straight swords),
-Dagger (daggers, ninja blades, claws, Gau's fangs), Spear (spears and
-lances), Katana (katanas, the five curved swords), Blunt (fists, knuckles, rods, brushes, flails,
-clubs) and Ranged (what is thrown or shot: stars, skeans, darts, cards,
-dice, coins, boomerangs, the AutoCrossbow), `OT6_SWORD` .. `OT6_SPEAR` in
-`ot6_class.asm`; `Ot6WeapClassTbl` gives every weapon one. The column
+**Break classes (6),** after Octopath's six, in Octopath's order: Sword (the
+straight swords), Spear (spears and lances; Octopath's polearm), Dagger
+(daggers, ninja blades, claws, Gau's fangs), Katana (katanas, the five curved
+swords; Octopath's axe), Ranged (what is thrown or shot: stars, skeans,
+darts, cards, dice, coins, boomerangs, the AutoCrossbow; Octopath's bow) and
+Blunt (fists, knuckles, rods, brushes, flails, clubs; Octopath's staff),
+`OT6_SWORD` ($01) .. `OT6_SPEAR` ($20) in `ot6_class.asm` (the bits are
+v0.51's, which saves keep); `Ot6WeapClassTbl` gives
+every weapon one. Each type's icon is FF6's own item-type icon nearest
+Octopath's (#571): the sword, the lance, the dagger, the katana, the
+shuriken and the rod. The column
 above is the class each character really holds (signature weapon or
 command); [weapon-classes.md](design/weapon-classes.md) has every class
 each can equip into. Through v0.50 there were four (slash, pierce,
@@ -72,7 +77,16 @@ pretty rare anyone will want to be wielding a dagger"). Letting the
 Dragoon Boots' wearer equip a spear is planned on another branch (#567).
 **Elements (8):** FF6's native fire, ice, lightning, wind, holy, poison,
 earth, water. That is two more than Octopath's six, which makes the weakness
-matrix larger.
+matrix larger. Pearl (holy) stands for Octopath's light and poison for its
+dark; earth and water have no counterpart.
+
+**One weakness order** (#571): wherever a row of weaknesses or the six types
+is shown, in Octopath's fixed order, the weapons first: Sword, Spear, Dagger,
+Katana, Ranged, Blunt, Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.
+One draw-order table holds it (`Ot6WeakOrderTbl`, `ot6_icons.asm`; the bits
+are not renumbered), the battle HUD's cells walk it, and
+`tools/check_weak_order.py` holds the docs, the booklet and the school's
+advisor to it.
 
 ## Break system
 
@@ -108,7 +122,8 @@ solo boss. Breadth and rate are separate levers and are priced separately;
 for the length of a private timer at `$3e88,y`; no ATB cell is written.
 While the timer runs `Ot6Gate` refuses to queue its turns (vanilla Stop is
 not used) and `Ot6BrokenTurn` empties a turn it had already queued, so its
-gauge refills and waits; every hit that lands on it while Broken is ×2. A
+gauge refills and waits; every hit that lands on it while Broken is ×2
+("Damage by state", below). A
 break reveals no
 weaknesses. On recovery (`Ot6Tick`), shields reset to `shield_max`. `OT6_BREAK_TICKS` is
 `$10` (`ot6_break.asm:1`), which measures **2159 frames** — about 36 s of
@@ -164,27 +179,62 @@ maximum is battle-only state, seeded fresh at every battle; nothing of it is
 saved. The Red Dragon's row uses `OT6_FUSE_SETB0` as the cancel's mark: its
 clock runs through a break, so its first turn back restarts the clock.
 
-**Shielded resistance.** Every hit is judged on the enemy's state before it
-lands. While an enemy still has shields it takes reduced damage (×0.5), and
-the hit that takes its last shield is one of those hits: it lands on a
-shielded enemy, so it is halved and not doubled. Only a hit on an enemy that
-is already Broken takes ×2; in a multi-hit action, the hits after the one
-that breaks (owner, 2026-11-15, #542: "the hit that breaks should not
-benefit from dropped shields", which gives each monster about one more
-shield's worth of hits; through v0.45 the breaking hit skipped the ×0.5 and
-took the ×2, measured at 784 against the 190 of the chips before it on the
-Whelk's head, `battle_break`). `Ot6HitBroke` marks the slot whose last
-shield a take removes (`OT6_HITBRK`), `Ot6ShieldedDmg` halves a marked hit
-and `Ot6BrokenDmg` withholds its ×2 and clears the mark. Shadow's
-Assassinate still kills on the breaking hit: its gate reads the break, not
-the damage. The swing from shielded to broken is ×4, and ×4 on-weakness too
-rather than ×2: vanilla's weakness ×2 (`asl $f0` in `CalcTargetDmg`) lands
-before `Ot6HitJoin` applies the shielded/broken factor, so the two stack.
-The full range against an unbroken-unweak baseline is 8 (broken+weak) : 4
-(broken) : 2 (shielded+weak) : 1. The published 4:2:1 damage-per-BP
-measurement samples the broken-and-unweak case, so it never measures the
-strongest state. Either way the conclusion holds: boosting into an
-unbroken, non-weak target is the worst return on BP, which is intended.
+**Damage by state** (#571, Octopath's numbers, a release to try: "i'd like
+to try matching octopath's exact numbers"; owner, 2026-11-28). Every hit on a
+monster is judged on the monster's state before it lands, and takes one
+factor (`Ot6StateDmg`, the tail of `Ot6HitJoin`):
+
+| The monster before the hit | Factor |
+|---|---|
+| unbroken, the hit on a weakness (an element it is weak to, or a weapon type it is weak to) | ×1.3 |
+| unbroken, the hit on no weakness | ×1 (shields or none) |
+| Broken | ×2, flat: no weakness factor on top, element or type |
+
+- **×1.3** is `x + floor(x × 77 / 256)` (`Ot6WeakFrac`), truncated as the
+  engine's other fractions are: ×1.30078, so 100 → 130, 1000 → 1300, 9999 →
+  13006 (then the damage cap). Its error against 1.3 is +0.06% before the
+  truncation, which takes at most 1 off.
+- **No shielded reduction.** A monster that still has shields takes normal
+  damage. The hook stays (`Ot6ShieldedDmg`, `Ot6ShieldedMulW`): `$10` is the
+  identity, and `$08` puts back v0.53's ×0.5.
+- **The breaking hit** lands as an unbroken hit (owner, #571: "the breaking
+  hit does not get a bonus in octopath, only hits when already broken";
+  #542 before it): on a weakness, as every keyed chip is, it is ×1.3, and the
+  ×2 starts with the next hit, the later hits of the same multi-hit action
+  included. `Ot6HitBroke` marks the slot whose last shield a take removes
+  (`OT6_HITBRK`); `Ot6StateDmg` judges a marked hit unbroken and clears the
+  mark. A keyless take that breaks (Bum Rush's blows, Break Blade, Cleave's
+  strip) lands ×1 unless the hit is also on a weakness. Shadow's Assassinate
+  still kills on the breaking hit: its gate reads the break, not the damage.
+- **Vanilla's elemental ×2 no longer applies to monsters.** The weak branch
+  of `CalcTargetDmg` (`Ot6WeakHit`) only notes a monster's weakness
+  (`OT6_SWING_WEAK`) for `Ot6StateDmg`. **A party member keeps vanilla's ×2**
+  (saturating, `Ot6WeakDouble`): hits on characters are untouched.
+- **Absorb, null and resist** are vanilla's and come first: an absorbed
+  element heals (vanilla's amount, never doubled by Broken: a resolved heal
+  takes no Broken factor), a nulled one does 0 (Broken or not, ×2 of 0 is 0),
+  a resisted one (vanilla's halving) is halved and is no weakness, so on an
+  unbroken body it is ×0.5 and on a Broken body ×0.5 then ×2, whole. A hit
+  that carries an element the body resists and a weapon type it is weak to
+  is halved and then ×1.3 on an unbroken body. Vanilla checks absorb, null,
+  halve and weak in that order, so a body both weak to and halving an element
+  halves it.
+- **My calls inside the owner's direction** (the TLM's, #571): the ×1.3
+  applies to every monster, shield row or not, so a body with no gauge (it
+  can never be Broken) only ever sees ×1.3 on a weakness; and the weapon-type
+  weakness takes the same ×1.3 as an element's (until #571 a type weakness
+  bought no damage, only the chip). Celes's rune (#563) keeps its tier on top
+  of the state's factor: ×1, ×1.5, ×2 at tiers 1-3, the ratio the old ×2, ×3,
+  ×4 weakness multipliers held.
+
+The full range against an unbroken, unweak hit is 2 (Broken) : 1.3 (unbroken
+weak) : 1, where v0.53's was 8 (Broken weak) : 4 (Broken) : 2 (shielded weak)
+: 1 (shielded unweak, itself half of vanilla). Through v0.53 the shielded
+×0.5, vanilla's weak ×2 and the Broken ×2 stacked; the breaking hit was halved
+and not doubled (#542; through v0.45 it skipped the halving and took the ×2,
+784 against the chips' 190 on the Whelk's head, `battle_break`). The suites
+check every hit against one statement of this rule (`M.dmgOwed`,
+`M.dmgWatch` in `tools/tests/lib/ot6.lua`).
 
 **Reveal.** Weaknesses start hidden. Chipping one reveals that entry
 (`Ot6RevealCommit`, for every monster of the species) and it stays revealed,
@@ -197,9 +247,10 @@ Octopath; kits.md "Strago").
 count and revealed-weakness icons are how an Octopath battle reads to the
 player. Under each monster, one line on the battlefield's text layer: the
 shield gauge, a shield emblem and the count in the battle font's own
-numerals, both plain white, and then the weaknesses, a grey '?' for each
-unrevealed one and its element or weapon-class icon once revealed (the
-battle font already holds the weapon glyphs, from item names). The gauge
+numerals, both plain white, and then the weaknesses in the one weakness
+order (above; up to four), a grey '?' for each unrevealed one and its
+element or weapon-class icon once revealed (the battle font already holds
+the weapon glyphs, from item names). The gauge
 takes no element's hue, so a count does not read as one of the keys: #397
 drew it gold on navy, the lightning and holy icons' yellow, and a revealed
 bolt beside the count read as a smear of it (owner, 2026-11-14). White is
@@ -457,14 +508,18 @@ battles whose monsters carry HP over. Stamina stays derived from vanilla HP;
 fraction-of-HP attacks read the transformed cells and scale with the
 monster.
 
-**Shielded resistance is the difficulty lever, not the HP dial.**
+**The damage factors are the difficulty lever, not the HP dial.**
 `Ot6HpMulTbl` ships 1x in every species range. A flat HP bump lengthens
-every fight equally whether or not the player engages the loop. Resistance
-is selective: it halves only off-weakness damage, so weakness-exploiters
-stay vanilla-fast while players who ignore the loop take longer. Measured
-damage-per-BP comes out 4:2:1 (broken : weak+chips : unbroken-unweak), and a
-boost-into-sponge policy performs the same as never boosting. See
-`design/balance-metrics.md` for the measurements.
+every fight equally whether or not the player engages the loop. Through
+v0.53 the lever was the shielded resistance (×0.5 off the break), which
+measured damage-per-BP at 4:2:1 (broken : weak+chips : unbroken-unweak;
+`design/balance-metrics.md`). Since #571 (Octopath's numbers, a release to
+try) there is no shielded reduction and the ratio is 2 : 1.3 : 1 (Broken :
+unbroken weak : unbroken unweak), so ignoring the loop no longer slows a
+fight below vanilla; the break's ×2 and the turns it takes from the enemy
+are the reward. Whether fights end before breaks matter is measured on the
+line (build/attempts/wt/v054-octopath/), and the levers left are shield
+counts, `Ot6HpMulTbl` and fuse lengths.
 
 The encounter economy carries its own pair, unrelated to HP:
 `Ot6DangerMulW = $0008` (0.5x per-step danger, i.e. fewer fights) and

@@ -144,26 +144,39 @@ Classless weapons (Heal Rod) show a small dash. Armor, relic, tool, and
 consumable icons are unchanged from vanilla.
 
 The HUD draws the same six glyphs for a revealed weakness, 8×8 and
-white, side by side, so each blade is on its own axis
-(`tools/six_classes/font.py`):
+white. Since #571 each is FF6's own item-type icon, the one nearest
+Octopath's (owner, 2026-11-28: "use the preexisting game weapon type icon
+that most closely resembles the octopath one"; Ranged: "let's stick with
+shuriken"):
 
-| Class | Cell | Glyph |
+| Class | Cell | Glyph (Octopath's) |
 |---|---|---|
-| Sword | $d9 | vanilla's sword: a broad blade up and to the left |
-| Spear | $da | redrawn: upright, a leaf head on a thin shaft |
-| Dagger | $d8 | redrawn: level, the point to the left |
-| Katana | $db | vanilla's katana, mirrored: a thin blade up and to the right |
-| Ranged | $de | vanilla's thrown star |
-| Blunt | $dc | redrawn: a mallet, a broad head on a short shaft |
+| Sword | $d9 | vanilla's sword (sword) |
+| Spear | $da | vanilla's lance (polearm) |
+| Dagger | $d8 | vanilla's dagger (dagger) |
+| Katana | $db | vanilla's katana, unmirrored (axe) |
+| Ranged | $de | vanilla's shuriken (bow) |
+| Blunt | $dc | vanilla's rod, its head raised from grey to white (staff) |
+
+Vanilla's rod is drawn in grey alone, the unrevealed '?''s grey, so its
+head takes the white stroke the other five are drawn in (#397's rule: the
+types white, the '?' grey; `battle_break`'s colour check). The cost the
+owner was shown: five of the six now lie on one diagonal, as in FF6's item
+menu. v0.51-v0.53 redrew the spear upright, the dagger level and blunt a
+mallet, and mirrored the katana, so each blade had its own axis
+(`tools/six_classes/font.py`; build/attempts/wt/v051-six-classes/glyphs-v3.png).
+The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new.png.
 
 The first hit on a hidden weakness names it: "Weak against swords",
-"daggers", "spears", "katanas", "blunt" or "ranged".
+"spears", "daggers", "katanas", "ranged" or "blunt".
 
-The line under a monster has four weakness cells, elements first, then
-classes in the order Sword, Spear, Dagger, Katana, Ranged, Blunt. A body
-with more weaknesses than cells has them all the same. A body every class
-breaks (the Intangir, the Speck) shows one cell for the six: a '?' until
-any weapon chips it, then the any-weapon mark, vanilla's sparkle at $df
+The line under a monster has four weakness cells, in the one weakness
+order (#571, DESIGN.md; `Ot6WeakOrderTbl`): the types first, Sword, Spear,
+Dagger, Katana, Ranged, Blunt, then the elements, Fire, Ice, Bolt, Wind,
+Pearl, Poison, Earth, Water. A body with more weaknesses than cells has
+them all the same. A body every class breaks (the Intangir, the Speck)
+shows one cell for the six, at the first type's place: a '?' until any
+weapon chips it, then the any-weapon mark, vanilla's sparkle at $df
 (`OT6_ANYWEAPON`; no class wears it).
 
 Rule: if more visual distinction between weapon types is wanted, add

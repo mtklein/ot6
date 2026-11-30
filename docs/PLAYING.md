@@ -12,8 +12,8 @@ rest. The same material, with pictures and tips for each area, is in the
 ## What is different at a glance
 
 - Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-  shield. At zero shields an enemy is broken: it loses its turns, and the
-  hits after the one that broke it do double damage.
+  shield and does 1.3x damage. At zero shields an enemy is broken: it loses
+  its turns, and the hits after the one that broke it do double damage.
 - Each character has Boost Points. Pressing the R Button while choosing a
   command spends points to make an action stronger, surer, wider or longer.
 - Every character has one job and a kit of up to eight skills. Most skills
@@ -35,18 +35,27 @@ Under each enemy is one line:
 - a shield icon and a number: how many shields the enemy has left;
 - then one cell for each weakness. A grey **?** is a weakness you have not
   found. Once you hit it, the cell shows the icon of the element or weapon
-  type. The line shows up to four weaknesses, elements first; an enemy with
-  more has them all the same. An enemy that any weapon breaks shows one
-  cell for it: a sparkle, once a weapon has hit.
+  type. The line shows up to four weaknesses, always in one order, weapon
+  types first: Sword, Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice,
+  Bolt, Wind, Pearl, Poison, Earth, Water (Octopath's order). An enemy with
+  more than four has them all the same. An enemy that any weapon breaks
+  shows one cell for it: a sparkle, once a weapon has hit.
 
-While an enemy has shields it takes half damage. Each hit that matches a
-weakness removes one shield. A hit that matches both an element and a weapon
-type removes two, and an attack that strikes several times removes a shield
-per hit. At zero the enemy breaks: its shield icon is drawn cracked, it cannot
-act for a while, and hits on it do double damage. The hit that breaks it is
-still a hit on a shielded enemy and does half; in an attack that strikes
-several times, the strikes after the break do double. When it recovers, its
-shields come back.
+Damage follows Octopath's numbers:
+
+- a hit on a weakness of an enemy that is not broken does 1.3x damage;
+- any other hit on an enemy that is not broken does normal damage, shields
+  or not;
+- every hit on a broken enemy does 2x damage, on a weakness or not (no 1.3x
+  on top).
+
+Each hit that matches a weakness removes one shield. A hit that matches both
+an element and a weapon type removes two, and an attack that strikes several
+times removes a shield per hit. At zero the enemy breaks: its shield icon is
+drawn cracked, and it cannot act for a while. The hit that breaks it is still
+a hit on an enemy that is not broken, so it does 1.3x; in an attack that
+strikes several times, the strikes after the break do 2x. When it recovers,
+its shields come back.
 
 The shield count, the break's flash and sound, and a newly found weakness
 change as the hit that caused them lands, one strike at a time.
@@ -127,12 +136,12 @@ fist, which is Blunt.
 
 | Type | Icon | Weapons | Skills |
 |---|---|---|---|
-| Sword | a broad blade, up and to the left | swords, but the five curved ones | Edgar's Chain Saw |
-| Spear | a spear standing upright | spears and lances | Edgar's Drill |
-| Dagger | a short blade lying level | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs | Locke's Trickshot and Dismantle |
-| Katana | a thin blade, up and to the right | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
-| Ranged | a throwing star | Shuriken and the other thrown stars; Darts; Cards, Trump and Dice; boomerangs, the Hawk Eye and the other thrown rings | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
-| Blunt | a mallet | bare fists; MetalKnuckle, Kaiser and Fire Knuckle; rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
+| Sword | FF6's sword icon | swords, but the five curved ones | Edgar's Chain Saw |
+| Spear | FF6's lance icon | spears and lances | Edgar's Drill |
+| Dagger | FF6's dagger icon | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs | Locke's Trickshot and Dismantle |
+| Katana | FF6's katana icon | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
+| Ranged | FF6's throwing star | Shuriken and the other thrown stars; Darts; Cards, Trump and Dice; boomerangs, the Hawk Eye and the other thrown rings | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
+| Blunt | FF6's rod icon, its head white | bare fists; MetalKnuckle, Kaiser and Fire Knuckle; rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
 
 Skills have a type of their own: Edgar's AutoCrossbow is Ranged and his
 Chain Saw a Sword hit, whatever he holds. A weapon with an element hits the
@@ -171,7 +180,8 @@ Glove, Gauntlet and Merit Award.
 
 Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the
 weakness of its element, and the Magic list shows each spell's element as
-an icon. A hit on an elemental weakness also does FF6's usual extra damage.
+an icon. On an enemy, an elemental weakness does the 1.3x above, not FF6's
+usual double; a party member hit on a weakness still takes FF6's double.
 
 A few attacks take shields without needing a weakness: the Break spell,
 Locke's Filch, Sabin's Bum Rush and Cyan's Cleave on a boss.
@@ -386,8 +396,8 @@ that can die, dies. A boss loses four shields and takes a very heavy cut.
   each absorbed spell back at its caster (RunicBlade).
 - **The rune.** When Runic absorbs a spell with an element, that element
   stays on her blade for the rest of the battle; a later one replaces it.
-  Her weapon's hits then carry it onto any enemy that is weak to it: double
-  damage, and a shield with every hit. On an enemy that is not weak to it
+  Her weapon's hits then carry it onto any enemy that is weak to it: the
+  weakness's 1.3x (2x once it is broken), and a shield with every hit. On an enemy that is not weak to it
   the rune does nothing, so it never heals an enemy or wastes a hit. An
   ally's spell works as well as an enemy's: cast Fire at a monster while
   her Runic is up and her blade takes the fire.
@@ -396,9 +406,9 @@ that can die, dies. A boss loses four shields and takes a very heavy cut.
   Ice by herself, and whatever her Esper lends her. A blade costs her turn
   and the MP of her cheapest spell of that element. Boost it as you would
   the spell: one point makes Fire Blade a Fire 2 Blade, two a Fire 3 Blade,
-  for that spell's MP. A stronger blade hits harder where it bites (3x for
-  Fire 2, 4x for Fire 3, where a plain blade is 2x); it still takes one
-  shield a hit. A spell Runic absorbs leaves a blade of its own strength.
+  for that spell's MP. A stronger blade hits harder where it bites (1.5x on
+  top for Fire 2, 2x on top for Fire 3: 1.95x and 2.6x on an enemy that is
+  not broken, 3x and 4x on a broken one); it still takes one shield a hit. A spell Runic absorbs leaves a blade of its own strength.
   Blades of spells with no stronger form (Pearl, Quake) take no boost.
   Muted, she cannot arm a blade or Break Blade (Runic still works, and a
   blade she already holds keeps biting).

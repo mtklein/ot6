@@ -75,7 +75,7 @@ not follow.
 | Key mechanic (WoB) | Advisor | Room |
 |---|---|---|
 | Orientation; level-ups restore HP/MP; half as many random battles, double Exp./GP | $0257 greeter | outside the door, and the hall |
-| Shields, half damage while shielded, breaking (can't act, ×2 damage on the hits after the breaking one), recovery | $0267 | middle (106) |
+| Shields, a weakness hit ×1.3 (#571; half damage while shielded through v0.53), breaking (can't act, ×2 damage on the hits after the breaking one), recovery | $0267 | middle (106) |
 | Weaknesses: '?' cells, elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name and what counts as each, skills with a type of their own, the codex | $0264 | middle (106) |
 | Boost Points: 1 at the start, +1 a turn (shown at the next turn), cap 5; R adds (up to 3; arrows until the action starts), L takes back; no point on a boosted turn | $026D | left (105) |
 | What a boost buys: Fight's extra hits (free; twice as many with two weapons); ×2/×4/×8 damage on other skills, Dance included; MP ×2.5 a point, capped at 99 and never below the unboosted price; a status spell's reach, one more target a point at its MP again | $0270 | left (105) |
@@ -124,11 +124,11 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below).
 
 **$0267 — shields and breaking (middle room):**
 
-> Under each monster is a shield icon with a number: its shields. While it has shields, it takes half damage.
+> Under each monster is a shield icon with a number: its shields. A hit on a weakness does 1.3x damage.
 >
 > *(next box)*
 >
-> A hit on a weakness removes a shield. At zero it breaks: it can't act for a while, and later hits do double damage.
+> Each weakness hit also removes a shield. At zero it breaks: it can't act for a while, and later hits do 2x damage.
 >
 > *(next box)*
 >
@@ -144,7 +144,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below).
 >
 > *(next box)*
 >
-> The six weapon types are Sword, Dagger, Spear, Katana, Blunt and Ranged. Fight uses your weapon's type.
+> The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon's type.
 >
 > *(next box)*
 >
@@ -270,13 +270,13 @@ Every claim was checked against the code (2026-09-28):
   body, red rim, its right half dropped a row: `gen_shield_glyphs.py`'s
   tile 100) while broken (`ot6_hud.asm`, the BG3 cells under each sprite;
   the monster itself keeps its colours, #543). Every
-  damaging hit on a shielded, unbroken monster is ×0.5, on or off
-  weakness (`Ot6ShieldedDmg`, `Ot6ShieldedMulW = $0008`); a hit on a
+  damaging hit on an unbroken monster is ×1.3 on a weakness and whole
+  off it (#571, `Ot6StateDmg`; ×0.5 while shielded through v0.53); a hit on a
   weakness chips 1 (`Ot6Chip`, `Ot6ClassChip`; a hit matching both an
   element and a class chips 2); at 0 the broken timer (`OT6_BREAK_TICKS`
   = $10, about 36 s of battle time) stops new actions (`Ot6Gate`) and
-  doubles damage (`Ot6BrokenDmg`) on every hit after the breaking one:
-  the hit that empties the last shield is judged shielded (`OT6_HITBRK`,
+  doubles damage (`Ot6StateDmg`, flat) on every hit after the breaking one:
+  the hit that empties the last shield is judged unbroken (`OT6_HITBRK`,
   #542); recovery refills the shields.
 - Boost Points (#540): the point a character earns after an action is
   shown when that character's next turn comes, and the points put on a

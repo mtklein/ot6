@@ -149,12 +149,21 @@ H.run({ maxFrames = 40000 }, {
     return H.readByte(0x57be) == 0 and H.fieldHudPresent()
   end, 1200, "entry done, hud painted", 5),
 
-  -- ~2 player rounds under the per-frame watch
+  -- ~2 player rounds under the per-frame watch.  Since #571 (no shielded
+  -- halving) Terra's spells can end the fight inside 2600 frames, and the
+  -- repaint below needs a line to repaint: so the watch also ends once its
+  -- positive controls hold (24 16x16 frames, one veiled line), the mode is
+  -- back to 8x8 and a monster still stands (on the v0.53 line the Cirpius
+  -- trio outlived the 2600 frames)
   (function()
     local n = 0
+    local function standing()
+      for s = 0, 5 do if H.monStanding(s) then return true end end
+      return false
+    end
     return H.driveUntil(function()
       n = n + 1
-      return n >= 2600
+      return n >= 2600 or (frames16 >= 24 and veiled16 >= 1 and H.readByte(0x896f) % 128 < 64 and standing())
     end, 3200, {
       H.call(function()
         watchFrame()
