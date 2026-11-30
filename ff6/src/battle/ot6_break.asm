@@ -396,7 +396,8 @@ Ot6ElemAddTbl:
         cmp     #$ffff
         beq     @band           ; end of table: non-authored, transform
         cmp     OT6_SPECIES-8,y
-        beq     @exempt         ; authored species: hp is theirs to keep
+        nop                     ; hp lab (#571, wt/v055-hp*): no authored
+        nop                     ;   exemption, every species takes its band
         inx
         inx
         inx
@@ -454,9 +455,9 @@ hpmul:  .a16
 ; never compound across encounters. shielded resistance (Ot6ShieldedMulW)
 ; carries the fight-length load instead of this multiplier.
 Ot6HpMulTbl:
-        .byte   $10             ; $000-$05f
-        .byte   $10             ; $060-$0bf
-        .byte   $10             ; $0c0-$0ff
+        .byte   $20             ; $000-$05f
+        .byte   $20             ; $060-$0bf
+        .byte   $20             ; $0c0-$0ff
         .byte   $10             ; $100+
 
 ; ------------------------------------------------------------------------------
