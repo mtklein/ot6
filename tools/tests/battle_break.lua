@@ -505,6 +505,9 @@ H.run({ maxFrames = 60000 }, {
   end),
   report("broken"),
   H.call(function()
+    -- every hit to the break against the rule first (#571): a mutant of the
+    -- rule is red at the rule it moves, not at what that does downstream
+    checkHits("to the break")
     -- The headroom check, stated as its own assertion so that a future
     -- failure reads as "the fixture ran out of HP" rather than as a broken
     -- gauge.
@@ -535,7 +538,6 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(last.d * 100 >= first.d * 85 and last.d * 100 <= first.d * 118, true,
       string.format("the breaking beam's drop (%d) is the shielded chip's (%d), not the Broken double",
         last.d, first.d))
-    checkHits("to the break")
     local brk = 0
     for _, h in ipairs(hits) do
       if h.broke then

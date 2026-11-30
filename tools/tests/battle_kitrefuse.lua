@@ -214,7 +214,8 @@ end
 -- With it false the driver parks the cursor on `want.row` and holds -- which
 -- is what the grey is read on -- and with it true the driver confirms that
 -- row.  Everything else is the same real play: bystanders take real Defends,
--- pips are banked with real unboosted Fights, and the pending boost is raised
+-- pips are banked with real Defends (real unboosted Fights through v0.53),
+-- and the pending boost is raised
 -- and lowered with real R and L presses at the command window.
 local sabin, locke, edgar
 local learned = {}
@@ -350,10 +351,10 @@ local function pulse()
   if pend(a) > want.pend then
     btn = (st == ST_CMD) and "l" or "b"
   elseif bp(a) < want.bank then
-    if st == ST_CMD then
-      local cur = H.readByte(CMDROW + a) & 3
-      btn = (cur == 0) and "a" or "up"
-    elseif st == ST_TGT then btn = "a"
+    -- bank with Defends (#571: an unboosted Fight is whole on a shielded
+    -- body now, and the banking swings ended every battle under the read)
+    if st == ST_CMD then btn = "right"
+    elseif st == 0x27 then btn = "a"      -- the Def. window
     else btn = "b" end
   elseif pend(a) < want.pend then
     btn = (st == ST_CMD) and "r" or "b"

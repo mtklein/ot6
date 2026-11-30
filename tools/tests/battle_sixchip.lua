@@ -377,8 +377,12 @@ local function branch(cls, side)
         plan[1].slot = nil
       end
       r = { class = cls, side = side, actor = e, slot = s, sp = sp, passes = {}, chips = {}, otherShield = {},
-        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {} }
-      for q = 0, 5 do r.rev0[q], r.shAll0[q], r.codex0[q] = rev(q), shields(q), codex(species(q)) end
+        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {}, brk0 = {} }
+      for q = 0, 5 do
+        r.rev0[q], r.shAll0[q], r.codex0[q], r.brk0[q] = rev(q), shields(q), codex(species(q)), broken(q)
+        r.here0 = r.here0 or {}
+        r.here0[q] = (H.readByte(0x3AA8 + q * 2) & 1) == 1 and H.readWord(0x3BFC + q * 2) > 0
+      end
       r.cmd = plan[1].cmd
       rec = r
     end),
@@ -490,7 +494,15 @@ local function branch(cls, side)
     else
       H.assertEq(r.chips[s] or 0, 0, name .. ": Ot6ClassChip took nothing")
       for q = 0, 5 do
-        H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        -- a body Broken as the record opened may recover inside it (its shields refill, Ot6Tick), and one
+        -- that was not standing may join with its full gauge (Ot6Arrive): no chip (since #571 the fights
+        -- there run differently, and the dealt draws now show both)
+        if not (r.brk0[q] and not broken(q)) and r.here0[q] then
+          H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        else
+          H.log(string.format("[six] %s: slot %d was Broken or not standing as the record opened (%d -> %d "
+            .. "shields): its gauge refilled, no chip", name, q, r.shAll0[q], shields(q)))
+        end
         H.assertEq(rev(q), r.rev0[q], string.format("%s: slot %d's revealed byte did not change", name, q))
         H.assertEq(codex(species(q)), r.codex0[q], string.format("%s: slot %d's species' codex did not change", name, q))
       end

@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """font.py -- the six classes' text and font edits (#566).
 
+Superseded for the icons by #571 (v0.54): the six cells are FF6's own
+item-type icons again (the rod's head raised to white), and
+tools/check_six_classes.py's ART holds them; running this would put v0.51's
+redrawn cells back.  Kept as the record of how v0.51 drew them.
+
   * attack_msg_en.json: the "Weak against ..." lines, one per class
     (Ot6ClassMsgTbl in ot6_break.asm: $45-$48, $4a, $4b).
   * small_font_en.2bpp: the four blade icons each on its own axis, so the

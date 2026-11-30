@@ -1081,7 +1081,7 @@ for tag, t, mutant, want in (
         ("break_octvan2x", "battle_break", "octvan2x", "RULE no-vanilla-x2"),
         ("charweak_octcharweak", "battle_charweak", "octcharweak", "RULE char-weak"),
         ("charweak_octhalf", "battle_charweak", "octhalf", "RULE unbroken-whole"),
-        ("sixhud_octorder", "battle_sixhud", "octorder", "weakness cell")):
+        ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
