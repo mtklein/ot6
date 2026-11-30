@@ -229,10 +229,8 @@ local function sourcePress(c, st)
   if c.cmd == CMD_STEAL and st == ST_LIST then
     local cell = thiefCell(ROWID[c.row])
     assert(cell, string.format("the thief list holds row $%02X", ROWID[c.row]))
-    local col, row = cell % 2, cell // 2
-    local cc, cr = H.readByte(KCOL + s), H.readByte(KROW + s)
-    if cc ~= col then return cc < col and "right" or "left" end
-    if cr ~= row then return cr < row and "down" or "up" end
+    local step = H.kitStep(s, cell)       -- one column since #573
+    if step then return step end
     return "a"
   end
   if c.cmd == CMD_SWDTECH and (st == ST_LIST or st == ST_SWD) then return "a" end

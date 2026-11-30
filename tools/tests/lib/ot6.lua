@@ -3791,11 +3791,25 @@ local function toolList()
   return out
 end
 
+-- The kit window (the tools shell: Tools, Blitz, SwdTech, the thief's list,
+-- Setzer's table, Relm's lists, the Rune Knight's) is one column since #573:
+-- one entry per row, four rows on the window, scrolling. Its cursor is
+-- per-actor ($895F scroll, $8967 row; $8963, vanilla's column, stays 0), and
+-- the entry under it is scroll + row. M.kitEntry reads it; M.kitStep says
+-- which button moves it one entry toward `want` (nil: it is there).
+function M.kitEntry(slot)
+  return M.readByte(0x895F + (slot or 0)) + M.readByte(0x8967 + (slot or 0))
+end
+function M.kitStep(slot, want)
+  local cur = M.kitEntry(slot)
+  if want > cur then return "down" elseif want < cur then return "up" end
+  return nil
+end
 -- Which tool THIS actor's Tools row will name, and its unboosted price
 -- (#230).
 --
--- The kit window's cursor is per-actor and persists across turns ($8963 col
--- / $8967 row, a 2-column grid; cell = row*2 + col), so a fighter whose
+-- The kit window's cursor is per-actor and persists across turns (the
+-- entry is M.kitEntry: scroll + row, one column since #573), so a fighter whose
 -- sequence is "down, A, A, A" -- open Tools, confirm whatever is under the
 -- cursor, confirm the target -- names the cell the cursor is already on.
 -- That is the id to price, and it is NOT a property of the kit: measured,
@@ -3812,8 +3826,7 @@ end
 function M.namedTool(slot)
   local list = toolList()
   if #list == 0 then return nil, nil end
-  local cell = M.readByte(0x8967 + (slot or 0)) * 2
-             + M.readByte(0x8963 + (slot or 0))
+  local cell = M.kitEntry(slot)
   local id = list[cell + 1]
   if id == nil then
     for _, t in ipairs(list) do
@@ -3824,8 +3837,7 @@ function M.namedTool(slot)
   end
   return id, M.abilityCost(id)
 end
--- The 0-based cell of tool `id` in the Tools grid (row = cell // 2, column = cell % 2, the cursor bytes namedTool
--- reads), or nil when the bag holds none: for a fighter that steers to a named tool (gen_scenario's EDGAR, #566).
+-- The 0-based entry of tool `id` in the Tools list (M.kitEntry's, one column since #573), or nil when the bag holds none: for a fighter that steers to a named tool (gen_scenario's EDGAR, #566).
 function M.toolCell(id)
   for i, t in ipairs(toolList()) do if t == id then return i - 1 end end
   return nil
@@ -5490,6 +5502,96 @@ function M.hudScreenWatch()
       if not S.first then S.first = M.frame end
       for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d %s", M.frame, b)) end
       if shots and S.bad <= 40 then M.liveShot() end
+    end
+  end, emu.eventType.endFrame)
+end
+
+-- ------------------------------------------------ the kit window's layout --
+-- #573 (owner, 2026-11-30: Tools and Blitz in one column): the tools shell's
+-- lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the Rune
+-- Knight's) draw one entry per row, as vanilla's Item list does.  Read from
+-- the window's own map (BG3 words $7C00-$7D3F: line k's text on row 2k+1,
+-- the five ring lines vanilla scrolls through; an unused line is all $EE):
+--   * columns 0-3 are blank on every line: the cursor's place (x=16) and
+--     the window's left border, never text (the old Tools row put a price
+--     at column 0, on the border, under the cursor);
+--   * columns 29-31 are blank: a clear column, then the right border;
+--   * a digit (the small font's $B4-$BD) stands only in columns 26-28, and
+--     a priced line's last digit is in column 28 (right-aligned), with
+--     column 25 blank between it and the name, and a name in columns 4-16;
+--   * the window's top line (row 0) holds no text: nothing over the first
+--     row (the MP readout stood there, #573 A2/A3).
+-- Returns a list of violation strings and the counts { lines, priced }.
+M.KIT_LINES = { 0x7C20, 0x7C60, 0x7CA0, 0x7CE0, 0x7D20 }
+function M.kitListCheck()
+  local vr = emu.memType.snesVideoRam
+  local bad, sum = {}, { lines = 0, priced = 0 }
+  local function digit(t) return t >= 0xB4 and t <= 0xBD end
+  for k, base in ipairs(M.KIT_LINES) do
+    local t, used = {}, false
+    for c = 0, 31 do t[c] = emu.read((base + c) * 2, vr); if t[c] ~= 0xEE then used = true end end
+    if used then
+      sum.lines = sum.lines + 1
+      for _, c in ipairs({ 0, 1, 2, 3, 29, 30, 31 }) do
+        if t[c] ~= 0xFF and t[c] ~= 0xEE then
+          bad[#bad + 1] = string.format("line %d: column %d holds $%02X (columns 0-3 are the cursor's and the "
+            .. "border's, 29-31 the gap's and the border's)", k - 1, c, t[c])
+        end
+      end
+      for c = 4, 25 do
+        if digit(t[c]) then
+          bad[#bad + 1] = string.format("line %d: a digit ($%02X) in column %d: a price stands only in columns 26-28",
+            k - 1, t[c], c)
+        end
+      end
+      if digit(t[26]) or digit(t[27]) or digit(t[28]) then
+        sum.priced = sum.priced + 1
+        if not digit(t[28]) then
+          bad[#bad + 1] = string.format("line %d: the price is not right-aligned to column 28", k - 1)
+        end
+        if t[25] ~= 0xFF then
+          bad[#bad + 1] = string.format("line %d: no blank between the name and the price (column 25 $%02X)", k - 1, t[25])
+        end
+        local named = false
+        for c = 4, 16 do if t[c] ~= 0xFF and t[c] ~= 0xEE then named = true end end
+        if not named then
+          bad[#bad + 1] = string.format("line %d: a price with no name in columns 4-16", k - 1)
+        end
+      end
+    end
+  end
+  for c = 0, 31 do
+    local w = emu.read((0x7C00 + c) * 2, vr)
+    if w ~= 0xFF and w ~= 0xEE then
+      bad[#bad + 1] = string.format("the window's top line holds $%02X at column %d (over the first row)", w, c)
+      break
+    end
+  end
+  return bad, sum
+end
+-- Check every frame the kit window rests open (menu state $30, 8 frames in,
+-- so its four lines are staged); the run fails at its end on any violation,
+-- or when no such frame was seen (the control).  M.kitList: frames, bad,
+-- lines, priced, first.
+M.kitList = { on = false, frames = 0, bad = 0, lines = 0, priced = 0 }
+function M.kitListWatch()
+  if M.kitList.on then return end
+  M.kitList.on = true
+  local since = nil
+  rawAddEventCallback(function()
+    local K = M.kitList
+    if not M.battleActive() or M.readByte(0x7BCA) == 0 or M.readByte(0x7BC2) ~= 0x30 then since = nil; return end
+    since = since or M.frame
+    if M.frame - since < 8 then return end
+    local bad, sum = M.kitListCheck()
+    K.frames = K.frames + 1
+    K.lines = math.max(K.lines, sum.lines); K.priced = math.max(K.priced, sum.priced)
+    if #bad > 0 then
+      K.bad = K.bad + 1
+      if not K.first then K.first = M.frame end
+      if K.bad <= 20 then
+        for _, b in ipairs(bad) do print(string.format("[kitlist] f%d kit %d: %s", M.frame, M.readByte(0x6168), b)) end
+      end
     end
   end, emu.eventType.endFrame)
 end
@@ -8405,11 +8507,9 @@ function M.crossbowPlan(slot)
     end
   end
   if not pays then return nil end
-  local cc, cr = M.readByte(0x8963 + slot), M.readByte(0x8967 + slot)
-  local tr, tc = cell // 2, cell % 2
+  local cur = M.kitEntry(slot)
   local moves = {}
-  for _ = 1, math.abs(tr - cr) do moves[#moves + 1] = tr > cr and "down" or "up" end
-  for _ = 1, math.abs(tc - cc) do moves[#moves + 1] = tc > cc and "right" or "left" end
+  for _ = 1, math.abs(cell - cur) do moves[#moves + 1] = cell > cur and "down" or "up" end
   return M.AUTOCROSSBOW, moves
 end
 
@@ -10425,10 +10525,7 @@ function M.slotRowButton(actor)
     if M.readByte(0x4005 + i * 3) == BATTLE.SETZER.SLOT then want = i; break end
   end
   if want == nil then return "b" end
-  local cc, cr = M.readByte(0x8963 + actor), M.readByte(0x8967 + actor)
-  if cc ~= want % 2 then return want % 2 > cc and "right" or "left" end
-  if cr ~= want // 2 then return want // 2 > cr and "down" or "up" end
-  return "a"
+  return M.kitStep(actor, want) or "a"
 end
 
 -- The 3-BP divines of CYAN and SABIN, where one pays (#388; kits.md "Divines"), else nil (the lines below).
@@ -18148,10 +18245,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == BATTLE.RUNE_RUNIC then want = i; break end
     end
     if want == nil then self:dropPlan("runic_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     return { "a" }
   end
   -- SETZER's Slot row (ot6_setzer.asm): the Slot command opens his table,
@@ -18164,10 +18259,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == BATTLE.SETZER.SLOT then want = i; break end
     end
     if want == nil then self:dropPlan("slot_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     return { "a" }
   end
   if st == BATTLE.ST_TOOLS and self.plan.kind == "skill" then
@@ -18184,19 +18277,19 @@ function Driver:button(actor)
       return { "b" }
     end
     if self.plan.bushido and self.plan.skill == nil then
-      -- The SwdTech list is built on open (Ot6BushidoListOpen): left
-      -- column only, row i = boost i+1, +1 = MP cost.  Take the deepest
+      -- The SwdTech list is built on open (Ot6BushidoListOpen): one
+      -- entry per row, row i = boost i+1, +1 = MP cost.  Take the deepest
       -- row at or under the planned tier that is present, paid for in
       -- BP (Ot6BushidoConfirm refuses i+1 > bank) and in MP.
       local bank = M.readByte(BATTLE.BP + actor * 2)
       local mp = M.readWord(BATTLE.CURMP + actor * 2)
       for r = self.plan.tier - 1, 0, -1 do
-        local tid = M.readByte(BATTLE.ITEMLIST + r * 6)
-        if tid ~= 0xFF and r + 1 <= bank and M.readByte(BATTLE.ITEMLIST + r * 6 + 1) <= mp then
+        local tid = M.readByte(BATTLE.ITEMLIST + r * 3)
+        if tid ~= 0xFF and r + 1 <= bank and M.readByte(BATTLE.ITEMLIST + r * 3 + 1) <= mp then
           self.plan.skill = tid
           M.log(string.format("[%s] actor=%d SwdTech row %d: tech $%02X at %d BP "
             .. "(bank %d), %d MP of %d", self.tag or "fight", actor, r, tid, r + 1,
-            bank, M.readByte(BATTLE.ITEMLIST + r * 6 + 1), mp))
+            bank, M.readByte(BATTLE.ITEMLIST + r * 3 + 1), mp))
           break
         end
       end
@@ -18218,10 +18311,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == wantId then want = i; break end
     end
     if want == nil then self:dropPlan("skill_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     if noTarget then
       self.plan.committed = M.frame
       M.log(string.format("[%s] actor=%d %s $%02X committed from the list "
@@ -19304,9 +19395,8 @@ function M.setzerBattle(plan, opts)
       local want
       for i = 0, 7 do if M.readByte(0x4005 + i * 3) == p.row then want = i end end
       M.assertEq(want ~= nil, true, string.format("the table holds row $%02X", p.row))
-      local cc, cr = M.readByte(0x8963 + a), M.readByte(0x8967 + a)
-      if cc ~= want % 2 then pulse(want % 2 > cc and "right" or "left"); return end
-      if cr ~= want // 2 then pulse(want // 2 > cr and "down" or "up"); return end
+      local step = M.kitStep(a, want)
+      if step then pulse(step); return end
       if p.refused then
         -- the row must be refused: A buzzes and the list stays up
         p.presses = (p.presses or 0) + (cool == 0 and 1 or 0)
@@ -19943,9 +20033,8 @@ function M.kitBattle(plan, opts)
         local cur = M.readByte(0x8953 + a) + M.readByte(0x895B + a)
         if cur ~= want then pulse(cur < want and "down" or "up"); return end
       else
-        local cc, cr = M.readByte(0x8963 + a), M.readByte(0x8967 + a)
-        if cc ~= want % 2 then pulse(want % 2 > cc and "right" or "left"); return end
-        if cr ~= want // 2 then pulse(want // 2 > cr and "down" or "up"); return end
+        local step = M.kitStep(a, want)
+        if step then pulse(step); return end
       end
       if p.refused == "list" then
         p.presses = (p.presses or 0) + (cool == 0 and 1 or 0)
@@ -27210,6 +27299,19 @@ function M.run(opts, steps)
       for _, f in ipairs(RUN.failures) do
         M.log(string.format("[retry] this PASS followed a failed attempt: "
           .. "%d/%d class=%s: %s", f.attempt, RUN.attempts, f.class, f.msg))
+      end
+      if M.kitList.on then
+        local K = M.kitList
+        M.log(string.format("[kitlist] run total: %d frames with the kit window open checked, %d with a "
+          .. "violation%s; at most %d lines drawn, %d priced", K.frames, K.bad,
+          K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.priced))
+        if K.bad > 0 or K.frames == 0 then
+          M.log(string.format("FAIL: [kitlist] the kit window's layout %s", K.frames == 0
+            and "was never checked (no frame with the window open)"
+            or string.format("failed on %d frame(s), first f%d (the [kitlist] lines above say how)", K.bad, K.first)))
+          stopRun(1)
+          return
+        end
       end
       if M.hudScreen.on then
         local S = M.hudScreen

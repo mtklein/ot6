@@ -288,8 +288,8 @@ local function pulse()
       if H.readByte(ITEMLIST + i * 3) == wantBlitz then entry = i end
     end
     if entry == nil then H.setPad({}) return end
-    local row, col = entry // 2, entry % 2
-    local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+    local row, col = entry, 0   -- one column since #573
+    local cr, cc = H.kitEntry(a), 0
     if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
     elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
     else H.setPad(edge and { a = true } or {}) end
@@ -316,6 +316,7 @@ local function openBlitzWindow(what)
   })
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 200000 }, {
   H.waitFrames(20),
   H.loadState(STATE),

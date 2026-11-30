@@ -312,11 +312,8 @@ local function actorPress(c, st)
   if c.cmd == CMD_TOOLS and st == ST_LIST then
     local i = toolCell(c.item)
     if i == nil then return "b" end
-    local row = i // 2 - H.readByte(KSCROLL + s)
-    local col = i % 2
-    local cc, cr = H.readByte(KCOL + s), H.readByte(KROW + s)
-    if cc ~= col then return cc < col and "right" or "left" end
-    if cr ~= row then return cr < row and "down" or "up" end
+    local step = H.kitStep(s, i)          -- one column since #573
+    if step then return step end
     c.listPrice = drawn[c.item]        -- the price the row drew, pending boost and all
     return onRow(c, s)
   end

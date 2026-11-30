@@ -14,6 +14,8 @@ and its effect. Cite evidence in the commit message.
   reads as a shield count.
 - When Sabin faces Vargas alone, no stray boost dot shows on the empty rows
   below his name.
+- Edgar's Tools, Sabin's Blitzes and the other skill lists show one skill
+  per row, with its MP cost at the end of the row; a longer list scrolls.
 - The weakness icons under an enemy, and every list of weapon types and
   elements (the Beginner's House, the booklet), are in one fixed order:
   Sword, Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind,

@@ -178,9 +178,9 @@ end
 local function toolsCursor(slot, itemId)
   for i = 0, 7 do
     if H.readByte(0x4005 + i*3) == itemId then
-      H.writeByte(0x895f + slot, 0)
-      H.writeByte(0x8963 + slot, i % 2)
-      H.writeByte(0x8967 + slot, i // 2)
+      H.writeByte(0x895f + slot, i > 3 and i - 3 or 0)   -- one column since #573
+      H.writeByte(0x8963 + slot, 0)
+      H.writeByte(0x8967 + slot, i > 3 and 3 or i)
       return true
     end
   end

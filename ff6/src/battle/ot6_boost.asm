@@ -1722,10 +1722,7 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
                                 ;   tool or a blitz
 :       lda     $895f,x         ; scroll
         clc
-        adc     $8967,x         ; + row
-        asl
-        clc
-        adc     $8963,x         ; + column: the list index
+        adc     $8967,x         ; + row: the list index (one column, #573)
         longa
         and     #$00ff
         pha
@@ -1968,10 +1965,7 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         rts
 @lkit:  lda     $895f,y         ; scroll
         clc
-        adc     $8967,y         ; + row
-        asl
-        clc
-        adc     $8963,y         ; + column: the list index
+        adc     $8967,y         ; + row: the list index (one column, #573)
         longa
         and     #$00ff
         pha

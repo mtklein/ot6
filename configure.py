@@ -999,6 +999,10 @@ MUTANTS = {
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
     "hudclampmin": ("@clampmin=80", None, None),
+    # #573 point 1: the kit window's row without its four leading blanks
+    # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
+    # column 1, on the border under the cursor, as the old Tools row's price did
+    "kitgap": ("Ot6KitRowFrame+16=01", None, None),
     # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
@@ -1170,7 +1174,11 @@ for mutant in ("hudscroll", "pipgone"):
 for tag, t, mutant, want in (
         ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
-        ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack")):
+        ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
+        # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
+        # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
+        # the cursor's columns
+        ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

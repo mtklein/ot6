@@ -213,7 +213,7 @@ end
 
 -- the positive control and move, shared by both variants: normalize the cursor
 -- to col 0 with the d-pad (verified by reading it back), then one right walks
--- it to col 1, which shows the list is live and the moved coordinate is real.
+-- it to row 1 (one column since #573), which shows the list is live and the moved coordinate is real.
 local function moveCursorRight(tag)
   return H.repeatN(1, {
     H.driveUntil(function()
@@ -226,16 +226,16 @@ local function moveCursorRight(tag)
         local edge = ph % 10 < 5
         local a = H.readByte(ACTOR)
         if H.readByte(MSTATE) ~= ST_TOOLS then H.setPad({}) return end
-        if H.readByte(CUR_ROW + a) > 0 then H.setPad(edge and { up = true } or {})
+        if H.readByte(CUR_ROW + a) > 0 or H.readByte(SCROLL + a) > 0 then H.setPad(edge and { up = true } or {})
         elseif H.readByte(CUR_COL + a) > 0 then H.setPad(edge and { left = true } or {})
         else H.setPad({}) end
       end),
       H.waitFrames(1),
-    }, tag .. ": cursor walked to the top-left cell"),
+    }, tag .. ": cursor walked to the top row"),
     H.pressButtons({ "right" }, 4), H.waitFrames(10),
     H.call(function()
-      H.assertEq(H.readByte(CUR_COL + sab()), 1,
-        tag .. ": RIGHT walked the blitz cursor off column 0 -- the list is "
+      H.assertEq(H.readByte(CUR_ROW + sab()), 1,
+        tag .. ": RIGHT walked the blitz cursor down a row (one column since #573: Right steps as Down, Item's way) -- the list is "
         .. "live, and the moved position is real d-pad work")
     end),
   })
@@ -277,8 +277,8 @@ H.run({ maxFrames = 200000 }, {
     H.log(string.format("memory reopen: col=%d row=%d scroll=%d config=$%02x",
       H.readByte(CUR_COL + a), H.readByte(CUR_ROW + a), H.readByte(SCROLL + a),
       H.readByte(CONFIG)))
-    H.assertEq(H.readByte(CUR_COL + a), 1,
-      "MEMORY: the fresh command-window open KEPT the moved cursor (col 1) -- "
+    H.assertEq(H.readByte(CUR_ROW + a), 1,
+      "MEMORY: the fresh command-window open KEPT the moved cursor (row 1) -- "
       .. "the old unconditional Ot6BlitzListOpen reset fails here")
     H.screenshot("blitzcursor_memory")
   end),
@@ -333,11 +333,11 @@ H.run({ maxFrames = 200000 }, {
     H.log(string.format("reset reopen: col=%d row=%d scroll=%d config=$%02x",
       H.readByte(CUR_COL + a), H.readByte(CUR_ROW + a), H.readByte(SCROLL + a),
       H.readByte(CONFIG)))
-    H.assertEq(H.readByte(CUR_COL + a), 0,
+    H.assertEq(H.readByte(CUR_ROW + a), 0,
       "RESET: the fresh command-window open snapped the cursor back to the "
       .. "top -- the shell's gated clear ran and Blitz honored it")
     H.screenshot("blitzcursor_reset")
     H.log("PASSED: blitz honors Config>Cursor set in the REAL config menu -- "
-      .. "memory keeps the moved column across a real turn, reset zeroes it")
+      .. "memory keeps the moved row across a real turn, reset zeroes it")
   end),
 })

@@ -75,11 +75,11 @@ local function expectedDances()
   for id = 0, 7 do if (mask >> id) & 1 == 1 then out[#out + 1] = id end end
   return out
 end
--- the thief cells: the k-th learned row at cell (k % 4) * 2 + k // 4
+-- the thief cells: the k-th learned row at cell k (one entry per row, #573)
 local function expectedThief()
   local cells, k = {}, 0
   for _, id in ipairs(THIEF_ORDER) do
-    if H.lockeKnows(id) then cells[(k % 4) * 2 + k // 4] = id; k = k + 1 end
+    if H.lockeKnows(id) then cells[k] = id; k = k + 1 end
   end
   return cells, k
 end
@@ -103,13 +103,14 @@ local KIND = {
     cellOf = function(i) return i end },
   thief = { st = ST_TOOLS, cmd = CMD_STEAL, col = TCOL, row = TROW,
     entry = function(cell) return H.readByte(TLIST + cell * 3) end,
-    index = function(col, row) return col * 4 + row end,
-    cellOf = function(i) return (i % 4) * 2 + i // 4 end },
+    index = function(col, row) return row end,       -- one column since #573
+    cellOf = function(i) return i end, oneCol = true },
 }
 local function up(k)
   return st() == k.st and (k ~= KIND.thief or H.readByte(KITMODE) == 3)
 end
 local function cursor(k, slot)
+  if k.oneCol then local e = H.kitEntry(slot); return 0, e, e end
   local col, row = H.readByte(k.col + slot), H.readByte(k.row + slot)
   return col, row, row * 2 + col
 end
@@ -232,6 +233,15 @@ end
 -- one read down the columns (the thief list), so no step crosses an empty
 -- cell short of the target (a step onto one lands on the last entry)
 local function steerTo(k, slot, want, tag)
+  if k.oneCol then
+    for _ = 1, 24 do
+      local step = H.kitStep(slot, want)
+      if not step then return end
+      press(step)
+    end
+    H.assertEq(H.kitEntry(slot), want, tag .. ": the cursor reaches entry " .. want)
+    return
+  end
   local rowsFirst = k == KIND.dance
   for _ = 1, 24 do
     local col, row = cursor(k, slot)
@@ -270,6 +280,13 @@ local function walkMoves(k, slot, want, n, tag)
       local vc, vr = vanillaMove(cell % 2, cell // 2, btn)
       press(btn)
       local col, row, now = cursor(k, slot)
+      if k.oneCol then
+        -- one column (#573): Right steps as Down (Item's list's way), and
+        -- past the last entry the cursor rests on the last
+        vc = nil
+        H.assertEq(now, math.min(cell + 1, n - 1), string.format("%s: %s from entry %d lands on entry %d",
+          tag, btn, cell, math.min(cell + 1, n - 1)))
+      end
       H.assertEq(k.entry(now) ~= 0xFF, true, string.format("%s: %s from cell %d lands on a listed cell (col %d row %d)",
         tag, btn, cell, col, row))
       if vc ~= nil and k.entry(vr * 2 + vc) == 0xFF then
@@ -321,7 +338,7 @@ local function thiefArm(slot)
     .. "frame col %d row %d", keepCol, keepRow, k.index(keepCol, keepRow), n2, firstCol, firstRow))
   H.assertEq(k.index(keepCol, keepRow) >= n2, true,
     "the remembered cursor points past the shorter list (the open clamp's precondition)")
-  H.assertEq(firstRow * 2 + firstCol, lastCell, string.format("the reopened list's first frame has the cursor on "
+  H.assertEq(k.index(firstCol, firstRow), lastCell, string.format("the reopened list's first frame has the cursor on "
     .. "its last row (cell %d), not the remembered col %d row %d", lastCell, keepCol, keepRow))
   walkMoves(k, slot, want2, n2, "thief, Mug cleared")
   closeWindow(k)

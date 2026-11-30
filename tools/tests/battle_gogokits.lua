@@ -976,7 +976,7 @@ local ROUNDS = {
   } },
   { tag = "R4", cmds = { { 1, CMD.SWDTECH }, { 2, CMD.RAGE }, { 3, CMD.DANCE } }, entries = {
     { tag = "swdtech", e = { cmd = CMD.SWDTECH, boost = 3, peek = true }, onList = function()
-        got.swdtech = { mode = H.readByte(MODE), r2 = H.readByte(ITEMLIST + 2 * 6) }
+        got.swdtech = { mode = H.readByte(MODE), r2 = H.readByte(ITEMLIST + 2 * 3) }
       end, check = function()
         local g = got.swdtech
         H.assertEq(H.readByte(0x1CF7) & 0x80, 0x80, "R4 precondition: CYAN has learned Cleave ($1CF7 bit 7, the Phantom Train farewell in gen_sabin_train)")

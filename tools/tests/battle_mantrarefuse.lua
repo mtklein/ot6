@@ -182,9 +182,8 @@ H.run({ maxFrames = 60000 }, {
         local id = order[1] or MANTRA
         local want = cellOf(id)
         assert(want, string.format("the Blitz list holds $%02X", id))
-        local cc, cr = H.readByte(BLCOL + sabinS), H.readByte(BLROW + sabinS)
-        if cc ~= want % 2 then held = want % 2 > cc and "right" or "left"; return end
-        if cr ~= want // 2 then held = want // 2 > cr and "down" or "up"; return end
+        local step = H.kitStep(sabinS, want)   -- one column since #573
+        if step then held = step; return end
         if #order > 0 then
           held = "r"
           phase, waitUntil = 1, H.frame + 20

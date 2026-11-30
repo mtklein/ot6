@@ -87,7 +87,7 @@ steps[#steps + 1] = H.kitBattle({ { who = CYAN, cmd = CMD_SWDTECH, boost = 1, pe
   untilPlanDone = true, idle = "defend",
   onList = function()
     rows = {}
-    for r = 0, 3 do rows[r] = { id = H.readByte(ITEMLIST + r * 6), mp = H.readByte(ITEMLIST + r * 6 + 1) } end
+    for r = 0, 3 do rows[r] = { id = H.readByte(ITEMLIST + r * 3), mp = H.readByte(ITEMLIST + r * 3 + 1) } end
   end })
 steps[#steps + 1] = H.call(function()
   H.assertEq(rows ~= nil, true, "CYAN's SwdTech window was opened and read")

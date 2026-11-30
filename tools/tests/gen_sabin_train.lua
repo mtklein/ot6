@@ -878,11 +878,8 @@ local function b68Button()
       if H.readByte(ITEMLIST + i * 3) == plan.skill then row = i end
     end
     if row == nil then return nil end
-    local wc, wr = row % 2, row // 2
-    local cc = H.readByte(BLCOL + actor)
-    local cr = H.readByte(BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = H.kitStep(actor, row)
+    if step then return { step } end
     b68.casts = b68.casts + 1                 -- the cast is committing NOW
     if actor == sabinE then b68.sabinCmdAt = H.frame end
     b68.castAt[plan.skill] = b68.castAt[plan.skill] or H.frame

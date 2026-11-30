@@ -10838,11 +10838,11 @@ ToolsListText:
 DrawToolsListText:
 @4bf7:  phy
         longa
-        asl
-        sta     $40
-        asl
+        sta     $40             ; ot6 #573: one entry per row (was `asl` first:
+        asl                     ;   two per row, y = row * 6); y = row * 3
         clc
         adc     $40
+        nop
         tay
         shorta0
         tax
@@ -10860,8 +10860,9 @@ DrawToolsListText:
         jsl     Ot6ToolRowDecorate ; real tools: stamp each MP cost (leading, before
         bra     @tfr               ;   the name).  the logic lives in the battle
 @blitz: jsl     Ot6BlitzRowDecorate ; object, so C1 pays one jsl either way
-@tfr:   jsr     InitListTextTfr
-        jsr     DrawListText
+@tfr:   jsl     Ot6KitRowDraw   ; ot6 #573: the row drawn, then its price laid at
+        nop2                    ;   columns 27-28 whatever its name's width (was
+                                ;   `jsr InitListTextTfr / jsr DrawListText`)
         ply
         rts
 
@@ -20241,9 +20242,8 @@ get_machine_poi:
         lda     w7e895f,y       ; scroll position
         clc
         adc     w7e8967,y       ; y position
-        asl
-        clc
-        adc     w7e8963,y       ; x position
+        nop5                    ; ot6 #573: one column, the entry is scroll + row
+                                ;   (was `asl / clc / adc w7e8963,y`)
         longa
         sta     $40           ; multiply by 3
         asl
@@ -20736,18 +20736,29 @@ UpdateMenuState_30:
         sta     $37
         lda     w7e895f,y
         sta     $38
+.if LANG_EN
+        lda     #$00
+        sta     $39         ; ot6 #573: 1 column (was 2)
+.else
         lda     #$01
         sta     $39         ; 2 columns
+.endif
         jsr     GetCursorInput
         lda     $3c
         beq     @87eb
         bmi     @87dd
 
 ; scroll down
+.if LANG_EN
+        jsl     Ot6KitScrollDown ; ot6 #573: down while the list has rows below
+        beq     @87f5           ;   (was `lda / beq` max scroll zero, `inc / sta`)
+        nop3
+.else
         lda     w7e895f,y
         beq     @87f5       ; max scroll position is zero
         inc
         sta     w7e895f,y
+.endif
         inc     $94         ; play cursor sound effect
         jsr     ScrollToolsListDown
         bra     @87eb
@@ -20839,9 +20850,15 @@ UpdateMenuState_30:
         inc     $96
         jsr     CloseToolsWindow
         rts
+.if LANG_EN
+@8822:  jsl     Ot6KitScrollBar ; ot6 #573: the list's scroll bar, as Item's
+        lda     #$10            ;   one column's cursor x, Item's (was the
+        nop2                    ;   column's from ToolsCursorXPosTbl)
+.else
 @8822:  lda     w7e8963,y
         tax
         lda     f:ToolsCursorXPosTbl,x
+.endif
         sta     w7e88e3+1
         lda     w7e8967,y
         tax

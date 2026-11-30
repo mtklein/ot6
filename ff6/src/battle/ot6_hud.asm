@@ -1827,8 +1827,8 @@ Ot6PipRowAddr:
 
 ; [ stage the costed-list MP wallet: current MP where the costs are ]
 ;
-; while a costed ability list is open (the tools shell, menu state $30:
-; Blitz, Bushido, and real Tools, or the Dance list) the actor's
+; while the Dance list is open (menu state $21; the tools shell's lists
+; dropped it in #573) the actor's
 ; current MP is painted as [M][P][d][d][d] into the list window's top row,
 ; right side: map words $7c16-$7c1a, i.e. row 0 cols 22-26 of the $7c00
 ; ability-list map (the list rows stage at $7c00 rows 1/3/5/7 cols 2-26,
@@ -1845,9 +1845,12 @@ Ot6PipRowAddr:
         lda     $7bca           ; battle menu open?
         beq     @off
         lda     $7bc2           ; menu state
-        cmp     #$30            ; tools shell browse (blitz/bushido/tools)
-        beq     @on
         cmp     #$21            ; dance list browse (open $1f -> browse $21)
+        ; (#573: not the tools shell's, $30, since its rows went to one column
+        ;   with a price each: the readout stood on the window's top border
+        ;   over the first row, and vanilla shows a caster's MP only in
+        ;   Magic's own side window, which a full-width list has no room for;
+        ;   a row the caster cannot pay for is greyed, as a spell is)
         beq     @on
 @off:   longa
         clr_a
@@ -3975,4 +3978,73 @@ Ot6MarkWordTbl:
         jsr     Ot6BpWindowOpen
         jsr_c1  DrawCharNames
         jml     f:GfxCmd_00     ; a C1 rts: back to window_open
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ draw one kit-window row, then lay its price at the row's right ]
+;
+; #573: DrawToolsListText's tail (was `jsr InitListTextTfr / jsr DrawListText`).
+; The decorators (ot6_cmdmenu.asm) leave the row's text in w7e5755, its font
+; at +3 and its price at +7, past the text's end.  The text is drawn as
+; vanilla draws it, into the line buffer w7e5e4d ($80 bytes: the line's two
+; map rows, the text on the second, a word per column); then the price's
+; digits are laid in columns 27-28 (a hundreds digit, should a boosted price
+; reach one, in column 26), right-aligned, in the row's own font, so a greyed
+; row's price greys with its name.  The names' widths differ by kit, so a
+; text command after the name could not put every price in one column.  A 0
+; (an empty row, or an unpriced one) lays blanks.
+; entry: jsl from DrawToolsListText, a8/i16, db=$7e.  preserves y.
+OT6_KIT_PRICE = $5e4d + $40 + 26 * 2   ; column 26 of the line's text row
+.proc Ot6KitRowDraw
+        .a8
+        .i16
+        phy
+        jsr_c1  InitListTextTfr
+        jsr_c1  DrawListText
+        lda     $5758           ; the row's font: name and price together
+        sta     OT6_KIT_PRICE + 1
+        sta     OT6_KIT_PRICE + 3
+        sta     OT6_KIT_PRICE + 5
+        lda     $575c           ; the price
+        ldx     #$00ff          ; x = hundreds tile (blank)
+        ldy     #$00ff          ; y = tens tile (blank)
+        cmp     #100
+        bcc     @tens
+        ldx     #$00b4
+@h:     cmp     #100
+        bcc     :+
+        sbc     #100
+        inx
+        bra     @h
+:       ldy     #$00b4          ; a hundreds digit: the tens always draw
+@tens:  cmp     #10
+        bcc     @ones
+        cpy     #$00ff
+        bne     :+
+        ldy     #$00b4
+:
+@t:     cmp     #10
+        bcc     @ones
+        sbc     #10
+        iny
+        bra     @t
+@ones:  pha
+        txa
+        sta     OT6_KIT_PRICE
+        tya
+        sta     OT6_KIT_PRICE + 2
+        pla
+        cmp     #0
+        bne     :+
+        lda     $575c
+        bne     @zero           ; an interior/ones 0 of a priced row draws
+        lda     #$ff            ; no price: a blank
+        bra     :++
+@zero:  lda     #0
+:       clc
+        adc     #$b4            ; small-font digits $b4-$bd
+:       sta     OT6_KIT_PRICE + 4
+        ply
+        rtl
 .endproc
