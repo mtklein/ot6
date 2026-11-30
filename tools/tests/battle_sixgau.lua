@@ -255,7 +255,7 @@ steps[#steps + 1] = H.call(function()
     n[w.kind] = n[w.kind] + 1
     local what = string.format("f%d c%d hand $%02X", w.f, w.c, w.item)
     if w.kind == "gau bare" then
-      H.assertEq(w.class, DAGGER, "GAU's bare-handed Fight carries Dagger, his fangs (" .. what .. ")")
+      H.assertEq(w.class, DAGGER, "GAU's bare-handed Fight carries Dagger: the fangs are GAU's, his empty hand (" .. what .. ")")
     elseif w.kind == "gau raging" then
       H.assertEq(w.item, RAGE.code, "raging, GAU's hand holds the chosen rage's code (" .. what .. ")")
       H.assertEq(w.class, DAGGER, "GAU's raging plain attack carries Dagger, whatever his hand holds (" .. what .. ")")

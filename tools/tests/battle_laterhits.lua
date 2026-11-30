@@ -87,12 +87,14 @@ H.run({ maxFrames = 200000 }, {
     H.log(string.format("[laterhits] %d monster(s) staged; SABIN in seat %d Fights at 1 BP", n, sabinSeat()))
   end),
   H.kitBattle(plan, { untilPlanDone = true, idle = "defend", maxFrames = 20000,
-    planDone = function() return findVolley() ~= nil end }),
+    -- (or a hit off the rule: the brk2x mutant's mark is never cleared inside the action, so no later swing reads
+    -- Broken and no volley forms; the battle stops at the first bad hit and the watch names its rule)
+    planDone = function() return findVolley() ~= nil or #watch.bad > 0 end }),
   H.call(function()
     H.setPad({})
     volley = findVolley()
-    H.assertEq(volley ~= nil, true, "SABIN's Fight broke a body with its first swing and landed its second on it")
     watch.check("the battle")
+    H.assertEq(volley ~= nil, true, "SABIN's Fight broke a body with its first swing and landed its second on it")
     local b, l = volley[1], volley[2]
     H.log(string.format("[laterhits] MEASURED: one Fight's swings on slot %d: the breaking swing %d -> %d (x%.3f), the "
       .. "swing after it on the Broken body %d -> %d (x%.3f)", b.slot, b.din, b.dout, b.din > 0 and b.dout / b.din or 0,

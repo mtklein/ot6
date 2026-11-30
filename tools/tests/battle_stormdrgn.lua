@@ -21,7 +21,9 @@
 --             staging) three breaks in a row: its max reads 12, 14, then 14 -- at its cap it stays.
 --   landed    (M.fuseLanded, lib/ot6.lua) nothing staged and nothing held: the route's own fight driver
 --             (gen_wor_storm's STORM_FIGHT under the tactical base) brings it from its full HP under the 15,360 line,
---             then the party Defends; the line comes and Cyclonic on its next turn, and lands: a member's HP falls.
+--             then the party Defends, its HP held at each member's maximum (DECLARED: the precondition that a
+--             member Cyclonic can hurt stands when a roll arms it); the line comes and Cyclonic on its next turn, and
+--             lands: a member's HP falls.
 --             The effect is logged member by member.
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
 --   out: the gauge, the row's classes for the breaking Fight, HP held -- its at 12,000, under the line -- and the
@@ -35,7 +37,7 @@
 --   and in every case: Cyclonic comes only announced (every Cyclonic has its line since the one before); the script
 --   names Cyclonic once (the fuse's); every roll of its arming block arms exactly when it is under the chance.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (grows and landed write nothing).
+-- test, not play (grows writes nothing, landed holds the party's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row's classes and held HP through them; the cap case
 -- stages the gauge and classes for its breaking Fights; nothing else)
@@ -289,6 +291,11 @@ H.run({ maxFrames = 140000 }, {
   H.call(function() gen = gen + 1 end),
   H.fuseLanded({
     tag = "storm", species = STORM, line = LINE, move = { cmd = 0x0C, atk = CYCLONIC }, turns = 1,
+    -- (DECLARED, the Ice Dragon's landed hold: on #571's replay, and again on wt/v055-order-icons' at v0.53's
+    -- numbers, the Defending party fell over the low rotations before a roll armed it, and Cyclonic then found
+    -- one member standing and moved nothing: "seat 1 char $00 a target: 2628 -> 2628 of 2628", three at 0,
+    -- build/attempts/wt/v055-order-icons/repairs/battle_stormdrgn-red1.log)
+    holdParty = true, write = WRITE,
     arm = function(pred, max, W)
       local F = nil
       return H.seqStep({

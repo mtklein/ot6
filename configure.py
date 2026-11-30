@@ -1085,7 +1085,9 @@ for tag, fx, mutant, want in (
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
-        ("sixgau_sixgau", "battle_sixgau", "sixgau", "GAU's bare-handed Fight carries Dagger"),
+        # (either bare hand's check is the mutant's: GAU's or SABIN's, whichever
+        # Fight the draw deals first; both name the fangs as GAU's)
+        ("sixgau_sixgau", "battle_sixgau", "sixgau", "the fangs are GAU's"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
