@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""The player's text is written for someone playing OT6 for the first time (#574).
+
+    python3 tools/check_player_text.py            # check the tree
+    python3 tools/check_player_text.py --selftest # each rule must catch its mutant
+
+The owner's rules (2026-11-30, .claude/commands/tlm.md): the reader of the
+guide, the booklet, the school and the game's own text is playing for the
+first time, knows FF6 at most, and has never seen an earlier OT6.  This lint
+holds the part of those rules a pattern can hold.  It reads:
+
+    docs/PLAYING.md                the guide
+    tools/manual/manual.html       the booklet's source (comments and tags removed)
+    ff6/src/text/dlg1_en.json      the Beginner's House, strings $0257-$027D
+    README.md                      the part before "## Building"
+
+Rules.  Each is a list below; add to the list, not to the code.
+
+  gil       The game's screens say GP.  "Gil" is the name in later Final
+            Fantasy games and appears nowhere in this one.
+  change    Words that describe the game as a change from an earlier OT6:
+            "no longer", "as before", "as always", "used to", "anymore",
+            "previously", "is gone", "has been rewritten", "the ... you
+            know", and "now" used of time.  The text says what the game is.
+            A difference from FF6 is written "Unlike in FF6, ...".
+  version   An OT6 version number ("v0.44").  Allowed only where the text
+            is for someone who has a save from an earlier release: the
+            guide's "## Saves" section and the booklet's saves note
+            (between the <!-- saves-note --> markers).
+  internal  The project's own words, which a player has never been taught:
+            divine (say ultimate), key and lock for a weakness, chip (say
+            "removes a shield"), body (enemy, target), tier, kit, bank,
+            "packed from the top", "the rune", pending, RunicBlade,
+            Overclock.
+  element   The game calls the elements Bolt and Pearl.  "lightning" and
+            "holy" may appear only where the text says so once ("Bolt
+            (lightning)", "Bolt is lightning; Pearl is holy").
+  anchor    A player remembers the Whelk, Kefka, Ultros and Chupon.  Any
+            other boss in BOSSES needs a place the player knows the first
+            time a section names it: one of the boss's anchor words must
+            appear in that section at or before the end of the paragraph
+            (or table row) of the first mention.  A section runs from one
+            heading to the next, so an area's heading anchors its bosses.
+            The lint checks the place; the few words of story beside it are
+            the writer's job.
+
+ALLOW lists the exceptions, each with its reason.  An allowed line is named
+by file and a phrase it contains; the rule is skipped for that line only.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GUIDE, BOOKLET, SCHOOL, README = ("docs/PLAYING.md", "tools/manual/manual.html",
+                                  "ff6/src/text/dlg1_en.json", "README.md")
+SCHOOL_IDS = range(0x0257, 0x027E)
+
+CHANGE = [
+    r"\bno longer\b", r"\bas before\b", r"\bas always\b", r"\bused to\b", r"\banymore\b", r"\bany more\b",
+    r"\bpreviously\b", r"\bis gone\b", r"\bhas been rewritten\b", r"\bthe \w+ you know\b", r"\bnow\b",
+    r"\balso new\b", r"\bas (?:it|they) always (?:did|were|could)\b", r"\bstill there\b",
+]
+INTERNAL = [
+    r"\bdivines?\b", r"\b(?:a|the|only|is|are) keys?\b", r"\bkeys\b", r"\blocks?\b", r"\bchip(?:s|ped)?\b",
+    r"\bbod(?:y|ies)\b", r"\btiers?\b", r"\bkits?\b", r"\bbank(?:s|ed)?\b", r"\bpacked from the top\b",
+    r"\bthe rune\b", r"\bpending\b", r"\bRunicBlade\b", r"\bOverclock\b",
+]
+ELEMENT = [r"\blightning\b", r"\bholy\b"]
+ELEMENT_GLOSS = [r"Bolt \(lightning\)", r"Pearl \(holy\)", r"Bolt is lightning; Pearl is holy"]
+
+# boss -> the words that place it (any one).  Names that are also a character, an Esper, a spell or a skill
+# (Umaro, Ifrit, Shiva, Tritoch, Doom, Still Life) are left out: the lint cannot tell the boss from the other.
+BOSSES = {
+    r"Marshal": ["Narshe"],
+    r"TunnelArmr": ["South Figaro"],
+    r"Vargas": ["Kolts", "mountain"],
+    r"Telstar": ["camp"],
+    r"Ghost ?Train": ["Phantom"],
+    r"Rizopas": ["Baren Falls", "falls"],
+    r"Dadaluma": ["Zozo"],
+    r"Number 024": ["Magitek", "Vector"],
+    r"Number 128": ["Magitek", "Vector"],
+    r"Cranes?": ["Vector"],
+    r"FlameEater": ["Thamasa"],
+    r"Air Force": ["Floating Continent"],
+    r"MissileBay": ["Floating Continent"],
+    r"AtmaWeapon": ["Floating Continent"],
+    r"Nerapa": ["Floating Continent"],
+    r"Tentacles?": ["Figaro Castle"],
+    r"Dullahan": ["Darill"],
+    r"Phunbaba": ["Mobliz"],
+    r"Chadarnook": ["Owzer"],
+    r"Curley": ["dream", "Doma"],
+    r"Wrexsoul": ["dream", "Doma"],
+    r"Hidon": ["Ebot"],
+    r"Storm (?:Dragon|Drgn)": ["Mt. Zozo", "eight dragons"],
+    r"Ice (?:Dragon|Drgn)": ["Narshe", "eight dragons"],
+    r"Red (?:Dragon|Drgn)": ["Phoenix Cave", "eight dragons"],
+    r"Blue (?:Dragon|Drgn)": ["Ancient Castle", "eight dragons"],
+    r"White (?:Dragon|Drgn)": ["Fanatics", "eight dragons"],
+    r"Gold (?:Dragon|Drgn)": ["Kefka's Tower", "eight dragons"],
+    r"Skull (?:Dragon|Drgn)": ["Kefka's Tower", "eight dragons"],
+    r"MagiMaster": ["Fanatics", "Magi tower"],
+    r"Poltrgeist": ["Kefka's Tower"],
+    r"Guardian": ["Kefka's Tower", "Vector"],
+    r"Inferno": ["Kefka's Tower"],
+    r"Atma(?!Weapon| Weapon)": ["Kefka's Tower"],
+}
+
+# (file, rule, a phrase of the line) -> why the line stands
+ALLOW = [
+    (BOOKLET, "change", "Now magic is stirring again",
+     "story prose: the time is the story's, not the release's"),
+    (BOOKLET, "element", "ice and lightning. Town by town",
+     "story prose: what the Empire's machines shoot, not the name of a weakness"),
+    (SCHOOL, "change", "that person is now in your party",
+     "vanilla's shop advisor ($0260), kept byte for byte: 'now' is the moment you look at the shop screen"),
+    (GUIDE, "internal", "Missiles lock on!", "a boss's own line, quoted from the screen"),
+    (README, "version", "releases/tag", "the link to the latest release"),
+    (README, "version", "in development", "which version main is: for someone choosing a download"),
+    (README, "version", "from v0.28 and later load", "the README's one line for someone with an older save; "
+     "it points at the guide's Saves section"),
+]
+
+
+def strip_html(text):
+    """manual.html as the words a reader sees, line numbers kept: comments and tags blanked, entities decoded."""
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+    keep = re.sub(r"<!--\s*/?saves-note\s*-->", lambda m: "\x01" * len(m.group(0)), text)
+    keep = re.sub(r"<!--.*?-->", blank, keep, flags=re.S)
+    keep = re.sub(r"<svg.*?</svg>", blank, keep, flags=re.S)
+    # headings stay findable: mark where a section starts, then drop the tags
+    keep = re.sub(r"<(h[123]|section)\b", lambda m: "\x02" + " " * (len(m.group(0)) - 1), keep)
+    keep = re.sub(r"<[^>]*>", lambda m: re.sub(r"[^\n]", " ", m.group(0)), keep)
+    return html.unescape(keep)
+
+
+def load(root=ROOT):
+    """{file: [(line number, text, section index, in a saves section)]} and {file: [section texts...]}."""
+    out = {}
+    # the guide
+    lines, sec, saves = [], 0, False
+    for n, line in enumerate(open(os.path.join(root, GUIDE), encoding="utf8").read().split("\n"), 1):
+        if re.match(r"#+ ", line):
+            sec += 1
+            if re.match(r"## ", line):
+                saves = line.strip() == "## Saves"
+        lines.append((n, line, sec, saves))
+    out[GUIDE] = lines
+    # the booklet
+    lines, sec, saves = [], 0, False
+    for n, line in enumerate(strip_html(open(os.path.join(root, BOOKLET), encoding="utf8").read()).split("\n"), 1):
+        if "\x02" in line:
+            sec += 1
+        if "\x01" in line:
+            saves = not saves
+        lines.append((n, line.replace("\x01", " ").replace("\x02", " "), sec, saves))
+    out[BOOKLET] = lines
+    # the school: one string a line, each its own section
+    texts = json.load(open(os.path.join(root, SCHOOL), encoding="utf8"))["text"]
+    out[SCHOOL] = [(i, texts[i].replace("{page}", " ").replace("{n}", " "), i, False) for i in SCHOOL_IDS]
+    # the README's player part
+    lines, sec = [], 0
+    for n, line in enumerate(open(os.path.join(root, README), encoding="utf8").read().split("\n"), 1):
+        if line.startswith("## Building"):
+            break
+        if re.match(r"#+ ", line):
+            sec += 1
+        lines.append((n, line, sec, False))
+    out[README] = lines
+    return out
+
+
+def allowed(path, rule, line):
+    return any(p == path and r == rule and phrase in line for p, r, phrase, _why in ALLOW)
+
+
+def where(path, n):
+    return "%s:$%04X" % (path, n) if path == SCHOOL else "%s:%d" % (path, n)
+
+
+def check(files):
+    bad = []
+
+    def fail(path, n, rule, what, line):
+        if not allowed(path, rule, line):
+            bad.append("%s: %s: %s  |  %s" % (where(path, n), rule, what, line.strip()[:110]))
+
+    for path, lines in files.items():
+        for n, line, _sec, saves in lines:
+            if re.search(r"\bGil\b", line):
+                fail(path, n, "gil", "the game says GP", line)
+            for pat in CHANGE:
+                m = re.search(pat, line, re.I)
+                if m:
+                    fail(path, n, "change", repr(m.group(0)), line)
+            if not saves:
+                m = re.search(r"\bv0\.\d+\b", line)
+                if m:
+                    fail(path, n, "version", m.group(0) + " outside a Saves section", line)
+            for pat in INTERNAL:
+                m = re.search(pat, line, re.I if pat.islower() else 0)
+                if m:
+                    fail(path, n, "internal", repr(m.group(0)), line)
+            gloss = re.sub("|".join(ELEMENT_GLOSS), "", line)
+            for pat in ELEMENT:
+                m = re.search(pat, gloss, re.I)
+                if m:
+                    fail(path, n, "element", "%r: the game says Bolt and Pearl" % m.group(0), line)
+        # anchors, a section at a time
+        secs = {}
+        for n, line, sec, _saves in lines:
+            secs.setdefault(sec, []).append((n, line))
+        for sec, rows in secs.items():
+            for name, anchors in BOSSES.items():
+                first = next((k for k, (_n, line) in enumerate(rows) if re.search(r"(?<!\w)%s(?!\w)" % name, line)),
+                             None)
+                if first is None:
+                    continue
+                end = first
+                if not rows[first][1].lstrip().startswith("|"):     # a paragraph runs to the next blank line
+                    while end + 1 < len(rows) and rows[end + 1][1].strip():
+                        end += 1
+                seen = " ".join(line for _n, line in rows[:end + 1])
+                if not any(re.search(re.escape(a), seen, re.I) for a in anchors):
+                    fail(path, rows[first][0], "anchor",
+                         "%s named with none of %s before the paragraph ends" % (
+                             re.search(name, rows[first][1]).group(0), anchors), rows[first][1])
+    return bad
+
+
+def selftest():
+    files = load()
+    base = check(files)
+    if base:
+        print("selftest: the tree itself fails, fix that first:")
+        print("\n".join(base))
+        return 1
+
+    def mutant(path, add_after_heading, text, rule):
+        """the tree with one line added to the guide (or the named file) under a heading that matches"""
+        f = {k: list(v) for k, v in files.items()}
+        rows = f[path]
+        k = next(i for i, r in enumerate(rows) if add_after_heading in r[1])
+        n, _line, sec, saves = rows[k]
+        f[path] = rows[:k + 1] + [(n, "", sec, saves), (n, text, sec, saves), (n, "", sec, saves)] + rows[k + 1:]
+        got = check(f)
+        ok = any((": %s: " % rule) in g for g in got)
+        print("selftest: %-8s %s  <- %r" % (rule, "caught" if ok else "MISSED", text))
+        return ok
+
+    ok = all([
+        mutant(GUIDE, "### Setzer", "Coin Toss costs Gil.", "gil"),
+        mutant(GUIDE, "### Cyan", "The charge gauge is gone.", "change"),
+        mutant(GUIDE, "## Espers", "An Esper no longer changes your stats.", "change"),
+        mutant(GUIDE, "## Boost Points", "You can now boost with R.", "change"),
+        mutant(GUIDE, "## Espers", "Ranks came in v0.44.", "version"),
+        mutant(GUIDE, "### Gogo", "Gogo gets the list, divines included.", "internal"),
+        mutant(GUIDE, "### Mog", "Mog's spear is a key.", "internal"),
+        mutant(BOOKLET, "Boost Points", "A hit that chips a shield earns nothing.", "internal"),
+        mutant(GUIDE, "### Sabin", "Aura Bolt is holy.", "element"),
+        mutant(GUIDE, "### Shadow", "Dullahan is weak to his throws.", "anchor"),
+        mutant(BOOKLET, "Boost Points", "Save your points for MagiMaster.", "anchor"),
+    ])
+    # and each allowed line is in the tree (an allowance nothing uses is a stale one)
+    for path, rule, phrase, _why in ALLOW:
+        used = any(phrase in line for _n, line, _s, _v in files[path])
+        print("selftest: allow    %s  <- %s: %r" % ("in use" if used else "STALE", path, phrase))
+        ok = ok and used
+    # the anchored forms pass: MagiMaster with the owner's own anchor, in a section of its own
+    f = {k: list(v) for k, v in files.items()}
+    f[GUIDE] = f[GUIDE] + [(9999, "MagiMaster, the boss of the Magi tower where you find Strago", 9999, False)]
+    passed = not check(f)
+    print("selftest: anchor   %s  <- the owner's example passes" % ("ok" if passed else "WRONGLY CAUGHT"))
+    return 0 if ok and passed else 1
+
+
+def main():
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
+    files = load()
+    bad = check(files)
+    for b in bad:
+        print(b)
+    n = sum(len(v) for v in files.values())
+    if bad:
+        print("check_player_text: %d line(s) break the first-time-player rules (%d read)" % (len(bad), n))
+        return 1
+    print("check_player_text: ok (%d lines of %d files; %d allowed exceptions)" % (n, len(files), len(ALLOW)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

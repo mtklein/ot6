@@ -42,8 +42,6 @@
         your items or even a save file.</li>
       <li><b>Back up your save file</b> before you try one of the saves that come with OT6. Copying one in replaces your
         own save file.</li>
-      <li><b>Keep saves moving forward.</b> Saves from OT6 v0.28 and later load in this version. A save made in a newer
-        version is not meant to load in an older one.</li>
       <li><b>Take a break</b> of ten minutes or so every hour, even if a monster has only one shield left. It will still
         have one shield when you come back.</li>
       <li><b>Do not blow into the patch file.</b> It has never helped.</li>
@@ -76,7 +74,7 @@
       <li>Espers and their ranks<span class="dots"></span><span class="pg">{{page:p-espers}}</span></li>
       <li>Battles, Exp. and things you can miss<span class="dots"></span><span class="pg">{{page:p-encounters}}</span></li>
       <li class="part">The characters</li>
-      <li>Fourteen heroes and their kits<span class="dots"></span><span class="pg">{{page:p-chars}}</span></li>
+      <li>Fourteen heroes and their skills<span class="dots"></span><span class="pg">{{page:p-chars}}</span></li>
       <li class="part">The journey</li>
       <li>Tips, area by area<span class="dots"></span><span class="pg">{{page:p-tips}}</span></li>
       <li class="sub">The World of Balance<span class="dots"></span><span class="pg">{{page:p-tips}}</span></li>
@@ -117,9 +115,6 @@
         when an emulator applies the patch.</li>
       <li>Start the game, choose Continue, and load slot 3.</li>
     </ol>
-    <div class="tip" data-label="GOOD TO KNOW">
-      <p>A save from before v0.44 loads with no Esper progress. Everything else in it carries over.</p>
-    </div>
   </div>
 </section>
 
@@ -184,8 +179,7 @@
     when you stand on a save point or on the world map.</p>
     <h2>In battle</h2>
     <p>When a character's meter is full, their command window opens. Choose with <span class="btn">A</span>, back
-    out with <span class="btn">B</span>. The next page has the rest, including the two buttons OT6 gives new
-    jobs.</p>
+    out with <span class="btn">B</span>. The next page has the rest, including the two buttons you boost with.</p>
   </div>
 </section>
 
@@ -194,16 +188,16 @@
   <div class="body">
     <h2>The R and L Buttons: boosting</h2>
     <figure class="fig-right"><img class="shot" src="img/boost.png" alt="">
-      <figcaption>Two arrows after VICKS: two Boost Points are pending on his next command.</figcaption></figure>
+      <figcaption>Two arrows after VICKS: two Boost Points are on his next command.</figcaption></figure>
     <p>This is the button you will press most in OT6. While you choose a command, press <span class="btn sh">R</span>
-    to put a Boost Point on it: up to three, and never more than the character has. Arrows after the name show how many
-    are pending, and the character glows. Press <span class="btn sh">L</span> to take one back.</p>
-    <p>The points are spent when the action happens. If the action you pick cannot use a boost, the R Button does
-    nothing, or the pending points are dropped before they cost anything.</p>
-    <p>In the Magic list, the R Button also shows you what the boost buys: the spell's name and price change as you
-    press it. Fire becomes Fire 2, then Fire 3. In a list it adds no point the MP cannot pay for. Once you pick a
-    spell or skill from its list, the boost is the one the list showed: at the target choice, L and R spread a
-    spell over a group, as always, and leave the boost alone.</p>
+    to put a Boost Point on it: up to three, and never more than the character holds. Arrows after the name show how
+    many, and the character glows. Press <span class="btn sh">L</span> to take one back.</p>
+    <p>You spend the points when the action happens. If the action you pick gains nothing from a boost, the R Button
+    does nothing and you keep your points.</p>
+    <p>In the Magic list, the R Button also shows you what the boost buys: the spell's name and MP change as you
+    press it. Fire becomes Fire 2, then Fire 3. R adds a point only if the character has the MP for it. Once you
+    pick a spell or skill from its list, its boost is set: when you choose a target, L and R spread a spell over a
+    group, as in Final Fantasy III.</p>
     <div class="clear"></div>
     <h2>Other battle buttons</h2>
     <table class="compact">
@@ -212,7 +206,7 @@
       <tr><td class="k">B</td><td>Back out of a list or a target choice.</td></tr>
       <tr><td class="k">X or Y</td><td>Pass the turn to the next character who is ready.</td></tr>
       <tr><td class="k">R</td><td>Add a Boost Point to the command you are choosing.</td></tr>
-      <tr><td class="k">L</td><td>Take a pending Boost Point back.</td></tr>
+      <tr><td class="k">L</td><td>Take a Boost Point back off the command.</td></tr>
       <tr><td class="k">L and R, held</td><td>Run away. Some battles can't be escaped.</td></tr>
       <tr><td class="k">Left / Right</td><td>On the command window: Row or Def. (Defense halves damage until your next command.)</td></tr>
       <tr><td class="k">Up, in Magic</td><td>The equipped Esper. Summon it with A, once a battle.</td></tr>
@@ -243,9 +237,9 @@
     is there.</p>
     <p>That is where your story begins.</p>
     <div class="ornament">&#9670; &#9670; &#9670;</div>
-    <h2>What OT6 changes</h2>
-    <p>The story, the world, the towns and the dungeons are the ones you remember. What is new is the way battles
-    work: monsters carry shields and hidden weaknesses, and your heroes save up Boost Points to make one action
+    <h2>What makes OT6 different</h2>
+    <p>The story, the world, the towns and the dungeons are Final Fantasy III's. The battles are not: monsters
+    carry shields and hidden weaknesses, and your heroes save up Boost Points to make one action
     count. The pages that follow explain it all, and the Beginner&rsquo;s House in Narshe teaches the basics in the
     game itself.</p>
   </div>
@@ -256,29 +250,31 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">At a glance</span></div>
   <div class="body">
     <h1>OT6 at a Glance</h1>
-    <div class="sub">For players who know Final Fantasy III</div>
+    <div class="sub">The short version</div>
     <ul>
-      <li><b>Shields and weaknesses.</b> Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-        shield. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
-      <li><b>Boost Points.</b> Each character has Boost Points. Pressing the R Button while choosing a command spends
-        points to make an action stronger, surer, wider or longer.</li>
-      <li><b>One job, one kit.</b> Every character has one job and a kit of up to eight skills. Most skills cost MP,
-        including Blitz, Tools, SwdTech, Steal, Dance and Rage.</li>
-      <li><b>Espers lend.</b> Spells you cast with an Esper equipped are lent, not learned. The Esper also gives
-        lasting bonuses, earned with Magic Points.</li>
-      <li><b>Fewer, richer battles.</b> Random battles come half as often and pay double Exp. and GP. A level-up
-        fully restores HP and MP.</li>
-      <li><b>Everything else is Final Fantasy III:</b> the story, the dungeons, the commands, and the old bugs.</li>
+      <li><b>Shields and weaknesses.</b> Every enemy has shields and hidden weaknesses. Hit an enemy with something
+        it is weak to and it loses a shield. With no shields left it is broken: it cannot act for a while, and your
+        hits do double damage.</li>
+      <li><b>Boost Points.</b> Your characters earn Boost Points. Press the R Button while you choose a command to
+        spend points on it and make it stronger.</li>
+      <li><b>One job each.</b> Each character has one job and a list of up to eight skills. Unlike in FF6, most
+        skills cost MP, including Blitz, Tools, SwdTech, Steal, Dance and Rage.</li>
+      <li><b>Espers lend.</b> Unlike in FF6, nobody learns spells from an Esper. A character can cast an Esper's
+        spells while it is equipped, and earns its lasting bonuses by winning battles with it.</li>
+      <li><b>Fewer, richer battles.</b> Unlike in FF6, random battles come half as often and give double Exp. and
+        GP, and a level-up restores all HP and MP.</li>
+      <li><b>Everything else is Final Fantasy III,</b> which this booklet calls FF6 for short: the story, the
+        dungeons, the commands, and the bugs.</li>
     </ul>
     <h2>The Beginner's House</h2>
     <div class="pair">
       <figure><img class="shot" src="img/school_door.png" alt="">
-        <figcaption>The Beginner's House in Narshe teaches what OT6 changes.</figcaption></figure>
+        <figcaption>The Beginner's House in Narshe teaches how battles work.</figcaption></figure>
       <figure><img class="shot" src="img/school.png" alt="">
         <figcaption>Each advisor explains one rule, in plain words.</figcaption></figure>
     </div>
-    <p>The school in Narshe has been rewritten for OT6. Its advisors explain shields and weaknesses, Boost Points,
-    stronger spells, the skills that work differently, and how Espers are worn. A chest beside the right-hand room
+    <p>The advisors in Narshe's Beginner's House explain shields and weaknesses, Boost Points, stronger spells,
+    each character's skills, and how Espers work. A chest beside the right-hand room
     holds a practice fight.</p>
   </div>
 </section>
@@ -287,18 +283,18 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">The battle screen</span></div>
   <div class="body">
     <h1>The Battle Screen</h1>
-    <div class="sub">What the new marks mean</div>
+    <div class="sub">What the marks mean</div>
     <figure class="annotated"><div class="shotwrap"><img class="shot" src="img/aura.png" alt=""><span class="mk" style="left:22%;top:41%">1</span><span class="mk" style="left:37%;top:41%">2</span><span class="mk" style="left:19%;top:55%">3</span><span class="mk" style="left:61.5%;top:69%">4</span><span class="mk" style="left:41.2%;top:85.4%">5</span><span class="mk" style="left:83%;top:40%">6</span></div></figure>
     <ol class="keys">
       <li><b>Shields left.</b> The number beside the shield icon. While it is above zero, the monster takes half
         damage.</li>
       <li><b>A weakness you have found.</b> Its icon: an element, or a weapon type.</li>
-      <li><b>A weakness not yet found.</b> A grey question mark. Hit it with the right thing and it turns into an
-        icon, for every monster of that kind, for good.</li>
-      <li><b>The bank.</b> The dots after a name are the Boost Points that character holds, up to five.</li>
+      <li><b>A weakness not yet found.</b> A dark blue question mark. Hit the monster with what it is
+        weak to and the mark turns into an icon, for every monster of that kind, for good.</li>
+      <li><b>Boost Points.</b> The dots after a name are the Boost Points that character holds, up to five.</li>
       <li><b>A boost on the way.</b> Arrows after the name show the points put on a command, until its action
         starts.</li>
-      <li><b>The glow.</b> A character with a boost pending lights up, so you can see who is about to spend.</li>
+      <li><b>The glow.</b> A character with points on a command lights up, so you can see who is about to spend.</li>
     </ol>
     <p class="small"><i>The next pages explain each of these. If a monster ever has no line at all, it simply has
     no shields, which is its own kind of honesty.</i></p>
@@ -315,7 +311,7 @@
       <figcaption>The Whelk's head: four shields, and two weaknesses not yet found.</figcaption></figure>
     <h2>Reading the display</h2>
     <p>Under each enemy is one line. First comes a shield icon and a number: how many shields the enemy has left.
-    Then there is one cell for each weakness. A grey <b>?</b> is a weakness you have not found yet. Once you hit it,
+    Then there is one cell for each weakness. A dark blue <b>?</b> is a weakness you have not found yet. Once you hit it,
     the cell shows the icon of the element or weapon type. The cells keep one order, weapon types first: Sword,
     Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.</p>
     <p>A few enemies have no shields and show no line.</p>
@@ -323,14 +319,14 @@
     <h2>Taking shields</h2>
     <figure class="fig-left"><img class="shot" src="img/shields.png" alt="">
       <figcaption>A found weakness shows its icon. This guard is down to one shield.</figcaption></figure>
-    <p>While an enemy has shields it takes half damage. Each hit that matches a weakness removes one shield. A hit
-    that matches both an element and a weapon type removes two, and an attack that strikes several times removes a
-    shield per hit.</p>
-    <p>A weakness you find is remembered for every enemy of that kind, in later battles and in your save. Scan
-    reveals all of a kind's weaknesses at once.</p>
+    <p>While an enemy has shields it takes half damage. Each hit with something it is weak to removes one shield. A
+    hit that matches both a weapon type and an element removes two, and an attack that strikes several times removes
+    a shield with each strike.</p>
+    <p>You find a weakness once. The game remembers it for every enemy of that kind, in later battles and in your
+    save. Scan shows all of an enemy's weaknesses at once.</p>
     <div class="clear"></div>
     <div class="tip" data-label="NO WEAKNESS NEEDED">
-      <p>A few attacks take shields whatever the enemy is weak to: the <b>Break</b> spell, Locke's <b>Filch</b>,
+      <p>A few attacks remove shields whatever the enemy is weak to: the <b>Break</b> spell, Locke's <b>Filch</b>,
       Sabin's <b>Bum Rush</b>, and Cyan's <b>Cleave</b> on a boss.</p>
     </div>
   </div>
@@ -340,35 +336,35 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">Weapons &amp; Break</span></div>
   <div class="body">
     <h2>Weapon types</h2>
-    <p>A weapon's icon shows its type, and the item menu names it. Fight uses the type of the weapon in hand; an
-    empty hand is a fist, which is Blunt.</p>
+    <p>Every weapon has an icon that shows its type, and the item menu names the type. The icons are FF6's own:
+    sword, lance, dagger, katana (leaning the opposite way from the sword), shuriken and rod. Fight hits with the
+    type of the weapon you hold; an empty hand is a fist, which is Blunt.</p>
     <table class="compact">
       <tr><th style="width:0.75in">Type</th><th>Weapons and skills</th></tr>
-      <tr><td class="k">Sword</td><td>swords but the curved ones; Edgar's Chain Saw</td></tr>
+      <tr><td class="k">Sword</td><td>swords, except the curved ones; Edgar's Chain Saw</td></tr>
       <tr><td class="k">Spear</td><td>spears; Edgar's Drill</td></tr>
       <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws, Gau's fangs; Locke's Trickshot and Dismantle</td></tr>
       <tr><td class="k">Katana</td><td>katanas and the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar); Cyan's SwdTech</td></tr>
-      <tr><td class="k">Ranged</td><td>thrown stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
+      <tr><td class="k">Ranged</td><td>anything thrown or shot: stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
       <tr><td class="k">Blunt</td><td>fists, knuckles, rods, brushes, flails, clubs; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw</td></tr>
     </table>
-    <p>Skills have a type of their own: Pummel is Blunt whatever Sabin wears, and Edgar's Chain Saw is a Sword hit.
-    A weapon with an element hits the weapon's type and its element at once.</p>
+    <p>A skill has its own type: Pummel is Blunt whatever Sabin wears. A weapon with an element hits with its type
+    and its element at once.</p>
     <h2>Elements</h2>
-    <p>Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the weakness of its element, and the
-    Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the usual extra
-    damage.</p>
+    <p>Fire, Ice, Bolt (lightning), Wind, Pearl (holy), Poison, Earth and Water. A spell hits with its element, and
+    the Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the extra
+    damage it does in FF6.</p>
     <h2>Break!</h2>
     <figure class="fig-right"><img class="shot" src="img/break.png" alt="">
-      <figcaption>Broken: the Whelk's head shows the broken shield; every hit on it does double.</figcaption></figure>
-    <p>When the last shield falls, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
-    hits on it do double damage. The hit that breaks it still does half, so the payoff comes on the next hit.</p>
-    <p>When it recovers, its shields come back. So plan the break: strip the shields, then hit hard while it is
-    down.</p>
+      <figcaption>Broken: the Whelk's head shows the broken shield, and a beam on it does double.</figcaption></figure>
+    <p>When the last shield goes, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
+    your hits on it do double damage. The hit that breaks it still does half, so the payoff starts with the next
+    hit.</p>
+    <p>When it recovers, it gets all its shields back.</p>
+    <p><b>A boss's big move.</b> Some bosses announce their biggest move with a line of text, and a yellow
+    <b>!</b> appears in front of the shield icon. Break the boss while the <b>!</b> is showing and you cancel the
+    move. (A small mark in the same place means an enemy is slowed; a blade pointing down, stopped.)</p>
     <div class="clear"></div>
-    <div class="tip" data-label="TIP">
-      <p>Bring a spread of weapon types. Each hero's weapon is a key for some lock. No party holds all six, so when
-      nobody holds a monster's, use a spell of its element, Filch, the Break spell or Hired Help.</p>
-    </div>
   </div>
 </section>
 
@@ -380,21 +376,20 @@
     <div class="sub">Save up, then make one action count</div>
     <h2>Earning</h2>
     <ul>
-      <li>Every character starts a battle with 1 Boost Point (BP).</li>
-      <li>A character gains 1 BP after each action, up to 5. An action that was boosted earns none. The new point
-        shows when that character's next turn comes.</li>
+      <li>Each character starts a battle with 1 Boost Point (BP).</li>
+      <li>A character gains 1 BP after each action, up to 5. A boosted action gains none.</li>
     </ul>
     <h2>Spending</h2>
     <ul>
       <li>The R Button puts up to 3 points on the command you are choosing, and the L Button takes one back
         (page {{page:p-controls-battle}}).</li>
-      <li>The points are spent when the action happens. Until it starts, the arrows stay after the name.</li>
-      <li>A Mimic copies the action but pays nothing, and the boost buys what it buys on the copied action.</li>
+      <li>You spend the points when the action happens. Until it starts, the arrows stay after the name.</li>
+      <li>Gogo's Mimic copies an action and its boost without paying points or MP.</li>
     </ul>
     <div class="clear"></div>
     <h2>Ultimates</h2>
-    <p>Some characters have an <b>ultimate</b>, offered only at 3 BP. It can be used again whenever the bank holds
-    three. Each hero's page says what theirs is.</p>
+    <p>Some characters have an <b>ultimate</b>: a skill you can use only with 3 BP on it. Each hero's page says
+    what theirs is.</p>
     <div class="tip" data-label="TIP">
       <p>Unbroken enemies take about half damage, and everyone starts with one point. A one-point boosted Fight is a
       good habit in random battles: the extra swing makes up for the shields.</p>
@@ -407,23 +402,23 @@
   <div class="body">
     <h2>What a point buys</h2>
     <table class="compact">
-      <tr><th style="width:0.95in">Kind</th><th style="width:1.45in">Examples</th><th>A point buys</th></tr>
-      <tr><td class="k">Fight</td><td>Fight, Mug, Capture</td><td>one more hit with a weapon in hand. With the Genji Glove and two weapons, both hands swing again. No MP.</td></tr>
-      <tr><td class="k">Spell families</td><td>Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste</td><td>the next spell of the line: one point casts Fire 2, two points Fire 3. A third adds nothing. You pay the MP of the spell cast.</td></tr>
-      <tr><td class="k">Damage or healing</td><td>Blitz, Tools, Lores, Dances, Esper summons, Drain, Pearl, Quake, Merton, Ultima, items that heal a number</td><td>double damage for 1 point, 4&times; for 2, 8&times; for 3</td></tr>
-      <tr><td class="k">Chance</td><td>Steal, Slot, Rage, a Dance's start (the stumble and the first step)</td><td>better odds; the third point removes the gamble</td></tr>
-      <tr><td class="k">Duration</td><td>Runic, Morph</td><td>more of the character's own turns, or more time</td></tr>
-      <tr><td class="k">Reach</td><td>Safe, Shell, Rflect, Vanish (on your party), Bserk, Regen, Antdot, Remedy, Mute, Sleep, Muddle, Stop, Imp, Dispel; Shadow's smoke and exit</td><td>one more target per point</td></tr>
-      <tr><td class="k">Shields</td><td>the Break spell, Filch</td><td>one more shield per point</td></tr>
-      <tr><td class="k">Steps</td><td>Dismantle, Debilitator</td><td>one more application per point</td></tr>
-      <tr><td class="k">Reading</td><td>Scan, Appraise</td><td>every enemy at one point or more</td></tr>
-      <tr><td class="k">SwdTech</td><td>Cyan's techs</td><td>the tech itself (see Cyan)</td></tr>
+      <tr><th style="width:2.2in">You boost</th><th>A point buys</th></tr>
+      <tr><td>Fight, Mug, Capture</td><td>one more hit with each weapon in hand, for no MP</td></tr>
+      <tr><td>Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste</td><td>the next stronger spell: one point casts Fire 2, two points Fire 3. A third adds nothing. You pay the MP of the spell you cast.</td></tr>
+      <tr><td>An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item</td><td>double the number for 1 point, 4&times; for 2, 8&times; for 3</td></tr>
+      <tr><td>Steal, Slot, Rage, the start of a Dance</td><td>better odds; the third point makes it certain</td></tr>
+      <tr><td>Runic, Morph</td><td>a longer effect</td></tr>
+      <tr><td>A status or protective spell (Safe, Shell, Rflect, Vanish, Bserk, Regen, Antdot, Remedy, Mute, Sleep, Muddle, Stop, Imp, Dispel); Shadow Edge and Inviz Edge</td><td>one more target per point</td></tr>
+      <tr><td>The Break spell, Filch</td><td>one more shield per point</td></tr>
+      <tr><td>Dismantle, Debilitator</td><td>one more use on the same enemy per point</td></tr>
+      <tr><td>Scan, Appraise</td><td>every enemy instead of one</td></tr>
+      <tr><td>SwdTech</td><td>the tech itself (see Cyan)</td></tr>
     </table>
-    <p class="small">Reach spells cover as many bodies as there are points, skipping anyone the spell would not
-    change. Each point costs the spell's MP again, even if nobody is left for it.</p>
-    <p class="small">Extra hits stay on the enemy you picked. A boosted Fight, Pummel, Hired Help or Jackpot on one enemy
-    stops when that enemy falls, and the hits left over are lost, so boost only as far as it needs. An action
-    that hits every enemy, like Coin Toss, keeps going until they are all down.</p>
+    <p class="small">A boosted status or protective spell skips anyone it would not change. You pay its MP again
+    for each point, even if nobody is left for it.</p>
+    <p class="small">Extra hits stay on the enemy you picked. If that enemy falls, the hits left over are lost, so
+    boost only as far as the enemy needs. An attack that hits every enemy, like Coin Toss, keeps going until they
+    are all down.</p>
   </div>
 </section>
 
@@ -432,31 +427,30 @@
   <div class="body">
     <h2>What a boost costs in MP</h2>
     <ul>
-      <li>An action whose damage or healing is multiplied pays 2.5 times its MP per point: 1 point 2.5&times;,
-        2 points about 6&times;, 3 points about 16&times;. The price never goes above 99 and never below the unboosted
-        price.</li>
-      <li>Fight, Capture, Steal, Rage and Slot are not charged extra for a boost. Spells that move up a tier and
-        SwdTech pay for the tier or tech you get.</li>
-      <li>Reach spells, Debilitator and Filch pay their base price once per point used.</li>
-      <li>The Magic list shows the name and price of the spell as you press R. Skills you cannot pay for are
-        greyed.</li>
+      <li>For an attack or cure whose number is multiplied, you pay 2.5 times the MP for each point: 2.5&times; for
+        1 point, about 6&times; for 2, about 16&times; for 3. You never pay more than 99 MP.</li>
+      <li>You pay no extra MP to boost Fight, Capture, Steal, Rage or Slot.</li>
+      <li>For a spell that becomes a stronger spell, and for SwdTech, you pay for the spell or tech you get.</li>
+      <li>For a status or protective spell, Debilitator and Filch, you pay the normal MP once per point used.</li>
+      <li>The Magic list shows the name and MP of the spell you will cast as you press R. A skill you cannot pay
+        for is greyed.</li>
     </ul>
     <h2>Actions that take no boost</h2>
-    <p class="small">On these, R does nothing, or a boost raised earlier is dropped before it costs anything:</p>
+    <p class="small">On these, R does nothing, or the points you put on the command come back to you unspent:</p>
     <ul class="small">
       <li>Def., Row, Leap, Revert, Control and Possess;</li>
-      <li>spells with no damage or healing number to raise: Doom, X-Zone, Demi, Quartr, W Wind, Float, Warp and
+      <li>spells with no damage or healing number: Doom, X-Zone, Demi, Quartr, W Wind, Float, Warp and
         Quick;</li>
       <li>items that heal a fraction or cure a status: Fenix Down, X-Potion, X-Ether, Elixir, Megalixir, Tent,
         Sleeping Bag, Antidote, Eyedrop, Soft, Remedy, Green Cherry, Echo Screen, Smoke Bomb and Warp Stone, and the
         Gravity Rod used as an item;</li>
       <li>Lores with no number: Condemned, Roulette, Big Guard, L.5 Doom, L.3 Muddle, Reflect???, ForceField,
         Dischord, Sour Mouth, Pep Up and Rippler; and Revenge, Blow Fish, Pearl Wind, Step Mine and Exploder, whose
-        damage is set by something else;</li>
+        damage comes from something else;</li>
       <li>summons with no damage number, such as Hope Song and Life Guard;</li>
-      <li>Edgar's NoiseBlaster, Sabin's Mantra, and MagiTek Confuser and X-fer.</li>
+      <li>Edgar's NoiseBlaster, Sabin's Mantra, and the Magitek armor's Confuser and X-fer;</li>
+      <li>a Sketch that draws an attack with no number.</li>
     </ul>
-    <p class="small">A Sketch that draws an attack with no number to raise drops the boost.</p>
   </div>
 </section>
 
@@ -466,9 +460,12 @@
   <div class="body">
     <h1>Espers &amp; Ranks</h1>
     <div class="sub">Magicite that lends its power</div>
-    <p>Equip an Esper under Skills, then Espers. While it is equipped, the wearer can cast its spells and summon it
-    once a battle: in battle, open Magic and press up on the Control Pad. Take the Esper off and both go. Nobody
-    learns the spells. Unlike FF6, an Esper does not raise or lower stats while worn.</p>
+    <p>Equip an Esper under Skills, then Espers. While it is equipped, the character can cast its spells and summon
+    it once a battle: in battle, open Magic and press up on the Control Pad. Unlike in FF6, nobody learns the
+    spells: unequip the Esper and they go with it.</p>
+    <p>Unlike in FF6, equipping an Esper doesn't change your stats by itself. You earn each Esper's stat bonuses
+    and other lasting effects by winning battles with it equipped, and once earned they stay with that character
+    whatever Esper they equip later.</p>
     <div class="pair">
       <figure><img class="shot" src="img/esper_page.png" alt="">
         <figcaption>Ramuh's page for TERRA: rank 2, and 59 of the 75 Magic Points rank 3 needs.</figcaption></figure>
@@ -477,19 +474,16 @@
     </div>
     <h2>Magic Points and ranks</h2>
     <ul class="small">
-      <li>A won battle that pays Magic Points gives them to each living party member, for the Esper that member
-        wears. Random battles pay double. A few story battles pay none. Characters outside the party earn
-        nothing.</li>
-      <li>Each Esper has five ranks per character, at 10, 30, 75, 200 and 500 Magic Points. Ranks 1, 2 and 4 are stat
-        points; ranks 3 and 5 are effects. Once reached, a rank stays with that character whatever they wear
-        later.</li>
-      <li>The victory screen shows the points and any new rank. An Esper's page shows the selected character's rank,
-        points and what each rank gives. Move the cursor right onto the ranks to read each one. A rank whose effect
-        the character already has from another rank says &ldquo;Already held&rdquo;. Max HP and max MP bonuses do not
-        add up; the largest applies.</li>
-      <li>Odin and Raiden share one count. Umaro and Gogo cannot wear Espers.</li>
+      <li>When you win a battle, each living party member earns its Magic Points for the Esper they have equipped.
+        Random battles give double. A few story battles give none.</li>
+      <li>Each character has five ranks with each Esper, at 10, 30, 75, 200 and 500 Magic Points. Ranks 1, 2 and 4
+        raise a stat; ranks 3 and 5 give an effect.</li>
+      <li>The victory screen shows the points earned and any new rank. An Esper's page shows the character's rank
+        and points. Move the cursor right onto the ranks to read what each gives.</li>
+      <li>Bonuses to max HP or max MP do not add up: you get the largest one. Odin and Raiden share one count of
+        points. Umaro and Gogo cannot equip Espers.</li>
     </ul>
-    <p class="small">Boosting a spell lent by an Esper works as for any spell: Fire becomes Fire 2 and Fire 3. Every
+    <p class="small">Every
     Esper's spells and ranks are in the table at the back of this booklet, page {{page:p-esper-table}}.</p>
   </div>
 </section>
@@ -500,20 +494,20 @@
   <div class="body">
     <h2>Battles, Exp. and GP</h2>
     <ul>
-      <li>Random battles come half as often.</li>
-      <li>Random battles pay double Exp. and GP, so a stretch of walking pays about what it does in FF6. Event and
-        boss battles pay what they pay in FF6.</li>
-      <li>A level-up fully restores HP and MP.</li>
-      <li>The Cursed Shield counts a won random battle twice toward becoming the Paladin Shield.</li>
+      <li>Unlike in FF6, random battles come half as often, and you earn double Exp. and GP from each. A stretch of
+        walking earns you about what it does in FF6.</li>
+      <li>You earn Exp. and GP from event and boss battles just as in FF6.</li>
+      <li>A level-up restores all of that character's HP and MP.</li>
+      <li>A won random battle counts twice toward turning the Cursed Shield into the Paladin Shield.</li>
     </ul>
     <h2>Things you can miss</h2>
     <ul class="small">
       <li><b>Mog's Water Rondo.</b> Mog learns it by fighting underwater. In the World of Balance that is the Serpent
         Trench, reached from Crescent Mountain on the Veldt. Mog must be in the party.</li>
-      <li><b>Mog or the Gold Hairpin.</b> Mog is recruited during the Lone Wolf chase near Narshe. The wolf's ledge
-        holds the Gold Hairpin. Only one of the two can be taken.</li>
+      <li><b>Mog or the Gold Hairpin.</b> You recruit Mog during the Lone Wolf chase near Narshe. The wolf's ledge
+        holds the Gold Hairpin. You can take only one of the two.</li>
       <li><b>Shadow.</b> On the Floating Continent, choose &ldquo;Wait!!&rdquo; at the ledge until Shadow arrives. If
-        you jump before he does, he is gone for the rest of the game.</li>
+        you jump before he does, you lose him for the rest of the game.</li>
       <li><b>Umaro</b> joins in the World of Ruin only if Mog is in your active party when you reach the Narshe
         cliffs.</li>
       <li><b>Optional Espers.</b> Sraphim (a man in the woods near Tzen), Golem and ZoneSeek (the Jidoor
@@ -529,29 +523,29 @@
   <div class="runhead"><span>The characters</span><span class="mark">Terra</span></div>
   <div class="body">
     <h1>The Characters</h1>
-    <div class="sub">Fourteen heroes, fourteen kits</div>
-    <p class="small">Skills come from each character's own way of learning, as in Final Fantasy III. Prices are in
-    MP. Every character's first skill is theirs from the day they join. A <span style="color:var(--blue)">&#9733;</span>
-    marks an ultimate, offered only at 3 BP.</p>
+    <div class="sub">Fourteen heroes, fourteen jobs</div>
+    <p class="small">Each character learns skills the way they do in FF6. Costs are in MP. Every character has
+    their first skill from the day they join. A <span style="color:var(--blue)">&#9733;</span>
+    marks an ultimate, which needs 3 BP.</p>
     <div class="char">
-      <div class="charhead"><img class="portrait" src="img/portrait_terra.png" alt=""><span class="name">Terra</span><span class="job">Mage</span><span class="arms">Sword &middot; Katana &middot; fire</span></div>
+      <div class="charhead"><img class="portrait" src="img/portrait_terra.png" alt=""><span class="name">Terra</span><span class="job">Mage</span><span class="arms">Sword &middot; Katana &middot; Fire</span></div>
+      <p>Terra casts Fire and Cure from the start. Boost Fire to cast Fire 2 or Fire 3, and Cure to cast Cure 2 or
+      Cure 3.</p>
       <ul>
-        <li><b>Spells by level.</b> Fire and Cure from the start; Drain at 12, Life at 18, Break at 24, Pearl at 30,
-          Merton at 33. Boost turns Fire into Fire 2 and Fire 3, Cure into Cure 2 and 3, and Life into Life 2 and
-          3.</li>
-        <li><b>Break</b> takes no damage and sets no status. It removes one shield, plus one per point (four at 3 BP),
-          ignoring weakness. It costs 25 MP at any boost.</li>
-        <li><b>Sword or Katana.</b> A curved sword (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) makes
-          her Fight Katana. The first is the RegalCutlass in South Figaro's weapon shop.</li>
-        <li><b>Morph</b> is learned in Zozo. Each point adds time to it.</li>
-        <li><b>&#9733; Trance.</b> Morph at 3 BP lasts until the battle ends or she reverts.</li>
-        <li><b>Ultima.</b> After Terra returns in the World of Ruin (Mobliz), casting Fire with 3 BP casts Ultima, for
-          80 MP.</li>
-        <li><b>Economizer.</b> Won at the Colosseum with the Gem Box. Every spell its wearer casts costs 1 MP at any
+        <li><b>Spells by level.</b> Drain at 12, Life at 18, Break at 24, Pearl at 30, Merton at 33.</li>
+        <li><b>Break</b> does no damage. It removes one shield, plus one per point, from any enemy, for 25 MP at any
           boost.</li>
+        <li><b>Morph</b> is learned in Zozo. Each point makes it last longer.</li>
+        <li><b>&#9733; Trance.</b> Morph with 3 BP lasts until the battle ends or she reverts.</li>
+        <li><b>Ultima.</b> After Terra rejoins you at Mobliz in the World of Ruin, Fire with 3 BP casts Ultima, for
+          80 MP.</li>
+        <li><b>Curved swords.</b> With a curved sword (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar)
+          her Fight is Katana. The first is the RegalCutlass in South Figaro's weapon shop.</li>
+        <li><b>Economizer.</b> You win it at the Colosseum with the Gem Box. Whoever wears it pays 1 MP for every
+          spell, at any boost.</li>
       </ul>
-      <div class="tip" data-label="TIP"><p>The Break spell ignores weakness. At 3 BP it takes four shields for 25 MP,
-      which makes Terra the answer to a boss nobody holds a key for.</p></div>
+      <div class="tip" data-label="TIP"><p>The Break spell works on any enemy. With 3 BP it removes four shields for
+      25 MP, which makes Terra the answer to a boss nobody in the party has a weakness for.</p></div>
     </div>
   </div>
 </section>
@@ -560,35 +554,29 @@
   <div class="runhead"><span>The characters</span><span class="mark">Celes</span></div>
   <div class="body">
     <div class="char">
-      <div class="charhead"><img class="portrait" src="img/portrait_celes.png" alt=""><span class="name">Celes</span><span class="job">Rune Knight</span><span class="arms">Sword &middot; Katana &middot; ice</span></div>
+      <div class="charhead"><img class="portrait" src="img/portrait_celes.png" alt=""><span class="name">Celes</span><span class="job">Rune Knight</span><span class="arms">Sword &middot; Katana &middot; Ice</span></div>
       <figure class="fig-right" style="width:2.2in"><img class="shot" src="img/celes.png" alt="">
         <figcaption>RuneKnt, under Fight, opens her list: Runic, her blades and Break Blade.</figcaption></figure>
       <ul>
-        <li><b>Sword or Katana.</b> As with Terra, a curved sword makes her Fight Katana.</li>
-        <li><b>Spells by level.</b> Ice from the start; Cure at 4, Break at 13, Scan at 18, Safe at 22, Haste at 32.</li>
         <li><b>RuneKnt</b>, her command, opens a list. <b>Runic</b> is its first row and hers from the start. It
-          absorbs the next spell as MP and gives Celes 1 BP. As always, it also absorbs spells her allies cast.
-          Boosted, it stays up for 1, 2 or 3 of her turns, and she acts normally in them; after the Magitek factory,
-          at 3 BP it also sends each absorbed spell back at its caster. The BP from absorbing is limited to one per
-          round.</li>
-        <li><b>The rune.</b> A spell with an element that Runic absorbs leaves that element on her blade for the
-          rest of the battle. Her weapon's hits carry it onto any enemy weak to it: double damage and a shield a
-          hit. On other enemies it does nothing. Its icon stands beside her name, and her swing takes its colour
-          when it bites.</li>
-        <li><b>Blade rows</b> put an element on her blade directly, one row for each element she can cast (Ice, and
-          what her Esper lends), for her turn and the MP of her cheapest spell of it. Boost one as you would the
-          spell: Fire Blade becomes a Fire 2 Blade, then a Fire 3 Blade, for that spell's MP, and bites for 3&times;
-          and 4&times; where a plain blade bites for 2&times;.</li>
-        <li><b>&#9733; Break Blade</b>, her Break spell on the blade, learned on the Floating Continent when Celes
-          turns her sword on Kefka. At 3
-          BP, for 99 MP: for three of her turns every hit of her weapon takes a shield, whatever the enemy's
-          weaknesses.</li>
+          absorbs the next spell anyone casts, as in FF6. Celes gains its MP and 1 BP (one BP a round at most).
+          Each point on Runic keeps it up for one more of her turns, and she can act in them. After the Magitek factory, Runic with 3 BP also
+          sends each spell back at its caster.</li>
+        <li><b>The element on her blade.</b> When Runic absorbs a spell with an element, her blade takes that
+          element for the rest of the battle, and its icon shows beside her name. Her weapon hits then do double
+          damage to any enemy weak to that element, and each removes a shield. On other enemies it does nothing.</li>
+        <li><b>Blades.</b> The rows after Runic put an element on her blade directly, one for each element she can
+          cast. A blade takes her turn and the MP of her cheapest spell of that element. Boost it as you would the spell: a Fire 2 Blade does 3&times; damage and a Fire 3 Blade
+          4&times;.</li>
+        <li><b>Spells by level.</b> Ice from the start; Cure at 4, Break at 13, Scan at 18, Safe at 22, Haste at 32.
+          As with Terra, a curved sword makes her Fight Katana.</li>
+        <li><b>&#9733; Break Blade.</b> Learned on the Floating Continent, when Celes turns her sword on Kefka. With
+          3 BP, for 99 MP: for three of her turns, every hit of her weapon removes a shield from any enemy.</li>
       </ul>
       <div class="clear"></div>
       <div class="tip" data-label="TIP">
-        <p>Runic drinks your own side's spells too, healing included. While it is up, heal with items, or let it
-        lapse first. Pointed the other way, a boss that leans on spells feeds Celes MP, and a Boost Point a round, while
-        Runic lasts; and an ally's Fire, cast while it is up, hands her a Fire Blade.</p>
+        <p>Runic absorbs your own side's spells too, healing included: while it is up, heal with items. An ally's
+        Fire, cast while it is up, gives her a Fire Blade.</p>
       </div>
     </div>
   </div>
@@ -600,29 +588,28 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_locke.png" alt=""><span class="name">Locke</span><span class="job"><del>Thief</del> &mdash; <i class="ahem">ahem!</i> &mdash; Treasure Hunter</span><span class="arms">Dagger</span></div>
       <figure class="fig-right"><img class="shot" src="img/locke.png" alt="">
-        <figcaption>Locke's kit lives behind Steal. Rows open as the story goes on; battle lists only those.</figcaption></figure>
-      <p>Steal by boost: with 0 points it is the Steal you know. One point makes the steal likelier and the rare item
-      likelier. Two points make both a lot likelier. Three points always succeed and take the rare item if there is
-      one, the common item if not. A boost never makes up an item the enemy lacks.</p>
-      <p>Only the first shield Filch takes becomes a point for Locke. Trickshot and Dismantle are Dagger hits; Mug
-      uses his weapon's type.</p>
+        <figcaption>Locke's TresHnt command opens his skills. He learns more as the story goes on.</figcaption></figure>
+      <p>Locke joins with Steal, Filch and Bestow. Without a boost, Steal has the odds it has in FF6. Each point
+      improves them; with three points Locke always steals, and takes the rare item if the enemy has one.</p>
+      <p>Filch gives Locke a point for the first shield only. Trickshot and Dismantle are Dagger hits; Mug hits
+      with his weapon's type.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:0.85in">Skill</th><th class="n" style="width:0.55in">MP</th><th>Effect</th><th style="width:1.2in">Learned</th></tr>
-        <tr><td class="k">Steal</td><td class="n">4</td><td>steals; a boost makes it likelier</td><td>from the start</td></tr>
-        <tr><td class="k">Filch</td><td class="n">6 a shield</td><td>takes a shield, ignoring weakness, and turns it into 1 BP for Locke</td><td>from the start</td></tr>
-        <tr><td class="k">Bestow</td><td class="n">5</td><td>gives an ally the BP pending (1 to 3)</td><td>from the start</td></tr>
-        <tr><td class="k">Mug</td><td class="n">4</td><td>a Fight whose hits each steal; a boost adds hits</td><td>South Figaro escape</td></tr>
+        <tr><td class="k">Steal</td><td class="n">4</td><td>steals; a boost improves the odds</td><td>from the start</td></tr>
+        <tr><td class="k">Filch</td><td class="n">6 a shield</td><td>removes a shield from any enemy; Locke gains 1 BP</td><td>from the start</td></tr>
+        <tr><td class="k">Bestow</td><td class="n">5</td><td>gives an ally the points on it (1 to 3)</td><td>from the start</td></tr>
+        <tr><td class="k">Mug</td><td class="n">4</td><td>a Fight whose hits each steal; a boost adds hits</td><td>escaping South Figaro</td></tr>
         <tr><td class="k">Trickshot</td><td class="n">4</td><td>a thrown coin that ignores defense; a boost multiplies it</td><td>Lete River</td></tr>
-        <tr><td class="k">Dismantle</td><td class="n">8</td><td>corrodes defense, then stabs; a boost corrodes more</td><td>Sealed Gate</td></tr>
-        <tr><td class="k">Appraise</td><td class="n">3</td><td>reads one enemy's weaknesses; a boost reads all</td><td>Thamasa, after Strago joins</td></tr>
-        <tr class="ult"><td class="k">Master's Mark</td><td class="n">99</td><td>robs and reads every enemy (3 BP)</td><td>Floating Continent</td></tr>
+        <tr><td class="k">Dismantle</td><td class="n">8</td><td>lowers defense, then stabs; a boost lowers it more</td><td>Sealed Gate</td></tr>
+        <tr><td class="k">Appraise</td><td class="n">3</td><td>shows an enemy's weaknesses; a boost, every enemy's</td><td>Thamasa, after Strago joins</td></tr>
+        <tr class="ult"><td class="k">Master's Mark</td><td class="n">99</td><td>steals from and Appraises every enemy (3 BP)</td><td>Floating Continent</td></tr>
       </table>
       <figure class="fig-left" style="width:2.0in"><img class="shot" src="img/mastersmark.png" alt="">
-        <figcaption>Master's Mark: every enemy robbed and read in one turn.</figcaption></figure>
+        <figcaption>Master's Mark steals from every enemy.</figcaption></figure>
       <div class="tip" data-label="TIP" style="display:flow-root;margin-top:0.12in">
-        <p>Filch is a key that fits every lock. When nobody in the party holds an enemy's weakness, Locke can still
-        take its shields, and earn a point doing it.</p>
+        <p>Filch works on any enemy: when nobody has what an enemy is weak to, Locke can still remove its shields,
+        and earn a point doing it.</p>
       </div>
     </div>
   </div>
@@ -635,27 +622,26 @@
       <div class="charhead"><img class="portrait" src="img/portrait_edgar.png" alt=""><span class="name">Edgar</span><span class="job">Machinist</span><span class="arms">Spear</span></div>
       <figure class="fig-right"><img class="shot" src="img/edgar.png" alt="">
         <figcaption>The Tools list shows each Tool's price in MP.</figcaption></figure>
-      <p>Tools are found or bought, as they always were, and cost MP each use. Each has a weapon type or an
-      element of its own, listed below.</p>
+      <p>Edgar's Tools are found or bought, as in FF6. Unlike in FF6, each use costs MP. Some have a weapon type or
+      an element, listed below.</p>
       <p><b>Debilitator</b> gives an enemy a new weakness and shows it; a boost adds one more per point.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:1.0in">Tool</th><th class="n" style="width:0.5in">MP</th><th>Where</th></tr>
         <tr><td class="k">AutoCrossbow</td><td class="n">4</td><td>from the start. Hits every enemy once. Ranged.</td></tr>
-        <tr><td class="k">NoiseBlaster</td><td class="n">6</td><td>Figaro shop. Takes no boost.</td></tr>
-        <tr><td class="k">Bio Blaster</td><td class="n">8</td><td>Figaro shop. Poison.</td></tr>
-        <tr><td class="k">Flash</td><td class="n">6</td><td>Figaro's tool merchant and South Figaro's shop</td></tr>
-        <tr><td class="k">Drill</td><td class="n">16</td><td>Figaro Castle, after the sand dive. Two hits, Spear.</td></tr>
+        <tr><td class="k">NoiseBlaster</td><td class="n">6</td><td>Figaro Castle's shop. Takes no boost.</td></tr>
+        <tr><td class="k">Bio Blaster</td><td class="n">8</td><td>Figaro Castle's shop. Poison.</td></tr>
+        <tr><td class="k">Flash</td><td class="n">6</td><td>Figaro Castle's tool merchant and South Figaro's shop</td></tr>
+        <tr><td class="k">Drill</td><td class="n">16</td><td>Figaro Castle, after it dives under the sand. Two hits, Spear.</td></tr>
         <tr><td class="k">Chain Saw</td><td class="n">18</td><td>a chest in Zozo. Sword.</td></tr>
         <tr><td class="k">Debilitator</td><td class="n">10</td><td>Vector's weapon shop, during the banquet</td></tr>
-        <tr class="ult"><td class="k">Overclock</td><td class="n">to 99</td><td>Magitek factory, after the Espers' scene</td></tr>
       </table>
-      <p><b>&#9733; Overclock:</b> a Tool boosted with 3 BP fires twice, each time at 8&times;. It costs both firings,
-      up to 99 MP.</p>
+      <p><b>&#9733; Ultimate.</b> After the Espers' scene in the Magitek factory, a Tool with 3 BP fires twice, each
+      time at 8&times;. You pay for both, up to 99 MP.</p>
       <div class="tip" data-label="TIP">
-        <p>The AutoCrossbow strikes every enemy once, so against a pack that is weak to Ranged it takes a shield from
-        each of them. And when nobody holds the key to a monster, the Debilitator makes one: give it a weakness your
-        party can hit, then hit it.</p>
+        <p>The AutoCrossbow hits every enemy once, so against a group that is weak to Ranged it removes a shield from
+        each of them. And when nobody has anything a monster is weak to, use the Debilitator: it gives the monster
+        a new weakness.</p>
       </div>
     </div>
   </div>
@@ -668,14 +654,15 @@
       <div class="charhead"><img class="portrait" src="img/portrait_sabin.png" alt=""><span class="name">Sabin</span><span class="job">Monk</span><span class="arms">Dagger &middot; Blunt</span></div>
       <figure class="fig-right"><img class="shot" src="img/sabin.png" alt="">
         <figcaption>Every Blitz with its element or type icon and its price.</figcaption></figure>
-      <p>Blitzes are chosen from a list; there are no button codes to enter. Sabin learns them by level.</p>
+      <p>You pick a Blitz from a list. Unlike in FF6, there are no button codes to enter, and each Blitz costs MP.
+      Sabin learns them by level, as in FF6.</p>
       <p>Fists and knuckles are Blunt, and so are Pummel, Suplex and Bum Rush whatever he wears. A claw makes his
       Fight Dagger.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:1.1in">Blitz</th><th class="n" style="width:0.5in">MP</th><th>Level</th></tr>
         <tr><td class="k">Pummel</td><td class="n">4</td><td>from the start. Two hits.</td></tr>
-        <tr><td class="k">Aura Bolt</td><td class="n">10</td><td>6. Holy.</td></tr>
+        <tr><td class="k">Aura Bolt</td><td class="n">10</td><td>6. Pearl.</td></tr>
         <tr><td class="k">Suplex</td><td class="n">13</td><td>10</td></tr>
         <tr><td class="k">Fire Dance</td><td class="n">17</td><td>15. Fire.</td></tr>
         <tr><td class="k">Mantra</td><td class="n">16</td><td>23. Takes no boost.</td></tr>
@@ -683,11 +670,11 @@
         <tr><td class="k">Spiraler</td><td class="n">50</td><td>42</td></tr>
         <tr class="ult"><td class="k">Bum Rush</td><td class="n">99</td><td>70, or from Duncan</td></tr>
       </table>
-      <p><b>&#9733; Bum Rush</b> is offered only at 3 BP. It is four blows, each at 8&times;. Each blow removes a
-      shield whatever the enemy is weak to.</p>
+      <p><b>&#9733; Bum Rush</b> needs 3 BP. It is four blows, each at 8&times;, and each removes a shield from any
+      enemy.</p>
       <div class="tip" data-label="TIP">
-        <p>A Blitz keeps its own element and type, so Sabin carries several keys at once: Blunt in Pummel, holy in
-        Aura Bolt, fire in Fire Dance, wind in Air Blade, and Dagger with a claw on. Learn which monsters fear which, and pick the Blitz to match.</p>
+        <p>Each Blitz has its own type or element, so Sabin can hit many weaknesses: Blunt with Pummel, Pearl with
+        Aura Bolt, Fire with Fire Dance, Wind with Air Blade, and Dagger with a claw on. Pick the Blitz to match the monster.</p>
       </div>
     </div>
   </div>
@@ -699,11 +686,11 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_cyan.png" alt=""><span class="name">Cyan</span><span class="job">Samurai</span><span class="arms">Katana</span></div>
       <figure class="fig-right"><img class="shot" src="img/cyan.png" alt="">
-        <figcaption>The SwdTech page: which techs sit in the 1, 2 and 3 BP slots.</figcaption></figure>
-      <p>The charge gauge is gone. SwdTech opens a list of three techs, for 1, 2 and 3 BP. The three are Cyan's best
-      learned techs, weakest first, so the list moves up as he learns more.</p>
-      <p>Dispatch, Slash, Quadra Slam, Stunner and Cleave are Katana hits. In the field menu, Skills, then SwdTech, lets you pick which techs sit in the three slots, or return them to
-      automatic.</p>
+        <figcaption>The SwdTech page: the techs for 1, 2 and 3 BP.</figcaption></figure>
+      <p>Unlike in FF6, SwdTech has no gauge to wait for. SwdTech opens a list of three techs: one for 1 BP, one for
+      2 and one for 3. They are Cyan's three best techs, weakest first.</p>
+      <p>Dispatch, Slash, Quadra Slam, Stunner and Cleave are Katana hits. In the field menu, Skills, then SwdTech,
+      lets you choose the three techs yourself.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:1.1in">Tech</th><th class="n" style="width:0.5in">MP</th><th>Level</th></tr>
@@ -713,14 +700,14 @@
         <tr><td class="k">Quadra Slam</td><td class="n">16</td><td>15. Four Katana hits.</td></tr>
         <tr><td class="k">Empowerer</td><td class="n">18</td><td>24. Drains; two hits.</td></tr>
         <tr><td class="k">Stunner</td><td class="n">28</td><td>34. Hits all enemies.</td></tr>
-        <tr><td class="k">Quadra Slice</td><td class="n">50</td><td>44. Four wind hits.</td></tr>
-        <tr class="ult"><td class="k">Cleave</td><td class="n">99</td><td>the Phantom Train farewell</td></tr>
+        <tr><td class="k">Quadra Slice</td><td class="n">50</td><td>44. Four Wind hits.</td></tr>
+        <tr class="ult"><td class="k">Cleave</td><td class="n">99</td><td>his farewell on the Phantom Train</td></tr>
       </table>
-      <p><b>&#9733; Cleave</b> is the 3 BP slot once learned. It strikes every enemy: each one that can die, dies. A
-      boss loses four shields and takes a very heavy cut.</p>
+      <p><b>&#9733; Cleave</b> is the 3 BP tech once Cyan knows it. It kills every enemy that can die. A boss loses
+      four shields and takes heavy damage.</p>
       <div class="tip" data-label="TIP">
-        <p>Because the slots follow Boost Points, Cyan wants a full bank. Let him bank points in easy rounds, and spend
-        all three when it matters.</p>
+        <p>Cyan's best techs need the most Boost Points. Let him save points in easy rounds, and spend all three
+        when it matters.</p>
       </div>
     </div>
   </div>
@@ -733,17 +720,16 @@
       <div class="charhead"><img class="portrait" src="img/portrait_setzer.png" alt=""><span class="name">Setzer</span><span class="job">Gambler</span><span class="arms">Ranged</span></div>
       <figure class="fig-right" style="width:1.7in"><img class="shot" src="img/setzer.png" alt="">
         <figcaption>Slot opens a short list of Setzer's games.</figcaption></figure>
-      <p>Slot opens a short list. Coin Toss and Hired Help take Gil, not MP. Each hire walks in as a different
-      figure.</p>
+      <p>Setzer's Slot command opens a short list. Coin Toss and Hired Help cost GP, not MP.</p>
       <p>Cards, dice, darts and Coin Toss are Ranged. Many machines, spirits and casters are weak to it, so Setzer is
       worth bringing where they gather.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:0.85in">Skill</th><th style="width:0.85in">Cost</th><th>Effect</th></tr>
-        <tr><td class="k">Slot</td><td>free</td><td>the reels. Boost: 1 point removes the rigged miss; 2 points tilt the reels your way; 3 points guarantee a triple of the icon you stop first.</td></tr>
-        <tr><td class="k">Coin Toss</td><td>level &times; 30 Gil</td><td>throws Gil at every enemy. A boost adds a toss per point.</td></tr>
-        <tr><td class="k">Hired Help</td><td>level &times; 50 Gil</td><td>one hired blow that uses the type the target is weak to. A boost adds a hire per point.</td></tr>
-        <tr class="ult"><td class="k">Jackpot</td><td>99 MP</td><td>throws the Fixed Dice twice at one enemy (3 BP). Each roll lands a triple, and a low roll does little. Learned when Setzer rejoins in the World of Ruin, at Kohlingen.</td></tr>
+        <tr><td class="k">Slot</td><td>free</td><td>the reels. 1 point removes the rigged miss; 2 points tilt the reels your way; 3 points guarantee three of the icon you stop first.</td></tr>
+        <tr><td class="k">Coin Toss</td><td>level &times; 30 GP</td><td>throws GP at every enemy. A boost adds a toss per point.</td></tr>
+        <tr><td class="k">Hired Help</td><td>level &times; 50 GP</td><td>one hired blow of a type the target is weak to. A boost adds a blow per point.</td></tr>
+        <tr class="ult"><td class="k">Jackpot</td><td>99 MP</td><td>throws the Fixed Dice twice at one enemy (3 BP). Each roll is a triple, so a low roll does little. Learned when Setzer rejoins you in Kohlingen in the World of Ruin.</td></tr>
       </table>
     </div>
     <div class="char">
@@ -751,15 +737,15 @@
       <figure class="fig-right" style="width:1.7in"><img class="shot" src="img/gau.png" alt="">
         <figcaption>Skills, then Rage: the eight rages Gau takes into battle.</figcaption></figure>
       <ul>
-        <li><b>Rage.</b> Gau learns rages on the Veldt, without limit. Under Skills, then Rage, you choose the eight
-          he can use in battle.</li>
-        <li>Choosing a rage costs 8 MP once, and he stays possessed for the battle. On each turn the beast either
-          attacks or uses its special, half the time each.</li>
-        <li><b>Boost</b> changes the odds of the special: 3 in 4 with 1 point, 15 in 16 with 2, every turn with 3. It
-          adds no damage.</li>
+        <li><b>Rage.</b> Gau learns rages on the Veldt, as in FF6. Under Skills, then Rage, you choose the eight he
+          takes into battle.</li>
+        <li>Choosing a rage costs 8 MP, and Gau keeps it for the whole battle. Each turn he either attacks or uses
+          the rage's special move, half the time each.</li>
+        <li><b>Boost</b> makes the special likelier: 3 turns in 4 with 1 point, 15 in 16 with 2, every turn with 3.
+          It adds no damage.</li>
         <li><b>Fangs.</b> His bare hands, and his Fight in a rage, are Dagger.</li>
-        <li><b>Leap.</b> On the Veldt, Leap replaces Fight. It is free and takes no boost.</li>
-        <li>Gau can wear Espers. He has no ultimate.</li>
+        <li><b>Leap.</b> On the Veldt, Leap replaces Fight. It costs nothing and takes no boost.</li>
+        <li>Gau can equip Espers. He has no ultimate.</li>
       </ul>
     </div>
   </div>
@@ -773,31 +759,33 @@
       <figure class="fig-right" style="width:1.6in"><img class="shot" src="img/strago.png" alt="">
         <figcaption>Strago&rsquo;s Lore list in battle, with each lore&rsquo;s price.</figcaption></figure>
       <ul>
-        <li><b>Lore.</b> Strago learns lores by watching monsters cast them, and he equips five of them, chosen under
-          Skills, then Lore. Aqua Rake, once learned, is in his Lore list every battle in addition to the five.</li>
-        <li><b>Scan</b> is his from the day he joins, for 3 MP. It marks every weakness of a kind of monster, not only
-          one. A boost reads every enemy.</li>
-        <li><b>&#9733; Study.</b> Scan with 3 BP costs 99 MP and teaches Strago every lore any monster in the battle
-          could cast, learned at the victory.</li>
-        <li><b>Bserk.</b> He learns it the first time a monster berserks someone while he is in the battle and
-          standing at the end. The Insecares on Esper Mountain and the L.50 Magic in the Fanatics' Tower can teach
-          it.</li>
-        <li>Pearl Wind can be learned from the Sprinters in the wood west of the plain north-west of Jidoor. Strago
-          learns GrandTrain from Hidon at Ebot's Rock.</li>
+        <li><b>Lore.</b> Strago learns a Lore when a monster casts it in a battle he is in, as in FF6. Under Skills,
+          then Lore, you choose the five he takes into battle. Aqua Rake, once learned, is always in his list as a
+          sixth.</li>
+        <li><b>Scan</b> is his from the start, for 3 MP. It shows all of an enemy's weaknesses. With a boost it
+          shows every enemy's.</li>
+        <li><b>&#9733; Study.</b> Scan with 3 BP costs 99 MP. When you win, Strago learns every Lore any monster in
+          the battle could have cast.</li>
+        <li><b>Bserk.</b> Strago learns it the first time a monster berserks someone in a battle he finishes
+          standing. The Insecares on Esper Mountain and the L.50 Magic in the Fanatics' Tower can teach it.</li>
+        <li>Pearl Wind comes from the Sprinters in the wood north-west of Jidoor; GrandTrain from Hidon, the boss
+          of Ebot's Rock.</li>
       </ul>
     </div>
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_relm.png" alt=""><span class="name">Relm</span><span class="job">Painter</span><span class="arms">Blunt</span></div>
-      <p>Her Painter command opens a list, Sketch first; a boost on Sketch applies to what it draws. Brushes are
-      Blunt. <b>Portrait</b> (12 MP): an ally's next boosted action gets a free point. <b>Tint</b> (10, level
-      18): the ally's weapon carries the element you pick for four turns. <b>Varnish</b> (14, level 24): the next
-      enemy hit on the ally misses. <b>Still Life</b> (24, Owzer's mansion): a break lasts twice as long.
-      <b>Underpainting</b> (28, level 36): the next weakness hit takes two shields. <b>Gesture</b> (30, level 42):
-      the ally acts now. <b>&#9733; Masterpiece</b> (99, Strago's return): every other ally gets a free point.
-      A boost reaches one more body per point; green shields mark her paint. Skills, then Painter, shows all eight
-      with their prices, locked until learned. The Fake Mustache turns Painter into Control, and its row in Skills greys so the page cannot open.</p>
-      <div class="warn"><p style="margin:0"><b>Save before you Sketch.</b> A missed Sketch can still corrupt your
-      inventory or a save, as it always could.</p></div>
+      <p>Relm helps the rest of the party. Her Painter command opens a list; she joins with Sketch and Portrait.
+      Brushes are Blunt. A boost on <b>Sketch</b> multiplies the attack she draws. <b>Portrait</b> (12 MP): an
+      ally's next boosted action gets a free point. <b>Tint</b> (10, level 18): for four turns the ally's weapon
+      hits with the element you pick. <b>Varnish</b> (14, level 24): the next enemy attack on the ally misses.
+      <b>Still Life</b> (24, Owzer's mansion): the enemy's break lasts twice as long. <b>Underpainting</b> (28,
+      level 36): the next hit on the enemy's weakness removes two shields. <b>Gesture</b> (30, level 42): the ally
+      takes a turn at once. <b>&#9733; Masterpiece</b> (99, when Strago rejoins): every other ally gets a free
+      point. A boost on the others adds one target per point. Skills, then Painter, shows all eight and how each
+      is learned. The Fake Mustache turns Painter into Control, as in FF6; while Relm wears it she has no
+      list.</p>
+      <div class="warn"><p style="margin:0"><b>Save before you Sketch.</b> As in FF6, a Sketch that misses can corrupt
+      your items or a save.</p></div>
     </div>
   </div>
 </section>
@@ -809,15 +797,13 @@
       <div class="charhead"><img class="portrait" src="img/portrait_shadow.png" alt=""><span class="name">Shadow</span><span class="job">Assassin</span><span class="arms">Dagger &middot; Ranged</span></div>
       <figure class="fig-right"><img class="shot" src="img/shadow.png" alt="">
         <figcaption>Assassinate: the hit that breaks an enemy kills it.</figcaption></figure>
-      <p>Shadow's skill is Throw. He throws the item you pick, and it is used up. A boost multiplies a damaging
-      throw. His ninja blades are Dagger; stars and skeans are Ranged, and a thrown weapon keeps its type.</p>
-      <p><b>Shadow pins your shadow.</b> Every throw that hits an enemy slows it, and a dagger appears before its
-      shield. The next throw lands in its shadow: the enemy is stopped for about two of its turns, a knife stands
-      where the dagger was, and the slow is used up. Any slow counts, so a Slow spell and one throw do it too. A
-      broken enemy is slowed but never stopped, and enemies that ignore Slow or Stop still do. Gogo's Throw and his
-      Mimic of one work the same way: Shadow slows it, Gogo stops it.</p>
-      <p>A boosted smoke or exit covers one more ally per point, so 3 points cover a party of four. Anyone who throws
-      one gets this.</p>
+      <p>Shadow's skill is Throw. He throws the item you pick, and it is used up. A boost multiplies the damage of a
+      throw. His ninja blades are Dagger; stars and skeans are Ranged, and a weapon he throws keeps its type.</p>
+      <p><b>The first throw slows an enemy. The second stops it.</b> A throw that hits an enemy slows it, and a
+      small mark appears in front of its shield. A throw at an enemy that is already slowed, by a throw or by a
+      spell, stops it for about two of its turns and ends the slow; the mark becomes a blade pointing down. A
+      broken enemy can be slowed but not stopped, and an enemy immune to Slow or Stop stays immune.</p>
+      <p>A boosted Shadow Edge or Inviz Edge covers one more ally per point.</p>
       <div class="clear"></div>
       <table class="compact">
         <tr><th style="width:1.35in">Item</th><th style="width:1.3in">Where</th><th>Effect</th></tr>
@@ -830,7 +816,7 @@
       </table>
       <p><b>&#9733; Assassinate.</b> With 3 BP, a hit of his that breaks an enemy kills it, and so does a hit on an
       enemy that is already broken. A boss is only broken.</p>
-      <p>Interceptor blocks and counters physical attacks half the time, as it always did.</p>
+      <p>Interceptor blocks and counters physical attacks half the time, as in FF6.</p>
     </div>
   </div>
 </section>
@@ -841,13 +827,12 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_mog.png" alt=""><span class="name">Mog</span><span class="job">Dancer</span><span class="arms">Spear</span></div>
       <figure class="fig-right" style="width:1.6in"><img class="shot" src="img/mog.png" alt="">
-        <figcaption>Mog&rsquo;s Dance list: the Dances he knows, from the top, each at 8 MP unboosted.</figcaption></figure>
-      <p class="small">Mog learns his eight Dances by fighting on each dance's terrain. Dances cost 8 MP, 20 with 1
-      point, 50 with 2 and 99 with 3, and a boost multiplies every step. Off its own terrain a Dance may stumble: it
-      fails half the time. 1 point cuts that to one in four, 2 points to one in 16, and 3 points to never. A stumble
-      costs no MP, but the points are spent. Each Dance has four steps, and the rare one comes one turn in 16. A
-      boosted Dance opens on it 1 time in 4 with 1 point, 1 in 2 with 2, and always with 3. Mog has no
-      ultimate.</p>
+        <figcaption>Mog&rsquo;s Dance list: the Dances he knows, each for 8 MP without a boost.</figcaption></figure>
+      <p class="small">Mog learns a Dance by fighting on its terrain, as in FF6. A Dance costs 8 MP: 20 with 1
+      point, 50 with 2, 99 with 3, and a boost multiplies every step. Away from its own terrain a Dance fails half
+      the time: 1 time in 4 with 1 point, 1 in 16 with 2, never with 3. A failed Dance costs no MP, but you lose
+      the points. Each Dance has four steps, and the rare one comes 1 turn in 16. A boosted Dance opens on it
+      1 time in 4 with 1 point, 1 in 2 with 2, always with 3. Mog has no ultimate.</p>
       <table class="compact">
         <tr><th>Dance</th><th>Terrain</th><th>Dance</th><th>Terrain</th></tr>
         <tr><td class="k">Wind Song</td><td>plains, the Veldt</td><td class="k">Earth Blues</td><td>mountains</td></tr>
@@ -858,19 +843,17 @@
     </div>
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_umaro.png" alt=""><span class="name">Umaro</span><span class="job">Berserker</span><span class="arms">Blunt</span></div>
-      <p class="small">Umaro takes no orders. Each turn he picks Fight, Charge, Throw (with the Rage Ring) or Storm (with
-      the Blizzard Orb). His Fight, Charge and Throw are Blunt, and Storm is ice on every enemy. Umaro banks a
-      point each turn, and when he has been hurt, he spends the bank on his next action. With 3 points he always
-      Storms, with or without the Blizzard Orb, at 8&times;. He has no MP and cannot wear Espers.</p>
+      <p class="small">You do not command Umaro. Each turn he picks Fight, Charge, Throw (with the Rage Ring) or
+      Storm (with the Blizzard Orb). Fight, Charge and Throw are Blunt; Storm hits every enemy with Ice. Umaro
+      gains a point each turn and spends them all on his next action after he is hurt. With 3 points he always
+      uses Storm, at 8&times;, with or without the Blizzard Orb. He has no MP and cannot equip Espers.</p>
     </div>
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_gogo.png" alt=""><span class="name">Gogo</span><span class="job">Mime</span></div>
-      <p class="small">Gogo joins in the Zone Eater. His Mimic is free, and a boost buys what it buys on the action he
-      copies. Where it would buy nothing, the points are kept. Gogo cannot wear Espers. Each command you give him
-      brings its owner's whole kit: Slot opens Setzer's list, a 3 BP Tool fires twice, RuneKnt opens Celes's list (a 3 BP
-      Runic sends spells back), a 3 BP Throw kills what it breaks, Fire at 3 BP is Ultima once Terra has rejoined, Lore with Magic
-      brings Strago's Scan, and Bserk once Strago knows it, and the other lists are their owners', divines included. Morph and Leap stay
-      Terra's and Gau's.</p>
+      <p class="small">Gogo joins in the Zone Eater's belly. Mimic costs nothing and copies the last action, boost
+      included. Give Gogo another character's command and Gogo gets that character's whole list of skills, as far
+      as its owner has learned it, the ultimate included. Morph and Leap are the two commands Gogo cannot take.
+      Gogo cannot equip Espers.</p>
     </div>
   </div>
 </section>
@@ -884,27 +867,27 @@
     <div class="sub">The World of Balance</div>
     <p class="small">For each place: what breaks the monsters you meet there, then a word on its bosses
     (marked <span style="color:var(--blue)">&#9670;</span>). &ldquo;Breaks to&rdquo; names the weapon types and elements
-    that take a shield. A boss's shield count is how many hits on a weakness it takes to break it.</p>
+    that remove a shield. (Bolt is lightning; Pearl is holy.) A boss's shield count is how many such hits it takes to break it.</p>
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_narshe.png" alt="">
       <figcaption>Narshe, the mining town in the snow.</figcaption></figure>
     <div class="area"><h3>Narshe</h3>
-      <p>Guards break to Ranged; Lobos to Spear, Dagger or fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (fire for Were-Rats, poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, fire or holy.</p>
+      <p>Guards break to Ranged; Lobos to Spear, Dagger or Fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (Fire for Were-Rats, Poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, Fire or Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42 -->
-      <p class="boss"><b>Whelk.</b> Hit the head, never the shell. The head has four shields and breaks to Ranged or fire; the shell shows no shield line and answers with MegaVolt.</p>
+      <p class="boss"><b>Whelk.</b> Hit the head, never the shell. The head has four shields and breaks to Ranged or Fire; the shell shows no shield line and answers with MegaVolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2006, ff6/src/battle/ot6_hud.asm:2008, ff6/src/battle/ot6_break.asm:216 (head + fire), ff6/src/battle/monster_prop.dat species $134; docs/design/bosses-wob.md:137-156 -->
-      <p class="boss"><b>Marshal.</b> Four shields; Spear, Dagger or poison breaks him, and his Lobos (three shields) break to Spear, Dagger or fire. The moogles' spears are keys too. Send in a healthy squad, Mog's if you can.</p>
+      <p class="boss"><b>The Marshal</b>, the guard captain who corners Terra in the mines. Four shields; Spear, Dagger or Poison breaks him, and his Lobos (three shields) break to Spear, Dagger or Fire. The moogles' spears work too. Send in a healthy squad, Mog's if you can.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2014, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/monster_prop.dat species $064; docs/design/bosses-wob.md:167-175 -->
-      <p class="boss"><b>Kefka (the Narshe defense).</b> Six shields; Sword, Dagger, fire or poison breaks him. Arrive holding Boost Points and break him first. His Troopers break to Sword, Dagger or Katana, his Riders to Dagger or Katana.</p>
+      <p class="boss"><b>Kefka (the Narshe defense).</b> Six shields; Sword, Dagger, Fire or Poison breaks him. Arrive holding Boost Points and break him first. His Troopers break to Sword, Dagger or Katana, his Riders to Dagger or Katana.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2050, ff6/src/battle/ot6_break.asm:226 (poison|fire add), ff6/src/battle/ot6_hud.asm:2097, ff6/src/battle/ot6_hud.asm:2101; docs/design/bosses-wob.md:650-676; the Ice 2 wind-up is from the doc only: UNVERIFIED in source -->
     </div>
     <div class="area"><h3>Figaro Castle and the South Figaro cave</h3>
-      <p>In the cave, Bleary, Crawly and Hornet are all weak to fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Ranged, Blunt), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take poison.</p>
+      <p>In the cave, Bleary, Crawly and Hornet are all weak to Fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Ranged, Blunt), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2439, ff6/src/battle/ot6_hud.asm:2441, ff6/src/battle/ot6_hud.asm:2443, sub_battle_group.dat map 72 (group 59); ff6/src/battle/ot6_hud.asm:2426, ff6/src/battle/ot6_hud.asm:2430, ff6/src/battle/ot6_hud.asm:2433, world_battle_group.dat groups 3 and 5; ff6/src/battle/ot6_break.asm:238-240 -->
     </div>
     <div class="area"><h3>South Figaro</h3>
-      <p>Commanders and Vector Pups take Sword or Dagger (poison for Commanders, fire for Pups). In the cave, Trilobiters take Dagger or Blunt and Primordites Sword, Blunt or lightning. A Gold Bear has three shields and takes Sword or Blunt.</p>
+      <p>Commanders and Vector Pups take Sword or Dagger (Poison for Commanders, Fire for Pups). In the cave, Trilobiters take Dagger or Blunt and Primordites Sword, Blunt or Bolt. A Gold Bear has three shields and takes Sword or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2452, ff6/src/battle/ot6_hud.asm:2456, ff6/src/battle/ot6_hud.asm:2462, ff6/src/battle/ot6_hud.asm:2459, ff6/src/battle/ot6_hud.asm:2465; sub_battle_group.dat map 87 (group 65), maps 69 and 70 (group 122); docs/design/break-coverage-wob.md:90-106 -->
-      <p class="boss"><b>TunnelArmr.</b> Five shields; Dagger (Locke's daggers, Mug), ice, lightning and water break it.</p>
+      <p class="boss"><b>TunnelArmr</b>, the digging machine that catches Locke and Celes in the cave. Five shields; Dagger (Locke's daggers, Mug), Ice, Bolt and Water break it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2048, ff6/src/battle/ot6_break.asm:228 (ice add), ff6/src/battle/monster_prop.dat species $104 (weak bolt|water); docs/design/bosses-wob.md:314-343; "Runic absorbs Magnitude8" is from the doc only: UNVERIFIED in source -->
     </div>
   </div>
@@ -915,27 +898,27 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_lete.png" alt="">
       <figcaption>The Lete River.</figcaption></figure>
     <div class="area"><h3>Mt. Kolts</h3>
-      <p>Tuskers show no weapon weakness; break them with fire or poison. Triliums take Sword, Dagger or fire; Cirpiuses Dagger, Ranged or poison; Brawlers Sword, Blunt or ice.</p>
+      <p>Tuskers show no weapon weakness; break them with Fire or Poison. Triliums take Sword, Dagger or Fire; Cirpiuses Dagger, Ranged or Poison; Brawlers Sword, Blunt or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2033, ff6/src/battle/ot6_break.asm:232 (Tusker poison add), ff6/src/battle/ot6_hud.asm:2446, ff6/src/battle/ot6_hud.asm:2311, ff6/src/battle/ot6_break.asm:230, ff6/src/battle/ot6_hud.asm:2022; sub_battle_group.dat maps 96-102 (groups 61-64); docs/design/break-coverage-wob.md:78-88 -->
-      <p class="boss"><b>Vargas.</b> Five shields; Blunt, holy and poison break him. Sabin's Pummel and Aura Bolt are the keys. His two Ipoohs break to Sword or fire.</p>
+      <p class="boss"><b>Vargas</b>, Sabin's rival, at the top of the mountain. Five shields; Blunt, Pearl and Poison break him. Use Sabin's Pummel and Aura Bolt. His two Ipoohs break to Sword or Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2042, ff6/src/battle/ot6_break.asm:218 (holy add), ff6/src/battle/ot6_hud.asm:2044 (Ipooh), ff6/src/battle/monster_prop.dat species $103; docs/design/bosses-wob.md:200-285 (the Bio Blaster targeting is a doc measurement: UNVERIFIED in source) -->
     </div>
     <div class="area"><h3>The Lete River</h3>
-      <p>On the raft, fire breaks Pterodons, Nautiloids and Exocites alike; Pterodons also take Sword or Ranged, Nautiloids Ranged or Blunt, Exocites Sword or Blunt. The passage toward Narshe holds 1st Class guards (Ranged, Blunt, poison) and Wild Rats (Sword, Dagger, fire).</p>
+      <p>On the raft, Fire breaks Pterodons, Nautiloids and Exocites alike; Pterodons also take Sword or Ranged, Nautiloids Ranged or Blunt, Exocites Sword or Blunt. The passage toward Narshe holds 1st Class guards (Ranged, Blunt, Poison) and Wild Rats (Sword, Dagger, Fire).</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3517, ff6/src/battle/ot6_hud.asm:3520, ff6/src/battle/ot6_hud.asm:3524, ff6/src/battle/ot6_hud.asm:2480, ff6/src/battle/ot6_hud.asm:2483; docs/design/break-coverage-wob.md:125-138, 258-275; the mapping of map 48 to this area is UNVERIFIED (the doc calls it "Narshe's back way with Banon") -->
-      <p class="boss"><b>Ultros (Lete River).</b> Five shields; Sword, Ranged, fire and lightning break him, and he absorbs water.</p>
+      <p class="boss"><b>Ultros (Lete River).</b> Five shields; Sword, Ranged, Fire and Bolt break him, and he absorbs Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2046, ff6/src/battle/monster_prop.dat species $12c (weak fire|bolt, absorbs water); docs/design/bosses-wob.md:288-306 -->
     </div>
     <div class="area"><h3>The Imperial Camp and Doma</h3>
-      <p>Soldiers break to Katana or Blunt; Templars to Dagger, Blunt or lightning. At Doma, Leaders take Katana, and Grunts and Cadets Katana or Blunt.</p>
+      <p>Soldiers break to Katana or Blunt; Templars to Dagger, Blunt or Bolt. At Doma, Leaders take Katana, and Grunts and Cadets Katana or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2078, ff6/src/battle/ot6_hud.asm:2082, ff6/src/battle/ot6_break.asm:224, ff6/src/battle/ot6_hud.asm:2085, ff6/src/battle/ot6_hud.asm:2088, ff6/src/battle/ot6_hud.asm:2091; docs/design/bosses-wob.md:677-740 -->
-      <p class="boss"><b>Telstar.</b> Four shields; Blunt, lightning and water (Bolt Edge) break it. Its Dobermans have two shields (Dagger, Blunt, fire). Break Telstar early and keep it down.</p>
+      <p class="boss"><b>Telstar</b>, the machine the camp sends after Sabin and Cyan. Four shields; Blunt, Bolt and Water (Bolt Edge) break it. Its Dobermans have two shields (Dagger, Blunt, Fire). Break Telstar early and keep it down.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2055, ff6/src/battle/ot6_hud.asm:2057, ff6/src/battle/monster_prop.dat species $044 (weak bolt|water); docs/design/bosses-wob.md:380-391 (the radio call is from the doc only: UNVERIFIED in source) -->
     </div>
     <div class="area"><h3>The Phantom Forest and Train</h3>
-      <p>Katana breaks every body here. In the forest, Ghosts also take Blunt and Poplium Dagger; both fear fire and holy. On the train, Hazers, Whispers and StillGoing also take Blunt, Over-Minds Ranged, Bombs Ranged, ice or water. Holy breaks all but the Bombs.</p>
+      <p>Katana breaks every enemy here. In the forest, Ghosts also take Blunt and Poplium Dagger; both fear Fire and Pearl. On the train, Hazers, Whispers and StillGoing also take Blunt, Over-Minds Ranged, Bombs Ranged, Ice or Water. Pearl breaks all but the Bombs.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3117, ff6/src/battle/ot6_hud.asm:3122, ff6/src/battle/ot6_hud.asm:2470, ff6/src/battle/ot6_hud.asm:2472, ff6/src/battle/ot6_hud.asm:3565, ff6/src/battle/ot6_hud.asm:2475, ff6/src/battle/ot6_hud.asm:3114; sub_battle_group.dat maps 130-135 (groups 68, 69), maps 141-152 (groups 70-76) -->
-      <p class="boss"><b>Ghost Train.</b> Four shields; Blunt, fire, lightning and holy break it, and it absorbs poison, so leave Bio Blaster alone. A Suplex that lands ends the fight outright.</p>
+      <p class="boss"><b>The Ghost Train</b> itself, fought from the tracks in front of it. Four shields; Blunt, Fire, Bolt and Pearl break it, and it absorbs Poison, so leave Bio Blaster alone. A Suplex that lands ends the fight outright.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2059, ff6/src/battle/monster_prop.dat species $106 (weak fire|bolt|holy, absorbs poison), ff6/src/battle/ot6_break.asm:698-740 (Ot6SuplexTrain); docs/design/bosses-wob.md:393-440 -->
     </div>
   </div>
@@ -946,37 +929,37 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_zozo.png" alt="">
       <figcaption>Zozo, where it always rains.</figcaption></figure>
     <div class="area"><h3>Baren Falls and the Veldt</h3>
-      <p>Piranhas have one shield (Katana, Blunt, lightning). On the Veldt, early monsters such as Stray Cats take Dagger or Blunt, Beakors Katana or Ranged, Rhobites Katana or Blunt, CrassHoppers Dagger or Blunt.</p>
+      <p>Piranhas have one shield (Katana, Blunt, Bolt). On the Veldt, early monsters such as Stray Cats take Dagger or Blunt, Beakors Katana or Ranged, Rhobites Katana or Blunt, CrassHoppers Dagger or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2063, ff6/src/battle/ot6_hud.asm:3106, ff6/src/battle/ot6_hud.asm:3109, ff6/src/battle/ot6_hud.asm:3120, ff6/src/battle/ot6_hud.asm:3111; docs/design/route-wor-gau.md:132-155. UNVERIFIED which monsters the World of Balance Veldt deals: it draws from Gau's rage list, not a pool; these are the bodies the doc lists for the early Veldt -->
-      <p class="boss"><b>Rizopas.</b> Four shields; Katana, Blunt and lightning break it, and it absorbs water.</p>
+      <p class="boss"><b>Rizopas</b>, the big fish at the bottom of the falls. Four shields; Katana, Blunt and Bolt break it, and it absorbs Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2061, ff6/src/battle/monster_prop.dat species $155 (weak bolt, absorbs water); docs/design/bosses-wob.md:459-520 (El Nino damage is a doc measurement) -->
     </div>
     <div class="area"><h3>The Serpent Trench</h3>
-      <p>Anguiforms take Katana (or lightning); Actaneons Blunt or fire, Aspiks Dagger or fire. All three absorb water.</p>
+      <p>Anguiforms take Katana (or Bolt); Actaneons Blunt or Fire, Aspiks Dagger or Fire. All three absorb Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2120, ff6/src/battle/ot6_hud.asm:2122, ff6/src/battle/ot6_hud.asm:2124, ff6/src/battle/monster_prop.dat species $03a, $05e, $059 (absorb water); docs/design/bosses-wob.md:743-765; "Nikeah has no fights": no pool found for it in sub_battle_group.dat, UNVERIFIED by name -->
     </div>
     <div class="area"><h3>Zozo</h3>
-      <p>Poison (Bio Blaster) breaks every common body here. HadesGigas take Ranged or Blunt, Gabbldegaks Dagger or Ranged, Harvesters Sword or Spear, SlamDancers Sword or Katana. A lone SlamDancer casts a tier-2 spell every turn, so break it first.</p>
+      <p>Poison (Bio Blaster) breaks every common enemy here. HadesGigas take Ranged or Blunt, Gabbldegaks Dagger or Ranged, Harvesters Sword or Spear, SlamDancers Sword or Katana. A lone SlamDancer casts a Fire 2-level spell every turn, so break it first.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2315, ff6/src/battle/ot6_hud.asm:2320, ff6/src/battle/ot6_hud.asm:2323, ff6/src/battle/ot6_hud.asm:2325; sub_battle_group.dat maps 221 and 225; docs/design/zozo-street.md:21-47 (the lone SlamDancer's spell loop is from the doc, not re-read in the AI script) -->
-      <p class="boss"><b>Dadaluma.</b> Six shields; Dagger, Blunt and poison break him. His Iron Fists (two shields; Ranged, Blunt) join at half health: clear them with the AutoCrossbow, and break him while he crouches to jump.</p>
+      <p class="boss"><b>Dadaluma</b>, the fighter at the top of the town, before you find Terra. Six shields; Dagger, Blunt and Poison break him. His Iron Fists (two shields; Ranged, Blunt) join at half health: clear them with the AutoCrossbow, and break him while he crouches to jump.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2138, ff6/src/battle/ot6_hud.asm:2140, ff6/src/battle/monster_prop.dat species $107 (weak poison); docs/design/bosses-wob.md:786-801 -->
     </div>
     <div class="area"><h3>The Opera House</h3>
       <p>In the rafters, Sewer Rats and Vermin have two shields and break to Spear or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2147, ff6/src/battle/ot6_hud.asm:2149, comment ff6/src/battle/ot6_hud.asm:2142-2146 -->
-      <p class="boss"><b>Ultros (opera stage).</b> Six shields; Sword, Ranged, fire and lightning break him, and he absorbs water.</p>
+      <p class="boss"><b>Ultros (opera stage).</b> Six shields; Sword, Ranged, Fire and Bolt break him, and he absorbs Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2151, ff6/src/battle/monster_prop.dat species $12d (weak fire|bolt, absorbs water); docs/design/bosses-wob.md:805-820 -->
     </div>
     <div class="area"><h3>Vector: the Magitek Research Facility</h3>
-      <p>The machines (Garm, Commando, ProtoArmor, Pipsqueak, Trapper, Chaser) mostly break to Dagger or Ranged and to lightning or water. Flan takes Ranged or fire. Rhinox takes only Ranged; Gobbler Dagger or Katana.</p>
+      <p>The machines (Garm, Commando, ProtoArmor, Pipsqueak, Trapper, Chaser) mostly break to Dagger or Ranged and to Bolt or Water. Flan takes Ranged or Fire. Rhinox takes only Ranged; Gobbler Dagger or Katana.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2178, ff6/src/battle/ot6_hud.asm:2185, ff6/src/battle/ot6_hud.asm:2190, ff6/src/battle/ot6_hud.asm:2194, ff6/src/battle/ot6_hud.asm:2206, ff6/src/battle/ot6_hud.asm:2210, ff6/src/battle/ot6_hud.asm:2198, ff6/src/battle/ot6_hud.asm:2218, ff6/src/battle/ot6_hud.asm:2214; docs/design/break-coverage-vector.md:237-258, 475-500 -->
-      <p class="boss"><b>Ifrit and Shiva.</b> Ifrit: seven shields, weak to Dagger and ice, absorbs fire. Shiva: six shields, weak to Sword and fire, absorbs ice. Change elements when they swap.</p>
+      <p class="boss"><b>Ifrit and Shiva</b>, two Espers thrown out with the factory's rubbish. Ifrit: seven shields, weak to Dagger and Ice, absorbs Fire. Shiva: six shields, weak to Sword and Fire, absorbs Ice. Change elements when they swap.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2153, ff6/src/battle/ot6_hud.asm:2155, ff6/src/battle/monster_prop.dat species $108, $109; docs/design/bosses-wob.md:822-851 -->
-      <p class="boss"><b>Number 024.</b> Seven shields; Sword or Dagger always breaks it. Its elemental wall keeps changing, so rely on weapons rather than spells.</p>
+      <p class="boss"><b>Number 024</b>, the guard at the end of the factory. Seven shields; Sword or Dagger always breaks it. Its elemental wall keeps changing, so rely on weapons rather than spells.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2157, ff6/src/battle/monster_prop.dat species $10a (no fixed weakness); docs/design/bosses-wob.md:853-872 -->
-      <p class="boss"><b>Number 128.</b> Seven shields; Dagger, lightning and water break it, and it absorbs ice. Its two blades have three shields each (Katana, lightning) and grow back.</p>
+      <p class="boss"><b>Number 128</b>, on the mine cart ride out. Seven shields; Dagger, Bolt and Water break it, and it absorbs Ice. Its two blades have three shields each (Katana, Bolt) and grow back.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2160, ff6/src/battle/ot6_break.asm:254 (bolt|water add), ff6/src/battle/ot6_hud.asm:2162, ff6/src/battle/ot6_hud.asm:2164, ff6/src/battle/monster_prop.dat species $10b (absorbs ice); docs/design/bosses-wob.md:874-907 -->
-      <p class="boss"><b>Left and Right Cranes.</b> Six shields each; both break to Dagger and water. The Right Crane also takes lightning and absorbs fire; the Left absorbs lightning. A wrong element heals the one you hit.</p>
+      <p class="boss"><b>The Left and Right Cranes</b>, which grab the airship as you leave Vector. Six shields each; both break to Dagger and Water. The Right Crane also takes Bolt and absorbs Fire; the Left absorbs Bolt. A wrong element heals the one you hit.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2166, ff6/src/battle/ot6_hud.asm:2168, ff6/src/battle/monster_prop.dat species $10d, $10e; docs/design/bosses-wob.md:909-937 -->
     </div>
   </div>
@@ -987,27 +970,27 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_fc.png" alt="">
       <figcaption>The Floating Continent.</figcaption></figure>
     <div class="area"><h3>Esper Mountain and Thamasa</h3>
-      <p>On the mountain, Mandrakes and Slurms take fire, Insecares fire or wind; Adamanchyts have five shields (Dagger, Blunt). Near Thamasa, Cephalers take lightning, Chimeras and Baskervors poison.</p>
+      <p>On the mountain, Mandrakes and Slurms take Fire, Insecares Fire or Wind; Adamanchyts have five shields (Dagger, Blunt). Near Thamasa, Cephalers take Bolt, Chimeras and Baskervors Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2526, ff6/src/battle/ot6_hud.asm:2541, ff6/src/battle/ot6_hud.asm:2529, ff6/src/battle/ot6_hud.asm:2534, ff6/src/battle/ot6_hud.asm:2514, ff6/src/battle/ot6_hud.asm:2517, ff6/src/battle/ot6_hud.asm:2520, ff6/src/battle/ot6_break.asm:244-246; docs/design/break-coverage-wob.md:180-221, docs/design/wob-side-trips.md:105-113 (the Adamanchyt sneeze is a lab finding in the doc: UNVERIFIED in source) -->
-      <p class="boss"><b>Ultros (Esper Mountain).</b> Seven shields; Sword, Ranged, fire and lightning break him. The fight ends by script, so a break does not change the outcome; do not burn Boost Points on it.</p>
+      <p class="boss"><b>Ultros (Esper Mountain).</b> Seven shields; Sword, Ranged, Fire and Bolt break him. The fight ends on its own after a while, so save your Boost Points.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2249, ff6/src/battle/monster_prop.dat species $12e; docs/design/bosses-wob.md:941-952 -->
-      <p class="boss"><b>FlameEater.</b> Seven shields; Dagger, ice and water break it, and it absorbs fire, so keep Fire off it. Its Balloons have one shield and explode: clear them with a spell that hits all.</p>
+      <p class="boss"><b>FlameEater</b>, in the burning house in Thamasa. Seven shields; Dagger, Ice and Water break it, and it absorbs Fire, so keep Fire off it. Its Balloons have one shield and explode: clear them with a spell that hits all.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2251, ff6/src/battle/ot6_hud.asm:2253, ff6/src/battle/ot6_break.asm:260 (water add), ff6/src/battle/monster_prop.dat species $116 (weak ice, absorbs fire); docs/design/bosses-wob.md:956-980 -->
     </div>
     <div class="area"><h3>The Cave to the Sealed Gate</h3>
-      <p>Holy breaks every body here but the Coelecite, and ice breaks Apparites and Coelecites. Fire breaks only the Zombone and is absorbed by the others, so do not open with it. Ing (three shields) take Dagger or Blunt.</p>
+      <p>Pearl breaks every enemy here but the Coelecite, and Ice breaks Apparites and Coelecites. Fire breaks only the Zombone and is absorbed by the others, so do not open with it. Ing (three shields) take Dagger or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2340, ff6/src/battle/ot6_hud.asm:2344, ff6/src/battle/ot6_hud.asm:2349, ff6/src/battle/ot6_hud.asm:2351, ff6/src/battle/ot6_hud.asm:2355; ff6/src/battle/monster_prop.dat species $06e, $0e5, $0b3, $048, $082 (weak and absorb bytes); docs/design/break-coverage-gate.md:15-24 -->
     </div>
     <div class="area"><h3>The Floating Continent</h3>
-      <p>Behemoths take Sword, Spear or ice; Dragons Spear, Katana or lightning. Apokryphoses, Misfits and Brainpans take Sword, Dagger or Blunt. A Naughty has three shields and breaks to Sword, Spear, Ranged, fire, lightning or holy.</p>
+      <p>Behemoths take Sword, Spear or Ice; Dragons Spear, Katana or Bolt. Apokryphoses, Misfits and Brainpans take Sword, Dagger or Blunt. A Naughty has three shields and breaks to Sword, Spear, Ranged, Fire, Bolt or Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2257, ff6/src/battle/ot6_hud.asm:2259, ff6/src/battle/ot6_hud.asm:2265, ff6/src/battle/ot6_hud.asm:2267, ff6/src/battle/ot6_hud.asm:2274, ff6/src/battle/ot6_hud.asm:2545; sub_battle_group.dat maps 393 and 394 (groups 123, 112); docs/design/break-coverage-wob.md:223-236 -->
-      <p class="boss"><b>Air Force.</b> Eight shields; Ranged (the AutoCrossbow), lightning and water break it. Once both pods fall, a Speck absorbs spells: any weapon breaks its one shield.</p>
+      <p class="boss"><b>The Air Force</b>, the Empire's flying machine, fought from the airship's deck. Eight shields; Ranged (the AutoCrossbow), Bolt and Water break it. Once both pods fall, a Speck absorbs spells: any weapon breaks its one shield.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2286, ff6/src/battle/ot6_hud.asm:2288, ff6/src/battle/ot6_hud.asm:2290, ff6/src/battle/ot6_hud.asm:2292, ff6/src/battle/monster_prop.dat species $113; docs/design/bosses-wob.md:1027-1056 (the Launcher cancel is from the doc only: UNVERIFIED in source) -->
-      <p class="boss"><b>AtmaWeapon.</b> Eleven shields; Sword, Dagger, fire, ice and lightning all work. Bank Boost Points, break it, then spend them while it is down.</p>
+      <p class="boss"><b>AtmaWeapon</b>, guarding the way to the statues. Eleven shields; Sword, Dagger, Fire, Ice and Bolt all work. Save up Boost Points, break it, then spend them while it is down.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2295, ff6/src/battle/ot6_break.asm:252 (fire|ice|bolt add), docs/design/bosses-wob.md:1059-1081 (the Flare Star wind-up is from the doc only: UNVERIFIED in source) -->
-      <p class="boss"><b>Ultros and Chupon (airship deck).</b> Ultros has seven shields (Sword, Ranged, fire, lightning, poison), Chupon four (Ranged, ice, water). Spend banked Boost Points early: Chupon's Sneeze removes a character.</p>
+      <p class="boss"><b>Ultros and Chupon (airship deck).</b> Ultros has seven shields (Sword, Ranged, Fire, Bolt, Poison), Chupon four (Ranged, Ice, Water). Spend your Boost Points early: Chupon's Sneeze removes a character.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2282, ff6/src/battle/ot6_break.asm:262, ff6/src/battle/ot6_hud.asm:2284, ff6/src/battle/monster_prop.dat species $168, $12f; docs/design/bosses-wob.md:983-1025 -->
-      <p class="boss"><b>Nerapa.</b> Five shields; Sword, Dagger, ice, lightning and holy break it. It absorbs fire.</p>
+      <p class="boss"><b>Nerapa</b>, in your way as you escape. Five shields; Sword, Dagger, Ice, Bolt and Pearl break it. It absorbs Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2298, ff6/src/battle/monster_prop.dat species $118 (absorbs fire); docs/design/bosses-wob.md:1083-1130 (Reflect is a doc measurement) -->
     </div>
   </div>
@@ -1020,31 +1003,31 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_tomb.png" alt="">
       <figcaption>Inside Darill's Tomb.</figcaption></figure>
     <div class="area"><h3>Solitary Island</h3>
-      <p>Peepers and EarthGuards have one shield and break to Sword; Peepers also to ice or water, EarthGuards to water. A Black Drgn has four shields and breaks to Sword, fire or holy.</p>
+      <p>Peepers and EarthGuards have one shield and break to Sword; Peepers also to Ice or Water, EarthGuards to Water. A Black Drgn has four shields and breaks to Sword, Fire or Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2581, ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2589; world_battle_group.dat groups 29 and 30; docs/design/wor-coverage.md:105-107 -->
     </div>
     <div class="area"><h3>Albrook, Tzen and Mobliz</h3>
-      <p>Tzen's desert deals EarthGuards, Peepers and Black Drgns as on the island. On Mobliz's plain, Buffalax take Blunt; Delta Bugs Spear or Blunt; Bloompires Sword or fire; Lizards Sword, Spear or ice.</p>
+      <p>Tzen's desert has the EarthGuards, Peepers and Black Drgns of the island. On Mobliz's plain, Buffalax take Blunt; Delta Bugs Spear or Blunt; Bloompires Sword or Fire; Lizards Sword, Spear or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2650, ff6/src/battle/ot6_hud.asm:2657, ff6/src/battle/ot6_hud.asm:2642, ff6/src/battle/ot6_hud.asm:2654; world_battle_group.dat groups 36-39; docs/design/wor-coverage.md:105-142. Albrook's own pool is UNVERIFIED (not identified) -->
-      <p class="boss"><b>Phunbaba.</b> Weak to poison; absorbs lightning, so Bolt only heals him. Ranged and Blunt break him; the last meeting also takes Sword.</p>
+      <p class="boss"><b>Phunbaba</b>, the monster that attacks Mobliz, the village Terra protects. Weak to Poison; absorbs Bolt, so Bolt only heals him. Ranged and Blunt break him; the last meeting also takes Sword.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2799, ff6/src/battle/ot6_hud.asm:2805, ff6/src/battle/ot6_hud.asm:2810, ff6/src/battle/monster_prop.dat species $16b, $16d (weak poison, absorbs bolt); ff6/src/battle/ot6_hud.asm:2785-2794 comments -->
     </div>
     <div class="area"><h3>Nikeah, South Figaro and Figaro Castle</h3>
-      <p>The South Figaro cellar deals Commanders and Vector Pups as before. In the castle, Humptys and Crullers take Blunt (fire, holy); NeckHunters Sword, Spear or Blunt; Drops Spear or Ranged.</p>
+      <p>The South Figaro cellar has the Commanders and Vector Pups of the World of Balance. In the castle, Humptys and Crullers take Blunt (Fire, Pearl); NeckHunters Sword, Spear or Blunt; Drops Spear or Ranged.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2452, ff6/src/battle/ot6_hud.asm:2456, ff6/src/battle/ot6_hud.asm:2677, ff6/src/battle/ot6_hud.asm:2680, ff6/src/battle/ot6_hud.asm:2684, ff6/src/battle/ot6_hud.asm:2689, ff6/src/battle/ot6_hud.asm:2695; sub_battle_group.dat maps 53, 62-64, 90, 92 (groups 137-140); docs/design/wor-coverage.md:289-292 -->
-      <p class="boss"><b>The four Tentacles.</b> Five shields each, and each absorbs different elements (fire; ice and water; lightning and water; earth and water), so use weapons: each breaks to two of Sword, Spear and Blunt.</p>
+      <p class="boss"><b>The four Tentacles</b>, in the castle's engine room. Five shields each, and each absorbs different elements (Fire; Ice and Water; Bolt and Water; Earth and Water), so use weapons: each breaks to two of Sword, Spear and Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2702, ff6/src/battle/ot6_hud.asm:2705, ff6/src/battle/ot6_hud.asm:2708, ff6/src/battle/ot6_hud.asm:2711, ff6/src/battle/monster_prop.dat species $11b, $13c, $13d, $13e (absorb bytes: fire; ice|water; bolt|water; earth|water); formation 454 in battle_monsters.dat; docs/design/wor-coverage.md:396 -->
     </div>
     <div class="area"><h3>Zozo and Mt. Zozo</h3>
-      <p>Zozo's town pool is as in the World of Balance (poison breaks it). On Mt. Zozo, Katana breaks all five bodies: Punisher, Scrapper, Borras (four shields), Luridan, Ursus. Cyan's Stunner hits the whole pack.</p>
+      <p>Zozo's monsters are those of the World of Balance (Poison breaks them). On Mt. Zozo, Katana breaks all five enemies: Punisher, Scrapper, Borras (four shields), Luridan, Ursus. Cyan's Stunner hits them all.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2850, ff6/src/battle/ot6_hud.asm:2852, ff6/src/battle/ot6_hud.asm:2847, ff6/src/battle/ot6_hud.asm:2843, ff6/src/battle/ot6_hud.asm:2856; sub_battle_group.dat maps 176, 177, 179; ff6/src/battle/ot6_hud.asm:2830-2835 comment -->
-      <p class="boss"><b>Storm Drgn (optional).</b> Ten shields, two more each time it recovers from a break, up to fourteen; Sword, Dagger, Katana and lightning break it. It absorbs wind, so skip Air Blade and Quadra Slice.</p>
+      <p class="boss"><b>Storm Drgn</b>, one of the eight dragons (optional). Ten shields, two more each time it recovers from a break, up to fourteen; Sword, Dagger, Katana and Bolt break it. It absorbs Wind, so skip Air Blade and Quadra Slice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2859, ff6/src/battle/monster_prop.dat species $14b (weak bolt, absorbs wind) -->
     </div>
     <div class="area"><h3>Kohlingen and Darill's Tomb</h3>
-      <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to Ranged, Blunt, fire or holy (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or fire.</p>
+      <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to Ranged, Blunt, Fire or Pearl (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2751, ff6/src/battle/ot6_hud.asm:2761, ff6/src/battle/ot6_hud.asm:2756, ff6/src/battle/ot6_hud.asm:2769, ff6/src/battle/ot6_hud.asm:2765; sub_battle_group.dat maps 298-300; docs/design/wor-coverage.md:225, 289-290 -->
-      <p class="boss"><b>Dullahan.</b> Ten shields; Dagger, Ranged, Blunt and fire break it, and it absorbs ice. Setzer's cards and dice are Ranged.</p>
+      <p class="boss"><b>Dullahan</b>, guarding the tomb's last room. Ten shields; Dagger, Ranged, Blunt and Fire break it, and it absorbs Ice. Setzer's cards and dice are Ranged.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2774, ff6/src/battle/monster_prop.dat species $11c (weak fire, absorbs ice); ff6/src/battle/ot6_hud.asm:2760-2780 comment -->
     </div>
   </div>
@@ -1055,25 +1038,25 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_owzer.png" alt="">
       <figcaption>Owzer's House, by night.</figcaption></figure>
     <div class="area"><h3>Owzer's House, Jidoor</h3>
-      <p>Vindr have one shield and dodge blades; use fire. Wild Cats (one shield, in fours) take Dagger, Katana or fire. SoulDancers take Katana, Blunt or poison; Crushers Dagger, Ranged or fire.</p>
+      <p>Vindr have one shield and dodge blades; use Fire. Wild Cats (one shield, in fours) take Dagger, Katana or Fire. SoulDancers take Katana, Blunt or Poison; Crushers Dagger, Ranged or Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2939, ff6/src/battle/ot6_hud.asm:2949, ff6/src/battle/ot6_hud.asm:2943, ff6/src/battle/ot6_hud.asm:2946; sub_battle_group.dat map 207 (group 157) -->
-      <p class="boss"><b>Chadarnook.</b> One half of the fight shows no shield line; do not attack it. The other half has six shields and breaks to Spear, Katana, fire or holy; it absorbs lightning.</p>
+      <p class="boss"><b>Chadarnook</b>, the demon in Owzer's painting of a goddess. One half of the fight shows no shield line; do not attack it. The other half has six shields and breaks to Spear, Katana, Fire or Pearl; it absorbs Bolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2962, ff6/src/battle/ot6_hud.asm:2965, ff6/src/battle/monster_prop.dat species $148 (weak fire|holy, absorbs bolt) -->
-      <p class="boss"><b>Still Life.</b> Four shields; Katana, Blunt and fire break it. The Dahling paintings cast Ice 2 and Bolt 2, which Celes's Runic can absorb.</p>
+      <p class="boss"><b>Still Life</b>, a painting that attacks when you open a chest. Four shields; Katana, Blunt and Fire break it. The Dahling paintings cast Ice 2 and Bolt 2, which Celes's Runic can absorb.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2959, ff6/src/battle/ot6_hud.asm:2952, ff6/src/battle/ot6_hud.asm:2950-2956 comments (Runic note is a source comment, not re-measured) -->
     </div>
     <div class="area"><h3>Doma Castle</h3>
-      <p>Rain Men take Ranged or Blunt; Pan Doras Ranged, Blunt, fire or holy; Samurai and Barb-e Sword or Katana; Suriander Katana, Ranged or holy; Parasites Katana or fire. Holy breaks Rain Men, Pan Doras and Suriander.</p>
+      <p>Rain Men take Ranged or Blunt; Pan Doras Ranged, Blunt, Fire or Pearl; Samurai and Barb-e Sword or Katana; Suriander Katana, Ranged or Pearl; Parasites Katana or Fire. Pearl breaks Rain Men, Pan Doras and Suriander.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3228, ff6/src/battle/ot6_hud.asm:3225, ff6/src/battle/ot6_hud.asm:3231, ff6/src/battle/ot6_hud.asm:3215, ff6/src/battle/ot6_hud.asm:3235, ff6/src/battle/ot6_hud.asm:3223; sub_battle_group.dat maps 125, 126, 144, 317-322; docs/design/wor-coverage.md:312-316 -->
-      <p class="boss"><b>Curley, Larry and Moe.</b> Four shields each. Curley: Katana, Ranged, ice, water; absorbs fire. Larry: Spear, Ranged, fire; absorbs ice. Moe: Sword, Blunt; absorbs lightning.</p>
+      <p class="boss"><b>Curley, Larry and Moe</b>, the three brothers in Cyan's dream. Four shields each. Curley: Katana, Ranged, Ice, Water; absorbs Fire. Larry: Spear, Ranged, Fire; absorbs Ice. Moe: Sword, Blunt; absorbs Bolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3253, ff6/src/battle/ot6_hud.asm:3256, ff6/src/battle/ot6_hud.asm:3259, ff6/src/battle/monster_prop.dat species $11f, $120, $121 -->
-      <p class="boss"><b>Wrexsoul.</b> Six shields; Katana, Blunt and ice break it. It absorbs fire and holy. Its SoulSavers (two shields) take Blunt or ice.</p>
+      <p class="boss"><b>Wrexsoul</b>, the monster at the heart of Cyan's dream. Six shields; Katana, Blunt and Ice break it. It absorbs Fire and Pearl. Its SoulSavers (two shields) take Blunt or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3262, ff6/src/battle/ot6_hud.asm:3265, ff6/src/battle/monster_prop.dat species $122 (weak ice, absorbs fire|holy) -->
     </div>
     <div class="area"><h3>Ebot's Rock</h3>
-      <p>Every body here breaks to Blunt, so Strago's rod always works. Opinicus, Displayer and Hipocampus also take fire or holy; Eland lightning; Cluck ice; Slatter holy; Warlock lightning or poison.</p>
+      <p>Every enemy here breaks to Blunt, so Strago's rod always works. Opinicus, Displayer and Hipocampus also take Fire or Pearl; Eland Bolt; Cluck Ice; Slatter Pearl; Warlock Bolt or Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3179, ff6/src/battle/ot6_hud.asm:3176, ff6/src/battle/ot6_hud.asm:3173, ff6/src/battle/ot6_hud.asm:3171, ff6/src/battle/ot6_hud.asm:3168, ff6/src/battle/ot6_hud.asm:3165, ff6/src/battle/ot6_hud.asm:3162; sub_battle_group.dat maps 404 and 405 -->
-      <p class="boss"><b>Hidon.</b> Six shields; Dagger, Blunt, fire, holy and earth break it, and it absorbs poison. Among its Hidonites, one drinks every element (use weapons) and one is weak to all of them.</p>
+      <p class="boss"><b>Hidon</b>, the monster Strago has hunted all his life. Six shields; Dagger, Blunt, Fire, Pearl and Earth break it, and it absorbs Poison. Among its Hidonites, one absorbs every element (use weapons) and one is weak to all of them.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3182, ff6/src/battle/ot6_hud.asm:3185, ff6/src/battle/ot6_hud.asm:3188, ff6/src/battle/ot6_hud.asm:3191, ff6/src/battle/ot6_hud.asm:3194, ff6/src/battle/monster_prop.dat species $123 -->
     </div>
   </div>
@@ -1084,21 +1067,21 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_wor_narshe.png" alt="">
       <figcaption>Narshe, years later.</figcaption></figure>
     <div class="area"><h3>Narshe and its cliffs</h3>
-      <p>In the mines and on the cliffs, Wizards break to Dagger, Katana, Ranged, lightning or poison; Psychots to Dagger, Ranged or ice; Red Wolves to Dagger or Katana. In Umaro's cave, Ceritops take Spear or Ranged, Anemones Katana, Kiwoks Spear, Katana or ice.</p>
+      <p>In the mines and on the cliffs, Wizards break to Dagger, Katana, Ranged, Bolt or Poison; Psychots to Dagger, Ranged or Ice; Red Wolves to Dagger or Katana. In Umaro's cave, Ceritops take Spear or Ranged, Anemones Katana, Kiwoks Spear, Katana or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2879, ff6/src/battle/ot6_hud.asm:2885, ff6/src/battle/ot6_hud.asm:2870, ff6/src/battle/ot6_hud.asm:2898, ff6/src/battle/ot6_hud.asm:2901, ff6/src/battle/ot6_hud.asm:2896; sub_battle_group.dat maps 34-38 and 281-283; docs/design/wor-coverage.md:305-312. Maps 32, 33, 36 are not named by wor-coverage.md: UNVERIFIED -->
-      <p class="boss"><b>Umaro.</b> Six shields; Sword or Spear breaks him; fire and poison hit his weakness and ice heals him.</p>
+      <p class="boss"><b>Umaro</b>, the yeti in the cave under the cliffs. Six shields; Sword or Spear breaks him; he is weak to Fire and Poison. Ice heals him.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2914, ff6/src/battle/monster_prop.dat species $110 (weak fire|poison, absorbs ice) -->
-      <p class="boss"><b>Tritoch.</b> Ten shields; Sword, Spear and Katana chip it despite its defense, and fire burns it. Ice heals it.</p>
+      <p class="boss"><b>Tritoch</b>, the frozen Esper on the cliff top. Ten shields; Sword, Spear and Katana remove its shields, and it is weak to Fire. Ice heals it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2918, ff6/src/battle/monster_prop.dat species $144 (weak fire, absorbs ice) -->
-      <p class="boss"><b>Ice Dragon (optional).</b> Six shields; Spear, Ranged and fire break it, and ice heals it. Mog's spear is a key.</p>
+      <p class="boss"><b>Ice Dragon</b>, one of the eight dragons, on the cliffs (optional). Six shields; Spear, Ranged and Fire break it, and Ice heals it. Mog's spear works.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2925, ff6/src/battle/monster_prop.dat species $149 -->
     </div>
     <div class="area"><h3>The Fanatics' Tower</h3>
-      <p>Only magic works inside. Fire and holy break L.10 and L.50 Magic; poison breaks L.30 and L.80; lightning L.40; fire L.60. L.20 and L.70 Magic carry Reflect, but Quake still reaches them, and both break to earth. L.90 Magic has no shields and takes full damage. The Magic Urn heals you and leaves.</p>
+      <p>Only magic works inside. Fire and Pearl break L.10 and L.50 Magic; Poison breaks L.30 and L.80; Bolt L.40; Fire L.60. L.20 and L.70 Magic carry Reflect, but Quake still reaches them, and both break to Earth. L.90 Magic has no shields and takes full damage. The Magic Urn heals you and leaves.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2982-3004 (Ot6ShieldTbl, the tower rows); ff6/src/battle/ot6_break.asm:206-211 (L.20 and L.70 + earth); docs/design/route-wor-thamasa.md:221-238 (section 4.2) -->
-      <p class="boss"><b>MagiMaster.</b> Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness.</p>
+      <p class="boss"><b>MagiMaster</b>, the boss at the top of the tower. Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; docs/design/route-wor-thamasa.md:236 -->
-      <p class="boss"><b>White Drgn (optional).</b> Six shields and no weakness at all: the Break spell is the only key.</p>
+      <p class="boss"><b>White Drgn</b>, one of the eight dragons, in the tower's treasure room (optional). Six shields and no weakness at all: only the Break spell removes its shields.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3005-3007; docs/design/route-wor-thamasa.md:235 -->
     </div>
     <div class="area"><h3>The Colosseum</h3>
@@ -1113,29 +1096,29 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_phoenix.png" alt="">
       <figcaption>Phoenix Cave.</figcaption></figure>
     <div class="area"><h3>Phoenix Cave</h3>
-      <p>Most of the cave is weak to ice and absorbs fire. Without ice, use Blunt or holy on Trixters, Phase and Necromancrs, Katana on Aquilas and Parasouls, Blunt on Uroburos and Chaos Drgns.</p>
+      <p>Most of the cave is weak to Ice and absorbs Fire. Without Ice, use Blunt or Pearl on Trixters, Phase and Necromancrs, Katana on Aquilas and Parasouls, Blunt on Uroburos and Chaos Drgns.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3022, ff6/src/battle/ot6_hud.asm:3026, ff6/src/battle/ot6_hud.asm:3029, ff6/src/battle/ot6_hud.asm:3033, ff6/src/battle/ot6_hud.asm:3036, ff6/src/battle/ot6_hud.asm:3039, ff6/src/battle/ot6_hud.asm:3042, ff6/src/battle/ot6_hud.asm:3045, ff6/src/battle/ot6_break.asm:212 (Phase + holy); ff6/src/battle/ot6_hud.asm:3011-3020 comments; sub_battle_group.dat maps 313 and 315 -->
-      <p class="boss"><b>Red Dragon (optional).</b> Eight shields; Spear, ice and water break it, and it absorbs fire. Mog's spear is the key.</p>
+      <p class="boss"><b>Red Dragon</b>, one of the eight dragons (optional). Eight shields; Spear, Ice and Water break it, and it absorbs Fire. Mog's spear works.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3048, ff6/src/battle/monster_prop.dat species $153 (weak ice|water, absorbs fire) -->
     </div>
     <div class="area"><h3>Ancient Castle</h3>
-      <p>A katana breaks every body: Goblin, Figaliz, Enuo, Boxed Set and Lethal Wpn. Holy hits Goblins, Enuo and Boxed Sets.</p>
+      <p>Katana breaks every enemy: Goblin, Figaliz, Enuo, Boxed Set and Lethal Wpn. Pearl hits Goblins, Enuo and Boxed Sets.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3273-3282, sub_battle_group.dat maps 401, 406, 407; ff6/src/battle/ot6_hud.asm:3268-3272 comment (reflect and high magic defense: a source comment, not re-measured: UNVERIFIED) -->
-      <p class="boss"><b>Blue Drgn (optional).</b> Six shields; Spear, Katana and lightning break it, and it absorbs water.</p>
+      <p class="boss"><b>Blue Drgn</b>, one of the eight dragons (optional). Six shields; Spear, Katana and Bolt break it, and it absorbs Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3285, ff6/src/battle/monster_prop.dat species $152 (weak bolt, absorbs water) -->
     </div>
     <div class="area"><h3>Kefka's Tower</h3>
-      <p>Machines (Dueller, Fortis, Junk, IronHitman, Innoc, Scullion, Prometheus, Sky Base) break to Spear or Ranged and to lightning or water. Ghosts and casters (Dark Force, Didalos, Madam, Hemophyte, Vectagoyle) break to Ranged; most also to holy.</p>
+      <p>Machines (Dueller, Fortis, Junk, IronHitman, Innoc, Scullion, Prometheus, Sky Base) break to Spear or Ranged and to Bolt or Water. Ghosts and casters (Dark Force, Didalos, Madam, Hemophyte, Vectagoyle) break to Ranged; most also to Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3360-3425 (the tower's rows); sub_battle_group.dat maps 287-355, 409, 410 -->
-      <p class="boss"><b>Doom, Goddess and Poltrgeist (statues).</b> Ten, eight and eight shields. Doom: Katana, Ranged, holy; absorbs ice and poison. Goddess: Spear, Ranged; absorbs lightning and holy. Poltrgeist: Ranged, Blunt, poison; absorbs fire and wind.</p>
+      <p class="boss"><b>Doom, Goddess and Poltrgeist</b>, the three statues Kefka's power comes from. Ten, eight and eight shields. Doom: Katana, Ranged, Pearl; absorbs Ice and Poison. Goddess: Spear, Ranged; absorbs Bolt and Pearl. Poltrgeist: Ranged, Blunt, Poison; absorbs Fire and Wind.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3443, ff6/src/battle/ot6_hud.asm:3447, ff6/src/battle/ot6_hud.asm:3450, ff6/src/battle/monster_prop.dat species $127, $128, $129 -->
-      <p class="boss"><b>Guardian.</b> Ten shields; Spear, Ranged, lightning and water break it.</p>
+      <p class="boss"><b>Guardian</b>, the machine that barred the way in Vector. Ten shields; Spear, Ranged, Bolt and Water break it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3438, ff6/src/battle/monster_prop.dat species $112 (weak bolt|water) -->
-      <p class="boss"><b>Inferno, Striker and Rough.</b> Inferno: six shields; Spear, Ranged, lightning; absorbs fire. Striker: Spear, Katana, fire; absorbs ice. Rough: Katana, Ranged, ice; absorbs lightning.</p>
+      <p class="boss"><b>Inferno</b> and its two arms, Striker and Rough. Inferno: six shields; Spear, Ranged, Bolt; absorbs Fire. Striker: Spear, Katana, Fire; absorbs Ice. Rough: Katana, Ranged, Ice; absorbs Bolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3428, ff6/src/battle/ot6_hud.asm:3432, ff6/src/battle/ot6_hud.asm:3435, ff6/src/battle/monster_prop.dat species $10c, $142, $141 -->
-      <p class="boss"><b>Atma.</b> Ten shields; Spear or Katana breaks it. It absorbs wind, holy, poison, earth and water.</p>
+      <p class="boss"><b>Atma</b>, a guardian on one of the tower's three paths. Ten shields; Spear or Katana breaks it. It absorbs Wind, Pearl, Poison, Earth and Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3454, ff6/src/battle/monster_prop.dat species $17d (absorb byte) -->
-      <p class="boss"><b>Gold Drgn and Skull Drgn.</b> Six shields each. Gold: Spear, Katana, water; absorbs lightning. Skull: Ranged, Blunt, fire, holy; absorbs poison.</p>
+      <p class="boss"><b>Gold Drgn and Skull Drgn</b>, the last two of the eight dragons. Six shields each. Gold: Spear, Katana, Water; absorbs Bolt. Skull: Ranged, Blunt, Fire, Pearl; absorbs Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3458, ff6/src/battle/ot6_hud.asm:3462, ff6/src/battle/monster_prop.dat species $150, $151 -->
     </div>
   </div>
@@ -1146,7 +1129,7 @@
   <div class="runhead"><span>Appendix</span><span class="mark">Every Esper</span></div>
   <div class="body">
     <h1>Every Esper</h1>
-    <div class="sub">Spells while worn, and the five ranks (Magic Points needed)</div>
+    <div class="sub">Spells while equipped, and the five ranks (Magic Points needed)</div>
     <!--ESPERS1-->
   </div>
 </section>
@@ -1156,11 +1139,11 @@
   <div class="body">
     <!--ESPERS2-->
     <ul class="small">
-      <li>Ramuh's top rank adds a shield when a lightning spell hits an enemy weak to lightning.</li>
-      <li>Crusader's top rank gives the Gauntlet's two-handed grip and the Genji Glove's second weapon, with neither
-        worn, and without the Genji Glove's damage penalty on a single weapon.</li>
-      <li>Sraphim's healing bonus covers Cure, Life, a Blitz, Lore or Dance that heals, healing items, and Regen ticks
-        the wearer receives. It does not cover MP.</li>
+      <li>Ramuh's rank 5: a Bolt spell removes one more shield from an enemy weak to Bolt.</li>
+      <li>Crusader's rank 5 gives the Gauntlet's two-handed grip and the Genji Glove's second weapon, with neither
+        worn.</li>
+      <li>Sraphim's rank 3 covers Cure, Life, a Blitz, Lore or Dance that heals, healing items, and the Regen the
+        character receives. It does not cover MP.</li>
       <li>Sraphim, Golem and ZoneSeek are optional.</li>
     </ul>
   </div>
@@ -1172,6 +1155,11 @@
   <div class="body">
     <h1>Notes</h1>
     <div class="sub">Weaknesses found, rages wanted, where you left the airship</div>
+    <!-- saves-note -->
+    <p class="small"><b>If you have a save from an earlier release of OT6:</b> saves from v0.28 and later load in
+    this version. A save from before v0.44 loads with no Esper ranks or Magic Points. A save made in a newer
+    version is not meant to load in an older one.</p>
+    <!-- /saves-note -->
     <div class="lines"></div>
   </div>
 </section>

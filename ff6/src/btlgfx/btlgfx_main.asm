@@ -49198,6 +49198,26 @@ BattleEventScriptPtrs:
 BattleEventScript:
         .incbin "battle_event_script.dat"
 
+; ot6 (#574, owner 2026-11-30): battle event 5, the Whelk's opening exchange
+; between Vicks and Wedge, with one box added after "don't attack the
+; shell!": Vicks tells the player to boost with R (battle
+; dialogue $4f, an entry vanilla leaves empty).  The vanilla script is 51
+; bytes at BattleEventScript + $0635 inside the .dat; it is copied here whole
+; because its animation pointers are absolute ($9eaa, $9ebf, $9ed3 point
+; into the .dat just after it), so nothing in the .dat may move.  The new
+; box replays the animation Vicks's line before it uses.  The event's
+; pointer (include/btlgfx/battle_event_script.inc, _5) names this copy.
+Ot6WhelkIntro:
+        .byte   $0e,$03,$21,$aa,$9e,$0f,$11,$01,$06     ; VICKS: Hold it! (opens the window)
+        .byte   $0e,$03,$20,$d3,$9e,$0f,$01,$07         ; WEDGE: What about it?!
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$08         ; VICKS: Do you recall...
+        .byte   $0e,$03,$20,$bf,$9e,$0f,$01,$09         ; WEDGE: ...and stores the energy
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$0a         ; VICKS: ...don't attack the shell!
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$4f         ; ot6: VICKS: Go for the head! Boost...
+        .byte   $0e,$03,$20,$aa,$9e,$0f,$01,$0b         ; WEDGE: Alright already!
+        .byte   $10,$ff                                 ; close the window; end
+.assert BattleEventScript::_5 = Ot6WhelkIntro, error, "battle event 5 must point at Ot6WhelkIntro"
+
 ; ------------------------------------------------------------------------------
 
 .segment "attack_anim_frames"

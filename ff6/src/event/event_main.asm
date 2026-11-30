@@ -84229,8 +84229,10 @@ _cc338f:
 _cc339c:
         if_switch $00A4=1, _cc33a6
         dlg $0257
-                ; This is a classroom for beginners. Our advisors explain the basics, and what OT6 changes.
-                ; Also new: a level-up fully restores HP and MP. Random battles come half as often, but give double Exp. and GP.
+                ; This is a classroom for beginners. Here are the basics. Our advisors inside explain the rest.
+                ; Hit a monster with something it is weak to and it loses a shield.
+                ; With no shields left it breaks: it can’t act for a while, and it takes double damage.
+                ; The dots after a name are Boost Points. Press R on a command to spend one and make it stronger. L undoes it.
         return
 _cc33a6:
         dlg $0258
@@ -84253,8 +84255,10 @@ _cc33b8:
                 dir DOWN
                 end
         dlg $0257
-                ; This is a classroom for beginners. Our advisors explain the basics, and what OT6 changes.
-                ; Also new: a level-up fully restores HP and MP. Random battles come half as often, but give double Exp. and GP.
+                ; This is a classroom for beginners. Here are the basics. Our advisors inside explain the rest.
+                ; Hit a monster with something it is weak to and it loses a shield.
+                ; With no shields left it breaks: it can’t act for a while, and it takes double damage.
+                ; The dots after a name are Boost Points. Press R on a command to spend one and make it stronger. L undoes it.
         wait_30f
         obj_script NPC_27
                 dir RIGHT
@@ -84340,9 +84344,10 @@ _cc340b:
 _cc340f:
         dlg $0264
                 ; The ? marks next to the shield are weaknesses you haven’t found yet. A weakness is an element or a weapon type.
+                ; Hit a weakness and its ? turns into an icon. The game remembers it for every monster of that kind.
                 ; In battle, the Magic list shows a spell’s element as an icon. A weapon’s icon shows its type.
-                ; Fight uses your weapon’s type: swords and claws slash, spears and knives pierce, rods bludgeon.
-                ; Hit a weakness and its ? turns into an icon. The game remembers it for every later battle.
+                ; The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon’s type.
+                ; Bare fists are Blunt. Some skills have a type of their own: Pummel is Blunt, and the AutoCrossbow is Ranged.
         return
 _cc3413:
         dlg $0265
@@ -84357,8 +84362,10 @@ _cc3417:
 _cc341b:
         dlg $0267
                 ; Under each monster is a shield icon with a number: its shields. While it has shields, it takes half damage.
-                ; Each hit on a weakness removes one shield. At zero it breaks: it can’t act for a while and takes double damage.
-                ; A broken monster’s shield icon shows an X. When it recovers, its shields come back.
+                ; Hit its weakness and it loses a shield. At zero it breaks: it can’t act for a while, and your next hits do double damage.
+                ; A broken monster’s shield icon is drawn cracked. When it recovers, its shields come back.
+                ; A yellow ! before a boss’s shield means it has announced its big move. Break the boss in time and you cancel the move.
+                ; A small mark before a monster’s shield means it is slowed. A blade pointing down means it is stopped.
         return
 _cc341f:
         dlg $0268
@@ -84645,20 +84652,20 @@ _cc368a:
 _cc368e:
         dlg $026D
                 ; The dots after each name in battle are Boost Points.
-                ; Each character starts a battle with 1, and gains 1 after each of their turns, up to 5.
-                ; While choosing a command, press the R Button to add a point: up to 3, if you have them. Arrows show how many.
-                ; Press the L Button to take one back. Boosting uses up those points, and you gain no new point that turn.
+                ; A character starts each battle with 1 and gains 1 after each turn, up to 5.
+                ; While you choose a command, press the R Button to put a point on it: up to 3, if you have them. Arrows show how many.
+                ; Press the L Button to take one back. You spend the points when the action happens. A boosted turn gains no point.
         return
 _cc3692:
         dlg $026E
-                ; Fire, Ice, Bolt, Poison, Cure, Life, Slow and Haste work differently: a boost turns them into stronger spells.
-                ; Boost Fire by 1 point and it casts Fire 2. By 2 points, Fire 3. A 3rd point adds nothing.
-                ; You pay the MP of the spell that is cast. The Magic list shows its name and cost as you press the R Button.
+                ; Boost Fire, Ice, Bolt, Poison, Cure, Life, Slow or Haste and you cast a stronger spell instead.
+                ; With 1 point, Fire becomes Fire 2. With 2 points, Fire 3. A 3rd point adds nothing.
+                ; You pay the MP of the spell you cast. The Magic list shows its name and cost as you press the R Button.
         return
 _cc3696:
         dlg $026F
                 ; “Runic”
-                ; Turns magic attacks into MP and a Boost Point. At 3 points, sends them back.
+                ; Turns the next spell into MP and a Boost Point. Later in the story, 3 points send it back.
                 ; “Morph”
                 ; Raises Attack and Magic. Each Boost Point adds time; with 3 it lasts the battle.
                 ; “Dance” and “Rage”
@@ -84666,13 +84673,14 @@ _cc3696:
         return
 _cc369a:
         dlg $0270
-                ; A boosted Fight hits once more for each point, and costs no MP.
-                ; Boosting a Blitz, Tool, Lore, Esper or most spells does 2x damage for 1 point, 4x for 2, and 8x for 3.
-                ; Those cost more MP when boosted: 2.5x per point, but never over 99.
+                ; Boost Fight and you hit once more for each point, at no cost in MP.
+                ; Boost a Blitz, Tool, Dance, Lore, Esper or damage spell and it does 2x damage for 1 point, 4x for 2, and 8x for 3.
+                ; You pay more MP for those: 2.5x for each point, never over 99.
+                ; Boost a status spell such as Sleep, Mute or Safe and you cast it on one more target per point, for its MP each time.
         return
 _cc369e:
         dlg $0271
-                ; Might want to go out and get some experience in the world before coming in here!
+                ; Unlike in FF6, random battles come half as often and give double Exp. and GP. A level-up restores all your HP and MP.
         return
 _cc36a2:
         dlg $0272
@@ -84691,10 +84699,9 @@ _cc36b1:
                 ; To use an Esper it must be equipped. Choose “Skills” from the menu, then select “Espers.”
                 ; During battle, select Magic, and press up on the Control Pad. Press the A Button to use the Esper.
                 ; Remember, an Esper can only be used once per battle.
-                ; In OT6, whoever equips an Esper can cast its spells and summon it, but it never teaches them. Unequip it and both go.
-                ; Members standing at a victory earn Magic Points with their Esper; at 10, 30, 75, 200 and 500 they rank up with it.
-                ; Each rank gives that character a bonus: a stat or an ability. It is kept for good, whatever Esper is equipped later.
-                ; The victory screen shows the points and any new rank. Under Skills, an Esper’s page shows its ranks and what each one gives.
+                ; Unlike in FF6, nobody learns an Esper’s spells. You can cast them only while the Esper is equipped.
+                ; Equipping an Esper doesn’t change your stats by itself. You earn its bonuses by winning battles with it equipped.
+                ; Once earned, a bonus stays with that character for good. Under Skills, an Esper’s page shows them.
         return
 _cc36b5:
         dlg $0275
@@ -84703,12 +84710,10 @@ _cc36b5:
         return
 _cc36b9:
         dlg $0276
-                ; In OT6, Blitz, Tools, SwdTech, Steal, Dance and Rage cost MP. If you can’t pay, the skill is greyed out.
-                ; Sabin’s Blitz: pick one from a list. There are no button codes.
-                ; Cyan’s SwdTech: there is no charge gauge. It lists his three best skills, for 1, 2 and 3 Boost Points.
-                ; Steal, Slot and Rage: each Boost Point improves the odds instead of adding damage.
-                ; With 3 points, Steal always works and gets the rare item, if any, and Rage always uses its special.
-                ; Shadow: with 3 points, his hit that breaks a monster, or hits a broken one, kills it. Most bosses just stay broken.
+                ; Unlike in FF6, Blitz, Tools, SwdTech, Steal, Dance and Rage cost MP. A skill you can’t pay for is greyed out.
+                ; Locke’s TresHnt command opens a list. Filch takes a shield from any monster and gives Locke a Boost Point.
+                ; Boost Steal, Slot or Rage and you improve the odds, not the damage. With 3 points Steal always works.
+                ; Unlike in FF6, Cyan’s SwdTech has no gauge to wait for. It lists three skills, for 1, 2 and 3 Boost Points.
         return
 _cc36bd:
         switch $02A0=1
