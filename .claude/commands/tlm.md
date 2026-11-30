@@ -133,6 +133,14 @@ files. Each agent works in its own worktree:
 - Before launching, push main: the agent's worktree branches from
   `origin/main`, not from your local tree.
 
+Any prompt that touches player-facing text (the booklet, docs/PLAYING.md, the school, in-game strings,
+release notes) carries the audience rule (owner, 2026-11-30): the reader is playing for the first time
+and knows nothing, or FF6 and perhaps Octopath, and has never seen an earlier OT6. The booklet, guide,
+school and in-game text describe the game as it is: no "now", "no longer", "as before", version
+numbers or comparisons with earlier OT6 (comparisons with FF6 are fine). Release notes are short and in
+the player's terms (what they would notice, and where); experiments that were withdrawn, mechanisms,
+tests and tooling stay out. Reviewers and the ombudsman check for change-perspective wording.
+
 Every agent prompt ends with this footer, verbatim:
 
 > Report only to the coordinating session, in your final report. Never use
