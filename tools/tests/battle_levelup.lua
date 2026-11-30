@@ -121,9 +121,27 @@ local lastActor, mfM, actM = nil, 0, nil
 -- how the cast attempt went, so a lost menu race is reported as itself
 local firePlanned, fireListSeen = 0, 0
 local listThisTurn = false
+local terraMp0 = nil   -- TERRA's battle MP as the battle opened (nil: not read yet)
 local function battleReset()
   lastActor = nil
   battleHpDeficit = false
+  terraMp0 = nil
+end
+-- TERRA's seat while she still means to cast Fire this battle: her MP not yet spent, and enough for it.  The
+-- others' Fights can end a battle before her queued cast runs (#571's trial dealt it, and the replay of
+-- wt/v055-order-icons on v0.53's numbers did too: "3 planned, 3 reached the list across 3 battles" and no
+-- MP spent, build/attempts/wt/v055-order-icons/repairs/battle_levelup-red1.log), and the MP negative needs a
+-- cast that lands; so they Defend until it has.
+local function terraStillToCast()
+  for s = 0, 3 do
+    if H.readByte(0x3ED8 + s * 2) == 0x00 and H.readWord(0x3BF4 + s * 2) > 0 then
+      local mpNow = H.readWord(0x3C08 + s * 2)
+      if terraMp0 == nil then terraMp0 = mpNow end
+      local _, cost = spellEntry(s, FIRE)
+      return mpNow >= terraMp0 and mpNow >= (cost or 255)
+    end
+  end
+  return false
 end
 local function battlePulse()
   if H.readByte(MENU) == 0 then
@@ -164,7 +182,8 @@ local function battlePulse()
     H.setPad({})
     return
   end
-  if positives >= 1 and not hpNegSeen and not battleHpDeficit then
+  local waitCast = positives >= 1 and not mpNegSeen and H.readByte(0x3ED8 + a * 2) ~= 0x00 and terraStillToCast()
+  if (positives >= 1 and not hpNegSeen and not battleHpDeficit) or waitCast then
     if st == ST_CMD then
       -- Right from the command list selects Defend; alternate the direction
       -- and confirmation edges so neither is swallowed by the opening frame.
@@ -172,10 +191,10 @@ local function battlePulse()
       btn = (q < 10) and "right" or ((q >= 20 and q < 30) and "a" or nil)
     elseif st == 0x27 then
       -- the Def. window Right opens: confirm it.  (B here backed out, so the
-      -- "Defend" never ran: on #571's replay LOCKE's window cycled $05 -> $27
-      -- -> $01 for 17,000 frames while the Leafer killed TERRA, whose turn
-      -- never came; build/attempts/wt/v054-octopath/takeover/
-      -- battle_levelup-red1.log and levelup/)
+      -- "Defend" never ran: once waitCast held the others on it, LOCKE's
+      -- window cycled $05 -> $27 -> $01 for 17,000 frames while the Leafer
+      -- killed TERRA, whose turn never came; build/attempts/wt/v054-octopath/
+      -- takeover/battle_levelup-red1.log and levelup/)
       btn = "a"
     else
       btn = "b"
