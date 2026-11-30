@@ -3,10 +3,14 @@
 -- it with OT6_NO_PUBLISH=1.
 --
 -- Boots the graph's ultros2_entry (the Opera House rafters), rides the scene
--- into the Ultros battle, and fights it with the library's menu driver (real
--- inputs only).  Each time the number of Ultros's weaknesses on show grows,
+-- into the Ultros battle, and has EDGAR fire his AutoCrossbow at it through the
+-- real menu (H.kitBattle; Ultros 2's row is Sword and Ranged, and the crossbow
+-- is Ranged), the others Defending.  Each time the number of Ultros's weaknesses on show grows,
 -- it takes "boss_rev<N>" (N = weaknesses revealed), and "boss_rev<N>_late"
--- 40 frames on, once the hit's message and numbers have settled.
+-- 40 frames on, once the hit's message and numbers have settled.  Ultros's HP is held (a declared write, for
+-- the picture) until the cover's frame is taken: the menu driver's Fights killed it before any reveal on
+-- #571's draw and again on v0.53's numbers ("[boss] done: 0 weaknesses shown at most",
+-- build/attempts/wt/v055-order-icons/figures/boss_shots.log).
 local H = dofile("tools/tests/lib/ot6.lua")
 local DOOR = "build/states/ultros2_entry.mss.lua"
 local ULTROS2 = 0x012d
@@ -17,7 +21,7 @@ local function SH(s) return 0x3E38 + (8 + s * 2) end    -- current shields
 local function bits(v) local n = 0; while v > 0 do n = n + (v & 1); v = v >> 1 end; return n end
 
 local slot, best, late, aPh = nil, 0, nil, 0
-local F
+local holdHp, covered = nil, false
 
 local function watch()
   if slot == nil then
@@ -26,6 +30,11 @@ local function watch()
     end
     if slot == nil then return end
   end
+  -- the hold (declared staging for a picture, not play; #571 review): the party's unkeyed Fights kill Ultros
+  -- before it reveals a weakness ("[boss] done: 0 weaknesses shown at most"), so its HP is held at its value as
+  -- the fight opened until the cover's frame (one revealed, 40 frames on) is taken
+  holdHp = holdHp or H.readWord(0x3BFC + slot * 2)
+  if not covered and H.readWord(0x3BFC + slot * 2) < holdHp then H.writeWord(0x3BFC + slot * 2, holdHp) end
   local n = bits(H.readByte(RVE(slot))) + bits(H.readByte(RVC(slot)))
   if n > best then
     best = n
@@ -35,6 +44,7 @@ local function watch()
   end
   if late and H.frame >= late.at then
     H.screenshot(late.tag)
+    if late.tag == "boss_rev1_late" then covered = true end
     late = nil
   end
 end
@@ -50,9 +60,13 @@ H.run({ maxFrames = 60000 }, {
   }, "the rafter scene reaches the Ultros battle"),
   H.release(),
   H.waitUntil(function() return H.battleActive() end, 3000, "Ultros up", 10),
-  H.call(function() F = H.newFightDriver("manual_boss", H.fightByMenuOpts()) end),
-  H.driveUntil(function() return not H.battleLoadStarted() end, 40000, {
-    H.call(function() F.frame(); watch() end),
-  }, "fight Ultros through the menus"),
+  H.call(function() emu.addEventCallback(function() if H.battleLoadStarted() then watch() end end, emu.eventType.endFrame) end),
+  H.lazy(function()
+    local plan = {}
+    for k = 1, 4 do plan[#plan + 1] = { who = 0x04, cmd = 0x09, row = 0xAA, boost = 0 } end
+    return H.kitBattle(plan, { idle = "defend", untilPlanDone = true, maxFrames = 30000,
+      giveUp = function() return covered end })
+  end),
+  H.waitFrames(60),
   H.call(function() H.log(string.format("[boss] done: %d weaknesses shown at most", best)) end),
 })
