@@ -259,7 +259,7 @@
     <div class="sub">For players who know Final Fantasy III</div>
     <ul>
       <li><b>Shields and weaknesses.</b> Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-        shield and does 1.3&times; damage. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
+        shield. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
       <li><b>Boost Points.</b> Each character has Boost Points. Pressing the R Button while choosing a command spends
         points to make an action stronger, surer, wider or longer.</li>
       <li><b>One job, one kit.</b> Every character has one job and a kit of up to eight skills. Most skills cost MP,
@@ -290,7 +290,7 @@
     <div class="sub">What the new marks mean</div>
     <figure class="annotated"><div class="shotwrap"><img class="shot" src="img/aura.png" alt=""><span class="mk" style="left:22%;top:41%">1</span><span class="mk" style="left:37%;top:41%">2</span><span class="mk" style="left:19%;top:55%">3</span><span class="mk" style="left:61.5%;top:69%">4</span><span class="mk" style="left:41.2%;top:85.4%">5</span><span class="mk" style="left:83%;top:40%">6</span></div></figure>
     <ol class="keys">
-      <li><b>Shields left.</b> The number beside the shield icon. At zero the monster is broken and takes double
+      <li><b>Shields left.</b> The number beside the shield icon. While it is above zero, the monster takes half
         damage.</li>
       <li><b>A weakness you have found.</b> Its icon: an element, or a weapon type.</li>
       <li><b>A weakness not yet found.</b> A grey question mark. Hit it with the right thing and it turns into an
@@ -323,9 +323,9 @@
     <h2>Taking shields</h2>
     <figure class="fig-left"><img class="shot" src="img/shields.png" alt="">
       <figcaption>A found weakness shows its icon. This guard is down to one shield.</figcaption></figure>
-    <p>A hit on a weakness does 1.3&times; damage and removes one shield; other hits do normal damage, shields or
-    not. A hit that matches both an element and a weapon type removes two, and an attack that strikes several times
-    removes a shield per hit.</p>
+    <p>While an enemy has shields it takes half damage. Each hit that matches a weakness removes one shield. A hit
+    that matches both an element and a weapon type removes two, and an attack that strikes several times removes a
+    shield per hit.</p>
     <p>A weakness you find is remembered for every enemy of that kind, in later battles and in your save. Scan
     reveals all of a kind's weaknesses at once.</p>
     <div class="clear"></div>
@@ -355,14 +355,13 @@
     A weapon with an element hits the weapon's type and its element at once.</p>
     <h2>Elements</h2>
     <p>Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the weakness of its element, and the
-    Magic list shows each spell's element as an icon. A hit on a weakness, element or weapon type, does 1.3&times;
-    damage to an enemy that is not broken.</p>
+    Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the usual extra
+    damage.</p>
     <h2>Break!</h2>
     <figure class="fig-right"><img class="shot" src="img/break.png" alt="">
-      <figcaption>Broken: the Whelk's head shows the broken shield; every hit on it now does double.</figcaption></figure>
+      <figcaption>Broken: the Whelk's head shows the broken shield, and a beam on it does double.</figcaption></figure>
     <p>When the last shield falls, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
-    every hit on it does double damage, on a weakness or not. The hit that breaks it is still a hit on an unbroken
-    enemy (1.3&times;), so the payoff comes on the next hit.</p>
+    hits on it do double damage. The hit that breaks it still does half, so the payoff comes on the next hit.</p>
     <p>When it recovers, its shields come back. So plan the break: strip the shields, then hit hard while it is
     down.</p>
     <div class="clear"></div>
@@ -397,8 +396,8 @@
     <p>Some characters have an <b>ultimate</b>, offered only at 3 BP. It can be used again whenever the bank holds
     three. Each hero's page says what theirs is.</p>
     <div class="tip" data-label="TIP">
-      <p>Everyone starts with one point. A one-point boosted Fight is a good habit in random battles: the extra swing
-      is an extra chance to chip a shield, and a broken enemy takes double.</p>
+      <p>Unbroken enemies take about half damage, and everyone starts with one point. A one-point boosted Fight is a
+      good habit in random battles: the extra swing makes up for the shields.</p>
     </div>
   </div>
 </section>
@@ -469,7 +468,7 @@
     <div class="sub">Magicite that lends its power</div>
     <p>Equip an Esper under Skills, then Espers. While it is equipped, the wearer can cast its spells and summon it
     once a battle: in battle, open Magic and press up on the Control Pad. Take the Esper off and both go. Nobody
-    learns the spells. An Esper no longer raises or lowers stats while worn.</p>
+    learns the spells. Unlike FF6, an Esper does not raise or lower stats while worn.</p>
     <div class="pair">
       <figure><img class="shot" src="img/esper_page.png" alt="">
         <figcaption>Ramuh's page for TERRA: rank 2, and 59 of the 75 Magic Points rank 3 needs.</figcaption></figure>
@@ -502,8 +501,8 @@
     <h2>Battles, Exp. and GP</h2>
     <ul>
       <li>Random battles come half as often.</li>
-      <li>Random battles pay double Exp. and GP, so a stretch of walking pays about what it always did. Event and
-        boss battles pay as before.</li>
+      <li>Random battles pay double Exp. and GP, so a stretch of walking pays about what it does in FF6. Event and
+        boss battles pay what they pay in FF6.</li>
       <li>A level-up fully restores HP and MP.</li>
       <li>The Cursed Shield counts a won random battle twice toward becoming the Paladin Shield.</li>
     </ul>
@@ -573,13 +572,13 @@
           at 3 BP it also sends each absorbed spell back at its caster. The BP from absorbing is limited to one per
           round.</li>
         <li><b>The rune.</b> A spell with an element that Runic absorbs leaves that element on her blade for the
-          rest of the battle. Her weapon's hits carry it onto any enemy weak to it: 1.3&times; damage (2&times; once
-          it is broken) and a shield a hit. On other enemies it does nothing. Its icon stands beside her name, and her swing takes its colour
+          rest of the battle. Her weapon's hits carry it onto any enemy weak to it: double damage and a shield a
+          hit. On other enemies it does nothing. Its icon stands beside her name, and her swing takes its colour
           when it bites.</li>
         <li><b>Blade rows</b> put an element on her blade directly, one row for each element she can cast (Ice, and
           what her Esper lends), for her turn and the MP of her cheapest spell of it. Boost one as you would the
-          spell: Fire Blade becomes a Fire 2 Blade, then a Fire 3 Blade, for that spell's MP, and bites for 1.5&times;
-          and 2&times; on top of a plain blade's.</li>
+          spell: Fire Blade becomes a Fire 2 Blade, then a Fire 3 Blade, for that spell's MP, and bites for 3&times;
+          and 4&times; where a plain blade bites for 2&times;.</li>
         <li><b>&#9733; Break Blade</b>, her Break spell on the blade, learned on the Floating Continent when Celes
           turns her sword on Kefka. At 3
           BP, for 99 MP: for three of her turns every hit of her weapon takes a shield, whatever the enemy's

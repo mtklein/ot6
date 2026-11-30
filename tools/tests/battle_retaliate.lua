@@ -526,10 +526,7 @@ H.run({ maxFrames = 150000 }, {
       "the provoked volley landed 0 or %d hits and nothing between "
       .. "(measured %d); one landed hit is the OLD behaviour and is "
       .. "unreachable here", main + off, W.hits))
-    -- (a cut volley, whose body fell to its first hit -- since #571 a shielded body takes the hit whole, and
-    -- vargas_entry's draw now shows it -- lands what it landed before the kill; the passes asserted above,
-    -- the dump's and not an unboosted Fight's, are what tell the two apart there)
-    H.assertEq(cut or W.swings <= H.fightPasses(0) or W.hits ~= H.fightHits(D.hands, 0), true, string.format(
+    H.assertEq(W.swings <= H.fightPasses(0) or W.hits ~= H.fightHits(D.hands, 0), true, string.format(
       "and it is not the %d an unboosted Fight lands",
       (H.fightHits(D.hands, 0))))
 

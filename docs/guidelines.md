@@ -73,9 +73,8 @@ power, write like a human (owner, 2026-09-30).
   An occasional death to a vanilla mechanic is fine; labs are for frequent
   deaths, wipes, or heavy Fenix use.
 - **Boost-Fight through random battles** is a good default: unbroken enemies
-  take normal damage, 1.3x on a weakness (Octopath's numbers, a trial since
-  #571), and everyone starts with one pip, so a one-pip boosted Fight beats
-  vanilla pace. Break and boost are levers, not
+  take about half damage and everyone starts with one pip, so a one-pip
+  boosted Fight restores vanilla pace. Break and boost are levers, not
   rules like "never boost the shield strip" or "never nuke before the
   break"; try the options and measure.
 - **Relics matter**, the Genji Glove especially: a pair doubles the hits

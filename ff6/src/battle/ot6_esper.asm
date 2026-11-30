@@ -1163,10 +1163,8 @@ OT6_LIMIT = 42069
 ; doubled at all while 32,767 doubled to 65,534.  Under a 9999 cap that was
 ; never seen; under Limit Break's it would make a stronger hit on a weak
 ; body land for less.  The double now saturates at $ffff and the cap takes
-; it from there.  Since #571 only a character's weakness takes it
-; (Ot6WeakHit, jsl after Ot6Chip in place of `lda $f1 / bmi / asl $f0 /
-; rol $f1`); a monster's is Ot6StateDmg's x1.3.  a8 in and out; $f0 = the
-; amount.  x/y kept.
+; it from there.  jsl after Ot6Chip in place of `lda $f1 / bmi / asl $f0 /
+; rol $f1`.  a8 in and out; $f0 = the amount.  x/y kept.
 .proc Ot6WeakDouble
         .a8
         php

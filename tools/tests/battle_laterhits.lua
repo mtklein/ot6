@@ -1,25 +1,26 @@
 -- @suite
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
--- battle_laterhits.lua -- the later hits of a multi-hit action land Broken (#571).
+-- battle_laterhits.lua -- the hit that breaks lands shielded; the later hits of the same action land Broken.
 --
--- Octopath's numbers (#571; DESIGN.md "Damage by state"): the hit that takes a monster's last shield is judged
--- on the body before it, so it lands as an unbroken hit (x1.3 on a weakness); the x2 starts with the next hit,
--- the later hits of the same action included (the owner: "the breaking hit does not get a bonus in octopath,
--- only hits when already broken").
+-- DESIGN.md "Shielded resistance" (#542): a hit is judged on the body before it, so the hit that takes a monster's
+-- last shield lands as a shielded hit, halved (Ot6ShieldedDmg, through its OT6_HITBRK mark) and not doubled
+-- (Ot6BrokenDmg clears the mark); the x2 starts with the next hit, the later hits of the same action included.
+-- A weapon type the body is weak to chips and adds no damage.  (Written for #571's trial of Octopath's numbers;
+-- restated for v0.53's, which the owner kept, 2026-11-30.)
 --
 -- Continues wor-gau-v1 (SABIN, GAU, TERRA and CELES by Duncan's house), paces two world tiles into a random
 -- battle, and plays SABIN's Fight at 1 BP through the real menu (H.kitBattle; the others Defend): his bare fists
 -- land two swings (H.fightHits(1, 1)).  Staged, declared (tools/state_write_waivers.txt), as the battle opens:
 -- every standing monster at one shield, unbroken, every weapon type a key ($3E9C row $3F) and 9,999 HP, so the
 -- first swing breaks its body and the body outlives the second -- no body the route deals breaks inside one
--- Fight and stands for the next swing (at full damage SABIN's first swing kills them).
+-- Fight and stands for the next swing.
 --
 -- Asserted on SABIN's volley (H.dmgWatch, every hit of the battle against the library's rule):
---   1. the swing that broke the body: x1.3 of its amount (the type key; no x2);
---   2. the swing after it, in the same action, on the same body: x2 flat ("RULE broken-flat");
---   3. no hit of the battle broke the rule.
--- Mutants: octstack (x1.3 on top of the x2) red at 2; octbrk2x (the breaking hit doubled) red at the watch's
--- "RULE breaking-hit".
+--   1. no hit of the battle broke the rule (the first that did names its rule);
+--   2. the swing that broke the body: half its amount (the type key adds nothing; no x2) ("RULE breaking-hit");
+--   3. the swing after it, in the same action, on the same body: x2 ("RULE broken-x2").
+-- Mutants: brk2x (Ot6BrokenDmg's mark test `and OT6_HITBRK` made `and #$00`: the breaking hit doubled) red at
+-- "RULE breaking-hit"; nobrk (Ot6BrokenDmg's asl/rol four nops: no Broken x2) red at "RULE broken-x2".
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local SABIN = 0x05
@@ -91,15 +92,15 @@ H.run({ maxFrames = 200000 }, {
     H.setPad({})
     volley = findVolley()
     H.assertEq(volley ~= nil, true, "SABIN's Fight broke a body with its first swing and landed its second on it")
+    watch.check("the battle")
     local b, l = volley[1], volley[2]
     H.log(string.format("[laterhits] MEASURED: one Fight's swings on slot %d: the breaking swing %d -> %d (x%.3f), the "
       .. "swing after it on the Broken body %d -> %d (x%.3f)", b.slot, b.din, b.dout, b.din > 0 and b.dout / b.din or 0,
       l.din, l.dout, l.din > 0 and l.dout / l.din or 0))
-    H.assertEq(b.dout, math.min(b.din + (b.din * 77) // 256, 0xFFFF), "the swing that breaks lands unbroken: the type "
-      .. "key's x1.3, no x2")
-    H.assertEq(l.dout, math.min(l.din * 2, 0xFFFF), "RULE broken-flat: the later swing of the same action lands on the "
-      .. "body Broken: x2 flat, the type key's x1.3 not on top")
-    watch.check("the battle")
+    H.assertEq(b.dout, b.din // 2, "RULE breaking-hit: the swing that breaks lands shielded: halved, the type key "
+      .. "adding nothing, no x2")
+    H.assertEq(l.dout, math.min(l.din * 2, 0xFFFF), "RULE broken-x2: the later swing of the same action lands on the "
+      .. "body Broken: x2")
     H.log("[laterhits] " .. watch.summary())
   end),
   H.kitBattle({}, {}),

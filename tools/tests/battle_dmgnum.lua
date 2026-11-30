@@ -107,15 +107,18 @@ H.run({ maxFrames = 40000 }, {
         local btn
         if actor ~= nil and act ~= actor then
           btn = st == 0x05 and "x" or "b"   -- defer focus; back out first
-        elseif st == 0x05 then btn = "right" -- Defend (#571: a beam is whole on a
-        elseif st == 0x27 then btn = "a"    --   shielded Guard now, so beams could
-                                            --   end the fight before the bank fills)
+        elseif st == 0x05 then btn = "a"    -- open the magitek list
+        elseif st == 0x2a then
+          if downs < 2 then
+            if (mf - 1) % 8 == 0 then downs = downs + 1 end
+            btn = "down"
+          else btn = "a" end                -- the row-2 beam
         elseif st == 0x38 then btn = "a"    -- confirm the default target
         elseif st == 0x01 then H.setPad({}); return
         else btn = "b" end
         H.setPad({ [btn] = true })
       end),
-    }, "bank 3 bp by real Defend turns")
+    }, "bank 3 bp by real beam turns")
   end)(),
   H.call(function()
     H.assertEq(H.readByte(0x3e9c + actor*2), 3,

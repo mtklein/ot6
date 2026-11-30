@@ -37,9 +37,8 @@
 --   * each roll three dice of one face (b7 = face-1 in both nybbles, b6 =
 --     face-1), the face 1-6, its damage face^3 x level x 2 times the face
 --     (vanilla's Fixed Dice arithmetic, saturating at 65,535), and what it
---     landed: that, whole while the body is unbroken (#571; halved while
---     its shields held through v0.53), doubled once Broken, capped at 9,999
---     and at the HP the roll found;
+--     landed: that, halved while the body's shields hold, doubled once
+--     Broken, capped at 9,999 and at the HP the roll found;
 --   * null-break: every roll's class is ranged | null-break ($88) and no
 --     monster's shields move;
 --   * 99 MP, no gil, and the bank less the three points.
@@ -172,9 +171,7 @@ local function checkJackpot(r, i)
     end
     local o = r.mon0[hit]
     local want = dmg
-    -- #571: whole on an unbroken body (a null-break roll keys no type, and carries no element), x2 on a Broken
-    -- one, saturating at 65,535 (Ot6StateDmg; through v0.53 halved while the shields held)
-    if o.brk ~= 0 then want = math.min(want * 2, 65535) end
+    if o.brk == 0 and o.sh > 0 then want = (want * 8) >> 4 elseif o.brk ~= 0 and want < 32768 then want = want * 2 end
     want = math.min(want, 9999, d.hp[hit])
     H.log(string.format("[jackpot]   roll %d: face %d, dmg %d, slot %d HP %d -> %d (want -%d), shields %d, broken %d",
       k, f, d.dmg, hit, d.hp[hit], post[hit], want, o.sh, o.brk))

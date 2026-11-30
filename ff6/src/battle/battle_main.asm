@@ -1916,13 +1916,12 @@ CalcTargetDmg:
         bit     $11a1
         beq     @0c1e
         jsl     Ot6Chip                 ; ot6: weakness hit chips shields
-        jsl     Ot6WeakHit              ; ot6 #571: a character's x2,
-                                        ;   saturating (#550, Ot6WeakDouble);
-                                        ;   a monster's weakness is judged
-                                        ;   with its state in Ot6StateDmg
+        jsl     Ot6RuneWeakMul          ; ot6 #550: x2, saturating at $ffff
+                                        ;   (Ot6WeakDouble); #563: x3 or x4
+                                        ;   for a hit a tiered rune bit
         nop4                            ;   (was lda $f1 / bmi / asl / rol:
                                         ;   32,768 and up went undoubled)
-@0c1e:  jsl     Ot6HitJoin              ; ot6: class chip, then the state factor
+@0c1e:  jsl     Ot6HitJoin              ; ot6: class chip, then broken double
         lda     $11a9       ; item special effect
         cmp     #$04
         bne     @0c28       ; branch if not atma weapon

@@ -644,7 +644,7 @@ TEST_ENV = {
     # learns it; the Continue, a walk and two or more battles (9k frames)
     "battle_bumrush": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
-    # #571: a multi-hit action's later hits land Broken (SABIN's 1-BP Fight by Duncan's house)
+    # #571: the breaking hit lands shielded, the later hits of its action Broken (SABIN's 1-BP Fight by Duncan's house)
     "battle_laterhits": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
     # #388 review: GOGO's Mimic of it under three points runs Pummel, from the
@@ -976,37 +976,26 @@ MUTANTS = {
     "sixglyph": ("Ot6ClassGlyphTbl+4=d9", None, None),
     "sixmsg": ("Ot6ClassMsgTbl=46", None, None),
     "sixgau": ("Ot6WeaponClass+27=05", None, None),
-    # #571, Octopath's numbers: the weakness x1.3 stacked with Broken's x2
-    # (Broken's exit, a bra, two nops); the breaking hit doubled (the mark's
-    # test `and OT6_HITBRK` becomes `and #$00`); the shielded x0.5 back;
-    # vanilla's weakness x2 back on monsters (Ot6WeakHit's `bcc @char` a
-    # bra); nobody's weakness doubled (Ot6WeakHit an rtl); Spear and Dagger
-    # swapped in the draw order (the table bytes 13, 9 written 9, 13)
-    "octstack": ("StateFlat=eaea", None, None),
-    "octbrk2x": ("StateBrk=2900ea", None, None),
-    "octhalf": ("Ot6ShieldedMulW=08", None, None),
-    "octvan2x": ("WeakWho=80", None, None),
-    "octcharweak": ("Ot6WeakHit=6b", None, None),
+    # #571 (the trial of Octopath's numbers, which the owner did not keep):
+    # Spear and Dagger swapped in the one weakness order (the table bytes 13,
+    # 9 written 9, 13); Scan's messages back in vanilla's bit order for
+    # poison, wind and pearl (the one order's Wind, Pearl, Poison keys
+    # rewritten Poison, Wind, Pearl); and the flush rewrite: every line's
+    # lead-cell address (the fast path's dec) dropped, and the hoisted veil's
+    # 16x16 test masked to nothing
     "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
-    # #571 review: the weapon-type x1.3 never taken (TypeWeak's beq a bra);
-    # an element-weak hit taking the type's x1.3 again (WeakOnce's bra two
-    # nops: x1.69); the rune's tier 2 and tier 3 multiplies gone (each jsr
-    # three nops); the tier's gate back to v0.54's rune-bit-only test (a
-    # heal, or a hit that never reached the weak branch, tiered); Broken's
-    # x2 gone (BrokenX2's jsr three nops); and the flush rewrite: every line's
-    # lead-cell address (the fast path's dec) dropped, and the hoisted
-    # veil's 16x16 test masked to nothing
-    "octtype": ("TypeWeak=80", None, None),
-    "octtwice": ("WeakOnce=eaea", None, None),
-    "octtier2": ("TierHalf=eaeaea", None, None),
-    "octtier3": ("TierDouble=eaeaea", None, None),
-    "octruneheal": ("RuneGate=eaeaeaeaeaaf38ee7e2902c902", None, None),
-    "octnobrk": ("BrokenX2=eaeaea", None, None),
-    "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
-    # Scan's messages back in vanilla's bit order for poison, wind and pearl
-    # (the one order's Wind, Pearl, Poison keys rewritten Poison, Wind, Pearl)
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
+    "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
     "flushveil": ("@flushveil+4=0000", None, None),
+    # the damage rule (DESIGN.md "Shielded resistance"), each red at its own
+    # rule in battle_charweak / battle_laterhits: nobody's weakness doubled
+    # (Ot6RuneWeakMul an rtl); no shielded halving (Ot6ShieldedMulW $10, the
+    # identity); the breaking hit doubled (Ot6BrokenDmg's mark test `and
+    # OT6_HITBRK` made `and #$00`, nop); no Broken x2 (its asl/rol four nops)
+    "weakoff": ("Ot6RuneWeakMul=6b", None, None),
+    "halfoff": ("Ot6ShieldedMulW=10", None, None),
+    "brk2x": ("Ot6BrokenDmg+8=2900ea", None, None),
+    "nobrk": ("Ot6BrokenDmg+23=eaeaeaea", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1097,24 +1086,15 @@ for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "GAU's bare-handed Fight carries Dagger"),
-        # #571: each damage rule red at its own rule, and the draw order
-        ("break_octstack", "battle_break", "octstack", "RULE broken-flat"),
-        ("break_octbrk2x", "battle_break", "octbrk2x", "RULE breaking-hit"),
-        ("break_octhalf", "battle_break", "octhalf", "RULE unbroken-weak"),
-        ("break_octvan2x", "battle_break", "octvan2x", "RULE no-vanilla-x2"),
-        ("charweak_octcharweak", "battle_charweak", "octcharweak", "RULE char-weak"),
-        ("charweak_octhalf", "battle_charweak", "octhalf", "RULE unbroken-whole"),
-        ("laterhits_octstack", "battle_laterhits", "octstack", "RULE broken-flat"),
+        # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
-        # #571 review: the rules that had none, and the flush rewrite
-        ("sixchip_octtype", "battle_sixchip", "octtype", "RULE unbroken-weak"),
-        ("spellblade_octtwice", "battle_spellblade", "octtwice", "RULE weak-once"),
-        ("spellblade_octtier2", "battle_spellblade", "octtier2", "a tier-2 rune's hit is its state's factor"),
-        ("spellblade_octtier3", "battle_spellblade", "octtier3", "a tier-3 rune's hit is its state's factor"),
-        ("spellblade_octruneheal", "battle_spellblade", "octruneheal", "RULE rune-tier"),
-        ("break_octnobrk", "battle_break", "octnobrk", "RULE broken-flat"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
         ("analyze_scanorder", "battle_analyze", "scanorder", "RULE scan-order"),
+        # the damage rule as v0.53 set it, each mutant red at its own rule
+        ("charweak_weakoff", "battle_charweak", "weakoff", "RULE char-weak"),
+        ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
+        ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
+        ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
         ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),

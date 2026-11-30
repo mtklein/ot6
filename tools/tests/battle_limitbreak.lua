@@ -25,11 +25,10 @@
 --   right       count 500, and at H's pass's display the monsters' entries dropped and the first seated member's set
 --               to 12345 (synthetic): one five-digit single numeral on the party's side of the screen
 --   broken      count 500; the first present monster is marked Broken (OT6_BROKEN_TICKS, as H's window opens) and its amount set to
---               33,333 where Ot6StateDmg weighs it: 42,069 (Broken's x2 saturates and the cap takes it; vanilla's
---               skip left 33,333)
---   weak        count 500; the first monster made weak to the pass's element and its amount set to 55,555 where
---               Ot6StateDmg weighs it: 42,069 (#571: an unbroken body's weakness x1.3 saturates at 65,535 and the
---               cap takes it; until #571, Ot6WeakDouble's saturated x2 and the shielded half, 32,767)
+--               33,333 where Ot6BrokenDmg doubles it: 42,069 (x2 saturates and the cap takes it; vanilla's skip left
+--               33,333)
+--   weak        count 500; the first monster made weak to the pass's element and its amount set to 33,333 where
+--               Ot6WeakDouble doubles it: 32,767 (the saturated double, then an unbroken body's half)
 --   heal        count 500; the first monster's pass is turned to the heal side ($F2 bit 0 at CalcMaxDmg): a holder's
 --               heal of ~12,000 caps at 9999
 --   formula     count 500, H's level and Mag.Pwr staged at 99 and 255 (the character record, before the battle) and the
@@ -261,13 +260,13 @@ local function arm()
     local y = emu.getState()["cpu.y"] & 0xFF
     if y == inj.broken then emu.write(0x7E00F0, 33333 & 0xFF, emu.memType.snesMemory)
       emu.write(0x7E00F1, 33333 >> 8, emu.memType.snesMemory); inj.brokenHit = true end
-  end, emu.callbackType.exec, H.sym("Ot6StateDmg"), H.sym("Ot6StateDmg"))
+  end, emu.callbackType.exec, H.sym("Ot6BrokenDmg"), H.sym("Ot6BrokenDmg"))
   emu.addMemoryCallback(function()
     if not cur or not cur.live or not inj or not inj.weak then return end
     local y = emu.getState()["cpu.y"] & 0xFF
-    if y == inj.weak then emu.write(0x7E00F0, 55555 & 0xFF, emu.memType.snesMemory)
-      emu.write(0x7E00F1, 55555 >> 8, emu.memType.snesMemory); inj.weakHit = true end
-  end, emu.callbackType.exec, H.sym("Ot6StateDmg"), H.sym("Ot6StateDmg"))
+    if y == inj.weak then emu.write(0x7E00F0, 33333 & 0xFF, emu.memType.snesMemory)
+      emu.write(0x7E00F1, 33333 >> 8, emu.memType.snesMemory); inj.weakHit = true end
+  end, emu.callbackType.exec, H.sym("Ot6WeakDouble"), H.sym("Ot6WeakDouble"))
   -- the weak arm: the spell's element and the target's weakness, at the pass's start (CalcTargetDmg)
   emu.addMemoryCallback(function()
     if not cur or not cur.live or not inj then return end
@@ -709,8 +708,8 @@ local function claims()
         local want
         if r.name == "broken" and e == r.injBroken then want = LIMIT
         elseif r.atma and e == r.mons[1] then want = LIMIT          -- the Atma scale saturated, then the cap
-        elseif r.name == "weak" and e == r.mons[1] then want = LIMIT    -- #571: x1.3 saturated at $FFFF, then
-                                                                          --   the cap
+        elseif r.name == "weak" and e == r.mons[1] then want = 0x7FFF   -- x2 saturated at $FFFF, then an unbroken
+                                                                          --   body's half (vanilla's skip: 16,666)
         elseif heal then want = math.min(pre, STD)
         elseif holder then want = math.min(pre, LIMIT) else want = math.min(pre, STD) end
         claim(pre > STD, string.format("%s: entity %d's amount %d is past 9999 (the precondition)", r.name, e, pre))
@@ -870,8 +869,8 @@ local function claims()
       for _, b in ipairs(r.bases) do if b.prod >= 2 ^ 21 then past = true end end
       claim(past, "formula: a base whose product is past 2^21 (vanilla wrapped it)")
     end
-    if r.name == "broken" then claim(r.injHit == true, "broken: Ot6StateDmg doubled the staged 33,333") end
-    if r.name == "weak" then claim(r.injHit == true, "weak: Ot6StateDmg weighed the staged 55,555") end
+    if r.name == "broken" then claim(r.injHit == true, "broken: Ot6BrokenDmg doubled the staged 33,333") end
+    if r.name == "weak" then claim(r.injHit == true, "weak: Ot6WeakDouble doubled the staged 33,333") end
     if r.name == "heal" then claim(r.injHit == true, "heal: the pass went to the heal side") end
   end
   H.assertEq(bad, 0, "every claim above holds")

@@ -13,10 +13,8 @@
 ; The rune has a tier, 1 to 3: the place of the spell that armed it in its
 ; line (Ot6FoldTbl: Fire 2 is tier 2, Ice 3 tier 3, Bio tier 2; any other
 ; spell tier 1).  The tier buys damage, not shields: on a body the rune
-; bites, the hit takes x1, x1.5 or x2 on top of its state factor
-; (Ot6StateDmg, ot6_break.asm: x1.3 unbroken, x2 Broken, #571; until then
-; the rune's weakness multiplier was x2, x3 or x4), and the chip stays one
-; a hit.
+; bites, the hit's weakness multiplier is x2, x3 or x4 (Ot6RuneWeakMul), and
+; the chip stays one a hit.
 ; A later arming replaces it, element and tier together; a spell without an
 ; element leaves it.  Nothing
 ; clears it but the battle's end (InitBP): it stays through her fall and her
@@ -27,9 +25,8 @@
 ; swings, either hand, a counter, Mug and Capture, Jump) carry the rune's
 ; element onto a target that is weak to it and neither absorbs, nulls nor
 ; halves it (Ot6RuneSwing notes the rune at the swing, Ot6RuneTarget judges
-; each target); from there vanilla's weak branch notes the weakness
-; (Ot6WeakHit; Ot6StateDmg weighs it) and Ot6Chip takes the shield and
-; reveals the weakness.  On any other target
+; each target); from there vanilla's weak branch doubles the hit and
+; Ot6Chip takes the shield and reveals the weakness.  On any other target
 ; the rune does nothing (owner, 2026-11-23: "hurting more than helping is no
 ; good"), which is where it differs from Relm's Tint, a colour the player
 ; picked that lands on a body that drinks it.  The weapon's own element and
@@ -334,8 +331,7 @@ Ot6SwingHitPalTbl:
 ; jsl from CalcTargetDmg in place of its jsl Ot6SeraphHeal, which this ends
 ; in.  The rune's elements join the hit only on a body they bite
 ; (Ot6RuneBites): there the hit truly carries the element, vanilla's weak
-; branch below runs (noting OT6_SWING_WEAK), Ot6Chip chips, and
-; Ot6StateDmg multiplies a damaging hit that reached that branch by the
+; branch below runs, Ot6Chip chips, and Ot6RuneWeakMul multiplies by the
 ; rune's tier (OT6_BLADESWING bit 1 says the rune bit this target).  On any
 ; other body the rune adds nothing, so it never turns her Fight into
 ; something a body drinks.
@@ -361,6 +357,38 @@ Ot6SwingHitPalTbl:
         ora     #$02
         sta     f:$7e0000+OT6_BLADESWING
 @out:   jml     Ot6SeraphHeal
+.endproc
+
+; [ the weakness multiplier of a hit the rune bit: x2, x3 or x4 by tier ]
+; jsl from CalcTargetDmg's weak branch in place of its jsl Ot6WeakDouble
+; (vanilla's x2, saturating), which a hit without a rune, or with a tier-1
+; rune, still takes.  A tier-2 rune's hit is x3 and a tier-3 rune's x4: the
+; tier buys damage, and the chip (Ot6Chip, just before) stays one a hit.
+; a8 in and out; $f0 = the amount.  x/y kept.
+.proc Ot6RuneWeakMul
+        .a8
+        lda     f:$7e0000+OT6_BLADESWING
+        bit     #$02
+        beq     @two            ; the rune did not bite this target
+        and     #$30
+        cmp     #$20
+        bcc     @two            ; tier 1
+        beq     @three
+        jsl     Ot6WeakDouble   ; tier 3: x2, and x2 again
+@two:   jml     Ot6WeakDouble
+@three: php
+        rep     #$20
+        .a16
+        lda     $f0
+        asl
+        bcs     @sat
+        adc     $f0             ; x3 (carry clear)
+        bcc     :+
+@sat:   lda     #$ffff
+:       sta     $f0
+        plp
+        .a8
+        rtl
 .endproc
 
 ; [ Ot6Chip took a shield from this target: Break Blade takes no second ]

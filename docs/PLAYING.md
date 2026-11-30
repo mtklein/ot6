@@ -12,8 +12,8 @@ rest. The same material, with pictures and tips for each area, is in the
 ## What is different at a glance
 
 - Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-  shield and does 1.3x damage. At zero shields an enemy is broken: it loses
-  its turns, and the hits after the one that broke it do double damage.
+  shield. At zero shields an enemy is broken: it loses its turns, and the
+  hits after the one that broke it do double damage.
 - Each character has Boost Points. Pressing the R Button while choosing a
   command spends points to make an action stronger, surer, wider or longer.
 - Every character has one job and a kit of up to eight skills. Most skills
@@ -41,21 +41,14 @@ Under each enemy is one line:
   more than four has them all the same. An enemy that any weapon breaks
   shows one cell for it: a sparkle, once a weapon has hit.
 
-Damage follows Octopath's numbers:
-
-- a hit on a weakness of an enemy that is not broken does 1.3x damage;
-- any other hit on an enemy that is not broken does normal damage, shields
-  or not;
-- every hit on a broken enemy does 2x damage, on a weakness or not (no 1.3x
-  on top).
-
-Each hit that matches a weakness removes one shield. A hit that matches both
-an element and a weapon type removes two, and an attack that strikes several
-times removes a shield per hit. At zero the enemy breaks: its shield icon is
-drawn cracked, and it cannot act for a while. The hit that breaks it is still
-a hit on an enemy that is not broken, so it does 1.3x; in an attack that
-strikes several times, the strikes after the break do 2x. When it recovers,
-its shields come back.
+While an enemy has shields it takes half damage. Each hit that matches a
+weakness removes one shield. A hit that matches both an element and a weapon
+type removes two, and an attack that strikes several times removes a shield
+per hit. At zero the enemy breaks: its shield icon is drawn cracked, it cannot
+act for a while, and hits on it do double damage. The hit that breaks it is
+still a hit on a shielded enemy and does half; in an attack that strikes
+several times, the strikes after the break do double. When it recovers, its
+shields come back.
 
 The shield count, the break's flash and sound, and a newly found weakness
 change as the hit that caused them lands, one strike at a time.
@@ -180,8 +173,7 @@ Glove, Gauntlet and Merit Award.
 
 Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the
 weakness of its element, and the Magic list shows each spell's element as
-an icon. On an enemy, an elemental weakness does the 1.3x above, not FF6's
-usual double; a party member hit on a weakness still takes FF6's double.
+an icon. A hit on an elemental weakness also does FF6's usual extra damage.
 
 A few attacks take shields without needing a weakness: the Break spell,
 Locke's Filch, Sabin's Bum Rush and Cyan's Cleave on a boss.
@@ -396,8 +388,8 @@ that can die, dies. A boss loses four shields and takes a very heavy cut.
   each absorbed spell back at its caster (RunicBlade).
 - **The rune.** When Runic absorbs a spell with an element, that element
   stays on her blade for the rest of the battle; a later one replaces it.
-  Her weapon's hits then carry it onto any enemy that is weak to it: the
-  weakness's 1.3x (2x once it is broken), and a shield with every hit. On an enemy that is not weak to it
+  Her weapon's hits then carry it onto any enemy that is weak to it: double
+  damage, and a shield with every hit. On an enemy that is not weak to it
   the rune does nothing, so it never heals an enemy or wastes a hit. An
   ally's spell works as well as an enemy's: cast Fire at a monster while
   her Runic is up and her blade takes the fire.
@@ -406,9 +398,9 @@ that can die, dies. A boss loses four shields and takes a very heavy cut.
   Ice by herself, and whatever her Esper lends her. A blade costs her turn
   and the MP of her cheapest spell of that element. Boost it as you would
   the spell: one point makes Fire Blade a Fire 2 Blade, two a Fire 3 Blade,
-  for that spell's MP. A stronger blade hits harder where it bites (1.5x on
-  top for Fire 2, 2x on top for Fire 3: 1.95x and 2.6x on an enemy that is
-  not broken, 3x and 4x on a broken one); it still takes one shield a hit. A spell Runic absorbs leaves a blade of its own strength.
+  for that spell's MP. A stronger blade hits harder where it bites (3x for
+  Fire 2, 4x for Fire 3, where a plain blade is 2x); it still takes one
+  shield a hit. A spell Runic absorbs leaves a blade of its own strength.
   Blades of spells with no stronger form (Pearl, Quake) take no boost.
   Muted, she cannot arm a blade or Break Blade (Runic still works, and a
   blade she already holds keeps biting).
@@ -598,8 +590,8 @@ Morph and Leap stay Terra's and Gau's.
 
 Equip an Esper under Skills > Espers, as in FF6. While it is
 equipped, the wearer can cast its spells and summon it once a battle. Take
-it off and both go. Nobody learns the spells. An Esper no longer raises or
-lowers stats while worn.
+it off and both go. Nobody learns the spells. Unlike FF6, an Esper does not
+raise or lower stats while worn.
 
 The Magic list, in battle and under Skills, shows only the spells the
 character can cast now, packed from the top in the spell order chosen in
@@ -677,7 +669,7 @@ Notes on the ranks:
 
 - Random battles come half as often.
 - Random battles pay double Exp. and GP, so a stretch of walking pays about
-  what it did in FF6. Event and boss battles pay as before.
+  what it did in FF6. Event and boss battles pay what they pay in FF6.
 - A level-up fully restores HP and MP.
 - The Cursed Shield counts a won random battle twice toward becoming the
   Paladin Shield.

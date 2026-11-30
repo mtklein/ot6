@@ -47,14 +47,14 @@ H.run({ maxFrames = 30000 }, {
   -- regens +1 (Ot6ActionEnd), so the first slot whose menu opens takes two
   -- real actions and arrives at this test's window holding 3.  The submit
   -- is driven by menu state ($7BC2) rather than by a fixed button
-  -- sequence.  The bank action is Defend (#571: a beam is
-  -- whole on a shielded Guard since Octopath's numbers, so two beams could end
-  -- the fight before the bank fills; through v0.53 the row-2 beam banked).  The item window fails two ways: the
+  -- sequence.  The bank action is the row-2 beam (Heal Force, row 3, is
+  -- priced out of the opening MP).  The item window fails two ways: the
   -- intro bag is empty, and Wait mode stops time while a list is open, so
   -- holding A in state $0a freezes the fight.  Any other ready character
-  -- defers focus with X, vanilla's own turn-cycling key.  Each Defend is an
-  -- ordinary unboosted action worth +1 bp (Ot6ActionEnd), twice, on top of
-  -- the 1 bp the actor opened with (Ot6InitBP).  $01 is
+  -- defers focus with X, vanilla's own turn-cycling key.  Two beams into
+  -- shielded guards cannot end the fight (shielded damage is halved), and
+  -- each is an ordinary unboosted action worth +1 bp (Ot6ActionEnd), twice,
+  -- on top of the 1 bp the actor opened with (Ot6InitBP).  $01 is
   -- transitional, so the driver leaves the pad alone; anything unknown
   -- gets B to back out.
   (function()
@@ -80,9 +80,12 @@ H.run({ maxFrames = 30000 }, {
         local btn
         if actor ~= nil and act ~= actor then
           btn = st == 0x05 and "x" or "b"   -- defer focus; back out first
-        elseif st == 0x05 then btn = "right" -- Defend (#571: a beam is whole on a
-        elseif st == 0x27 then btn = "a"    --   shielded Guard now, so beams could
-                                            --   end the fight before the bank fills)
+        elseif st == 0x05 then btn = "a"    -- open the magitek list
+        elseif st == 0x2a then
+          if downs < 2 then
+            if (mf - 1) % 8 == 0 then downs = downs + 1 end
+            btn = "down"
+          else btn = "a" end                -- the row-2 beam
         elseif st == 0x38 then btn = "a"    -- confirm the default target
         -- (an offensive confirm defaults to the enemy-side pick, never the
         -- party, and this fixture stages one monster)
@@ -94,7 +97,7 @@ H.run({ maxFrames = 30000 }, {
         end
         H.setPad({ [btn] = true })
       end),
-    }, "bank 3 bp by real Defend turns")
+    }, "bank 3 bp by real beam turns")
   end)(),
   H.call(function()
     H.assertEq(bp(actor), 3, "3 bp banked by real turns (1 open + 2 regen)")

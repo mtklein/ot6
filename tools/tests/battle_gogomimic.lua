@@ -399,8 +399,8 @@ local function install()
         H.log(string.format("[gogomimic] f%d GOGO's copied throw: no standing monster without a Death ward to "
           .. "stage: not counted, played again next battle", H.frame))
       elseif (cur.tgt & cur.staged) == 0 then
-        -- (the body it was aimed at gone: SHADOW's own Shuriken can fell it under #571's numbers, and the engine
-        -- then aims the copy anew, so the bodies it hits are what it is judged by, cur.hit below)
+        -- (the body it was aimed at gone: SHADOW's own Shuriken can fell it, as #571's replay dealt, and the
+        -- engine then aims the copy anew, so the bodies it hits are what it is judged by, cur.hit below)
         H.log(string.format("[gogomimic] f%d GOGO's copied throw is aimed at monsters $%02X, none of the staged "
           .. "$%02X: counted only if it hits one", H.frame, cur.tgt, cur.staged))
       end

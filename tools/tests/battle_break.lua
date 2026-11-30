@@ -28,17 +28,15 @@
 --   3b. every hit is judged on the head's state before it lands (#542).
 --      Each hit's damage is read as it enters OT6's factor (Ot6HitJoin)
 --      and as it leaves (CalcMaxDmg, next), with the head's shields and
---      timer as CalcTargetDmg began (H.dmgWatch, every hit against the
---      library's M.dmgOwed): since #571 (Octopath's numbers) a fire beam
---      on the unbroken, fire-weak head is x1.3 of vanilla's unweak hit
---      (no shielded halving, no vanilla x2), the hit that takes the last
---      shield included, and a hit on a head already Broken is x2 flat.
---      So the breaking beam's recorded HP drop is about the first chip's
---      (vanilla's 224..255/256 spread bounds the ratio to [0.87, 1.14]),
---      where v0.45's breaking hit took the double, about 4x
---      (build/attempts/wt/v046-break-feel/).  Then, from a snapshot taken
---      at the break, Terra beams the Broken head once more: that hit is
---      x2 of its base.  The run goes back to the snapshot for 4.
+--      timer as CalcTargetDmg began: a hit on a shielded head is halved,
+--      the hit that takes the last shield included, and a hit on a head
+--      already Broken is doubled.  So the breaking beam's recorded HP drop
+--      is about the first chip's (both elemental-weak x2 then shielded
+--      x0.5; vanilla's 224..255/256 spread bounds the ratio to [0.87,
+--      1.14]), where v0.45's breaking hit skipped the halving and took the
+--      double, about 4x (build/attempts/wt/v046-break-feel/).  Then, from a
+--      snapshot taken at the break, Terra beams the Broken head once more:
+--      that hit is doubled.  The run goes back to the snapshot for 4.
 --   4. the broken timer expires -> shields restore to max, and the revealed
 --      mask survives recovery
 --
@@ -157,8 +155,8 @@ local function colourCheck()
     string.format("an unrevealed weakness's '?' is a mid grey (got %04X)", qm))
   H.assertEq(r - qr >= 8, true, "the '?' grey stands well apart from the gauge's white")
 end
--- the head's weakness cells while nothing is revealed: its class '?' and its
--- fire '?' (#571: the types first), both in the '?' attribute
+-- the head's weakness cells while nothing is revealed: its fire '?' and its
+-- class '?', both in the '?' attribute
 local function qmarksShown()
   local a = headLine()
   return a ~= nil and vword(a + 1) == (H.HUD_QMARK_ATTR << 8) | 0xBF
@@ -190,20 +188,46 @@ local function headAlive()
      and (H.readByte(MSTAT + hs * 2) & 0xC2) == 0
 end
 
--- #542, #571: every hit on the head, judged against the damage rule written once in the library
--- (M.dmgOwed: the element block, then the state factor, from the bytes and the head's state before the hit;
--- DESIGN.md "Damage by state").  Read only.  hits is the watch's record of the head's hits: each has
--- .base (CalcDmgMod's amount), .din (the element block's), .dout (what the factor left), .brk (Broken
--- before it), .broke (this hit broke it).
-local watch, hits
+-- #542: every hit on the head, judged.  CalcTargetDmg's entry is the head's
+-- state before the hit (no chip of this hit has run: Ot6Chip sits in its
+-- weak branch, the rest in Ot6HitJoin); $f0 at Ot6HitJoin's entry is the
+-- damage OT6's factor receives (vanilla's elemental x2 included), and $f0 at
+-- CalcMaxDmg, the next call after the join, is what it leaves.  Read only.
+local hits, cur = {}, nil
 local function armHitWatch()
-  watch = H.dmgWatch({ tag = "hit", filter = function(h) return hs ~= nil and not h.char and h.slot == hs end })
-  hits = watch.hits
+  emu.addMemoryCallback(function()
+    local y = emu.getState()["cpu.y"] & 0xFF
+    if hs == nil or y ~= 8 + hs * 2 then cur = nil; return end
+    cur = { sh = H.readByte(SHLD + hs * 2), brk = H.readByte(TIMER + hs * 2) ~= 0, f = H.frame }
+  end, emu.callbackType.exec, H.sym("CalcTargetDmg"))
+  emu.addMemoryCallback(function()
+    if cur then cur.din = H.readWord(0xF0) end
+  end, emu.callbackType.exec, H.sym("Ot6HitJoin"))
+  emu.addMemoryCallback(function()
+    if cur and cur.din then
+      cur.dout, cur.heal = H.readWord(0xF0), (H.readByte(0xF2) & 1) == 1
+      cur.broke = not cur.brk and H.readByte(TIMER + hs * 2) ~= 0
+      hits[#hits + 1] = cur
+      H.log(string.format("[hit] f%d head before: shields %d broken %s; damage %d -> %d%s",
+        cur.f, cur.sh, tostring(cur.brk), cur.din, cur.dout, cur.broke and " (this hit broke it)" or ""))
+    end
+    cur = nil
+  end, emu.callbackType.exec, H.sym("CalcMaxDmg"))
 end
-local function weak13(v) return v + (v * 77) // 256 end
+-- what OT6's factor owes a hit, from the state before it: shielded x0.5
+-- (Ot6ShieldedMulW's 8/16, floored), Broken x2 (under vanilla's sign guard)
+local function owed(h)
+  if h.heal then return h.din end
+  if h.brk then return h.din < 0x8000 and h.din * 2 or h.din end
+  if h.sh > 0 then return h.din // 2 end
+  return h.din
+end
 local function checkHits(what)
-  watch.check(what)
-  H.log(string.format("[hit] %s: %s", what, watch.summary()))
+  for _, h in ipairs(hits) do
+    H.assertEq(h.dout, owed(h), string.format(
+      "%s: the hit at f%d (shields %d, broken %s before it%s) is judged on the state before it lands",
+      what, h.f, h.sh, tostring(h.brk), h.broke and ", and it broke the head" or ""))
+  end
 end
 
 local function report(tag)
@@ -505,9 +529,6 @@ H.run({ maxFrames = 60000 }, {
   end),
   report("broken"),
   H.call(function()
-    -- every hit to the break against the rule first (#571): a mutant of the
-    -- rule is red at the rule it moves, not at what that does downstream
-    checkHits("to the break")
     -- The headroom check, stated as its own assertion so that a future
     -- failure reads as "the fixture ran out of HP" rather than as a broken
     -- gauge.
@@ -532,20 +553,19 @@ H.run({ maxFrames = 60000 }, {
     local first, last = drops[1], drops[#drops]
     H.assertEq(first.broken, false, "first chip landed unbroken")
     H.assertEq(last.broken, true, "breaking hit landed with the timer up")
-    -- #542, #571: the breaking beam landed on an unbroken head, so its drop
-    -- is the chip's (both the unbroken weakness's x1.3), inside vanilla's
-    -- spread [224/255, 255/224]; v0.45's was ~4x (190 190 193 784B)
+    -- #542: the breaking beam landed on a shielded head, so its drop is
+    -- the chip's (weak x2 * shielded x0.5 both), inside vanilla's spread
+    -- [224/255, 255/224]; v0.45's was ~4x (190 190 193 784B)
     H.assertEq(last.d * 100 >= first.d * 85 and last.d * 100 <= first.d * 118, true,
       string.format("the breaking beam's drop (%d) is the shielded chip's (%d), not the Broken double",
         last.d, first.d))
+    checkHits("to the break")
     local brk = 0
     for _, h in ipairs(hits) do
       if h.broke then
         brk = brk + 1
         H.assertEq(h.sh, 1, "the breaking hit found one shield left")
-        H.assertEq(h.dout, weak13(h.din), "the breaking hit is an unbroken weakness hit, x1.3 (#542, #571)")
-      elseif not h.brk then
-        H.assertEq(h.dout, weak13(h.din), "an unbroken fire hit on the fire-weak head is x1.3, not vanilla's x2 (#571)")
+        H.assertEq(h.dout, h.din // 2, "the breaking hit is halved as a shielded hit (#542)")
       end
     end
     H.assertEq(brk, 1, "exactly one hit broke the head, and the watcher saw it")
@@ -583,8 +603,7 @@ H.run({ maxFrames = 60000 }, {
     for i = H.vars.hitsAtBreak + 1, #hits do
       if hits[i].brk then h = hits[i]; break end
     end
-    H.assertEq(h.dout, h.din * 2, "a hit on the head already Broken is x2 flat, the weakness's x1.3 not on top (#571)")
-    H.assertEq(h.din, h.base, "the fire beam on the Broken head took no element factor before the state's (#571)")
+    H.assertEq(h.dout, h.din * 2, "a hit on the head already Broken is doubled")
     H.vars.numAt = H.readByte(0x632E)
   end),
   -- the doubled beam's numeral on the head (the manual's picture of a
@@ -594,10 +613,7 @@ H.run({ maxFrames = 60000 }, {
     local c = H.readByte(0x632E)
     return c ~= H.vars.numAt and c ~= 0 and H.readByte(0x631E + ((c - 1) & 3)) == 4 + hs
   end, 900, "the doubled beam's numeral on the head", 1),
-  -- (the picture waits for the gauge's broken shield as well: since #571 the beam's veil can still hold the
-  -- head's line 12 frames on, and tools/manual/img/break.png showed no gauge; the numeral stays up meanwhile)
   H.waitFrames(12),
-  H.waitUntilSoft(function() return brokenShown() end, 240, "break_double: the broken shield drawn", 1),
   H.call(function()
     H.screenshot("break_double")
     beamAll = false

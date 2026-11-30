@@ -95,8 +95,8 @@ local function arm()
   -- the cast reaching a monster: Ot6Analyze, from CalcAttackEffect's per-target loop, for STRAGO's Scan on a
   -- monster target.  The study rides that hit, so what it should learn is read there: the lores of the species
   -- present as the Scan lands.  A Scan whose monster fell after the confirm reaches no one and studies nothing
-  -- (on #571's draw the others' Fights felled the Chimera, and with it the cast's target, between STRAGO's
-  -- confirm and his cast: no Ot6Analyze call, $3A84 untouched, build/attempts/wt/v054-octopath/)
+  -- (on a #571 replay's draw the others' Fights felled the Chimera, and with it the cast's target, between
+  -- STRAGO's confirm and his cast: no Ot6Analyze call, $3A84 untouched, build/attempts/wt/v054-octopath/)
   local an = H.sym("Ot6Analyze")
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or seat == nil or rec.hit then return end

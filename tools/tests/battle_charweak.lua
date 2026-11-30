@@ -1,13 +1,13 @@
 -- @suite
--- battle_charweak.lua -- a party member's weakness is still vanilla's x2, and a shielded
--- monster takes a hit off its weaknesses whole (#571).
+-- battle_charweak.lua -- a party member's weakness is vanilla's x2, and a shielded monster takes a hit off its
+-- weaknesses halved (DESIGN.md "Shielded resistance").
 --
--- #571 (Octopath's numbers, a release to try) took vanilla's elemental-weakness
--- x2 away from monsters (an unbroken monster's weakness is x1.3, a Broken one's
--- x2 flat, Ot6StateDmg) and left it to the party: a member struck on an element
--- he is weak to takes vanilla's x2 (Ot6WeakHit, saturating, #550).  It also took
--- away the shielded x0.5.  The rule is the library's (H.dmgOwed / H.dmgWatch:
--- DESIGN.md "Damage by state").
+-- #571 tried Octopath's numbers (an unbroken monster's weakness x1.3, Broken x2 flat, no shielded x0.5, and
+-- vanilla's x2 left to the party alone); the owner kept v0.53's (2026-11-30).  This suite, written for the trial,
+-- holds the two rules of v0.53's that the trial's party side shared and took away: a member struck on an element
+-- he is weak to takes vanilla's x2 (Ot6WeakDouble through Ot6RuneWeakMul, saturating, #550), and a monster that
+-- holds shields takes a hit off its weaknesses x0.5 (Ot6ShieldedDmg).  The rule is the library's (H.dmgOwed /
+-- H.dmgWatch).
 --
 -- Boots battle_entry (the first battle: TERRA, VICKS and WEDGE in MagiTek armor
 -- against two Guards) and walks into it.  Played: TERRA Fire Beams the default
@@ -20,16 +20,14 @@
 -- element block's x2 is the property, not how the element got there.
 --
 -- Asserted (H.dmgWatch on every hit of the battle):
---   1. a Guard's fire blow on a fire-weak member: the element block doubled it
+--   1. no hit of the battle broke the rule (the first that did names its rule);
+--   2. a Guard's fire blow on a fire-weak member: the element block doubled it
 --      (the amount at Ot6HitJoin is twice the amount CalcDmgMod made, or $FFFF),
 --      it did not heal, and no state factor touched it after ("RULE char-weak");
---   2. TERRA's Fire Beam on a Guard with shields, unbroken, off its weaknesses:
---      the hit is whole, the amount CalcDmgMod made ("RULE unbroken-whole": no
---      shielded reduction since #571);
---   3. no hit of the battle broke the rule.
--- Mutants: octcharweak (Ot6WeakHit returns at once: nobody's weakness is
--- doubled) is red at 1's rule, "RULE char-weak"; octhalf (the shielded x0.5
--- back) at 2's, "RULE unbroken-whole".
+--   3. TERRA's Fire Beam on a Guard with shields, unbroken, off its weaknesses:
+--      the hit is halved, half the amount CalcDmgMod made ("RULE shielded-half").
+-- Mutants: weakoff (Ot6RuneWeakMul returns at once: nobody's weakness is doubled) is red at "RULE char-weak";
+-- halfoff (Ot6ShieldedMulW $10, the identity: no shielded halving) at "RULE shielded-half".
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"
 
@@ -99,19 +97,19 @@ H.run({ maxFrames = 30000 }, {
     .. "shielded Guard off its weaknesses"),
   H.call(function()
     H.setPad({})
+    watch.check("the battle")
+    H.log("[charweak] " .. watch.summary())
     local h = charHit
     H.log(string.format("[charweak] MEASURED: a Guard's fire blow on the fire-weak member in seat %d: base %d, "
       .. "element block %d (x%.3f), out %d", h.slot, h.base, h.din, h.base > 0 and h.din / h.base or 0, h.dout))
     H.assertEq(h.din, math.min(h.base * 2, 0xFFFF), string.format("RULE char-weak: a member struck on his "
       .. "weakness takes vanilla's x2 (base %d, after the element block %d)", h.base, h.din))
-    H.assertEq(h.dout, h.din, "no state factor touched the hit on a member")
+    H.assertEq(h.dout, h.din, "RULE char-weak: no state factor touched the hit on a member")
     local g = wholeHit
     H.log(string.format("[charweak] MEASURED: a Fire Beam on a Guard with %d shield(s), off its weaknesses: base %d, "
       .. "out %d (x%.3f)", g.sh, g.base, g.dout, g.base > 0 and g.dout / g.base or 0))
-    H.assertEq(g.dout, g.base, "RULE unbroken-whole: a hit on a shielded monster off its weaknesses is whole (no "
-      .. "shielded reduction, #571)")
-    watch.check("the battle")
-    H.log("[charweak] " .. watch.summary())
+    H.assertEq(g.dout, g.base // 2, "RULE shielded-half: a hit on a shielded monster off its weaknesses is halved "
+      .. "(Ot6ShieldedMulW $08)")
   end),
   H.waitFrames(60),
   H.call(function() H.log("[charweak] PASS") end),

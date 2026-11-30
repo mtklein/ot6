@@ -920,9 +920,8 @@ the divine in the eighth:
   weak to it** (vanilla's weak byte with `Ot6ElemAddTbl`'s rows) **and
   neither absorbs, nulls nor halves it**, nor has it nulled by a ForceField
   (`Ot6RuneBites`, judged per target in `Ot6TargetPre`).  There the hit
-  truly carries the element: the weakness counts (x1.3 on an unbroken
-  body, the Broken x2 on a Broken one, then the tier on top; #571) and
-  `Ot6Chip` takes a shield and reveals the weakness, once a hit.  On any other body
+  truly carries the element: vanilla's weakness doubles it and `Ot6Chip`
+  takes a shield and reveals the weakness, once a hit.  On any other body
   the rune does nothing, so it never turns her Fight into an element a body
   drinks; measured before the rule was set, the caster of an absorbable
   elemental spell itself absorbs that element in 73 of 240 (monster, spell)
@@ -946,11 +945,9 @@ the divine in the eighth:
   no line take no boost (R is refused, `Ot6RuneNoBoost`, and a boost raised
   on the command window first is dropped before it costs anything,
   `Ot6KeepBoost`).  An absorb takes the tier of the spell absorbed: Fire 3
-  caught is a tier-3 fire rune.  On a body the rune bites, the hit takes
-  its state's factor (x1.3 unbroken, x2 Broken; #571, `Ot6StateDmg`) and
-  the tier on top: x1 at tier 1, x1.5 at tier 2, x2 at tier 3, the ratio
-  of the x2/x3/x4 weakness multipliers it had until #571; the chip stays
-  one a hit at every tier.
+  caught is a tier-3 fire rune.  On a body the rune bites, the hit's
+  weakness multiplier is x2 at tier 1 (vanilla's), x3 at tier 2 and x4 at
+  tier 3 (`Ot6RuneWeakMul`); the chip stays one a hit at every tier.
 - **Blade rows follow what she can cast.**  A row is listed for each element
   some spell in her battle Magic list carries (`Ot6BladeCost` walks the list
   the Magic window draws: her natural spells and the ones her worn esper
@@ -1320,9 +1317,8 @@ hire-sprite/round2/, round3_main/ (the v0.24 merge) and round4/.)
 **Jackpot (divine): the Fixed Dice come up a triple.** One enemy, by
 vanilla's dice arithmetic: face³ × level × 2 for the three dice, times the
 face again for the triple (saturating at 65,535 as vanilla's loop does),
-then the hit as any hit lands: whole while the target is unbroken (#571;
-halved while its shields held through v0.53), doubled once it is Broken,
-capped at 9,999. Null-break: the Fixed Dice
+then the hit as any hit lands: halved while the target's shields hold,
+doubled once it is Broken, capped at 9,999. Null-break: the Fixed Dice
 are the outliers, so it chips nothing and ignores the row. **It is a
 divine, so its one gate is the full 3-BP boost, and that boost buys a
 throw of two rolls** (owner, 2026-10-11; `OT6_JACKPOT_ROLLS`): each roll a

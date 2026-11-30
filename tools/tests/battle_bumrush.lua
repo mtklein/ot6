@@ -40,20 +40,12 @@ local SH_CUR, BRK_TICKS, BP_CLASS = 0x3E38, 0x3E88, 0x3E9C   -- OT6_SHIELD_CUR, 
 local BLUNT = 0x04                                             -- Bum Rush's class (Ot6SkillClassTbl: Blunt, #566; bludgeon until then)
 
 local seat, rec, recs, stage, battles, mode = nil, nil, {}, 1, 0, nil
-local dmg = nil   -- #571: every blow against the damage rule
 local plan = {}
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local function sabinX() return (emu.getState()["cpu.x"] & 0xFF) == seat * 2 end
 local function sabinY() return (emu.getState()["cpu.y"] & 0xFF) == seat * 2 end
 
 local function arm()
-  -- #571: each blow of the measured action, judged by the library's rule (H.dmgWatch): the blow that breaks
-  -- a body lands unbroken (x1.3 where it keys blunt), the blows after it in the same action on a Broken body, x2
-  dmg = H.dmgWatch({ tag = "bumrush-dmg", filter = function(h)
-    if rec == nil or rec.ran == nil or rec.ended or h.char then return false end
-    h.stage = stage
-    return true
-  end })
   -- the queue: Ot6AbilityCost prices SABIN's Blitz (cmd $0a in $3a7a, the row in $3a7b); the record opens here,
   -- before any charge, with the pool and the bank as the player left them
   local ac = H.sym("Ot6AbilityCost")
@@ -178,10 +170,6 @@ local function judge()
   H.assertEq(n.anim, 1, "the script plays the Bum Rush animation ONCE (#554: once per blow before)")
   H.assertEq(n.fold, r.hits - 1, "each blow after the first is a folded strike: no animation")
   H.assertEq(n.num, r.hits, "and each landed blow has its numeral")
-  -- #571: the blows against the damage rule (H.dmgWatch: a blow on a body this action broke is judged x2 there).
-  -- (The route's bodies by Duncan's house fall to the blows before a later blow lands on a body its action broke,
-  -- so that case is battle_laterhits', staged; the separate assertion here never fired and is gone.)
-  dmg.check(string.format("Bum Rush stage %d", stage))
   H.assertEq(r.mp0 - r.mp1, BUMRUSH_MP, "Bum Rush cost 99 MP")
   H.assertEq(r.bank1, r.bank0 - 3, "the bank paid the full boost")
   return true
@@ -291,7 +279,6 @@ H.run({ maxFrames = 600000 }, {
     }),
   }, "the two Bum Rushes"),
   H.call(function()
-    H.log(string.format("[bumrush] MEASURED: every blow %s", dmg.summary()))
     H.log("[bumrush] PASS: under three points Bum Rush is refused at the list; at three it runs as four blows for "
       .. "99 MP and the full bank, again in a later battle; a random Blitz never picks it")
   end),

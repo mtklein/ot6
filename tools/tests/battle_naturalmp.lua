@@ -259,9 +259,8 @@ H.run({ maxFrames = 60000 }, {
     local ph = 0
     return H.driveUntil(function()
       -- the action ends at the next command's queue write ($3a7c), or, when the
-      -- AutoCrossbow felled the whole pack (since #571 a shielded body takes
-      -- the hit whole, so on some draws it does), when the last body is down
-      -- and no command follows
+      -- AutoCrossbow felled the whole pack (a draw #571's replay dealt), when
+      -- the last body is down and no command follows
       if tool ~= nil and not tool.done and monsterHpSum() == 0 then
         tool.done, tool.doneFrame = true, H.frame
         tool.mp1, tool.hp1, tool.w1 = H.readWord(CURMP(slotOf[EDGAR])), monsterHpSum(), #poolWrites

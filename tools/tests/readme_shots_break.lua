@@ -26,13 +26,16 @@
 --   2. a fire hit chips the head's shield and reveals the fire weakness
 --      (mask $01 in the head's $3E91 slot)
 --   3. shields reach 0 -> broken timer nonzero
---   3b. the breaking hit is judged on the body before it (#542) and
---      Octopath's numbers (#571) make an unbroken weakness hit x1.3: the
---      first chip and the breaking hit are both fire beams on the
---      unbroken, fire-weak head, so the breaking hit's recorded drop is
---      about the first chip's, inside vanilla's 224..255/256 spread
---      ([0.85, 1.18] of it).  (Through v0.45 the breaking hit took the
---      Broken x2 on an unhalved hit, ~4x the halved chip.)
+--   3b. the broken x2 for a flags3-$20 attack: Fire Beam carries flags3
+--      $20 (can't dodge), and the old whole-byte $f2 gate denied it the
+--      broken double.  The breaking hit lands with the timer already
+--      set, so its recorded drop must be ~4x the first (unbroken) chip's
+--      drop on the same body: the first chip is elemental-weak x2 then
+--      shielded-resistance x0.5 (Ot6ShieldedDmg attenuates while shields
+--      hold), giving ~1x base, while the breaking hit's chip empties the
+--      shields before the damage tail runs, so it collects weak x2 and
+--      broken x2 unattenuated, giving ~4x base.  Bounded 3x-6x (vanilla's
+--      224..255/256 damage spread keeps the true ratio inside [3.51, 4.55]).
 --   4. the broken timer expires -> shields restore to max, and the revealed
 --      mask survives recovery
 --
@@ -364,8 +367,8 @@ H.run({ maxFrames = 60000 }, {
       "four or more beams were ordered -- the drive really fired the key "
       .. "(a break with no beams ordered would mean something else chipped)")
     -- 3b. broken x2 for a flags3-$20 beam: the head's drop record is
-    -- [unbroken chip(s)..., the breaking hit]; the breaking hit is an
-    -- unbroken hit (#542), about the first chip's.  Every drop is one
+    -- [unbroken chip(s)..., the breaking hit]; the breaking hit ran with the
+    -- timer up and must be ~4x the first unbroken chip.  Every drop is one
     -- caster's Fire Beam, so the ratio needs no stat equalization.
     local parts = {}
     for _, e in ipairs(drops) do
@@ -376,10 +379,15 @@ H.run({ maxFrames = 60000 }, {
     local first, last = drops[1], drops[#drops]
     H.assertEq(first.broken, false, "first chip landed unbroken")
     H.assertEq(last.broken, true, "breaking hit landed with the timer up")
-    -- both are the unbroken weakness's x1.3 (#571), so the ratio is
-    -- vanilla's spread alone
-    H.assertEq(last.d * 100 >= first.d * 85 and last.d * 100 <= first.d * 118, true,
-      "the breaking beam's drop is the unbroken chip's (both x1.3), not the Broken double")
+    -- shielded resistance sets these bounds: the unbroken chip is weak x2 *
+    -- shielded x0.5 = ~1x base; the breaking hit is weak x2 * broken x2,
+    -- unattenuated because its chip zeroed the shields before the damage
+    -- tail, giving ~4x base.  True range [3.51, 4.55] under vanilla's
+    -- 224..255/256 spread.
+    H.assertEq(last.d > first.d * 3, true,
+      "broken beam hit > 3x the shielded chip (0.5x lifted, x2 collected)")
+    H.assertEq(last.d < first.d * 6, true,
+      "and < 6x (weak x2 * broken x2, not something wilder)")
     H.screenshot("rs_break_broken")
   end),
 

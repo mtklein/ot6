@@ -86,7 +86,16 @@ Katana, Ranged, Blunt, Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.
 One draw-order table holds it (`Ot6WeakOrderTbl`, `ot6_icons.asm`; the bits
 are not renumbered), the battle HUD's cells walk it, and
 `tools/check_weak_order.py` holds the docs, the booklet and the school's
-advisor to it.
+advisor to it. The same trial (#571) also tried Octopath's damage numbers
+(×1.3 on an unbroken weakness, ×2 flat once Broken, no ×0.5 while shielded):
+over the line's 166 legs the party won 81.9% of its battles with no break
+seen, against v0.53's 58.0% (0.24 breaks a battle against 0.55), enemy HP
+×1.5 brought that back only to 64.1% (v0.53 55.5% on the same 122 legs)
+with 71 deaths in battle against 47, and enemy HP ×2 could not clear the
+opening (`figaro_intro`). The owner kept v0.53's numbers ("seems to me we
+should stick with the v0.53 balance we've been using all along",
+2026-11-30; the evidence is `build/attempts/wt/v054-octopath/`,
+`analysis/final2-stats.txt` and `hp/table.txt`).
 
 ## Break system
 
@@ -122,8 +131,7 @@ solo boss. Breadth and rate are separate levers and are priced separately;
 for the length of a private timer at `$3e88,y`; no ATB cell is written.
 While the timer runs `Ot6Gate` refuses to queue its turns (vanilla Stop is
 not used) and `Ot6BrokenTurn` empties a turn it had already queued, so its
-gauge refills and waits; every hit that lands on it while Broken is ×2
-("Damage by state", below). A
+gauge refills and waits; every hit that lands on it while Broken is ×2. A
 break reveals no
 weaknesses. On recovery (`Ot6Tick`), shields reset to `shield_max`. `OT6_BREAK_TICKS` is
 `$10` (`ot6_break.asm:1`), which measures **2159 frames** — about 36 s of
@@ -179,62 +187,27 @@ maximum is battle-only state, seeded fresh at every battle; nothing of it is
 saved. The Red Dragon's row uses `OT6_FUSE_SETB0` as the cancel's mark: its
 clock runs through a break, so its first turn back restarts the clock.
 
-**Damage by state** (#571, Octopath's numbers, a release to try: "i'd like
-to try matching octopath's exact numbers"; owner, 2026-11-28). Every hit on a
-monster is judged on the monster's state before it lands, and takes one
-factor (`Ot6StateDmg`, the tail of `Ot6HitJoin`):
-
-| The monster before the hit | Factor |
-|---|---|
-| unbroken, the hit on a weakness (an element it is weak to, or a weapon type it is weak to) | ×1.3 |
-| unbroken, the hit on no weakness | ×1 (shields or none) |
-| Broken | ×2, flat: no weakness factor on top, element or type |
-
-- **×1.3** is `x + floor(x × 77 / 256)` (`Ot6WeakFrac`), truncated as the
-  engine's other fractions are: ×1.30078, so 100 → 130, 1000 → 1300, 9999 →
-  13006 (then the damage cap). Its error against 1.3 is +0.06% before the
-  truncation, which takes at most 1 off.
-- **No shielded reduction.** A monster that still has shields takes normal
-  damage. The hook stays (`Ot6ShieldedDmg`, `Ot6ShieldedMulW`): `$10` is the
-  identity, and `$08` puts back v0.53's ×0.5.
-- **The breaking hit** lands as an unbroken hit (owner, #571: "the breaking
-  hit does not get a bonus in octopath, only hits when already broken";
-  #542 before it): on a weakness, as every keyed chip is, it is ×1.3, and the
-  ×2 starts with the next hit, the later hits of the same multi-hit action
-  included. `Ot6HitBroke` marks the slot whose last shield a take removes
-  (`OT6_HITBRK`); `Ot6StateDmg` judges a marked hit unbroken and clears the
-  mark. A keyless take that breaks (Bum Rush's blows, Break Blade, Cleave's
-  strip) lands ×1 unless the hit is also on a weakness. Shadow's Assassinate
-  still kills on the breaking hit: its gate reads the break, not the damage.
-- **Vanilla's elemental ×2 no longer applies to monsters.** The weak branch
-  of `CalcTargetDmg` (`Ot6WeakHit`) only notes a monster's weakness
-  (`OT6_SWING_WEAK`) for `Ot6StateDmg`. **A party member keeps vanilla's ×2**
-  (saturating, `Ot6WeakDouble`): hits on characters are untouched.
-- **Absorb, null and resist** are vanilla's and come first: an absorbed
-  element heals (vanilla's amount, never doubled by Broken: a resolved heal
-  takes no Broken factor), a nulled one does 0 (Broken or not, ×2 of 0 is 0),
-  a resisted one (vanilla's halving) is halved and is no weakness, so on an
-  unbroken body it is ×0.5 and on a Broken body ×0.5 then ×2, whole. A hit
-  that carries an element the body resists and a weapon type it is weak to
-  is halved and then ×1.3 on an unbroken body. Vanilla checks absorb, null,
-  halve and weak in that order, so a body both weak to and halving an element
-  halves it.
-- **Calls made inside the owner's direction** (by the TLM, #571): the ×1.3
-  applies to every monster, shield row or not, so a body with no gauge (it
-  can never be Broken) only ever sees ×1.3 on a weakness; and the weapon-type
-  weakness takes the same ×1.3 as an element's (until #571 a type weakness
-  bought no damage, only the chip). Celes's rune (#563) keeps its tier on top
-  of the state's factor: ×1, ×1.5, ×2 at tiers 1-3, the ratio the old ×2, ×3,
-  ×4 weakness multipliers held.
-
-The full range against an unbroken, unweak hit is 2 (Broken) : 1.3 (unbroken
-weak) : 1, where v0.53's was 8 (Broken weak) : 4 (Broken) : 2 (shielded weak)
-: 1 (shielded unweak, itself half of vanilla). Through v0.53 the shielded
-×0.5, vanilla's weak ×2 and the Broken ×2 stacked; the breaking hit was halved
-and not doubled (#542; through v0.45 it skipped the halving and took the ×2,
-784 against the chips' 190 on the Whelk's head, `battle_break`). The suites
-check every hit against one statement of this rule (`M.dmgOwed`,
-`M.dmgWatch` in `tools/tests/lib/ot6.lua`).
+**Shielded resistance.** Every hit is judged on the enemy's state before it
+lands. While an enemy still has shields it takes reduced damage (×0.5), and
+the hit that takes its last shield is one of those hits: it lands on a
+shielded enemy, so it is halved and not doubled. Only a hit on an enemy that
+is already Broken takes ×2; in a multi-hit action, the hits after the one
+that breaks (owner, 2026-11-15, #542: "the hit that breaks should not
+benefit from dropped shields", which gives each monster about one more
+shield's worth of hits; through v0.45 the breaking hit skipped the ×0.5 and
+took the ×2, measured at 784 against the 190 of the chips before it on the
+Whelk's head, `battle_break`). `Ot6HitBroke` marks the slot whose last
+shield a take removes (`OT6_HITBRK`), `Ot6ShieldedDmg` halves a marked hit
+and `Ot6BrokenDmg` withholds its ×2 and clears the mark. Shadow's
+Assassinate still kills on the breaking hit: its gate reads the break, not
+the damage. The swing from shielded to broken is ×4, and ×4 on-weakness too
+rather than ×2: vanilla's weakness ×2 (`asl $f0` in `CalcTargetDmg`) lands
+before `Ot6HitJoin` applies the shielded/broken factor, so the two stack.
+The full range against an unbroken-unweak baseline is 8 (broken+weak) : 4
+(broken) : 2 (shielded+weak) : 1. The published 4:2:1 damage-per-BP
+measurement samples the broken-and-unweak case, so it never measures the
+strongest state. Either way the conclusion holds: boosting into an
+unbroken, non-weak target is the worst return on BP, which is intended.
 
 **Reveal.** Weaknesses start hidden. Chipping one reveals that entry
 (`Ot6RevealCommit`, for every monster of the species) and it stays revealed,
@@ -514,18 +487,14 @@ battles whose monsters carry HP over. Stamina stays derived from vanilla HP;
 fraction-of-HP attacks read the transformed cells and scale with the
 monster.
 
-**The damage factors are the difficulty lever, not the HP dial.**
+**Shielded resistance is the difficulty lever, not the HP dial.**
 `Ot6HpMulTbl` ships 1x in every species range. A flat HP bump lengthens
-every fight equally whether or not the player engages the loop. Through
-v0.53 the lever was the shielded resistance (×0.5 off the break), which
-measured damage-per-BP at 4:2:1 (broken : weak+chips : unbroken-unweak;
-`design/balance-metrics.md`). Since #571 (Octopath's numbers, a release to
-try) there is no shielded reduction and the ratio is 2 : 1.3 : 1 (Broken :
-unbroken weak : unbroken unweak), so ignoring the loop no longer slows a
-fight below vanilla; the break's ×2 and the turns it takes from the enemy
-are the reward. Whether fights end before breaks matter is measured on the
-line (build/attempts/wt/v054-octopath/), and the levers left are shield
-counts, `Ot6HpMulTbl` and fuse lengths.
+every fight equally whether or not the player engages the loop. Resistance
+is selective: it halves only off-weakness damage, so weakness-exploiters
+stay vanilla-fast while players who ignore the loop take longer. Measured
+damage-per-BP comes out 4:2:1 (broken : weak+chips : unbroken-unweak), and a
+boost-into-sponge policy performs the same as never boosting. See
+`design/balance-metrics.md` for the measurements.
 
 The encounter economy carries its own pair, unrelated to HP:
 `Ot6DangerMulW = $0008` (0.5x per-step danger, i.e. fewer fights) and

@@ -14,17 +14,14 @@
 --
 -- Boots stormdrgn_entry (gen_wor_storm: the Storm Dragon's battle, event battle 133, as it comes up).  From a
 -- snapshot at the battle's open:
---   grows     nothing staged, its HP held (DECLARED, #571: a whole hit on a shielded body lets the route's driver kill
---             it before it recovers): the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
+--   grows     nothing staged and nothing held: the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
 --             tactical base) breaks it from its opening gauge; at each recovery (up to two) its max reads two more, to 14, the count is the
 --             max, and the HUD's count tile for its slot is that count.  The first recovery is from 10.
 --   cap       (DECLARED: the gauge staged to 1 and every class a key before each breaking Fight, M.fuseCases' own
 --             staging) three breaks in a row: its max reads 12, 14, then 14 -- at its cap it stays.
---   landed    (M.fuseLanded, lib/ot6.lua) nothing staged on the dragon: the route's own fight driver
+--   landed    (M.fuseLanded, lib/ot6.lua) nothing staged and nothing held: the route's own fight driver
 --             (gen_wor_storm's STORM_FIGHT under the tactical base) brings it from its full HP under the 15,360 line,
---             then the party Defends, its HP held at each member's maximum (DECLARED, #571: the precondition that a
---             member Cyclonic can hurt stands when a roll arms it); the line comes and Cyclonic on its next turn, and
---             lands: a member's HP falls.
+--             then the party Defends; the line comes and Cyclonic on its next turn, and lands: a member's HP falls.
 --             The effect is logged member by member.
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
 --   out: the gauge, the row's classes for the breaking Fight, HP held -- its at 12,000, under the line -- and the
@@ -38,7 +35,7 @@
 --   and in every case: Cyclonic comes only announced (every Cyclonic has its line since the one before); the script
 --   names Cyclonic once (the fuse's); every roll of its arming block arms exactly when it is under the chance.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (grows holds the dragon's HP, landed the party's).
+-- test, not play (grows and landed write nothing).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row's classes and held HP through them; the cap case
 -- stages the gauge and classes for its breaking Fights; nothing else)
@@ -179,24 +176,13 @@ end
 -- the route's own fight driver (gen_wor_storm's STORM_FIGHT under the tactical base) until done() or the battle ends
 -- (the first cut's plain aimed Fights, Tonics for care, wiped on the replay's draw after the first recovery:
 -- build/attempts/wt/v052-tg-wor2/d1/suites/battle_stormdrgn-1.log)
-local function routeUntil(done, max, what, hold)
+local function routeUntil(done, max, what)
   local F = nil
   return H.seqStep({
     H.call(function() F = H.fightDriverFor("storm-" .. what, BASE, STORM_FIGHT) end),
     H.driveUntil(function() return done() or not H.battleLoadStarted() or ent() == nil end, max,
-      { H.call(function() if hold then hold() end; F.frame() end) }, "storm " .. what .. ": the route's driver"),
+      { H.call(function() F.frame() end) }, "storm " .. what .. ": the route's driver"),
   })
-end
--- grows' declared hold (#571): the dragon's HP kept at its opening value, so it lives to recover from the party's
--- breaks.  Since a shielded body takes the party's hits whole, the route's driver kills it before its first
--- recovery (the replay at 09165750: "grows: 0 recovery(ies) seen"), and the growth is the property, not the kill.
--- The breaks stay the party's own play.
-local growHp = nil
-local function holdGrowHp()
-  local e = ent()
-  if e == nil then return end
-  growHp = growHp or H.readWord(0x3BF4 + e)
-  if H.readWord(0x3BF4 + e) < growHp then WRITE.word(0x7E0000 + 0x3BF4 + e, growHp) end
 end
 
 local S = {}
@@ -232,9 +218,9 @@ H.run({ maxFrames = 140000 }, {
   -- ---- grows: the party's own breaks, nothing written ----
   H.call(function()
     gen = gen + 1; watching = true; recs = {}
-    H.log("[storm] case grows, from the battle's open; nothing staged, its HP held (#571)")
+    H.log("[storm] case grows, from the battle's open; nothing staged, nothing held")
   end),
-  routeUntil(function() return #recs >= 2 end, 40000, "grows", holdGrowHp),
+  routeUntil(function() return #recs >= 2 end, 40000, "grows"),
   hudCheck("storm grows"),
   H.call(function()
     H.log(string.format("[storm] grows: %d recovery(ies) seen; the dragon's HP %d", #recs,
@@ -303,10 +289,6 @@ H.run({ maxFrames = 140000 }, {
   H.call(function() gen = gen + 1 end),
   H.fuseLanded({
     tag = "storm", species = STORM, line = LINE, move = { cmd = 0x0C, atk = CYCLONIC }, turns = 1,
-    -- (DECLARED, the Ice Dragon's landed hold: on #571's replay the driver reached the line with one member down,
-    -- and the Defending party fell over ten low rotations before a roll armed it, three down by the end:
-    -- "the announce came (fuse 1), with nothing staged: got false", build/attempts/wt/v054-octopath/takeover/)
-    holdParty = true, write = WRITE,
     arm = function(pred, max, W)
       local F = nil
       return H.seqStep({

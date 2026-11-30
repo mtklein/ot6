@@ -180,13 +180,7 @@ local function pcNow()
   local st = emu.getState()
   return ((st["cpu.k"] & 0xFF) << 16) | (st["cpu.pc"] & 0xFFFF), st
 end
-local dmg   -- #571: every hit of the measured actions against the library's damage rule (H.dmgWatch)
 local function armWatches()
-  dmg = H.dmgWatch({ tag = "six-dmg", filter = function(h)
-    if rec == nil or h.char then return false end
-    h.cname = rec.class and rec.class.name or "?"
-    return true
-  end })
   -- every landed hit passes Ot6ClassChip (Ot6HitJoin): x = attacker, y = target
   emu.addMemoryCallback(function()
     if rec == nil then return end
@@ -495,8 +489,8 @@ local function branch(cls, side)
       H.assertEq(r.chips[s] or 0, 0, name .. ": Ot6ClassChip took nothing")
       for q = 0, 5 do
         -- a body Broken as the record opened may recover inside it (its shields refill, Ot6Tick), and one
-        -- that was not standing may join with its full gauge (Ot6Arrive): no chip (since #571 the fights
-        -- there run differently, and the dealt draws now show both)
+        -- that was not standing may join with its full gauge (Ot6Arrive): no chip (#571's replay
+        -- dealt both draws)
         if not (r.brk0[q] and not broken(q)) and r.here0[q] then
           H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
         elseif shields(q) ~= r.shAll0[q] then
@@ -745,24 +739,6 @@ H.run({ maxFrames = 400000 }, {
       end
     end
     H.log(string.format("[six] %d class(es): %s", n, table.concat(said, "; ")))
-    -- #571: a type-weak hit on an unbroken body is x1.3 (Ot6StateDmg), the same as an element-weak one; a hit
-    -- off every weakness is whole
-    dmg.check("the six classes' measured hits")
-    local weakN, wholeN = 0, 0
-    for _, h in ipairs(dmg.hits) do
-      if not h.brk and not h.broke and not h.heal and h.cls ~= 0 and h.cls < 0x80 then
-        if (h.cls & h.bpcls) ~= 0 and (h.elem & h.weak) == 0 then
-          weakN = weakN + 1
-          H.log(string.format("[six] MEASURED: a type-weak hit ($%02X) on an unbroken body: %d -> %d (x%.3f)",
-            h.cls, h.din, h.dout, h.din > 0 and h.dout / h.din or 0))
-        elseif (h.cls & h.bpcls) == 0 and (h.elem & h.weak) == 0 then
-          wholeN = wholeN + 1
-        end
-      end
-    end
-    H.log(string.format("[six] MEASURED: %d type-weak unbroken hit(s) at x1.3, %d hit(s) off every weakness whole; %s",
-      weakN, wholeN, dmg.summary()))
-    H.assertEq(weakN >= 1, true, "RULE unbroken-weak: a type-weak hit on an unbroken body was measured (x1.3)")
     H.log(string.format("[six] PASS%s", only.any and " (a subset: OT6_LEVERS)" or ""))
   end),
 })

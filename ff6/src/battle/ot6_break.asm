@@ -753,7 +753,7 @@ merge:  jsr     Ot6Hold         ; #539: the gauge shows this hit with its hit
         bne     done
         lda     #OT6_BREAK_TICKS
         sta     OT6_BROKEN_TICKS,y         ; shields down: break
-        jsr     Ot6HitBroke                ; #542: this hit is judged unbroken
+        jsr     Ot6HitBroke                ; #542: this hit is judged shielded
                                            ; (the flash and the cleave come
                                            ;   with the hit's numeral: #539,
                                            ;   Ot6EvApply)
@@ -776,9 +776,8 @@ done:   rtl
 ; element chip, one call earlier at @0c0e) so a hit that empties the last
 ; shield reads its own break: Shadow's breaking hit is his kill
 ; (Ot6AssassinateGate, ot6_divine.asm).  The damage factor is judged on the
-; state before the hit (#542): the breaking hit lands as an unbroken hit
-; (OT6_HITBRK; x1.3 on a weakness since #571), and only hits on a body
-; already Broken are doubled (Ot6StateDmg).
+; state before the hit (#542): the breaking hit is halved as a shielded hit
+; (OT6_HITBRK), and only hits on a body already Broken are doubled.
 
 .proc Ot6HitJoin
         .a8
@@ -788,10 +787,10 @@ done:   rtl
         jsr     Ot6BreakBladeTake ; ot6 #563: and each Break Blade hit
         jsr     Ot6ClassChip
         jsr     Ot6AssassinateGate      ; ot6: shadow's break is his divine
-        jsr     Ot6ShieldedDmg  ; ot6: the shielded hook (identity, #571)
+        jsr     Ot6ShieldedDmg  ; ot6: sturdiness while shields hold
         jsr     Ot6SuplexTrain  ; ot6: Sabin suplexes a train (#410)
         plp
-        jmp     Ot6StateDmg     ; tail-call: its rtl returns to vanilla
+        jmp     Ot6BrokenDmg    ; tail-call: its rtl returns to vanilla
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -852,9 +851,9 @@ done:   rts
 ; (set at load time by Ot6WeaponClass/Ot6SkillClass/Ot6ItemClass).
 ; preserves x/y. same flow as the elements: reveal, message, codex,
 ; chip, break. differences, by design:
-;   - the damage factor is not here: a class-weak hit on an unbroken
-;     body takes the same x1.3 as an element-weak one, in Ot6StateDmg
-;     (#571; until then a class-weak hit took no bonus)
+;   - no vanilla x2 on a class-weak hit: the damage bonus for classes
+;     is the break window itself (elemental weak x2 is vanilla's rule
+;     and stays vanilla's alone)
 ;   - wound/petrify and heal-flagged hits never chip (elements cannot
 ;     reach their weak branch in those states, so this matches rather
 ;     than adds a rule; the one difference is undead drain-reversal,
@@ -916,7 +915,7 @@ merge:  jsr     Ot6Hold         ; #539: the gauge shows this hit with its hit
         bne     done
         lda     #OT6_BREAK_TICKS
         sta     OT6_BROKEN_TICKS,y         ; shields down: break
-        jsr     Ot6HitBroke                ; #542: this hit is judged unbroken
+        jsr     Ot6HitBroke                ; #542: this hit is judged shielded
 done:   rts
 .endproc
 
@@ -1717,209 +1716,38 @@ Ot6ClassMsgTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ the state factor: what a hit on a monster is worth (#571) ]
+; [ double damage against a broken target ]
 
-; The tail of Ot6HitJoin (the join of the elemental damage block, i.e.
-; every hit).  Octopath's numbers, as a release to try (#571; DESIGN.md
-; "Damage by state"), one factor a hit, judged on the body before the hit:
-;   Broken (already, before this hit)       x2.0 flat: no weakness factor
-;                                           on top, element or class
-;   unbroken, on a weakness                 x1.3 (Ot6WeakFrac): an element
-;                                           the body is weak to (vanilla's
-;                                           weak branch, which no longer
-;                                           doubles a monster: Ot6WeakHit) or
-;                                           a weapon type it is weak to
-;   unbroken, anything else                 x1 (shielded or not: the hook
-;                                           Ot6ShieldedDmg is identity while
-;                                           Ot6ShieldedMulW is $10)
-; The hit that breaks the body (OT6_HITBRK, #542) is judged unbroken: on
-; a weakness, as every keyed chip is, it is x1.3, and the x2 starts with
-; the next hit, later hits of the same action included.  Characters are
-; never scaled here: vanilla's weakness x2 stays theirs (Ot6WeakHit).
-; Then Celes's rune (#563): a damaging hit the rune bit (OT6_BLADESWING
-; bit 1) that reached the elemental weak branch (OT6_SWING_WEAK), unbroken
-; or Broken, takes its tier on top, x1 / x1.5 / x2 at tiers 1-3, the ratio
-; the old x2 / x3 / x4 weakness multipliers held (Ot6RuneWeakMul sat in that
-; branch).  A hit whose element the body absorbed, nulled or halved first
-; never reaches it, and a heal is never multiplied.
-; A resolved heal ($f2 bit 0: an absorb, an undead's reversed drain) is
-; never doubled by Broken, nor tiered; a heal on a weapon type the body
-; is weak to takes no x1.3 (the class chip's gate).  a8, y = target, $f0 = 16-bit damage, $f2 = resolved spell flags3;
-; either index width (the damage loop runs i8).  Preserves x/y.
+; the tail of Ot6HitJoin (the join of the elemental damage block, i.e.
+; every hit). a8, y = target, $f0 = 16-bit damage, $f2 = resolved spell
+; flags3 (bit 0 = this hit heals, absorb/undead-drain reversals folded
+; in); width-agnostic on the index side (the damage loop runs i8).
+; plain drains (bit 1, bit 0 clear) do double: vanilla's elemental-weak
+; x2 applies to drains too, and the break window follows vanilla's rule.
 
-Ot6WeakFrac:
-        .byte   77              ; unbroken weakness: x + x*77/256 = x1.30078
-                                ;   (truncated, as the engine's fractions
-                                ;   are: 100 -> 130, 1000 -> 1300, 9999 ->
-                                ;   13006).  0 = no weakness bonus.
-
-.proc Ot6StateDmg
+.proc Ot6BrokenDmg
         .a8
-        php
-        rep     #$10            ; i16 for the multiply's counter; an i8
-        .i16                    ;   caller's x/y high bytes are zero
         tya                     ; entity offset, width-neutral test
         cmp     #$08
-        bcc     done            ; a character: vanilla's own factors
+        bcc     done
         jsr     Ot6HitBit
-StateBrk:                       ; (mutant_rom.py's seam: the mark's test)
         and     OT6_HITBRK
-        beq     @judge
-        trb     OT6_HITBRK      ; #542: this hit broke it, so it is judged
-        bra     unbroken        ;   unbroken; the next hit lands Broken
-@judge: lda     OT6_BROKEN_TICKS,y
-        beq     unbroken        ; not broken
+        bne     broke           ; #542: this hit broke it, so it landed on a
+                                ;   shielded body: no double
+        lda     OT6_BROKEN_TICKS,y
+        beq     done            ; not broken
         lda     $f2             ; heal bit only; the whole-byte gate let
         lsr                     ;   $20 can't-dodge block the double for
-        bcs     unbroken        ;   every beam and skill that carries it
-BrokenX2:                       ; (mutant_rom.py's seam: Broken's double)
-        jsr     Ot6Dmg2x        ; Broken: x2.0, flat
-StateFlat:                      ; (mutant_rom.py's seam: Broken's exit)
-        bra     tier
-unbroken:
-        lda     f:$7e0000+OT6_BLADESWING
-        and     #OT6_SWING_WEAK
-        beq     typekey         ; no element it is weak to (Ot6WeakHit)
-        jsr     Ot6DmgWeak      ; an element it is weak to: x1.3
-WeakOnce:                       ; (mutant_rom.py's seam: once, not again
-        bra     tier            ;   for a weapon type on top)
-typekey:
-        lda     f:$7e0000+OT6_ATKCLASS
-        beq     tier            ; classless
-        bmi     tier            ; a null-break property: keys nothing
-        and     OT6_BP_CLASS,y
-TypeWeak:                       ; (mutant_rom.py's seam: the type's x1.3)
-        beq     tier            ; not a weapon type it is weak to
-        lda     $f2
-        lsr
-        bcs     tier            ; a resolved heal (the class chip's gate)
-        jsr     Ot6DmgWeak      ; a weapon type it is weak to: x1.3
-tier:
-RuneGate:                       ; (mutant_rom.py's seam: the tier's gate,
-        lda     $f2             ;   both tests; ot6runeheal puts v0.54's
-        lsr                     ;   rune-bit-only test back)
-        bcs     done            ; a resolved heal: never multiplied
-        lda     f:$7e0000+OT6_BLADESWING
-        and     #$02|OT6_SWING_WEAK
-        cmp     #$02|OT6_SWING_WEAK
-        bne     done            ; the rune did not bite, or the hit never
-                                ;   reached the weak branch (her weapon's
-                                ;   own element absorbed, nulled or halved
-                                ;   first): no tier
-        lda     f:$7e0000+OT6_BLADESWING
-        and     #$30
-        cmp     #$20
-        bcc     done            ; tier 1: x1
-        beq     tierhalf
-TierDouble:                     ; (mutant_rom.py's seam: tier 3's x2)
-        jsr     Ot6Dmg2x        ; tier 3: x2
-        bra     done
-tierhalf:
-TierHalf:                       ; (mutant_rom.py's seam: tier 2's x1.5)
-        jsr     Ot6Dmg1p5       ; tier 2: x1.5
-done:   plp
-        rtl
-.endproc
-
-; [ the state factor's multiplies: $f0 in place, saturating at $ffff ]
-; a8 in and out, i16; preserve x/y.
-
-; x2.  (#550: the skip vanilla's weakness double used, which left 32,768 and
-; up undoubled, made a harder hit land for less under Limit Break's cap.)
-.proc Ot6Dmg2x
-        .a8
-        asl     $f0
-        rol     $f1
-        bcc     :+
-        lda     #$ff
-        sta     $f0
+        bcs     done            ;   every beam and skill that carries it
+        asl     $f0             ; x2, saturating at $ffff (#550: the skip
+        rol     $f1             ;   vanilla's weakness double used, which
+        bcc     done            ;   left 32,768 and up undoubled, made a
+        lda     #$ff            ;   harder hit on a broken body land for
+        sta     $f0             ;   less under Limit Break's cap)
         sta     $f1
-:       rts
-.endproc
-
-; x1.5: x + x/2.
-.proc Ot6Dmg1p5
-        .a8
-        php
-        rep     #$20
-        .a16
-        lda     $f0
-        lsr
-        clc
-        adc     $f0
-        bcc     :+
-        lda     #$ffff
-:       sta     $f0
-        plp
-        rts
-.endproc
-
-; the unbroken weakness: x + floor(x * Ot6WeakFrac / 256).  The product
-; x * frac (24 bits) is walked msb-first over frac's eight bits, as
-; ot6_mul16ths does, in OT6_SCR_SLOT2 (x), OT6_SCR_BIT (frac << 8) and
-; OT6_SCR_COLS (bits 16-23); Ot6ShieldedDmg's use of them this hit is dead.
-.proc Ot6DmgWeak
-        .a8
-        .i16
-        php
-        phx
-        rep     #$20
-        .a16
-        lda     f:Ot6WeakFrac
-        and     #$00ff
-        beq     @out            ; no bonus
-        xba
-        sta     OT6_SCR_BIT     ; frac << 8: msb-first bit walker
-        lda     $f0
-        sta     OT6_SCR_SLOT2   ; multiplicand
-        stz     OT6_SCR_COLS    ; product bits 16-23
-        lda     #$0000
-        ldx     #$0008
-@bit:   asl                     ; product <<= 1 (24-bit)
-        rol     OT6_SCR_COLS
-        asl     OT6_SCR_BIT     ; next multiplier bit into carry
-        bcc     @next
-        clc
-        adc     OT6_SCR_SLOT2   ; product += multiplicand
-        bcc     @next
-        inc     OT6_SCR_COLS
-@next:  dex
-        bne     @bit
-        xba                     ; product >> 8: bits 8-15 to the low byte,
-        and     #$00ff          ;   bits 16-23 (OT6_SCR_COLS < $100) above
-        sta     OT6_SCR_SLOT2
-        lda     OT6_SCR_COLS
-        xba
-        and     #$ff00
-        ora     OT6_SCR_SLOT2
-        clc
-        adc     $f0             ; x + x*frac/256
-        bcc     :+
-        lda     #$ffff
-:       sta     $f0
-@out:   plx
-        plp
-        rts
-.endproc
-
-; [ CalcTargetDmg's elemental weak branch: whose weakness factor ]
-; jsl after Ot6Chip in place of vanilla's `lda $f1 / bmi / asl $f0 / rol
-; $f1` (and, until #571, of Ot6RuneWeakMul).  A character keeps vanilla's
-; x2 (Ot6WeakDouble, saturating).  A monster's weakness is judged in
-; Ot6StateDmg with the rest of its state: here it is only noted
-; (OT6_SWING_WEAK), so a Broken body takes Broken's x2 and nothing more.
-; a8; x/y kept; either index width.
-.proc Ot6WeakHit
-        .a8
-        tya                     ; entity offset, width-neutral test
-        cmp     #$08
-WeakWho:                        ; (mutant_rom.py's seam: who takes the x2)
-        bcc     @char
-        lda     f:$7e0000+OT6_BLADESWING
-        ora     #OT6_SWING_WEAK
-        sta     f:$7e0000+OT6_BLADESWING
+done:   rtl
+broke:  trb     OT6_HITBRK      ; judged: the next hit lands on a broken body
         rtl
-@char:  jml     Ot6WeakDouble
 .endproc
 
 ; [ #542: the breaking-hit mask (OT6_HITBRK, ot6_memory.inc) ]
@@ -1944,7 +1772,7 @@ Ot6HitBitTbl:
         .byte   $01,$02,$04,$08,$10,$20
 
 ; Ot6HitBroke: the take that just emptied y's last shield marks it, so the
-; damage tail judges that hit unbroken.  a8, either index width; preserves
+; damage tail judges that hit shielded.  a8, either index width; preserves
 ; x/y; clobbers a (b = 0).
 .proc Ot6HitBroke
         .a8
@@ -1966,39 +1794,42 @@ Ot6HitBitTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ shielded resistance: the hook, off since #571 ]
+; [ shielded resistance: damage attenuates while shields hold ]
 
 ; while a monster has shields remaining and is not broken, every damaging
-; hit it takes is multiplied by Ot6ShieldedMulW/16.  One global knob, no
-; per-species column.  Through v0.53 it was $08 (x0.5: the shielded
-; resistance, with vanilla's weak x2 and the broken x2 stacking to a range
-; of 8:4:2:1); since #571 (Octopath's numbers, a release to try) it is $10,
-; the identity, and the routine returns at its compare: an enemy that still
-; has shields takes normal damage.  Setting it back to $08 restores the
-; halving on top of Ot6StateDmg's factors.
+; hit it takes is multiplied by Ot6ShieldedMulW/16. one global knob, no
+; per-species column. the resulting ordering is the design:
+;   off-weakness hit        x0.5        (reads as wasted)
+;   element-weak hit        ~x1         (vanilla weak x2, then x0.5;
+;                                        the chip is the real payoff)
+;   broken                  x2+         (Ot6BrokenDmg, shields down)
 ; gates, all by construction:
 ;   - OT6_SHIELD_CUR nonzero = shields up and not broken. shieldless species
 ;     (authored 0 rows: whelk shell, tritoch, formula 0s) and broken
 ;     monsters both sit at 0 and pass through untouched; shields==0
 ;     means no shield system rather than "attenuate"
-;   - the breaking hit counts as shielded (#542): both chip procs run
+;   - the breaking hit is attenuated too (#542): both chip procs run
 ;     before this tail, so OT6_SHIELD_CUR already reads 0, but the take
-;     that emptied it marked the slot in OT6_HITBRK (Ot6HitBroke)
+;     that emptied it marked the slot in OT6_HITBRK (Ot6HitBroke), and a
+;     marked hit landed on a shielded body; Ot6BrokenDmg withholds its
+;     double and clears the mark
 ;   - resolved heals pass through (the $f2 bit-0 discipline, same as
 ;     the chip gates and the broken double: absorbs and undead drain
 ;     reversals must never shrink)
-; called from Ot6HitJoin between the class chip and the state factor.
+; called from Ot6HitJoin between the class chip and the broken double.
 ; a8/i16 (the join pinned i16), y = target, $f0 = 16-bit damage,
 ; db = $7e. preserves x/y; the 24-bit shift-add reuses the OT6_SCR
 ; battle scratch (Ot6ClassChip's use of it this hit is already dead).
 
 Ot6ShieldedMulW:
-        .word   $0010           ; damage x 16/16 while shielded: the identity
-                                ;   (#571: no shielded reduction).  $08 =
-                                ;   v0.53's x0.5.  a formula species with no
-                                ;   class row (@formula clears OT6_BP_CLASS)
-                                ;   chips nothing off fight/tools regardless
-                                ;   of this constant; that is Ot6ShieldTbl
+        .word   $0008           ; damage x 8/16 (0.5x) while shielded;
+                                ;   $10 = identity (vanilla arithmetic).
+                                ;   makes the damage-per-BP ladder a clean
+                                ;   doubling (broken:weak:unweak = 4:2:1).
+                                ;   a formula species with no class row
+                                ;   (@formula clears OT6_BP_CLASS) chips
+                                ;   nothing off fight/tools regardless of
+                                ;   this constant; that is Ot6ShieldTbl
                                 ;   authoring, not a damage dial.
 
 .proc Ot6ShieldedDmg
@@ -2008,8 +1839,7 @@ Ot6ShieldedMulW:
         cmp     #$08
         bcc     done            ; characters carry no shields
         lda     OT6_SHIELD_CUR,y
-        bne     @held           ; shields up: weigh by Ot6ShieldedMulW
-                                ;   (the identity since #571)
+        bne     @held           ; shields up: attenuate
         jsr     Ot6HitBit       ; 0: broken or shieldless, unless this very
         and     OT6_HITBRK      ;   hit took the last one (#542): it landed
         beq     done            ;   on a shielded body
