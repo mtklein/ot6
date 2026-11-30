@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "9975eb1affe9125450f8dbe545dd7cfaa4051db0327ca83aba186b294fe9d847",
+  "sha256": "e2a1d6c42667eaea9726c961038676147199f95063f1e2afaf9008b6061e7b4d",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "9975eb1affe9125450f8dbe545dd7cfaa4051db0327ca83aba186b294fe9d847",
-    "generator_sig": "55971c3aecdfee81e2f56a6c3d0a31e918668dcb33553d568adb762e42197c3f gen_gate_cave_save build/checkpoints/water-rondo-v1/manifest.json build/checkpoints/water-rondo-v1/water-rondo.sram",
+    "payload_sha256": "e2a1d6c42667eaea9726c961038676147199f95063f1e2afaf9008b6061e7b4d",
+    "generator_sig": "e6ff38ca3ebdba57af932de6bc0703108a5ca1a98ccbdb526968816562d71b6a gen_gate_cave_save build/checkpoints/water-rondo-v1/manifest.json build/checkpoints/water-rondo-v1/water-rondo.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/water-rondo-v1/manifest.json",
-        "sha256": "5813a504dd0d4cda61ee360c8714d5395446aaa691a60baf5a01c07df2517e7a"
+        "sha256": "c89d98103385091431fd5b3d02a024f4c90513a2c331cc738853bbc9acb92681"
       }
     ]
   }

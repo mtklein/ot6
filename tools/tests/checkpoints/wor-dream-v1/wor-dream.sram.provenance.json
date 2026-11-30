@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "9a81380c0889602ad52f05a93f41d60e15da57395b3d0d9b85128241935fae1b",
-  "generator_sig": "0b4dc7e7dba3be868a7ad1cc0f9bacd6742fa6f4a367aa6b7410217e3a0e1601 gen_wor_dream build/checkpoints/wor-opera-v1/manifest.json build/checkpoints/wor-opera-v1/wor-opera.sram",
+  "payload_sha256": "a3fb88868d60ea2c1da895fc789c53ff708df317306a8442cc7cf94166ba3b4c",
+  "generator_sig": "9d3fd4f923ff9f9391ede4c0c701b05182b320abe5dd6f3c5d78a7c0d37b0fcf gen_wor_dream build/checkpoints/wor-opera-v1/manifest.json build/checkpoints/wor-opera-v1/wor-opera.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-opera-v1/manifest.json",
-      "sha256": "7cf35d56018c9f27e3b9576bbba566650689645a59abae34775d0c59482f7417"
+      "sha256": "17cb481b30a27196d93667795ad4eccad5e992a19f66f4cb76dc1262ea14b6ed"
     }
   ]
 }

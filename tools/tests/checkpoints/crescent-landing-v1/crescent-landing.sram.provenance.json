@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "7f2a01f5913055d2a46e6fee557789542b6067cbf567c12397f6b6cfb597d6fd",
-  "generator_sig": "2417234fefa190887aa01ab2ac359112dff6d45219f6af631514941220dbef63 gen_voyage build/checkpoints/banquet-done-v1/manifest.json build/checkpoints/banquet-done-v1/banquet-done.sram",
+  "payload_sha256": "090d8abd56309b6b58e61ed0d1ef444bf8a4813753dae1472b563d28a3b84f7a",
+  "generator_sig": "4cb202aa5c8eb26460375e1a41abd79ea8722e9779b945dfb00a15388c39e47a gen_voyage build/checkpoints/banquet-done-v1/manifest.json build/checkpoints/banquet-done-v1/banquet-done.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/banquet-done-v1/manifest.json",
-      "sha256": "aad577f0f07706c15e2beb763024d22116d9dc6a163b1e2c559a6971c9cd7b20"
+      "sha256": "87e38ece70d1bbb40e4e2ef551495dbb7c1e92e65e62b365575b91b70b2fd30c"
     }
   ]
 }

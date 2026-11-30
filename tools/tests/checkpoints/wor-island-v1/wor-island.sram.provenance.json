@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "7bfac25ccee8d8af3656b895ea63490d509272c10559eb0ba3672cfadd0d74aa",
-  "generator_sig": "7cbeab4cbf2f3ba62aa64be7ffbd9eafb28626c5e666d2c6b260218eb4091d91 gen_wor_island",
+  "payload_sha256": "b39c48072bcfbd1b3c64af19b21588c095026fed6e12bc9976400ce59506c8e5",
+  "generator_sig": "5b5261527562601892bdec5788d1854eaaa5dc743f005e7b6f69053b1752db72 gen_wor_island",
   "ancestors": [
     {
       "path": "build/states/wor_landing.stamp",
-      "sha256": "a4eeb3fe2975abb2d092ae61ef61ced8f2e616af003aed48397545e871b820ba"
+      "sha256": "71413eb51f6c1b4b60ba1e11ab2b6dd4f94b98ee1c5c8f0518bd7b83d2b25c56"
     }
   ]
 }
