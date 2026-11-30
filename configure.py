@@ -1091,9 +1091,14 @@ for tag, t, mutant, want in (
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
             f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
     deps += fixture_deps(f)
+    # a suite that Continues a capture (#571's battle_laterhits) takes its
+    # TEST_ENV and the capture's inputs, as its own edge does
+    tenv = TEST_ENV.get(t, "")
+    if "OT6_SRAM_CHECKPOINT=" in tenv:
+        deps += sn.capture_inputs(ROOT, tenv.split(f"OT6_SRAM_CHECKPOINT={sn.CAPTURE_DIR}/")[1].split()[0])
     out = f"build/results/tagged/{tag}.ok"
     w.edge([out], "sh", implicit=deps,
-           cmd=f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+           cmd=f"{tenv + ' ' if tenv else ''}OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
                f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
            desc=f"suite {tag} (must go red)", pool="side")
