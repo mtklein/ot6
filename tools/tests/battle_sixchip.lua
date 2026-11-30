@@ -156,15 +156,21 @@ local function hudText(t)
   for i = 1, 4 do p[i] = string.format("%04X", t[i]) end
   return table.concat(p, " ")
 end
--- which weakness cell a class takes on a body: its elements first, then its
--- classes in bit order (ot6_hud.asm @slots); 1..4, or more when the line has
--- no cell left for it.  A body every class breaks has one cell for them all,
--- the any-weapon mark (ot6_hud.asm @cls).
+-- which weakness cell a class takes on a body: the one order (#571, ot6_hud.asm @slots), the types first in
+-- Octopath's order -- Sword, Spear, Dagger, Katana, Ranged, Blunt -- then the elements; 1..4, or more when the
+-- line has no cell left for it.  A body every class breaks has one cell for them all, the any-weapon mark,
+-- at the first type's place.
 local ALL, ANYWEAPON = 0x3F, 0xDF
+local ORDER = { 0x01, 0x20, 0x02, 0x10, 0x08, 0x04 }
 local function everyClass(s) return (row(s) & ALL) == ALL end
 local function hudCellOf(s, bit)
-  if everyClass(s) then return bits(weakElems(s)) + 1 end
-  return bits(weakElems(s)) + bits(row(s) & (bit - 1)) + 1
+  if everyClass(s) then return 1 end
+  local before = 0
+  for _, b in ipairs(ORDER) do
+    if b == bit then break end
+    before = before | b
+  end
+  return bits(row(s) & before) + 1
 end
 
 -- ---- what one attack did, read at the ROM's own stores ----------------------
@@ -174,7 +180,13 @@ local function pcNow()
   local st = emu.getState()
   return ((st["cpu.k"] & 0xFF) << 16) | (st["cpu.pc"] & 0xFFFF), st
 end
+local dmg   -- #571: every hit of the measured actions against the library's damage rule (H.dmgWatch)
 local function armWatches()
+  dmg = H.dmgWatch({ tag = "six-dmg", filter = function(h)
+    if rec == nil or h.char then return false end
+    h.cname = rec.class and rec.class.name or "?"
+    return true
+  end })
   -- every landed hit passes Ot6ClassChip (Ot6HitJoin): x = attacker, y = target
   emu.addMemoryCallback(function()
     if rec == nil then return end
@@ -365,8 +377,12 @@ local function branch(cls, side)
         plan[1].slot = nil
       end
       r = { class = cls, side = side, actor = e, slot = s, sp = sp, passes = {}, chips = {}, otherShield = {},
-        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {} }
-      for q = 0, 5 do r.rev0[q], r.shAll0[q], r.codex0[q] = rev(q), shields(q), codex(species(q)) end
+        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {}, brk0 = {} }
+      for q = 0, 5 do
+        r.rev0[q], r.shAll0[q], r.codex0[q], r.brk0[q] = rev(q), shields(q), codex(species(q)), broken(q)
+        r.here0 = r.here0 or {}
+        r.here0[q] = (H.readByte(0x3AA8 + q * 2) & 1) == 1 and H.readWord(0x3BFC + q * 2) > 0
+      end
       r.cmd = plan[1].cmd
       rec = r
     end),
@@ -478,7 +494,15 @@ local function branch(cls, side)
     else
       H.assertEq(r.chips[s] or 0, 0, name .. ": Ot6ClassChip took nothing")
       for q = 0, 5 do
-        H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        -- a body Broken as the record opened may recover inside it (its shields refill, Ot6Tick), and one
+        -- that was not standing may join with its full gauge (Ot6Arrive): no chip (since #571 the fights
+        -- there run differently, and the dealt draws now show both)
+        if not (r.brk0[q] and not broken(q)) and r.here0[q] then
+          H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        elseif shields(q) ~= r.shAll0[q] then
+          H.log(string.format("[six] %s: slot %d was Broken or not standing as the record opened (%d -> %d "
+            .. "shields): its gauge refilled, no chip", name, q, r.shAll0[q], shields(q)))
+        end
         H.assertEq(rev(q), r.rev0[q], string.format("%s: slot %d's revealed byte did not change", name, q))
         H.assertEq(codex(species(q)), r.codex0[q], string.format("%s: slot %d's species' codex did not change", name, q))
       end
@@ -710,6 +734,24 @@ H.run({ maxFrames = 400000 }, {
       end
     end
     H.log(string.format("[six] %d class(es): %s", n, table.concat(said, "; ")))
+    -- #571: a type-weak hit on an unbroken body is x1.3 (Ot6StateDmg), the same as an element-weak one; a hit
+    -- off every weakness is whole
+    dmg.check("the six classes' measured hits")
+    local weakN, wholeN = 0, 0
+    for _, h in ipairs(dmg.hits) do
+      if not h.brk and not h.broke and not h.heal and h.cls ~= 0 and h.cls < 0x80 then
+        if (h.cls & h.bpcls) ~= 0 and (h.elem & h.weak) == 0 then
+          weakN = weakN + 1
+          H.log(string.format("[six] MEASURED: a type-weak hit ($%02X) on an unbroken body: %d -> %d (x%.3f)",
+            h.cls, h.din, h.dout, h.din > 0 and h.dout / h.din or 0))
+        elseif (h.cls & h.bpcls) == 0 and (h.elem & h.weak) == 0 then
+          wholeN = wholeN + 1
+        end
+      end
+    end
+    H.log(string.format("[six] MEASURED: %d type-weak unbroken hit(s) at x1.3, %d hit(s) off every weakness whole; %s",
+      weakN, wholeN, dmg.summary()))
+    H.assertEq(weakN >= 1, true, "RULE unbroken-weak: a type-weak hit on an unbroken body was measured (x1.3)")
     H.log(string.format("[six] PASS%s", only.any and " (a subset: OT6_LEVERS)" or ""))
   end),
 })

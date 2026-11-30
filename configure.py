@@ -644,6 +644,9 @@ TEST_ENV = {
     # learns it; the Continue, a walk and two or more battles (9k frames)
     "battle_bumrush": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
+    # #571: a multi-hit action's later hits land Broken (SABIN's 1-BP Fight by Duncan's house)
+    "battle_laterhits": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
     # #388 review: GOGO's Mimic of it under three points runs Pummel, from the
     # factory's save in Kefka's Tower (party 3: SABIN and GOGO together)
     # #554: Bum Rush's four blows play one animation (staged HP so all land)
@@ -973,6 +976,18 @@ MUTANTS = {
     "sixglyph": ("Ot6ClassGlyphTbl+4=d9", None, None),
     "sixmsg": ("Ot6ClassMsgTbl=46", None, None),
     "sixgau": ("Ot6WeaponClass+27=05", None, None),
+    # #571, Octopath's numbers: the weakness x1.3 stacked with Broken's x2
+    # (Broken's exit, a bra, two nops); the breaking hit doubled (the mark's
+    # test `and OT6_HITBRK` becomes `and #$00`); the shielded x0.5 back;
+    # vanilla's weakness x2 back on monsters (Ot6WeakHit's `bcc @char` a
+    # bra); nobody's weakness doubled (Ot6WeakHit an rtl); Spear and Dagger
+    # swapped in the draw order
+    "octstack": ("StateFlat=eaea", None, None),
+    "octbrk2x": ("StateBrk=2900ea", None, None),
+    "octhalf": ("Ot6ShieldedMulW=08", None, None),
+    "octvan2x": ("WeakWho=80", None, None),
+    "octcharweak": ("Ot6WeakHit=6b", None, None),
+    "octorder": ("Ot6WeakOrderTbl+1=09", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1061,7 +1076,16 @@ for tag, fx, mutant, want in (
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
-        ("sixgau_sixgau", "battle_sixgau", "sixgau", "GAU's bare-handed Fight carries Dagger")):
+        ("sixgau_sixgau", "battle_sixgau", "sixgau", "GAU's bare-handed Fight carries Dagger"),
+        # #571: each damage rule red at its own rule, and the draw order
+        ("break_octstack", "battle_break", "octstack", "RULE broken-flat"),
+        ("break_octbrk2x", "battle_break", "octbrk2x", "RULE breaking-hit"),
+        ("break_octhalf", "battle_break", "octhalf", "RULE unbroken-weak"),
+        ("break_octvan2x", "battle_break", "octvan2x", "RULE no-vanilla-x2"),
+        ("charweak_octcharweak", "battle_charweak", "octcharweak", "RULE char-weak"),
+        ("charweak_octhalf", "battle_charweak", "octhalf", "RULE unbroken-whole"),
+        ("laterhits_octstack", "battle_laterhits", "octstack", "RULE broken-flat"),
+        ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1302,6 +1326,15 @@ check("six_classes",
       ["tools/check_six_classes.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "build/mutants/sixpike.sfc", "ff6/tools/char_table/text_en.json",
        "ff6/tools/char_table/small_symbols_en.json"])
+# #571: one weakness order (Octopath's, with OT6's keys) everywhere a row or
+# the six types are listed: the ROM's draw-order table the HUD walks, and the
+# lists and tables of the player docs, the booklet's source and the school's
+# advisor.  The selftest swaps two keys in each kind of place.
+check("weak_order",
+      "python3 tools/check_weak_order.py --selftest && python3 tools/check_weak_order.py",
+      ["tools/check_weak_order.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
+       "docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md", "docs/release-notes-next.md",
+       "README.md", "tools/manual/manual.html", "ff6/src/text/dlg1_en.json"])
 check("spell_grants",
       "python3 tools/check_spell_grants.py --selftest"
       " && python3 tools/check_spell_grants.py",

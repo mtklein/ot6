@@ -14,7 +14,10 @@
 -- The spins:
 --   spin 1 (0 bp): nothing is pending, the stored tier is 0, the result is
 --     the landed icons' own, and the turn regens +1 bp.
---   bank spins (0 bp): unboosted spins until the bank holds 3.
+--   bank Defends (0 bp): SETZER Defends until the bank holds 3, each turn
+--     regenerating +1 (#571: through v0.53 these were unboosted spins, and
+--     now that a shielded body takes a spin's damage whole they felled the
+--     formation before spin 3 on every draw the replay dealt).
 --   spin 3 (3 bp, real R presses): the reel is chosen, so whatever icon
 --     reel 1 was stopped on, reels 2 and 3 must find it (whole-strip drift
 --     budget), the queued result is that icon's triple, and Ot6ActionEnd
@@ -281,7 +284,7 @@ local spinVoid, spinDone, resolvedB0 = false, false, nil
 -- a tier the bank no longer covers (a muddled turn dumped it: Ot6Retaliate)
 local bankShort = false
 local replays, MAX_REPLAYS = { lost = 0, dropped = 0, cancelled = 0, fell = 0 }, 2  -- battle_slots' bound
-local MAX_BANK = 4               -- unboosted bank spins: 2 from Ot6InitBP's 1, and a re-bank
+local MAX_BANK = 4               -- bank Defends: 2 from Ot6InitBP's 1, and a re-bank
 local function replayed(kind, tag)
   replays[kind] = replays[kind] + 1
   local n = replays.lost + replays.dropped + replays.cancelled + replays.fell
@@ -636,19 +639,41 @@ H.run({ maxFrames = 400000 }, {
       -- (Ot6Retaliate), so spin 3 finding it short banks again; the unboosted
       -- spins are bounded by MAX_BANK.
       (function()
-        local banks = 0
+        local banks, bank0, defended, beat = 0, nil, false, 0
         local bankSpin = H.repeatN(1, {
           H.call(function()
             banks = banks + 1
-            H.assertEq(banks <= MAX_BANK, true, string.format("%d unboosted bank spins "
+            H.assertEq(banks <= MAX_BANK, true, string.format("%d bank Defends "
               .. "(the bound is %d) and the bank still short of 3", banks, MAX_BANK))
           end),
-          resolvedSpin("bank", {}, 0),
+          menuFor("bank defend: setzer menu"),
+          H.call(function() bank0, defended, beat = bp(), false, 0 end),
+          H.driveUntil(function()
+            return lost or fallen() or (defended and bp() ~= bank0)
+          end, 12000, {
+            H.call(function()
+              if checkLost("bank defend") then H.setPad({}); return end
+              watchControl("bank defend")
+              if setzerWindow() and not setzerTaken() then
+                beat = beat + 1
+                if beat % 8 >= 4 then H.setPad({}); return end
+                local st = H.readByte(MSTATE)
+                if st == 0x05 then H.setPad({ right = true })
+                elseif st == 0x27 then H.setPad({ a = true }); defended = true
+                else H.setPad({ b = true }) end
+              elseif H.readByte(MENU) ~= 0 then
+                otherWindow()
+              else
+                otherWindowsReset()
+                H.setPad({})
+              end
+            end),
+          }, "bank: SETZER's Defend runs"),
           H.call(function()
-            if lost then return end
-            H.assertEq(bp(), math.min(resolvedB0 + 1, 5), string.format(
-              "bank #%d: the unboosted spin regens %d -> %d", banks, resolvedB0,
-              math.min(resolvedB0 + 1, 5)))
+            H.setPad({})
+            if lost or fallen() then return end
+            H.assertEq(bp(), math.min(bank0 + 1, 5), string.format(
+              "bank #%d: the unboosted Defend regens %d -> %d", banks, bank0, math.min(bank0 + 1, 5)))
           end),
         })
         return H.repeatN(1, {

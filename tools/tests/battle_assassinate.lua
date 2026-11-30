@@ -744,6 +744,15 @@ add({
         H.vars.shadowBoost = 3
         handed = nil
         H.log(string.format("[battle 1] fight %d of up to %d", fights, FIGHTS))
+        -- the declared staging (#571): since a shielded body takes a hit whole, SHADOW's first dagger chip
+        -- kills the camp pool's dagger-weak bodies (67 and 87 HP) before any of them breaks, so no mark
+        -- could come by play (the replay dealt 45 fights and none); each such body holds STAGED_HP, which
+        -- the divine's Death takes whatever it is.  The marks, not the HP, are the property.
+        for m = 0, 5 do
+          if alive(m) and (weak(m) & KEY) ~= 0 and sh(m) > 0 and (aa1(m) & 0x04) == 0 then
+            H.writeWord(0x3BFC + m * 2, STAGED_HP)
+          end
+        end
       end),
       -- (the two marks are read before the party's danger: a fight that made both is the arm's, whatever
       -- state it left the party in, and battle 2 hands it over if it must)

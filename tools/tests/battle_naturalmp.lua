@@ -257,7 +257,18 @@ H.run({ maxFrames = 60000 }, {
   -- end, not a frame count
   (function()
     local ph = 0
-    return H.driveUntil(function() return tool ~= nil and tool.done end, 20000, {
+    return H.driveUntil(function()
+      -- the action ends at the next command's queue write ($3a7c), or, when the
+      -- AutoCrossbow felled the whole pack (since #571 a shielded body takes
+      -- the hit whole, so on some draws it does), when the last body is down
+      -- and no command follows
+      if tool ~= nil and not tool.done and monsterHpSum() == 0 then
+        tool.done, tool.doneFrame = true, H.frame
+        tool.mp1, tool.hp1, tool.w1 = H.readWord(CURMP(slotOf[EDGAR])), monsterHpSum(), #poolWrites
+        H.log("[edgar] the AutoCrossbow felled the pack: its action is over")
+      end
+      return tool ~= nil and tool.done
+    end, 20000, {
       H.call(function()
         ph = ph + 1
         if H.readByte(MENU) ~= 0 and H.readByte(ACTOR) ~= slotOf[EDGAR] then

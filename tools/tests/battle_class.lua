@@ -524,7 +524,9 @@ H.run({ maxFrames = 90000 }, {
   end),
 
   -- 7b. edge case: a resolved heal is never scaled by the shielded-resistance
-  -- multiplier.  Ot6ShieldedDmg gates on $f2 bit 0 as the chip
+  -- multiplier.  (Since #571 the multiplier is the identity, Ot6ShieldedMulW
+  -- $10, so this holds a hook that can come back, the octhalf mutant's x0.5:
+  -- the heal must stay whole under it too.)  Ot6ShieldedDmg gates on $f2 bit 0 as the chip
   -- procs do, so an absorbed hit, which flips that bit, must add the same
   -- hp whether the target still holds shields or not.  This is a same-guard
   -- comparison (guard 1 is the reliably-swung target; berserk rarely picks
@@ -533,10 +535,8 @@ H.run({ maxFrames = 90000 }, {
   -- keeps the heal off the clamp.  While shielded the heal survives only via
   -- the $f2 gate; if that gate were broken the shielded window's heal would
   -- come back at about half the shieldless window's, far under the 0.75x
-  -- floor.  (The shieldless-damage half of this, that 0 shields takes full
-  -- unattenuated damage, is covered in battle_break: the breaking hit
-  -- lands at broken x2 with the shields already at 0, and its ~4x ratio
-  -- only holds because that 0-shield hit is not attenuated.)
+  -- floor.  (That a damaging hit is whole on a shielded body since #571 is
+  -- battle_charweak's "RULE unbroken-whole".)
   -- The metric is the average hp per absorbed hit rather than the largest:
   -- the vanilla heal roll (224..255/256 of the formula) makes the maximum a
   -- noisy one-sample estimate, but the per-hit mean over a window

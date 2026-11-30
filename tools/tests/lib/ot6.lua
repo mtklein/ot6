@@ -1935,11 +1935,25 @@ end
 --                its attack; false plays attacks only
 -- A line: { per, hits, chips, aoe } -- per is one hit's damage on a
 -- shielded body (shielded-equivalent, the damage watch's figure); a hit
--- past the break lands x4 (Ot6ShieldedDmg x0.5, Ot6BrokenDmg x2), each of
--- the first `chips` hits chips one shield.
+-- past the break lands M.DMG_BROKEN_X times it and a hit on a body with no
+-- gauge M.DMG_BARE_X times it (below), each of the first `chips` hits chips
+-- one shield.
 -- A candidate: { kind = "attack", line, boost, target? } | { kind = "heal",
 --   target, restore, cost, all? } | { kind = "raise", target, hp, cost }.
 M.RACE_HORIZON = 8
+-- The ROM's damage factors on a monster, against vanilla's hit (#571,
+-- ot6_break.asm's Ot6StateDmg and Ot6ShieldedMulW; DESIGN.md "Damage by
+-- state"): an unbroken body with shields takes M.DMG_SHIELDED (1 since
+-- #571, Octopath's numbers; 0.5 through v0.53), a Broken one M.DMG_BROKEN.
+-- A weakness hit on an unbroken body is x1.3 (Ot6WeakFrac) whether or not it
+-- has shields; the models below price a measured hit, which carries its own
+-- weakness, so they read only the two state factors.  The models' unit is the
+-- shielded-equivalent hit (what a hit on a standing gauge measures), so a
+-- Broken hit is M.DMG_BROKEN_X of it and a hit on a body with no gauge
+-- M.DMG_BARE_X (x4 and x2 through v0.53; x2 and x1 now).
+-- Integers, so the models' floor divisions stay integer.
+M.DMG_SHIELDED, M.DMG_BROKEN = 1, 2
+M.DMG_BROKEN_X, M.DMG_BARE_X = 2, 1    -- M.DMG_BROKEN / M.DMG_SHIELDED, 1 / M.DMG_SHIELDED
 M.RACE_TICK_MARGIN = nil       -- nil: the quickest enemy's period
 M.RACE_LEFT_MARGIN = 0.05      -- of the enemy's effective HP at the start
 M.RACE_COST_MARGIN = 200       -- gil
@@ -2018,13 +2032,154 @@ function M.raceBreakDuration(speed)
   local hi = 16 * math.ceil(256 * 16 / speed)
   return (lo + hi) / 2, { lo=lo, hi=hi }
 end
+-- The damage rule on a monster, written once from DESIGN.md "Damage by state" (#571), for the suites that
+-- check what the ROM did to each hit (M.dmgWatch).  Two stages, each from the bytes the hit read:
+--   the element block (vanilla's, CalcTargetDmg): an element the body absorbs heals, one it nulls (or a
+--   ForceField nulls) does 0, one it halves x0.5 (floored), and one it is weak to: x2 on a character
+--   (vanilla's, saturating at $ffff), nothing yet on a monster (its weakness is weighed with its state);
+--   the state factor (Ot6StateDmg), monsters only: a body Broken before the hit (the timer up and the hit
+--   not the one that broke it) takes x2 flat, saturating, unless the hit heals; an unbroken body hit on a
+--   weakness (an element the block found weak, or a weapon type it is weak to on a hit that does not heal)
+--   takes x + floor(x * M.DMG_WEAK_FRAC / 256); anything else is whole (shields or none).  Then Celes's rune
+--   tier on a hit the rune bit: x1, x1.5 (x + x/2), x2.
+-- h = { char, base, elem, ff, absorb, null, half, weak, cls, bpcls, heal, brk, broke, rune, tier }.
+-- Returns the element block's amount and the hit's final amount (before CalcMaxDmg's cap).
+M.DMG_WEAK_FRAC = 77
+function M.dmgOwed(h)
+  local function sat(v) return v > 0xFFFF and 0xFFFF or v end
+  local v, weakE = h.base, false
+  local e = h.elem or 0
+  if e ~= 0 then
+    if (e & ~(h.ff or 0) & 0xFF) == 0 then v = 0
+    elseif (e & (h.absorb or 0)) ~= 0 then v = h.base
+    elseif (e & (h.null or 0)) ~= 0 then v = 0
+    elseif (e & (h.half or 0)) ~= 0 then v = h.base // 2
+    elseif (e & (h.weak or 0)) ~= 0 then
+      if h.char then v = sat(h.base * 2) else weakE = true end
+    end
+  end
+  local elemOut = v
+  if h.char then return elemOut, v end
+  local cls = h.cls or 0
+  local weakC = cls ~= 0 and cls < 0x80 and (cls & (h.bpcls or 0)) ~= 0 and not h.heal
+  if h.brk and not h.broke and not h.heal then v = sat(v * 2)
+  elseif weakE or weakC then v = sat(v + (v * M.DMG_WEAK_FRAC) // 256) end
+  if h.rune then
+    if h.tier == 2 then v = sat(v + v // 2) elseif h.tier == 3 then v = sat(v * 2) end
+  end
+  return elemOut, v
+end
+
+-- Watch every hit CalcTargetDmg resolves and check it against M.dmgOwed (#571).  Read only: three exec
+-- callbacks, at the hit's base (the instruction after CalcTargetDmg's jsl Ot6TargetPre: the amount
+-- CalcDmgMod made, before the element block), at Ot6HitJoin (the element block's amount, and the bytes the
+-- state factor reads), and at CalcMaxDmg (what the factor left).  The body's state is read at the base, before
+-- any chip of this hit; a body whose last shield a take before the hit removed (Cleave's strip) carries its
+-- OT6_HITBRK mark and is judged unbroken.  Skipped, as no question of the rule: a target the hit petrifies or
+-- finds petrified, a hit that went through vanilla's undead-special branch ($11a2 bit 3), the Atma Weapon's
+-- special and a Suplex on the Ghost Train (each its own amount).
+-- opts.filter(rec) -> keep?; opts.tag for the log.  Returns w: w.hits (each rec with .owed, .elemOwed,
+-- .din, .dout), w.bad (the hits that broke the rule), w.check(what) asserts w.bad is empty, w.summary() a line.
+function M.dmgWatch(opts)
+  opts = opts or {}
+  local w = { hits = {}, bad = {} }
+  local tag = opts.tag or "dmg"
+  local tp = M.sym("Ot6TargetPre") & 0xFFFFFF
+  local at = M.sym("CalcTargetDmg") & 0x3FFFFF
+  local base
+  for i = 0, 0x40 do
+    local o = at + i
+    if M.readRomByte(o) == 0x22 and M.readRomByte(o + 1) == (tp & 0xFF) and M.readRomByte(o + 2) == ((tp >> 8) & 0xFF)
+      and M.readRomByte(o + 3) == (tp >> 16) then base = (M.sym("CalcTargetDmg") & 0xFF0000) | ((o + 4) & 0xFFFF); break end
+  end
+  assert(base, "M.dmgWatch: CalcTargetDmg's jsl Ot6TargetPre was not found in the ROM")
+  local HITBRK, SWING = 0x3ECB, 0xEE38
+  local cur
+  emu.addMemoryCallback(function()
+    local y = emu.getState()["cpu.y"] & 0xFF
+    if y > 0x12 or (y & 1) == 1 then cur = nil; return end
+    local mon = y >= 8
+    cur = { y = y, char = not mon, slot = mon and (y - 8) // 2 or y // 2, base = M.readWord(0xF0), f = M.frame,
+      x = emu.getState()["cpu.x"] & 0xFF }
+    if mon then
+      cur.sh = M.readByte(0x3E38 + y)
+      cur.brk = M.readByte(0x3E88 + y) ~= 0
+      cur.marked = (M.readByte(HITBRK) & (1 << cur.slot)) ~= 0
+      cur.brk = cur.brk and not cur.marked
+    end
+    cur.skip = (M.readByte(0x3EE4 + y) & 0x40) ~= 0 or (M.readByte(0x11A2) & 0x08) ~= 0
+  end, emu.callbackType.exec, base)
+  emu.addMemoryCallback(function()
+    if not cur then return end
+    local y = cur.y
+    cur.din = M.readWord(0xF0)
+    cur.elem, cur.ff = M.readByte(0x11A1), M.readByte(0x3EC8)
+    cur.absorb, cur.null = M.readByte(0x3BCC + y), M.readByte(0x3BCD + y)
+    cur.weak, cur.half = M.readByte(0x3BE0 + y), M.readByte(0x3BE1 + y)
+    cur.cls, cur.bpcls = M.readByte(0x57B8), M.readByte(0x3E9C + y)
+    local sw = M.readByte(SWING)
+    cur.rune, cur.tier = (sw & 0x02) ~= 0, (sw >> 4) & 3
+    cur.skip = cur.skip or M.readByte(0x11A9) == 0x04 or M.readByte(0x3410) == 0x5F
+  end, emu.callbackType.exec, M.sym("Ot6HitJoin"))
+  emu.addMemoryCallback(function()
+    local h = cur
+    cur = nil
+    if not h or not h.din then return end
+    h.dout = M.readWord(0xF0)
+    h.heal = (M.readByte(0xF2) & 1) == 1
+    if not h.char then
+      h.broke = not h.brk and not h.marked and M.readByte(0x3E88 + h.y) ~= 0
+      if h.marked then h.broke = true end
+    end
+    if h.skip or (opts.filter and not opts.filter(h)) then return end
+    h.elemOwed, h.owed = M.dmgOwed(h)
+    w.hits[#w.hits + 1] = h
+    local ok = h.din == h.elemOwed and (h.char or h.dout == h.owed)
+    if not ok then w.bad[#w.bad + 1] = h end
+    M.log(string.format("[%s] f%d %s%d base %d elem $%02X%s -> %d (owed %d); %s cls $%02X/$%02X -> %d (owed %d)%s",
+      tag, h.f, h.char and "char" or "mon", h.slot, h.base, h.elem, h.heal and " heal" or "", h.din, h.elemOwed,
+      h.char and "" or string.format("shields %d %s%s", h.sh, h.brk and "Broken" or "unbroken",
+        h.broke and " (this hit broke it)" or ""), h.cls, h.bpcls or 0, h.dout, h.char and h.elemOwed or h.owed,
+      ok and "" or "  ** not the rule"))
+  end, emu.callbackType.exec, M.sym("CalcMaxDmg"))
+  -- the rule a bad hit broke, named for the failure (each mutant goes red at its own rule)
+  function w.ruleOf(h)
+    if h.din ~= h.elemOwed then
+      return h.char and "RULE char-weak: a member's weakness is vanilla's x2"
+        or "RULE no-vanilla-x2: a monster's element block takes no weakness factor"
+    end
+    if h.brk and not h.heal then return "RULE broken-flat: a hit on a body already Broken is x2, no weakness factor on top" end
+    if h.broke then return "RULE breaking-hit: the hit that breaks is judged unbroken (x1.3 on a weakness, no x2)" end
+    if h.owed ~= h.din then return "RULE unbroken-weak: an unbroken weakness hit is x1.3" end
+    return "RULE unbroken-whole: an unbroken hit off every weakness is whole, shields or none"
+  end
+  function w.check(what)
+    for _, h in ipairs(w.bad) do
+      error(string.format("%s: %s -- the hit at f%d on %s %d (base %d, element block %d owed %d, out %d owed %d) is "
+        .. "not the damage rule (DESIGN.md \"Damage by state\")", what, w.ruleOf(h), h.f, h.char and "member" or "monster",
+        h.slot, h.base, h.din, h.elemOwed, h.dout, h.char and h.elemOwed or h.owed), 0)
+    end
+  end
+  function w.summary()
+    local n, k = {}, {}
+    for _, h in ipairs(w.hits) do
+      local c = h.char and "char" or (h.brk and "broken" or (h.broke and "breaking" or "unbroken"))
+      n[c] = (n[c] or 0) + 1
+    end
+    for c, v in pairs(n) do k[#k + 1] = c .. "=" .. v end
+    table.sort(k)
+    return string.format("%d hits (%s), %d off the rule", #w.hits, table.concat(k, " "), #w.bad)
+  end
+  return w
+end
+
 function M.raceDamageBase(drop, shieldMax, broken)
-  return drop / (broken and 4 or shieldMax == 0 and 2 or 1)
+  return drop / (broken and M.DMG_BROKEN_X or shieldMax == 0 and M.DMG_BARE_X or 1)
 end
 -- Whether a monster HP drop the damage watch sees landed on a Broken body
 -- (#542).  The gauge reads Broken from the damage calc of the hit that
 -- empties the last shield, frames before that hit's HP falls, but that hit
--- is judged on the body before it (OT6_HITBRK): a shielded hit.  So the
+-- is judged on the body before it (OT6_HITBRK): an unbroken hit.  So the
 -- first drop by the action that turned the gauge over is the breaking
 -- hit's (false), and only drops after it are broken ones.  A gauge turned
 -- over by something that is no hit (OT6's Break, Filch) or by another
@@ -2047,7 +2202,7 @@ end
 -- The same question asked per pass (#548 item 1).  The watch samples HP once a frame, and the passes of one
 -- action can land on one frame (a multi-hit volley's ApplyDmg calls run back to back): the frame rule above then
 -- prices the whole drop as one hit, shielded when the breaking pass is among them, so the broken passes that
--- follow it in the same frame read x4 too cheap and the hit count is one where it was several.  The passes
+-- follow it in the same frame read M.DMG_BROKEN_X too cheap and the hit count is one where it was several.  The passes
 -- themselves come from ApplyDmg (execActivate's observers: the target's HP at the call and at its common return,
 -- and whether the body was Broken before the pass, i.e. at the end of the pass before it -- #542's rule that a
 -- hit is judged on the body before it).  passes = { { drop, broken }, ... } for one slot this frame; drop the
@@ -2059,14 +2214,14 @@ function M.dropFromPasses(passes, drop, shMax, fallback)
   for _, q in ipairs(passes) do
     if q.drop > 0 then
       sum, n = sum + q.drop, n + 1
-      norm = norm + (q.broken and q.drop // 4 or q.drop)
+      norm = norm + (q.broken and q.drop // M.DMG_BROKEN_X or q.drop)
       race = race + M.raceDamageBase(q.drop, shMax, q.broken)
     end
   end
   local rest = drop - sum
   if rest > 0 then
     n = n + 1
-    norm = norm + (fallback and rest // 4 or rest)
+    norm = norm + (fallback and rest // M.DMG_BROKEN_X or rest)
     race = race + M.raceDamageBase(rest, shMax, fallback)
   end
   return norm, race, n, sum
@@ -2106,9 +2261,9 @@ local function strike(e, line, hit, draw, t)
     -- #542: a hit is judged on the body as it was before the hit landed
     -- (Ot6HitJoin's OT6_HITBRK), so the hit removing the final shield is
     -- still a shielded hit; only the swings after it get the broken x2
-    -- (4 here: per is the shielded-body hit, which is half vanilla's).
+    -- (M.DMG_BROKEN_X here: per is the shielded-body hit).
     local mult = (e.sh or 0) > 0 and 1
-      or ((e.shMax == nil or e.breakUntil) and 4 or 2)
+      or ((e.shMax == nil or e.breakUntil) and M.DMG_BROKEN_X or M.DMG_BARE_X)
     if (e.sh or 0) > 0 and i <= chips then
       e.sh = math.max(0, e.sh - landed)
       if e.sh == 0 and e.shMax ~= nil then e.breakUntil = t + e.breakDuration end
@@ -2864,8 +3019,8 @@ end
 -- per-hit damage this actor's last action landed (shielded-equivalent,
 -- the damage watch's figure), how many hits the action makes, how many of
 -- them chip, and how many shields stand.  The hits up to the break land
--- shielded; every hit past it lands broken, x4 shielded (Ot6ShieldedDmg
--- x0.5 then Ot6BrokenDmg x2).  A gauge already broken (need 0) puts every
+-- shielded; every hit past it lands broken, M.DMG_BROKEN_X shielded (x2
+-- since #571; x4 through v0.53).  A gauge already broken (need 0) puts every
 -- hit in the window.  Returns the expected damage and the hit split, or
 -- nil when the action cannot break (chips < need) or nothing has been
 -- measured (per nil / 0).  Plain arithmetic, so battle_healpolicy can put
@@ -2886,7 +3041,7 @@ function M.killEstimate(o)
   local toBreak = need == 0 and 0 or math.ceil(need * hits / chips)
   if toBreak > hits then return nil end
   local broken = hits - toBreak
-  return per * toBreak + per * 4 * broken, toBreak, broken
+  return per * toBreak + per * M.DMG_BROKEN_X * broken, toBreak, broken
 end
 
 -- Heading for a wipe (#374, as hits needed #395), the arithmetic
@@ -3145,18 +3300,18 @@ function M.raiseDecision(o)
 end
 
 -- The keyed line's boost (#174): boost-Fight through randoms is the
--- default (half damage unbroken plus the swings a pip adds restores
--- vanilla kill speed), but where a member holds a key the formation's
+-- default (the swings a pip adds speed every kill), but where a member
+-- holds a key the formation's
 -- shield row answers to -- a class the weapon or blitz matches, an
 -- element it carries, read off the HUD's revealed cells -- the keyed
 -- line goes first, and unboosted where it chips: pips spent into a
--- standing gauge buy half-damage swings, and the break is what the turn
+-- standing gauge buy swings at half the Broken rate, and the break is what the turn
 -- is for.  So the boost is the SMALLEST that chips the gauge to zero
 -- this turn (0 when the unboosted line already does: SABIN's Pummel is
 -- two bludgeoning hits into Trapper's two shields; LOCKE's ThunderBlade
 -- needs one pip for the second bolt swing), never more than the bank
 -- allows, and all the bank allows when no boost within it reaches the
--- break (the surplus swings then land broken, x4).  Measured on the
+-- break (the surplus swings then land broken, x2).  Measured on the
 -- map-269 trio: the keyed tactical line ends the fight in 3355 frames
 -- against boost-Fight's 8515, 4/15 double kills against 7/15.
 --
@@ -3907,7 +4062,7 @@ function M.treadmillSpends(o)
   return o.hp + o.restore <= o.cost
 end
 -- What the bank goes to when a heal yields (#414): the strongest line if
--- it chips (or its target is Broken, every hit landing x4), else the
+-- it chips (or its target is Broken, every hit landing x2), else the
 -- summon when the actor can cast it, else nothing -- the heal stands.
 -- o.chips, o.broken, o.summon (true when the summon line is open).
 function M.treadmillLine(o)
@@ -8793,7 +8948,7 @@ function Driver:mayKill(actor, s)
     end
   end
   if seen == nil then return nil end
-  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and 4 or 1
+  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and M.DMG_BROKEN_X or 1
   return seen * mult >= M.readWord(BATTLE.MON_HP + s * 2)
 end
 
@@ -8809,7 +8964,7 @@ end
 -- a Fight queued ahead of it took) and gkN_s9.
 function Driver:mayFallFirst(actor, s)
   local hp = M.readWord(BATTLE.MON_HP + s * 2)
-  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and 4 or 1
+  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and M.DMG_BROKEN_X or 1
   local take = 0
   for e = 0, 3 do
     if e ~= actor and M.readWord(0x3BF4 + e * 2) > 0 then
@@ -9384,7 +9539,7 @@ function Driver:finishAim(actor, boost)
       local sh = M.readByte(BATTLE.SH_CUR + s * 2)
       local broken = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0
       local est
-      if broken then est = per * 4 * hits
+      if broken then est = per * M.DMG_BROKEN_X * hits
       else
         est = M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, boost), need = sh })
           or per * hits
@@ -9998,12 +10153,12 @@ function Driver:setzerLine(actor, have)
   -- 2026-10-11), and it buys a throw of M.JACKPOT_ROLLS rolls
   if o.jackpot ~= false and learned and have >= 3 and mp >= 99 and hp >= (o.jackpotHp or 4000) then
     -- one roll's expected landed damage: the faces 1-6 at even odds, each
-    -- face^4 x level x 2, halved by shields or doubled when Broken, capped
-    -- at 9,999 and at the HP
+    -- face^4 x level x 2, doubled when Broken (whole on a shielded body
+    -- since #571), capped at 9,999 and at the HP
     local sum = 0
     for f = 1, 6 do
       local d = M.setzerJackpot(f, level)
-      if broken then d = d * 2 elseif sh > 0 then d = d // 2 end
+      if broken then d = d * 2 elseif sh > 0 and M.DMG_SHIELDED ~= 1 then d = math.floor(d * M.DMG_SHIELDED) end
       sum = sum + math.min(d, 9999, hp)
     end
     local per = sum / 6
@@ -11648,7 +11803,7 @@ function Driver:partyWindow(actor, slot)
   for e2 = 0, 3 do
     if e2 ~= actor and M.readWord(0x3BF4 + e2 * 2) > 0 and (leftMask >> e2) & 1 == 0
        and M.readWord(0x3C1C + e2 * 2) > 0 and self.dmgSeen[e2] then
-      local mult = broken and 4 or 1
+      local mult = broken and M.DMG_BROKEN_X or 1
       window = window + self.dmgSeen[e2] * mult
       parts[#parts + 1] = string.format("e%d:%dx%d", e2, self.dmgSeen[e2], mult)
     end
@@ -11663,7 +11818,7 @@ function Driver:finishInReach(actor)
   if M.FINISH_ZOMBIE == false or rawget(_G, "OT6_FINISH_ZOMBIE") == false then return false end
   local slot = soleTarget()
   if slot == nil or not self.dmgSeen[actor] then return false end
-  local mult = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0 and 4 or 1
+  local mult = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0 and M.DMG_BROKEN_X or 1
   return self.dmgSeen[actor] * mult >= M.readWord(BATTLE.MON_HP + slot * 2)
 end
 
@@ -13916,7 +14071,7 @@ function Driver:aimedBoostPlan(actor, plan)
     for b = 0, boost do
       local mh, oh = M.fightHits(l ~= nil and 2 or 1, b)
       local hits = mh + oh
-      local est = broken and per * 4 * hits
+      local est = broken and per * M.DMG_BROKEN_X * hits
         or M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, b), need = sh })
         or per * hits
       if est * 224 // 256 >= hp then return b, est, hp, sh, broken end
@@ -14879,10 +15034,10 @@ function Driver:makePlanRules(actor)
     if said ~= self.healSaid then self.healSaid = said; M.log(said) end
   end
   -- The boost bank, read here because the press rule spends it.  Spending
-  -- one BP as soon as it is available plays OT6's economy badly: damage
-  -- while a monster still has shields is halved, with ratios
-  -- broken:weak:unweak = 4:2:1, so the intended play is to boost until
-  -- the shield breaks and then hit.  opts.bank means: act unboosted,
+  -- one BP as soon as it is available plays OT6's economy badly: a broken
+  -- monster takes x2 (Octopath's numbers since #571; weak x1.3 while
+  -- unbroken), so the intended play is to boost until the shield breaks
+  -- and then hit.  opts.bank means: act unboosted,
   -- which regenerates BP, until the bank reads at least this value,
   -- then spend.
   local have = M.readByte(BATTLE.BP + actor * 2)
@@ -14921,7 +15076,7 @@ function Driver:makePlanRules(actor)
       for b = 0, boost - 1 do
         local mh, oh = M.fightHits(l ~= nil and 2 or 1, b)
         local hits = mh + oh
-        local est = broken and dh.per * 4 * hits
+        local est = broken and dh.per * M.DMG_BROKEN_X * hits
           or M.killEstimate({ per = dh.per, hits = hits, chips = fightChips(actor, slot, b), need = sh })
           or dh.per * hits
         if est >= hp then
@@ -19273,6 +19428,12 @@ function M.kitBattle(plan, opts)
       pulse("a")
     elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened then
       pulse("b")   -- a window this entry did not open (an earlier entry's, closing)
+    elseif st == 0x24 then
+      -- the Row window, which no entry opens: a LEFT read at the command
+      -- window (a target select's side tap landing as it closed) opened it.
+      -- Back out; the entry is entered again from the command window
+      -- (battle_sixchip's blunt arm sat in it for 9,000 frames, #571's replay)
+      pulse("b")
     elseif st == 0x2A and p.mtek ~= nil then
       -- the MagiTek list (#373, BATTLE.ST_MTEK: two columns, entry = row * 2 + column, the column at $893F and the
       -- row at $8943 per actor): p.mtek is the entry (0 = Fire Beam, the attack $83 + entry)
@@ -21695,9 +21856,9 @@ end
 -- Ot6ClassChip call a body it hit).  A pass deals twice its gil over the
 -- bodies it hit; a body whose row holds the pass's class (classOf(row), the
 -- class the ROM should have used) and stands shielded and unbroken loses a
--- shield, Broken when the last goes; the hit is halved while its shields
--- hold (the breaking one too, #542), doubled on a body Broken before it,
--- capped at 9,999 and at its HP.  Returns the
+-- shield, Broken when the last goes; the hit is x1.3 on a body weak to the
+-- class and unbroken before it (the breaking one too, #542, #571), x2 on a
+-- body Broken before it, capped at 9,999 and at its HP.  Returns the
 -- replayed bodies { [slot] = { hp, sh, brk, cls } }, the passes { { cost,
 -- hits = { {slot, class, want, d, chip} } } }, and every class the ROM used
 -- that classOf did not name (a list of strings, empty when they agree).
@@ -21743,11 +21904,13 @@ function M.setzerReplay(r, classOf)
       end
       h.chip = h.want ~= 0 and (t.cls & h.want) ~= 0 and t.sh > 0 and not t.brk
       -- #542: the hit is judged on the body before it (OT6_HITBRK), so the
-      -- toss that takes the last shield is halved, not doubled
-      local shielded, broken = not t.brk and t.sh > 0, t.brk
+      -- toss that takes the last shield is an unbroken hit, not doubled;
+      -- #571: an unbroken body weak to the toss's type takes x1.3, a Broken
+      -- one x2 flat (Ot6StateDmg; M.dmgOwed's rule)
+      local weak, broken = h.want ~= 0 and (t.cls & h.want) ~= 0 and not t.brk, t.brk
       if h.chip then t.sh = t.sh - 1; if t.sh == 0 then t.brk = true end end
       local d = (2 * p.cost) // n
-      if shielded then d = (d * 8) >> 4 elseif broken and d < 32768 then d = d * 2 end
+      if broken then d = math.min(d * 2, 0xFFFF) elseif weak then d = d + (d * M.DMG_WEAK_FRAC) // 256 end
       d = math.min(d, 9999, t.hp)
       t.hp = t.hp - d
       h.d = d
@@ -23078,11 +23241,11 @@ function Driver:watchDamage()
         w.seen = w.seen + drop
         -- normalized per hit by the state of THIS slot's gauge before
         -- the hit landed: a volley that breaks mid-way lands its rest
-        -- broken (x4 shielded), the breaking hit itself shielded (#542,
+        -- broken (M.DMG_BROKEN_X shielded), the breaking hit itself shielded (#542,
         -- M.brokenForDrop), and the per-hit figure (#165) must not
         -- average the two
         local shMax = M.readByte(BATTLE.SH_MAX + s * 2)
-        local fnorm, frace = (brkHit and (drop // 4) or drop), M.raceDamageBase(drop, shMax, brkHit)
+        local fnorm, frace = (brkHit and (drop // M.DMG_BROKEN_X) or drop), M.raceDamageBase(drop, shMax, brkHit)
         local norm, race, n = fnorm, frace, 1
         local qs = passesOn[s]
         if qs and not M.BREAKPASS_OFF then
@@ -23991,8 +24154,8 @@ function Driver:logBattleLine(menu)
         -- hp, and the shield count beside it: shields live at
         -- $3E38 + entity*2 and monsters are entities 4..9, so slot s is
         -- $3E40 + s*2.  Without the shield count the log shows low
-        -- damage without showing the cause, since shielded damage is
-        -- halved and a broken monster takes 4x.
+        -- damage without showing the cause, since a broken monster takes
+        -- x2 (#571).
         mhp[#mhp + 1] = string.format("s%d:%d/sh%d", s2,
           M.readWord(0x3BFC + s2 * 2), M.readByte(0x3E40 + s2 * 2))
       end
@@ -24538,9 +24701,9 @@ M.newRecoveryTrace(tag, function(e) recoveryEvents[#recoveryEvents + 1] = e end,
     -- list; monster HP falling while that actor's command executes (the
     -- execActor observer above) is credited to the actor's oldest watch,
     -- and a beat after the command returns the figure is settled and
-    -- normalized to shielded-equivalent damage (Ot6ShieldedDmg x0.5 then
-    -- Ot6BrokenDmg x2: broken is x4 shielded, weak or not, so a hit that
-    -- lands on a broken target is /4).  A command that moved nothing (a
+    -- normalized to shielded-equivalent damage (broken is M.DMG_BROKEN_X
+    -- shielded, x2 since #571 and x4 through v0.53, so a hit that lands on
+    -- a broken target is divided by it).  A command that moved nothing (a
     -- reflected cast, a miss) settles at 0; a counter's damage outside
     -- that beat, with no party command executing, is nobody's.  The press
     -- rule that consumes

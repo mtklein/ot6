@@ -259,7 +259,7 @@
     <div class="sub">For players who know Final Fantasy III</div>
     <ul>
       <li><b>Shields and weaknesses.</b> Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-        shield. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
+        shield and does 1.3&times; damage. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
       <li><b>Boost Points.</b> Each character has Boost Points. Pressing the R Button while choosing a command spends
         points to make an action stronger, surer, wider or longer.</li>
       <li><b>One job, one kit.</b> Every character has one job and a kit of up to eight skills. Most skills cost MP,
@@ -290,7 +290,7 @@
     <div class="sub">What the new marks mean</div>
     <figure class="annotated"><div class="shotwrap"><img class="shot" src="img/aura.png" alt=""><span class="mk" style="left:22%;top:41%">1</span><span class="mk" style="left:37%;top:41%">2</span><span class="mk" style="left:19%;top:55%">3</span><span class="mk" style="left:61.5%;top:69%">4</span><span class="mk" style="left:41.2%;top:85.4%">5</span><span class="mk" style="left:83%;top:40%">6</span></div></figure>
     <ol class="keys">
-      <li><b>Shields left.</b> The number beside the shield icon. While it is above zero, the monster takes half
+      <li><b>Shields left.</b> The number beside the shield icon. At zero the monster is broken and takes double
         damage.</li>
       <li><b>A weakness you have found.</b> Its icon: an element, or a weapon type.</li>
       <li><b>A weakness not yet found.</b> A grey question mark. Hit it with the right thing and it turns into an
@@ -316,15 +316,16 @@
     <h2>Reading the display</h2>
     <p>Under each enemy is one line. First comes a shield icon and a number: how many shields the enemy has left.
     Then there is one cell for each weakness. A grey <b>?</b> is a weakness you have not found yet. Once you hit it,
-    the cell shows the icon of the element or weapon type.</p>
+    the cell shows the icon of the element or weapon type. The cells keep one order, weapon types first: Sword,
+    Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.</p>
     <p>A few enemies have no shields and show no line.</p>
     <div class="clear"></div>
     <h2>Taking shields</h2>
     <figure class="fig-left"><img class="shot" src="img/shields.png" alt="">
       <figcaption>A found weakness shows its icon. This guard is down to one shield.</figcaption></figure>
-    <p>While an enemy has shields it takes half damage. Each hit that matches a weakness removes one shield. A hit
-    that matches both an element and a weapon type removes two, and an attack that strikes several times removes a
-    shield per hit.</p>
+    <p>A hit on a weakness does 1.3&times; damage and removes one shield; other hits do normal damage, shields or
+    not. A hit that matches both an element and a weapon type removes two, and an attack that strikes several times
+    removes a shield per hit.</p>
     <p>A weakness you find is remembered for every enemy of that kind, in later battles and in your save. Scan
     reveals all of a kind's weaknesses at once.</p>
     <div class="clear"></div>
@@ -344,23 +345,24 @@
     <table class="compact">
       <tr><th style="width:0.75in">Type</th><th>Weapons and skills</th></tr>
       <tr><td class="k">Sword</td><td>swords but the curved ones; Edgar's Chain Saw</td></tr>
-      <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws, Gau's fangs; Locke's Trickshot and Dismantle</td></tr>
       <tr><td class="k">Spear</td><td>spears; Edgar's Drill</td></tr>
+      <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws, Gau's fangs; Locke's Trickshot and Dismantle</td></tr>
       <tr><td class="k">Katana</td><td>katanas and the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar); Cyan's SwdTech</td></tr>
-      <tr><td class="k">Blunt</td><td>fists, knuckles, rods, brushes, flails, clubs; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw</td></tr>
       <tr><td class="k">Ranged</td><td>thrown stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
+      <tr><td class="k">Blunt</td><td>fists, knuckles, rods, brushes, flails, clubs; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw</td></tr>
     </table>
     <p>Skills have a type of their own: Pummel is Blunt whatever Sabin wears, and Edgar's Chain Saw is a Sword hit.
     A weapon with an element hits the weapon's type and its element at once.</p>
     <h2>Elements</h2>
-    <p>Fire, ice, lightning, wind, earth, water, holy and poison. A spell hits the weakness of its element, and the
+    <p>Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the weakness of its element, and the
     Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the usual extra
     damage.</p>
     <h2>Break!</h2>
     <figure class="fig-right"><img class="shot" src="img/break.png" alt="">
       <figcaption>Broken: the Whelk's head shows the broken shield, and a beam on it does double.</figcaption></figure>
     <p>When the last shield falls, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
-    hits on it do double damage. The hit that breaks it still does half, so the payoff comes on the next hit.</p>
+    every hit on it does double damage, on a weakness or not. The hit that breaks it is still a hit on an unbroken
+    enemy (1.3&times;), so the payoff comes on the next hit.</p>
     <p>When it recovers, its shields come back. So plan the break: strip the shields, then hit hard while it is
     down.</p>
     <div class="clear"></div>
@@ -395,8 +397,8 @@
     <p>Some characters have an <b>ultimate</b>, offered only at 3 BP. It can be used again whenever the bank holds
     three. Each hero's page says what theirs is.</p>
     <div class="tip" data-label="TIP">
-      <p>Unbroken enemies take about half damage, and everyone starts with one point. A one-point boosted Fight is a
-      good habit in random battles: the extra swing makes up for the shields.</p>
+      <p>Everyone starts with one point. A one-point boosted Fight is a good habit in random battles: the extra swing
+      is an extra chance to chip a shield, and a broken enemy takes double.</p>
     </div>
   </div>
 </section>
@@ -571,13 +573,13 @@
           at 3 BP it also sends each absorbed spell back at its caster. The BP from absorbing is limited to one per
           round.</li>
         <li><b>The rune.</b> A spell with an element that Runic absorbs leaves that element on her blade for the
-          rest of the battle. Her weapon's hits carry it onto any enemy weak to it: double damage and a shield a
-          hit. On other enemies it does nothing. Its icon stands beside her name, and her swing takes its colour
+          rest of the battle. Her weapon's hits carry it onto any enemy weak to it: 1.3&times; damage (2&times; once
+          it is broken) and a shield a hit. On other enemies it does nothing. Its icon stands beside her name, and her swing takes its colour
           when it bites.</li>
         <li><b>Blade rows</b> put an element on her blade directly, one row for each element she can cast (Ice, and
           what her Esper lends), for her turn and the MP of her cheapest spell of it. Boost one as you would the
-          spell: Fire Blade becomes a Fire 2 Blade, then a Fire 3 Blade, for that spell's MP, and bites for 3&times;
-          and 4&times; where a plain blade bites for 2&times;.</li>
+          spell: Fire Blade becomes a Fire 2 Blade, then a Fire 3 Blade, for that spell's MP, and bites for 1.5&times;
+          and 2&times; on top of a plain blade's.</li>
         <li><b>&#9733; Break Blade</b>, her Break spell on the blade, learned on the Floating Continent when Celes
           turns her sword on Kefka. At 3
           BP, for 99 MP: for three of her turns every hit of her weapon takes a shield, whatever the enemy's
@@ -664,7 +666,7 @@
   <div class="runhead"><span>The characters</span><span class="mark">Sabin</span></div>
   <div class="body">
     <div class="char">
-      <div class="charhead"><img class="portrait" src="img/portrait_sabin.png" alt=""><span class="name">Sabin</span><span class="job">Monk</span><span class="arms">Blunt &middot; Dagger</span></div>
+      <div class="charhead"><img class="portrait" src="img/portrait_sabin.png" alt=""><span class="name">Sabin</span><span class="job">Monk</span><span class="arms">Dagger &middot; Blunt</span></div>
       <figure class="fig-right"><img class="shot" src="img/sabin.png" alt="">
         <figcaption>Every Blitz with its element or type icon and its price.</figcaption></figure>
       <p>Blitzes are chosen from a list; there are no button codes to enter. Sabin learns them by level.</p>
@@ -887,17 +889,17 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_narshe.png" alt="">
       <figcaption>Narshe, the mining town in the snow.</figcaption></figure>
     <div class="area"><h3>Narshe</h3>
-      <p>Guards break to Ranged; Lobos to Dagger, Spear or fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (fire for Were-Rats, poison for Repo Men). A Vaporite has one shield and breaks to fire, holy, Dagger or Blunt.</p>
+      <p>Guards break to Ranged; Lobos to Spear, Dagger or fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (fire for Were-Rats, poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, fire or holy.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42 -->
       <p class="boss"><b>Whelk.</b> Hit the head, never the shell. The head has four shields and breaks to Ranged or fire; the shell shows no shield line and answers with MegaVolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2006, ff6/src/battle/ot6_hud.asm:2008, ff6/src/battle/ot6_break.asm:216 (head + fire), ff6/src/battle/monster_prop.dat species $134; docs/design/bosses-wob.md:137-156 -->
-      <p class="boss"><b>Marshal.</b> Four shields; Dagger, Spear or poison breaks him, and his Lobos (three shields) break to Dagger, Spear or fire. The moogles' spears are keys too. Send in a healthy squad, Mog's if you can.</p>
+      <p class="boss"><b>Marshal.</b> Four shields; Spear, Dagger or poison breaks him, and his Lobos (three shields) break to Spear, Dagger or fire. The moogles' spears are keys too. Send in a healthy squad, Mog's if you can.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2014, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/monster_prop.dat species $064; docs/design/bosses-wob.md:167-175 -->
       <p class="boss"><b>Kefka (the Narshe defense).</b> Six shields; Sword, Dagger, fire or poison breaks him. Arrive holding Boost Points and break him first. His Troopers break to Sword, Dagger or Katana, his Riders to Dagger or Katana.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2050, ff6/src/battle/ot6_break.asm:226 (poison|fire add), ff6/src/battle/ot6_hud.asm:2097, ff6/src/battle/ot6_hud.asm:2101; docs/design/bosses-wob.md:650-676; the Ice 2 wind-up is from the doc only: UNVERIFIED in source -->
     </div>
     <div class="area"><h3>Figaro Castle and the South Figaro cave</h3>
-      <p>In the cave, Bleary, Crawly and Hornet are all weak to fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Blunt, Ranged), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take poison.</p>
+      <p>In the cave, Bleary, Crawly and Hornet are all weak to fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Ranged, Blunt), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2439, ff6/src/battle/ot6_hud.asm:2441, ff6/src/battle/ot6_hud.asm:2443, sub_battle_group.dat map 72 (group 59); ff6/src/battle/ot6_hud.asm:2426, ff6/src/battle/ot6_hud.asm:2430, ff6/src/battle/ot6_hud.asm:2433, world_battle_group.dat groups 3 and 5; ff6/src/battle/ot6_break.asm:238-240 -->
     </div>
     <div class="area"><h3>South Figaro</h3>
@@ -920,9 +922,9 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2042, ff6/src/battle/ot6_break.asm:218 (holy add), ff6/src/battle/ot6_hud.asm:2044 (Ipooh), ff6/src/battle/monster_prop.dat species $103; docs/design/bosses-wob.md:200-285 (the Bio Blaster targeting is a doc measurement: UNVERIFIED in source) -->
     </div>
     <div class="area"><h3>The Lete River</h3>
-      <p>On the raft, fire breaks Pterodons, Nautiloids and Exocites alike; Pterodons also take Sword or Ranged, Nautiloids Blunt or Ranged, Exocites Sword or Blunt. The passage toward Narshe holds 1st Class guards (Blunt, Ranged, poison) and Wild Rats (Sword, Dagger, fire).</p>
+      <p>On the raft, fire breaks Pterodons, Nautiloids and Exocites alike; Pterodons also take Sword or Ranged, Nautiloids Ranged or Blunt, Exocites Sword or Blunt. The passage toward Narshe holds 1st Class guards (Ranged, Blunt, poison) and Wild Rats (Sword, Dagger, fire).</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3517, ff6/src/battle/ot6_hud.asm:3520, ff6/src/battle/ot6_hud.asm:3524, ff6/src/battle/ot6_hud.asm:2480, ff6/src/battle/ot6_hud.asm:2483; docs/design/break-coverage-wob.md:125-138, 258-275; the mapping of map 48 to this area is UNVERIFIED (the doc calls it "Narshe's back way with Banon") -->
-      <p class="boss"><b>Ultros (Lete River).</b> Five shields; fire, lightning, Sword and Ranged break him, and he absorbs water.</p>
+      <p class="boss"><b>Ultros (Lete River).</b> Five shields; Sword, Ranged, fire and lightning break him, and he absorbs water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2046, ff6/src/battle/monster_prop.dat species $12c (weak fire|bolt, absorbs water); docs/design/bosses-wob.md:288-306 -->
     </div>
     <div class="area"><h3>The Imperial Camp and Doma</h3>
@@ -955,21 +957,21 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2120, ff6/src/battle/ot6_hud.asm:2122, ff6/src/battle/ot6_hud.asm:2124, ff6/src/battle/monster_prop.dat species $03a, $05e, $059 (absorb water); docs/design/bosses-wob.md:743-765; "Nikeah has no fights": no pool found for it in sub_battle_group.dat, UNVERIFIED by name -->
     </div>
     <div class="area"><h3>Zozo</h3>
-      <p>Poison (Bio Blaster) breaks every common body here. HadesGigas take Blunt or Ranged, Gabbldegaks Dagger or Ranged, Harvesters Sword or Spear, SlamDancers Sword or Katana. A lone SlamDancer casts a tier-2 spell every turn, so break it first.</p>
+      <p>Poison (Bio Blaster) breaks every common body here. HadesGigas take Ranged or Blunt, Gabbldegaks Dagger or Ranged, Harvesters Sword or Spear, SlamDancers Sword or Katana. A lone SlamDancer casts a tier-2 spell every turn, so break it first.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2315, ff6/src/battle/ot6_hud.asm:2320, ff6/src/battle/ot6_hud.asm:2323, ff6/src/battle/ot6_hud.asm:2325; sub_battle_group.dat maps 221 and 225; docs/design/zozo-street.md:21-47 (the lone SlamDancer's spell loop is from the doc, not re-read in the AI script) -->
-      <p class="boss"><b>Dadaluma.</b> Six shields; Dagger, Blunt and poison break him. His Iron Fists (two shields; Blunt, Ranged) join at half health: clear them with the AutoCrossbow, and break him while he crouches to jump.</p>
+      <p class="boss"><b>Dadaluma.</b> Six shields; Dagger, Blunt and poison break him. His Iron Fists (two shields; Ranged, Blunt) join at half health: clear them with the AutoCrossbow, and break him while he crouches to jump.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2138, ff6/src/battle/ot6_hud.asm:2140, ff6/src/battle/monster_prop.dat species $107 (weak poison); docs/design/bosses-wob.md:786-801 -->
     </div>
     <div class="area"><h3>The Opera House</h3>
       <p>In the rafters, Sewer Rats and Vermin have two shields and break to Spear or Blunt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2147, ff6/src/battle/ot6_hud.asm:2149, comment ff6/src/battle/ot6_hud.asm:2142-2146 -->
-      <p class="boss"><b>Ultros (opera stage).</b> Six shields; fire, lightning, Sword and Ranged break him, and he absorbs water.</p>
+      <p class="boss"><b>Ultros (opera stage).</b> Six shields; Sword, Ranged, fire and lightning break him, and he absorbs water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2151, ff6/src/battle/monster_prop.dat species $12d (weak fire|bolt, absorbs water); docs/design/bosses-wob.md:805-820 -->
     </div>
     <div class="area"><h3>Vector: the Magitek Research Facility</h3>
       <p>The machines (Garm, Commando, ProtoArmor, Pipsqueak, Trapper, Chaser) mostly break to Dagger or Ranged and to lightning or water. Flan takes Ranged or fire. Rhinox takes only Ranged; Gobbler Dagger or Katana.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2178, ff6/src/battle/ot6_hud.asm:2185, ff6/src/battle/ot6_hud.asm:2190, ff6/src/battle/ot6_hud.asm:2194, ff6/src/battle/ot6_hud.asm:2206, ff6/src/battle/ot6_hud.asm:2210, ff6/src/battle/ot6_hud.asm:2198, ff6/src/battle/ot6_hud.asm:2218, ff6/src/battle/ot6_hud.asm:2214; docs/design/break-coverage-vector.md:237-258, 475-500 -->
-      <p class="boss"><b>Ifrit and Shiva.</b> Ifrit: seven shields, weak to ice and Dagger, absorbs fire. Shiva: six shields, weak to fire and Sword, absorbs ice. Change elements when they swap.</p>
+      <p class="boss"><b>Ifrit and Shiva.</b> Ifrit: seven shields, weak to Dagger and ice, absorbs fire. Shiva: six shields, weak to Sword and fire, absorbs ice. Change elements when they swap.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2153, ff6/src/battle/ot6_hud.asm:2155, ff6/src/battle/monster_prop.dat species $108, $109; docs/design/bosses-wob.md:822-851 -->
       <p class="boss"><b>Number 024.</b> Seven shields; Sword or Dagger always breaks it. Its elemental wall keeps changing, so rely on weapons rather than spells.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2157, ff6/src/battle/monster_prop.dat species $10a (no fixed weakness); docs/design/bosses-wob.md:853-872 -->
@@ -988,9 +990,9 @@
     <div class="area"><h3>Esper Mountain and Thamasa</h3>
       <p>On the mountain, Mandrakes and Slurms take fire, Insecares fire or wind; Adamanchyts have five shields (Dagger, Blunt). Near Thamasa, Cephalers take lightning, Chimeras and Baskervors poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2526, ff6/src/battle/ot6_hud.asm:2541, ff6/src/battle/ot6_hud.asm:2529, ff6/src/battle/ot6_hud.asm:2534, ff6/src/battle/ot6_hud.asm:2514, ff6/src/battle/ot6_hud.asm:2517, ff6/src/battle/ot6_hud.asm:2520, ff6/src/battle/ot6_break.asm:244-246; docs/design/break-coverage-wob.md:180-221, docs/design/wob-side-trips.md:105-113 (the Adamanchyt sneeze is a lab finding in the doc: UNVERIFIED in source) -->
-      <p class="boss"><b>Ultros (Esper Mountain).</b> Seven shields; fire, lightning, Sword and Ranged break him. The fight ends by script, so a break does not change the outcome; do not burn Boost Points on it.</p>
+      <p class="boss"><b>Ultros (Esper Mountain).</b> Seven shields; Sword, Ranged, fire and lightning break him. The fight ends by script, so a break does not change the outcome; do not burn Boost Points on it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2249, ff6/src/battle/monster_prop.dat species $12e; docs/design/bosses-wob.md:941-952 -->
-      <p class="boss"><b>FlameEater.</b> Seven shields; ice, water and Dagger break it, and it absorbs fire, so keep Fire off it. Its Balloons have one shield and explode: clear them with a spell that hits all.</p>
+      <p class="boss"><b>FlameEater.</b> Seven shields; Dagger, ice and water break it, and it absorbs fire, so keep Fire off it. Its Balloons have one shield and explode: clear them with a spell that hits all.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2251, ff6/src/battle/ot6_hud.asm:2253, ff6/src/battle/ot6_break.asm:260 (water add), ff6/src/battle/monster_prop.dat species $116 (weak ice, absorbs fire); docs/design/bosses-wob.md:956-980 -->
     </div>
     <div class="area"><h3>The Cave to the Sealed Gate</h3>
@@ -998,15 +1000,15 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2340, ff6/src/battle/ot6_hud.asm:2344, ff6/src/battle/ot6_hud.asm:2349, ff6/src/battle/ot6_hud.asm:2351, ff6/src/battle/ot6_hud.asm:2355; ff6/src/battle/monster_prop.dat species $06e, $0e5, $0b3, $048, $082 (weak and absorb bytes); docs/design/break-coverage-gate.md:15-24 -->
     </div>
     <div class="area"><h3>The Floating Continent</h3>
-      <p>Behemoths take Sword, Spear or ice; Dragons Spear, Katana or lightning. Apokryphoses, Misfits and Brainpans take Sword, Dagger or Blunt. A Naughty has three shields and breaks to fire, lightning, holy, Sword, Spear or Ranged.</p>
+      <p>Behemoths take Sword, Spear or ice; Dragons Spear, Katana or lightning. Apokryphoses, Misfits and Brainpans take Sword, Dagger or Blunt. A Naughty has three shields and breaks to Sword, Spear, Ranged, fire, lightning or holy.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2257, ff6/src/battle/ot6_hud.asm:2259, ff6/src/battle/ot6_hud.asm:2265, ff6/src/battle/ot6_hud.asm:2267, ff6/src/battle/ot6_hud.asm:2274, ff6/src/battle/ot6_hud.asm:2545; sub_battle_group.dat maps 393 and 394 (groups 123, 112); docs/design/break-coverage-wob.md:223-236 -->
       <p class="boss"><b>Air Force.</b> Eight shields; Ranged (the AutoCrossbow), lightning and water break it. Once both pods fall, a Speck absorbs spells: any weapon breaks its one shield.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2286, ff6/src/battle/ot6_hud.asm:2288, ff6/src/battle/ot6_hud.asm:2290, ff6/src/battle/ot6_hud.asm:2292, ff6/src/battle/monster_prop.dat species $113; docs/design/bosses-wob.md:1027-1056 (the Launcher cancel is from the doc only: UNVERIFIED in source) -->
-      <p class="boss"><b>AtmaWeapon.</b> Eleven shields; fire, ice, lightning, Sword and Dagger all work. Bank Boost Points, break it, then spend them while it is down.</p>
+      <p class="boss"><b>AtmaWeapon.</b> Eleven shields; Sword, Dagger, fire, ice and lightning all work. Bank Boost Points, break it, then spend them while it is down.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2295, ff6/src/battle/ot6_break.asm:252 (fire|ice|bolt add), docs/design/bosses-wob.md:1059-1081 (the Flare Star wind-up is from the doc only: UNVERIFIED in source) -->
-      <p class="boss"><b>Ultros and Chupon (airship deck).</b> Ultros has seven shields (fire, lightning, poison, Sword, Ranged), Chupon four (ice, water, Ranged). Spend banked Boost Points early: Chupon's Sneeze removes a character.</p>
+      <p class="boss"><b>Ultros and Chupon (airship deck).</b> Ultros has seven shields (Sword, Ranged, fire, lightning, poison), Chupon four (Ranged, ice, water). Spend banked Boost Points early: Chupon's Sneeze removes a character.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2282, ff6/src/battle/ot6_break.asm:262, ff6/src/battle/ot6_hud.asm:2284, ff6/src/battle/monster_prop.dat species $168, $12f; docs/design/bosses-wob.md:983-1025 -->
-      <p class="boss"><b>Nerapa.</b> Five shields; ice, lightning, holy, Sword and Dagger break it. It absorbs fire.</p>
+      <p class="boss"><b>Nerapa.</b> Five shields; Sword, Dagger, ice, lightning and holy break it. It absorbs fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2298, ff6/src/battle/monster_prop.dat species $118 (absorbs fire); docs/design/bosses-wob.md:1083-1130 (Reflect is a doc measurement) -->
     </div>
   </div>
@@ -1025,7 +1027,7 @@
     <div class="area"><h3>Albrook, Tzen and Mobliz</h3>
       <p>Tzen's desert deals EarthGuards, Peepers and Black Drgns as on the island. On Mobliz's plain, Buffalax take Blunt; Delta Bugs Spear or Blunt; Bloompires Sword or fire; Lizards Sword, Spear or ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2650, ff6/src/battle/ot6_hud.asm:2657, ff6/src/battle/ot6_hud.asm:2642, ff6/src/battle/ot6_hud.asm:2654; world_battle_group.dat groups 36-39; docs/design/wor-coverage.md:105-142. Albrook's own pool is UNVERIFIED (not identified) -->
-      <p class="boss"><b>Phunbaba.</b> Weak to poison; absorbs lightning, so Bolt only heals him. Blunt and Ranged break him; the last meeting also takes Sword.</p>
+      <p class="boss"><b>Phunbaba.</b> Weak to poison; absorbs lightning, so Bolt only heals him. Ranged and Blunt break him; the last meeting also takes Sword.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2799, ff6/src/battle/ot6_hud.asm:2805, ff6/src/battle/ot6_hud.asm:2810, ff6/src/battle/monster_prop.dat species $16b, $16d (weak poison, absorbs bolt); ff6/src/battle/ot6_hud.asm:2785-2794 comments -->
     </div>
     <div class="area"><h3>Nikeah, South Figaro and Figaro Castle</h3>
@@ -1041,9 +1043,9 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2859, ff6/src/battle/monster_prop.dat species $14b (weak bolt, absorbs wind) -->
     </div>
     <div class="area"><h3>Kohlingen and Darill's Tomb</h3>
-      <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to fire, holy, Blunt or Ranged (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or fire.</p>
+      <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to Ranged, Blunt, fire or holy (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2751, ff6/src/battle/ot6_hud.asm:2761, ff6/src/battle/ot6_hud.asm:2756, ff6/src/battle/ot6_hud.asm:2769, ff6/src/battle/ot6_hud.asm:2765; sub_battle_group.dat maps 298-300; docs/design/wor-coverage.md:225, 289-290 -->
-      <p class="boss"><b>Dullahan.</b> Ten shields; Dagger, Blunt, Ranged and fire break it, and it absorbs ice. Setzer's cards and dice are Ranged.</p>
+      <p class="boss"><b>Dullahan.</b> Ten shields; Dagger, Ranged, Blunt and fire break it, and it absorbs ice. Setzer's cards and dice are Ranged.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2774, ff6/src/battle/monster_prop.dat species $11c (weak fire, absorbs ice); ff6/src/battle/ot6_hud.asm:2760-2780 comment -->
     </div>
   </div>
@@ -1054,7 +1056,7 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_owzer.png" alt="">
       <figcaption>Owzer's House, by night.</figcaption></figure>
     <div class="area"><h3>Owzer's House, Jidoor</h3>
-      <p>Vindr have one shield and dodge blades; use fire. Wild Cats (one shield, in fours) take Dagger, Katana or fire. SoulDancers take Katana, Blunt or poison; Crushers fire, Dagger or Ranged.</p>
+      <p>Vindr have one shield and dodge blades; use fire. Wild Cats (one shield, in fours) take Dagger, Katana or fire. SoulDancers take Katana, Blunt or poison; Crushers Dagger, Ranged or fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2939, ff6/src/battle/ot6_hud.asm:2949, ff6/src/battle/ot6_hud.asm:2943, ff6/src/battle/ot6_hud.asm:2946; sub_battle_group.dat map 207 (group 157) -->
       <p class="boss"><b>Chadarnook.</b> One half of the fight shows no shield line; do not attack it. The other half has six shields and breaks to Spear, Katana, fire or holy; it absorbs lightning.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2962, ff6/src/battle/ot6_hud.asm:2965, ff6/src/battle/monster_prop.dat species $148 (weak fire|holy, absorbs bolt) -->
@@ -1062,7 +1064,7 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2959, ff6/src/battle/ot6_hud.asm:2952, ff6/src/battle/ot6_hud.asm:2950-2956 comments (Runic note is a source comment, not re-measured) -->
     </div>
     <div class="area"><h3>Doma Castle</h3>
-      <p>Rain Men take Blunt or Ranged; Pan Doras Blunt, Ranged, fire or holy; Samurai and Barb-e Sword or Katana; Suriander Katana, Ranged or holy; Parasites Katana or fire. Holy breaks Rain Men, Pan Doras and Suriander.</p>
+      <p>Rain Men take Ranged or Blunt; Pan Doras Ranged, Blunt, fire or holy; Samurai and Barb-e Sword or Katana; Suriander Katana, Ranged or holy; Parasites Katana or fire. Holy breaks Rain Men, Pan Doras and Suriander.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3228, ff6/src/battle/ot6_hud.asm:3225, ff6/src/battle/ot6_hud.asm:3231, ff6/src/battle/ot6_hud.asm:3215, ff6/src/battle/ot6_hud.asm:3235, ff6/src/battle/ot6_hud.asm:3223; sub_battle_group.dat maps 125, 126, 144, 317-322; docs/design/wor-coverage.md:312-316 -->
       <p class="boss"><b>Curley, Larry and Moe.</b> Four shields each. Curley: Katana, Ranged, ice, water; absorbs fire. Larry: Spear, Ranged, fire; absorbs ice. Moe: Sword, Blunt; absorbs lightning.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3253, ff6/src/battle/ot6_hud.asm:3256, ff6/src/battle/ot6_hud.asm:3259, ff6/src/battle/monster_prop.dat species $11f, $120, $121 -->
@@ -1126,15 +1128,15 @@
     <div class="area"><h3>Kefka's Tower</h3>
       <p>Machines (Dueller, Fortis, Junk, IronHitman, Innoc, Scullion, Prometheus, Sky Base) break to Spear or Ranged and to lightning or water. Ghosts and casters (Dark Force, Didalos, Madam, Hemophyte, Vectagoyle) break to Ranged; most also to holy.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3360-3425 (the tower's rows); sub_battle_group.dat maps 287-355, 409, 410 -->
-      <p class="boss"><b>Doom, Goddess and Poltrgeist (statues).</b> Ten, eight and eight shields. Doom: Katana, Ranged, holy; absorbs ice and poison. Goddess: Spear, Ranged; absorbs lightning and holy. Poltrgeist: Blunt, Ranged, poison; absorbs fire and wind.</p>
+      <p class="boss"><b>Doom, Goddess and Poltrgeist (statues).</b> Ten, eight and eight shields. Doom: Katana, Ranged, holy; absorbs ice and poison. Goddess: Spear, Ranged; absorbs lightning and holy. Poltrgeist: Ranged, Blunt, poison; absorbs fire and wind.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3443, ff6/src/battle/ot6_hud.asm:3447, ff6/src/battle/ot6_hud.asm:3450, ff6/src/battle/monster_prop.dat species $127, $128, $129 -->
       <p class="boss"><b>Guardian.</b> Ten shields; Spear, Ranged, lightning and water break it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3438, ff6/src/battle/monster_prop.dat species $112 (weak bolt|water) -->
-      <p class="boss"><b>Inferno, Striker and Rough.</b> Inferno: six shields; lightning, Spear, Ranged; absorbs fire. Striker: fire, Spear, Katana; absorbs ice. Rough: ice, Katana, Ranged; absorbs lightning.</p>
+      <p class="boss"><b>Inferno, Striker and Rough.</b> Inferno: six shields; Spear, Ranged, lightning; absorbs fire. Striker: Spear, Katana, fire; absorbs ice. Rough: Katana, Ranged, ice; absorbs lightning.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3428, ff6/src/battle/ot6_hud.asm:3432, ff6/src/battle/ot6_hud.asm:3435, ff6/src/battle/monster_prop.dat species $10c, $142, $141 -->
-      <p class="boss"><b>Atma.</b> Ten shields; Spear or Katana breaks it. It absorbs poison, wind, holy, earth and water.</p>
+      <p class="boss"><b>Atma.</b> Ten shields; Spear or Katana breaks it. It absorbs wind, holy, poison, earth and water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3454, ff6/src/battle/monster_prop.dat species $17d (absorb byte) -->
-      <p class="boss"><b>Gold Drgn and Skull Drgn.</b> Six shields each. Gold: Spear, Katana, water; absorbs lightning. Skull: Blunt, Ranged, fire, holy; absorbs poison.</p>
+      <p class="boss"><b>Gold Drgn and Skull Drgn.</b> Six shields each. Gold: Spear, Katana, water; absorbs lightning. Skull: Ranged, Blunt, fire, holy; absorbs poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3458, ff6/src/battle/ot6_hud.asm:3462, ff6/src/battle/monster_prop.dat species $150, $151 -->
     </div>
   </div>

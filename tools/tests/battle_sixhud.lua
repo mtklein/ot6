@@ -12,35 +12,39 @@
 -- line's cells are what is under test, not how the bytes got there
 -- (battle_sixchip reveals each class by a real hit and reads its cell).
 --
---   1. hidden.  Guard A's row := sword|dagger|blunt|ranged, Guard B's :=
---      katana|spear, no elements, nothing revealed: A's line draws four grey
+--   The order is Octopath's (#571): Sword, Spear, Dagger, Katana, Ranged,
+--   Blunt, then the elements Fire, Ice, Bolt, Wind, Pearl, Poison, Earth,
+--   Water (ORDER below, the design; the ROM's Ot6WeakOrderTbl must agree).
+--   1. hidden.  Guard A's row := sword|spear|dagger|katana, Guard B's :=
+--      ranged|blunt, no elements, nothing revealed: A's line draws four grey
 --      '?', B's two and two blanks.
---   2. revealed.  Both rows revealed: A's four cells are the sword, dagger,
---      blunt and ranged glyphs and B's first two the katana and spear glyphs,
---      each the design's cell (GLYPH below), each white; the six cells are
---      six different tiles; each tile's pixels in VRAM (the battle font,
---      byte $B000 + cell*16) are the ROM font's, differ from the other
---      five's, and the dagger, blunt, katana and spear are the redrawn art
---      (ART: the dagger level, blunt a mallet, the katana vanilla's mirrored,
---      the spear upright; the sword and ranged's thrown star are vanilla's).
+--   2. revealed.  Both rows revealed: A's four cells are the sword, spear,
+--      dagger and katana glyphs and B's first two the ranged and blunt
+--      glyphs, each the design's cell (CLASSES below), each white; the six
+--      cells are six different tiles; each tile's pixels in VRAM (the battle
+--      font, byte $B000 + cell*16) are the ROM font's, differ from the other
+--      five's, and are FF6's own item-type icons (ART: the sword, the lance,
+--      the dagger, the katana, the shuriken, the rod; #571, the owner's).
 --      Screenshot sixhud_six: the six icons, on two bodies.
 --   3. every class in every cell it can take.  For each class c, a row of c
---      and the classes below it (c alone; c and one below; ...): the class
---      sits in the cell its rank says, up to the fourth.
+--      and the classes before it in the order (c alone; c and one before;
+--      ...): the class sits in the cell its rank says, up to the fourth.
 --   4. a body every class breaks draws one cell for its classes, the
 --      any-weapon mark (OT6_ANYWEAPON, the sparkle $DF, white; six icons
 --      would not fit the line's four cells).  A's row := all six: with
 --      nothing revealed its classes are one grey '?' and the other three
 --      cells blank; with any one class revealed (each of the six in turn),
---      and with all six, the one cell is the mark; behind a weak element the
---      mark is the cell after the element's.  The mark's tile is none of the
+--      and with all six, the one cell is the mark; with a weak element the
+--      mark is the cell before the element's (the types come first).  The mark's tile is none of the
 --      six classes' and its pixels differ from each of theirs.  Screenshots
 --      sixhud_any_hidden, sixhud_any.
 --   5. a five-class body still draws class by class.  Each of the six rows
---      of five classes, all revealed: the first four of its classes in bit
+--      of five classes, all revealed: the first four of its classes in the
 --      order, and the [sixhud] MEASURED line names the fifth, which the line
---      has no cell for (elements and classes past four cells are not drawn:
---      the known limit).
+--      has no cell for (keys past four cells are not drawn: the known limit).
+--   6. types and elements in the one order (#571).  Rows mixing types and
+--      weak elements, nothing revealed but the types: the cells are the keys
+--      in ORDER, the types before the elements, up to four.
 --
 -- Mutants (build/attempts/wt/v051-six-classes/newsuites/): two classes
 -- sharing a glyph cell; the katana's cell holding the sword's picture; the
@@ -49,49 +53,32 @@
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"
 
--- the design: class bit -> name, the font cell its icon is
+-- the design: the six types in the draw order (#571), each its class bit (the bits stay as v0.51 set them)
+-- and the font cell its icon is; then the elements, in the same order
 local CLASSES = {
   { bit = 0x01, name = "sword",  glyph = 0xD9 },
-  { bit = 0x02, name = "dagger", glyph = 0xD8 },
-  { bit = 0x04, name = "blunt",  glyph = 0xDC },
-  { bit = 0x08, name = "ranged", glyph = 0xDE },
-  { bit = 0x10, name = "katana", glyph = 0xDB },
   { bit = 0x20, name = "spear",  glyph = 0xDA },
+  { bit = 0x02, name = "dagger", glyph = 0xD8 },
+  { bit = 0x10, name = "katana", glyph = 0xDB },
+  { bit = 0x08, name = "ranged", glyph = 0xDE },
+  { bit = 0x04, name = "blunt",  glyph = 0xDC },
 }
--- ' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white
+local ELEMS = {   -- fire, ice, bolt, wind, pearl, poison, earth, water
+  { bit = 0x01, name = "fire" }, { bit = 0x02, name = "ice" }, { bit = 0x04, name = "bolt" },
+  { bit = 0x10, name = "wind" }, { bit = 0x20, name = "pearl" }, { bit = 0x08, name = "poison" },
+  { bit = 0x40, name = "earth" }, { bit = 0x80, name = "water" },
+}
+-- Ot6ClassGlyphTbl's index for a class bit (the table is in bit order)
+local function bitIndex(b) local i = 0; while b > 1 do b = b >> 1; i = i + 1 end; return i end
+-- ' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white: vanilla FF6's own item-type icons (#571), the rod's
+-- head raised from grey to the white stroke (vanilla's rod is grey alone, the '?' grey)
 local ART = {
-  dagger = { "        ",
-             "     #. ",
-             "     #. ",
-             "######oo",
-             " oooo#oo",
-             " ....#..",
-             "     #. ",
-             "      . " },
-  blunt  = { " #####  ",
-             " #####. ",
-             " #####. ",
-             "  .o... ",
-             "   o.   ",
-             "   o.   ",
-             "   o.   ",
-             "   o.   " },
-  katana = { "       #",
-             "      o#",
-             "     o#.",
-             "    o#. ",
-             " # o#.  ",
-             "  #..   ",
-             " o.#    ",
-             "#. .    " },
-  spear  = { "   #    ",
-             "  ###.  ",
-             "  ###.  ",
-             "   #..  ",
-             "   o.   ",
-             "   o.   ",
-             "   o.   ",
-             "   o.   " },
+  sword  = { "#o      ", "#oo     ", ".#oo    ", " .#oo # ", "  .#oo #", "   .#o# ", "   #.## ", "   .# .#" },
+  spear  = { "#o      ", "o##     ", ".#o #   ", " ..#    ", "  #.o   ", " ...oo  ", "    .oo ", "     .oo" },
+  dagger = { "        ", "        ", "  #o    ", "  .#o   ", "   .#o  ", "    ..o ", "    .ooo", "     .oo" },
+  katana = { "#       ", "#o      ", ".#o     ", " .#o    ", "  .#o # ", "   ..#  ", "    #.o ", "    . .#" },
+  ranged = { "#oo.  #.", ".#o. #o.", " .###oo.", "  # #...", "oo###   ", "o#..o#  ", "#.  oo# ", ".   ...." },
+  blunt  = { " ###    ", "####    ", "##.##   ", ".#.##   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
 }
 local ANYWEAPON = 0xDF                  -- the design: the mark for a body every class breaks
 local QMARK = (H.HUD_QMARK_ATTR << 8) | 0xBF
@@ -141,11 +128,14 @@ local function stage(s, rowv, revv, elems)
   H.writeByte(ROW + s * 2, rowv)
   H.writeByte(REV + s * 2, revv)
 end
--- what a row should draw: its classes in bit order, the first four
-local function expect(rowv, revv)
+-- what a row should draw: its classes in the order, then its weak elements (unrevealed: '?'), the first four
+local function expect(rowv, revv, elems)
   local t = {}
   for _, c in ipairs(CLASSES) do
     if (rowv & c.bit) ~= 0 then t[#t + 1] = (revv & c.bit) ~= 0 and ((WHITE << 8) | c.glyph) or QMARK end
+  end
+  for _, e in ipairs(ELEMS) do
+    if ((elems or 0) & e.bit) ~= 0 then t[#t + 1] = QMARK end
   end
   return t
 end
@@ -174,23 +164,23 @@ local steps = {
     -- the design's cells are the ROM's
     local tbl = H.sym("Ot6ClassGlyphTbl") & 0x3FFFFF
     local seen = {}
-    for i, c in ipairs(CLASSES) do
-      local cell = emu.read(tbl + i - 1, rom)
+    for _, c in ipairs(CLASSES) do
+      local cell = emu.read(tbl + bitIndex(c.bit), rom)
       H.assertEq(seen[cell], nil, string.format("Ot6ClassGlyphTbl: %s's cell $%02X is not another class's (%s) -- "
         .. "the six classes draw six different tiles", c.name, cell, tostring(seen[cell])))
       seen[cell] = c.name
     end
-    for i, c in ipairs(CLASSES) do
-      H.assertEq(emu.read(tbl + i - 1, rom), c.glyph, string.format("Ot6ClassGlyphTbl: %s draws the design's cell "
+    for _, c in ipairs(CLASSES) do
+      H.assertEq(emu.read(tbl + bitIndex(c.bit), rom), c.glyph, string.format("Ot6ClassGlyphTbl: %s draws the design's cell "
         .. "$%02X", c.name, c.glyph))
     end
     -- 1. hidden
-    stage(A, 0x0F, 0x00); stage(Bd, 0x30, 0x00)
+    stage(A, 0x33, 0x00); stage(Bd, 0x0C, 0x00)
   end),
   settle(),
   H.call(function()
     local a, b = cells(A), cells(Bd)
-    H.log(string.format("[sixhud] hidden: A (row $0F) draws %s; B (row $30) draws %s", said(a), said(b)))
+    H.log(string.format("[sixhud] hidden: A (row $33) draws %s; B (row $0C) draws %s", said(a), said(b)))
     H.assertEq(a ~= nil and b ~= nil, true, "both HUD lines are on")
     for i = 1, 4 do H.assertEq(a[i], QMARK, string.format("hidden: A's weakness cell %d is the grey '?'", i)) end
     for i = 1, 2 do H.assertEq(b[i], QMARK, string.format("hidden: B's weakness cell %d is the grey '?'", i)) end
@@ -199,11 +189,11 @@ local steps = {
   end),
   H.waitFrames(4),                     -- (a screenshot is of the next frame drawn)
   -- 2. revealed
-  H.call(function() stage(A, 0x0F, 0x0F); stage(Bd, 0x30, 0x30) end),
+  H.call(function() stage(A, 0x33, 0x33); stage(Bd, 0x0C, 0x0C) end),
   settle(),
   H.call(function()
     local a, b = cells(A), cells(Bd)
-    H.log(string.format("[sixhud] revealed: A (row $0F) draws %s; B (row $30) draws %s", said(a), said(b)))
+    H.log(string.format("[sixhud] revealed: A (row $33) draws %s; B (row $0C) draws %s", said(a), said(b)))
     local drawn = { a[1], a[2], a[3], a[4], b[1], b[2] }
     local tiles = {}
     for i, c in ipairs(CLASSES) do
@@ -237,7 +227,7 @@ local steps = {
     for _, c in ipairs(CLASSES) do
       if ART[c.name] then
         H.assertEq(table.concat(art(c.glyph), "/"), table.concat(ART[c.name], "/"), string.format("the %s tile is "
-          .. "the redrawn art", c.name))
+          .. "FF6's own item-type icon (#571)", c.name))
       end
     end
     H.screenshot("sixhud_six")
@@ -248,7 +238,7 @@ local steps = {
 -- 3. each class in each cell its rank can give it
 for i, c in ipairs(CLASSES) do
   for below = 0, math.min(i - 1, 3) do
-    -- the class and the `below` classes just under it
+    -- the class and the `below` classes just before it in the order
     local rowv = c.bit
     for k = 1, below do rowv = rowv | CLASSES[i - k].bit end
     steps[#steps + 1] = H.call(function() stage(A, rowv, rowv); stage(Bd, 0x00, 0x00) end)
@@ -292,12 +282,12 @@ steps[#steps + 1] = settle()
 steps[#steps + 1] = H.call(function()
   local a, b = cells(A), cells(Bd)
   H.log(string.format("[sixhud] MEASURED: a body weak to all six classes, all revealed (row $3F, revealed $3F, no "
-    .. "elements) draws weakness cells %s: one cell, the any-weapon mark; the same row behind one weak element "
+    .. "elements) draws weakness cells %s: one cell, the any-weapon mark; the same row with one weak element "
     .. "(fire, not revealed) draws %s", said(a), said(b)))
   H.assertEq(a[1], MARK, "every class, all revealed: the one cell is the any-weapon mark")
   for k = 2, 4 do H.assertEq(a[k], BLANK, string.format("every class, all revealed: weakness cell %d is blank", k)) end
-  H.assertEq(b[1], QMARK, "behind a weak element: cell 1 is the element's '?'")
-  H.assertEq(b[2], MARK, "behind a weak element: cell 2 is the any-weapon mark")
+  H.assertEq(b[1], MARK, "with a weak element: cell 1 is the any-weapon mark (the types come first, #571)")
+  H.assertEq(b[2], QMARK, "with a weak element: cell 2 is the element's '?'")
   for k = 3, 4 do H.assertEq(b[k], BLANK, string.format("behind a weak element: weakness cell %d is blank", k)) end
   -- the mark's tile is nobody's class glyph, in number or in pixels
   local mark = tileBytes(ANYWEAPON)
@@ -328,6 +318,44 @@ for _, out in ipairs(CLASSES) do
     end
   end)
 end
+-- 6. types and elements in the one order (#571)
+local MIXED = {
+  { row = 0x04, rev = 0x04, elems = 0x01 },          -- Blunt, then fire
+  { row = 0x28, rev = 0x28, elems = 0x89 },          -- Spear, Ranged, then fire, poison (water past four)
+  { row = 0x00, rev = 0x00, elems = 0xB8 },          -- poison, wind, pearl, water: wind, pearl, poison, water
+  { row = 0x12, rev = 0x00, elems = 0x46 },          -- Dagger, Katana hidden, then ice, bolt (earth past four)
+}
+for _, m in ipairs(MIXED) do
+  steps[#steps + 1] = H.call(function() stage(A, m.row, m.rev, m.elems); stage(Bd, 0x00, 0x00) end)
+  steps[#steps + 1] = H.waitFrames(12)
+  steps[#steps + 1] = H.call(function()
+    local a, want = cells(A), expect(m.row, m.rev, m.elems)
+    H.log(string.format("[sixhud] MEASURED: types $%02X (revealed $%02X) and weak elements $%02X draw %s",
+      m.row, m.rev, m.elems, said(a)))
+    for k = 1, 4 do
+      H.assertEq(a[k], want[k] or BLANK, string.format("types $%02X, elements $%02X: weakness cell %d is the key the "
+        .. "one order puts there (line: %s)", m.row, m.elems, k, said(a)))
+    end
+  end)
+end
+steps[#steps + 1] = H.call(function()
+  -- the three-element row draws wind's '?' as well as the others; which '?' is which is the order's business,
+  -- so one row reveals them: poison and wind revealed, pearl and water not
+  stage(A, 0x00, 0x00, 0xB8)
+  H.writeByte(0x3E91 + A * 2, 0x18)
+end)
+steps[#steps + 1] = H.waitFrames(12)
+steps[#steps + 1] = H.call(function()
+  local a = cells(A)
+  local g = H.sym("Ot6ElemGlyphTbl") & 0x3FFFFF
+  local wind, poison = emu.read(g + 4, rom), emu.read(g + 3, rom)
+  H.log(string.format("[sixhud] MEASURED: weak to poison, wind, pearl, water, poison and wind revealed: %s", said(a)))
+  H.assertEq(a[1] & 0xFF, wind, "elements: wind's icon is cell 1")
+  H.assertEq(a[2], QMARK, "elements: pearl's '?' is cell 2, after wind and before poison")
+  H.assertEq(a[3] & 0xFF, poison, "elements: poison's icon is cell 3, after pearl (Octopath's dark after light)")
+  H.assertEq(a[4], QMARK, "elements: water's '?' is cell 4")
+  H.writeByte(0x3E91 + A * 2, 0x00)
+end)
 steps[#steps + 1] = H.call(function() H.log("[sixhud] PASS") end)
 
 H.run({ maxFrames = 20000 }, steps)

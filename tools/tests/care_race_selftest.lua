@@ -4,6 +4,12 @@
 -- should come to.  No emulator: M.raceSim / M.raceChoose are arithmetic.
 emu = { eventType = { inputPolled = 1 }, addEventCallback = function() return 1 end }
 local H = dofile("tools/tests/lib/ot6.lua")
+-- The cases below were calibrated under v0.53's damage factors (a shielded body took half, so a Broken hit was
+-- x4 of the shielded-equivalent hit the race prices and a body with no gauge x2) and test the race's decisions,
+-- not the factors, so they run under those factors, pinned here; the library's own (#571, Octopath's numbers:
+-- x2 and x1) are restored for the factor cases (31's #571 line, and 60 at the end), which assert the new numbers.
+local LIVE = { H.DMG_BROKEN_X, H.DMG_BARE_X }
+H.DMG_BROKEN_X, H.DMG_BARE_X = 4, 2
 
 local n = 0
 local function check(ok, what) assert(ok, what); n = n + 1 end
@@ -577,6 +583,10 @@ do
   check(D:aimedBoostPlan(0, fight(3)).boostLeft == 3, "263 HP: 2 BP's 300 is 262 at the lowest roll, so all 3")
   body(0, 250, 2, true)
   check(D:aimedBoostPlan(0, fight(2)).boostLeft == 0, "Broken at 250 HP: one hit at 400 (x4) finishes it, 0 BP")
+  H.DMG_BROKEN_X = LIVE[1]
+  check(D:aimedBoostPlan(0, fight(2)).boostLeft == 1, "#571: Broken at 250 HP, a hit is 200 (x2): 1 BP's two hits "
+    .. "(400, 350 at the lowest roll) finish it")
+  H.DMG_BROKEN_X = 4
   mem[0xEF0E] = 1
   check(D:aimedBoostPlan(0, fight(2)).boostLeft == 1, "the same, holding Relm's gift: the gifted point is kept")
   mem[0xEF0E] = 0
@@ -1219,6 +1229,38 @@ do
     local line=H.raceLine({kind="fight",boostLeft=b,hits=1+b},100)
     check(line.per==100 and line.hits==1+b,"Fight's extra swings do not also multiply each hit")
   end
+end
+
+-- 60. #571, Octopath's numbers: the factor cases under the library's live factors -- a shielded body takes the
+-- hit whole and a Broken one x2 of it (so the shielded-equivalent hit is vanilla's), a body with no gauge whole.
+H.DMG_BROKEN_X, H.DMG_BARE_X = LIVE[1], LIVE[2]
+check(H.DMG_BROKEN_X == 2 and H.DMG_BARE_X == 1, "the library's factors are #571's: Broken x2, no gauge x1")
+do
+  local st={actor=1, samples=0, contCare=false, horizon=1,
+    party={member(1000,1000,0,{period=1000})},
+    enemies={{hp=500,sh=1,eta=100,period=1000,act={dmg={0}}}}}
+  local r=H.raceSim(st,{kind="attack",line={per=50,hits=1,chips=1},boost=0})
+  check(r.leftNow==450,"#571: the breaking hit is a hit on an unbroken body: 50")
+  r=H.raceSim(st,{kind="attack",line={per=50,hits=2,chips=1},boost=0})
+  check(r.leftNow==350,"#571: the swing after the breaking hit lands on a broken body: 50 + 100")
+  st.enemies[1].sh=2
+  r=H.raceSim(st,{kind="attack",line={per=50,hits=3,chips=3},boost=0})
+  check(r.leftNow==300,"#571: two shields: two whole swings break it, the third is broken (500-50-50-100)")
+  local qs = { { drop = 100, broken = false }, { drop = 100, broken = false }, { drop = 400, broken = true } }
+  local norm, race, n, sum = H.dropFromPasses(qs, 600, 2, false)
+  check(norm == 400 and n == 3 and sum == 600 and race == 400,
+    string.format("#571: three passes on one frame read 100 + 100 + 400/2: %s %s %s %s", norm, race, n, sum))
+  norm, race, n, sum = H.dropFromPasses({ { drop = 100, broken = false } }, 500, 2, true)
+  check(norm == 300 and n == 2 and sum == 100, "#571: the rest of the drop takes the frame's verdict, /2: " .. norm)
+  check(H.raceDamageBase(80,0,false)==80 and H.raceDamageBase(80,3,true)==40 and H.raceDamageBase(80,3,false)==80,
+    "#571: race damage normalization: no gauge whole, Broken /2, shielded whole")
+  st={actor=1,samples=0,contCare=false,horizon=1,
+    party={member(1000,1000,0,{period=2000,lines={}})},
+    enemies={{hp=1000,sh=0,shMax=0,eta=20,period=100,act={dmg={0}}}}}
+  r=H.raceSim(st,{kind="attack",line={per=10,hits=1,chips=0},boost=0})
+  check(r.leftNow==990,"#571: a body with no gauge takes the hit whole: 10")
+  check(H.killEstimate({ per = 100, hits = 3, chips = 3, need = 1 }) == 100 + 2 * 2 * 100,
+    "#571: the kill estimate: one hit to the break, two Broken at x2")
 end
 
 print(string.format("care_race_selftest: PASS -- %d checks: the Gate's lift, #414's review case, the 250 "

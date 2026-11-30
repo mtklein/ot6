@@ -143,9 +143,9 @@ OT6_SCRAP_LEN        = $23          ; the whole scrap New Game clears, from OT6_
 ; OT6_HITBRK (#542): one bit per monster slot (slot s = bit s, the $201e
 ; mask's order), set when a take empties that monster's last shield and
 ; cleared when the hit that took it has had its damage judged
-; (Ot6BrokenDmg).  A hit is judged on the state before it lands, so the
-; hit that breaks is still a hit on a shielded body: Ot6ShieldedDmg
-; attenuates it and Ot6BrokenDmg does not double it.  The takes that are not
+; (Ot6StateDmg).  A hit is judged on the state before it lands, so the
+; hit that breaks is still a hit on an unbroken body: Ot6StateDmg gives it
+; the unbroken factor (x1.3 on a weakness, #571) and not Broken's x2.  The takes that are not
 ; hits (OT6's Break, Filch) clear their bit at once; Cleave's strip leaves it
 ; for the cut that follows; Ot6ActionEnd clears the byte, so a bit whose hit
 ; never landed (a missed cut) cannot outlive its action.
@@ -651,11 +651,15 @@ OT6_HUDLEAD          := $ee2c   ; 12 bytes
 ; (#563) the swing now resolving: bit 7, its character's Break Blade is
 ; running, so each hit takes a shield (Ot6BreakBladeTake); bits 4-5, the
 ; tier of the rune it carries; bit 1, the rune bit this target
-; (Ot6TargetPre, for Ot6RuneWeakMul); bit 0, the element chip already took
-; this target's shield (Ot6Chip), so a Break Blade hit takes no second.
+; (Ot6TargetPre, for Ot6StateDmg's tier); bit 2 (OT6_SWING_WEAK, #571),
+; the hit reached vanilla's elemental weak branch on a monster (Ot6WeakHit),
+; so Ot6StateDmg gives it the unbroken weakness factor; bit 0, the element
+; chip already took this target's shield (Ot6Chip), so a Break Blade hit
+; takes no second.  Ot6TargetPre clears bits 0-3 and 6 for each target.
 ; Written with OT6_RUNESWING.  $ee38 held OT6_GREYLIVE, the grey
 ; painter's wake flag, until #543 took the grey look for broken monsters away.
 OT6_BLADESWING       := $ee38
+OT6_SWING_WEAK       = $04
 .assert OT6_BLADESWING = OT6_HUDLEAD + 12, error, "the Break Blade swing flags sit in the free byte past the hud lead cells"
 ; The boost tier a Rage was started at, per character (4 characters, stride
 ; 2, indexed by the rager's entity offset): Ot6RageTierStore writes it at the

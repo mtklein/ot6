@@ -7875,11 +7875,13 @@ end
 -- formations it meets, with the next leg's) that some hand in the party can chip -- by class
 -- (H.handClass against the species' Ot6ShieldTbl row) or by the weapon's element (against its weak byte and
 -- Ot6ElemAddTbl add) -- breaking ties by attack, and never giving up more than a quarter of a member's
--- attack for it (M.AREA_ATTACK_KEEP): a key is worth about that much.  A shielded body takes half damage
--- from an unkeyed hit, and a broken one double, so an unkeyed swing at 100 does what a keyed one at 50 does
--- before the break and a quarter of it after; a hand that keys at 75% gives up a quarter of its chip-free
--- damage and buys the break.  Below 75% (a Dirk for a Fire Knuckle), the lost damage outweighs what the
--- break returns on the route's measured 0.5-0.6 breaks a battle.  The leg is its generator, OT6_SCRIPT (the
+-- attack for it (M.AREA_ATTACK_KEEP): a key is worth about that much.  Since #571 (Octopath's numbers) an
+-- unbroken body takes an unkeyed hit whole and a keyed one x1.3, and a broken one double either, so a keyed
+-- swing at 77 does what an unkeyed one at 100 does before the break, and the break is the keyed hand's gain;
+-- a hand that keys at 75% gives up about nothing before the break.  Below 75% (a Dirk for a Fire Knuckle),
+-- the lost damage outweighs what the break returns on the route's measured 0.5-0.6 breaks a battle.  (Through
+-- v0.53 a shielded body halved an unkeyed hit and the same 75% was priced against that; #571 kept the
+-- value, 1/1.3 = 0.77.)  The leg is its generator, OT6_SCRIPT (the
 -- composed preamble's); a suite, or a generator the table lacks, dresses by the old rule (a key no other hand holds).
 M.AREA_ATTACK_KEEP = 0.75
 -- BEGIN leg_species (tools/six_classes/leg_species.py build/states --union; do not edit by hand)
@@ -11677,10 +11679,9 @@ function M.rideOut(what, budget, dstMap, opts)
   local phase, calm = 0, 0
   local F = M.fightDriverFor(what or "rideOut",
     -- bank = 3: unboosted Fights until the actor has three BP, then spend
-    -- them.  Shielded damage is halved and a broken monster takes 4x
-    -- (Ot6ShieldedMulW, ot6_break.asm:1487-1497), so the fight is won by
-    -- breaking the shield rather than by chipping, and a boosted Fight is
-    -- what chips.
+    -- them.  A broken monster takes x2 (Ot6StateDmg, ot6_break.asm), so
+    -- the fight is won by breaking the shield rather than by chipping, and
+    -- a boosted Fight is what chips.
     { tactical = true, boost = true, bank = 3, items = true,
       healPercent = 60, cadence = 12 }, opts.fight)
   return seq({
