@@ -72,9 +72,10 @@
 --      it arms tiers 2 and 3 for the tier spell's MP, spends the boost and
 --      shows the tier's banner (4c1, 4c2);
 --   5. the rune joins a swing only on a body weak to it: (a) weak: the bit,
---      x2, a chip a swing, the reveal and the element's colours; at tier 2
---      x3 and at tier 3 x4, still one chip a swing (5t2, 5t3); a hit the
---      rune does not bite is x2 at most, whatever the tier (5w: weak to the
+--      the state's factor (x1.3 unbroken, x2 Broken; #571), a chip a swing,
+--      the reveal and the element's colours; at tier 2 x1.5 more and at tier
+--      3 x2 more, still one chip a swing (5t2, 5t3); a hit the rune does not
+--      bite takes the state's factor alone, whatever the tier (5w: weak to the
 --      weapon's own element); (b) not weak, (c) weak and absorbing, (d) weak
 --      and nulling, (e) weak and halving: nothing joins, and the body is
 --      hurt, never healed;
@@ -1454,10 +1455,11 @@ local function confirmAt(key, boost)
     end),
   })
 end
--- 5t2, 5t3: what the tier buys; 5w: a hit the rune does not bite is x2 at most
+-- 5t2, 5t3: what the tier buys; 5w: a hit the rune does not bite takes the state's factor alone
 local function tierFight(key, t)
   return fightCheck(key, { tier = t, when = function() return bblade() == 0 and boostFor(t) ~= nil end,
-    what = string.format("a tier-%d rune's hit is x%d, and chips one shield", t, t + 1),
+    what = string.format("a tier-%d rune's hit is its state's factor times x%s, and chips one shield", t,
+      ({ "1", "1.5", "2" })[t]),
     bytes = function() return S.RB.bit, 0, 0, 0 end,
     judge = function(r) bites(key .. ". weak", r, t); return true end })
 end
@@ -1467,7 +1469,7 @@ add({
   confirmAt("4c2", 2),
   tierFight("5t3", 3),
   fightCheck("5w", { tier = 3, when = function() return bblade() == 0 and boostFor(3) ~= nil end,
-    what = "weak to the weapon's own element only: x2, whatever the rune's tier",
+    what = "weak to the weapon's own element only: the state's factor alone, whatever the rune's tier",
     bytes = function() return S.wElems, 0, 0, 0 end,
     judge = function(r)
       local own = count(r.swings, function(h) return (h.el & S.wElems) ~= 0 end)
@@ -1476,8 +1478,9 @@ add({
         .. "rune joins no swing on a body that is not weak to it (no bit, OT6_BLADESWING bit 1 clear)")
       H.assertEq(count(r.swings, function(h) return h.weak and (h.el & S.wElems) ~= 0 end), own, "5w. the hand that "
         .. "carries the body's weakness takes the weak branch")
-      H.assertEq(count(r.swings, function(h) return h.weak and h.pre > 0 and h.dmg == h.pre * 2 end), own, "5w. a hit "
-        .. "the rune does not bite is x2, whatever the rune's tier (3 here)")
+      H.assertEq(count(r.swings, function(h) return h.weak and h.pre > 0 and h.out == runeOwed(h.pre, h.br0, 1) end),
+        own, "5w. a hit the rune does not bite takes its state's factor alone (x1.3 unbroken, x2 Broken; #571), "
+        .. "whatever the rune's tier (3 here)")
       H.assertEq(count(r.swings, function(h) return h.weak end), own, "5w. the other hand's hit takes no weak branch")
       H.assertEq(r.act.sh0 - r.act.sh1, own + count(r.procs, function(h) return h.chip end), "5w. one shield a hit "
         .. "the weapon's own element chips")
