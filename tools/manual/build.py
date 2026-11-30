@@ -125,6 +125,9 @@ def find_chrome():
         cands += sorted(glob.glob(str(cache / "chromium-*/chrome-linux*/chrome")), reverse=True)
         cands += sorted(glob.glob(str(cache / "chromium-*/chrome-mac*/*.app/Contents/MacOS/*")),
                         reverse=True)
+    # px13 (no Mac needed): Chrome for Testing's headless shell, unzipped by hand into the cache
+    cands += sorted(glob.glob(str(home / ".cache/ot6-chrome/chrome-headless-shell-*/chrome-headless-shell")),
+                    reverse=True)
     for c in cands:
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return c

@@ -210,6 +210,9 @@ release is published:
 - The annotated tag `vX.Y`, main, the release branch and the tag pushed;
   `gh release create` with both assets and the notes; `gh release view`
   shows both (Obtainium installs the APK from there).
+- The booklet builds on px13 (owner, 2026-11-29: the Macs are out for a while, "let's get things working on
+  px13"): tools/manual/build.py finds Chrome for Testing's headless shell under
+  `~/.cache/ot6-chrome/` (unzipped from chrome-for-testing-public; no pip or playwright on px13).
 - The instruction booklet is in every release (owner, 2026-11-15): rebuilt
   as part of the release commit (`python3 tools/manual/build.py --version X.Y
   --booklet`, docs/manual/ committed before `ninja release`, which puts
