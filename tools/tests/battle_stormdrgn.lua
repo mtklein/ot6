@@ -14,7 +14,8 @@
 --
 -- Boots stormdrgn_entry (gen_wor_storm: the Storm Dragon's battle, event battle 133, as it comes up).  From a
 -- snapshot at the battle's open:
---   grows     nothing staged and nothing held: the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
+--   grows     nothing staged, its HP held (DECLARED, #571: a whole hit on a shielded body lets the route's driver kill
+--             it before it recovers): the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
 --             tactical base) breaks it from its opening gauge; at each recovery (up to two) its max reads two more, to 14, the count is the
 --             max, and the HUD's count tile for its slot is that count.  The first recovery is from 10.
 --   cap       (DECLARED: the gauge staged to 1 and every class a key before each breaking Fight, M.fuseCases' own
@@ -49,6 +50,7 @@ local LOW = 15360
 local BASE = { tactical = true, boost = true, items = true, healPercent = 55 }
 local STORM_FIGHT = { runic = true, bushido = true }
 local HAVE = 0x7E0000 | (H.sym("OT6_SHHAVE") & 0xFFFF)
+local SCRIPTBUSY = 0x7E0000 | (H.sym("OT6_SCRIPTBUSY") & 0xFFFF)
 
 local function slotOf()
   for s = 0, 5 do
@@ -99,9 +101,15 @@ local function watchAll()
     local r = rollsSeen[#rollsSeen]
     if r ~= nil and r.gen == gen and r.sw == 0 and H.readByte(0x3DAC + e) & 0x01 ~= 0 then r.armed = true end
     local ticks, mx = H.readByte(0x3E88 + e), H.readByte(0x3E39 + e)
-    -- the HUD's count tile for its slot: the frames from the recovery until the flush has uploaded the new count
+    -- the HUD's count tile for its slot: the frames from the recovery until the flush has uploaded the new count,
+    -- counted while the HUD is drawn (a battle script running or BG3 in 16x16 tiles veils every line and holds its
+    -- uploads: battle_hudanim16; #571's replay dealt a recovery under an animation that ran past 60 frames)
     local lr = recs[#recs]
-    if watching and lr ~= nil and lr.hudF == nil and H.frame - lr.f <= 60 and H.readByte(HAVE + lr.slot) == lr.count then
+    if lr ~= nil and lr.hudF == nil then
+      local veiled = H.readByte(SCRIPTBUSY) ~= 0 or (H.readByte(0x896F) & 0x40) ~= 0
+      if not veiled then lr.drawn = (lr.drawn or 0) + 1 end
+    end
+    if watching and lr ~= nil and lr.hudF == nil and (lr.drawn or 0) <= 60 and H.readByte(HAVE + lr.slot) == lr.count then
       lr.hudF = H.frame - lr.f
       H.log(string.format("[storm] f%d the HUD's count tile for slot %d reads %d, %d frame(s) after the recovery",
         H.frame, lr.slot, lr.count, lr.hudF))
@@ -116,15 +124,15 @@ local function watchAll()
     lastTicks, lastMax = ticks, mx
   end, emu.eventType.endFrame)
 end
--- the HUD's count tile for the dragon's slot drew each recovery's new count within 60 frames of it (the watcher's
+-- the HUD's count tile for the dragon's slot drew each recovery's new count within 60 drawn frames of it (the watcher's
 -- hudF); waits out the last recovery's 60 frames while the battle stands, then stops the watch.  A recovery the
 -- battle's end cut short of its 60 frames is logged and not judged.
 local function hudCheck(what)
   return H.seqStep({
     H.waitUntil(function()
       local r = recs[#recs]
-      return r == nil or r.hudF ~= nil or H.frame - r.f > 60 or not H.battleLoadStarted()
-    end, 120, what .. ": the last recovery's 60 frames", 1),
+      return r == nil or r.hudF ~= nil or (r.drawn or 0) > 60 or not H.battleLoadStarted()
+    end, 1200, what .. ": the last recovery's 60 drawn frames", 1),
     H.call(function()
       watching = false
       local e = ent()
@@ -141,7 +149,7 @@ local function hudCheck(what)
               e and H.readWord(0x3BF4 + e) or -1, e and H.readByte(0x3EE4 + e) or -1))
           end
           H.assertEq(r.hudF ~= nil, true, string.format("%s: recovery %d: the HUD's count tile for its slot drew the new "
-            .. "count (%d) within 60 frames", what, k, r.count))
+            .. "count (%d) within 60 frames the HUD was drawn", what, k, r.count))
         end
       end
     end),
@@ -169,13 +177,24 @@ end
 -- the route's own fight driver (gen_wor_storm's STORM_FIGHT under the tactical base) until done() or the battle ends
 -- (the first cut's plain aimed Fights, Tonics for care, wiped on the replay's draw after the first recovery:
 -- build/attempts/wt/v052-tg-wor2/d1/suites/battle_stormdrgn-1.log)
-local function routeUntil(done, max, what)
+local function routeUntil(done, max, what, hold)
   local F = nil
   return H.seqStep({
     H.call(function() F = H.fightDriverFor("storm-" .. what, BASE, STORM_FIGHT) end),
     H.driveUntil(function() return done() or not H.battleLoadStarted() or ent() == nil end, max,
-      { H.call(function() F.frame() end) }, "storm " .. what .. ": the route's driver"),
+      { H.call(function() if hold then hold() end; F.frame() end) }, "storm " .. what .. ": the route's driver"),
   })
+end
+-- grows' declared hold (#571): the dragon's HP kept at its opening value, so it lives to recover from the party's
+-- breaks.  Since a shielded body takes the party's hits whole, the route's driver kills it before its first
+-- recovery (the replay at 09165750: "grows: 0 recovery(ies) seen"), and the growth is the property, not the kill.
+-- The breaks stay the party's own play.
+local growHp = nil
+local function holdGrowHp()
+  local e = ent()
+  if e == nil then return end
+  growHp = growHp or H.readWord(0x3BF4 + e)
+  if H.readWord(0x3BF4 + e) < growHp then WRITE.word(0x7E0000 + 0x3BF4 + e, growHp) end
 end
 
 local S = {}
@@ -211,9 +230,9 @@ H.run({ maxFrames = 140000 }, {
   -- ---- grows: the party's own breaks, nothing written ----
   H.call(function()
     gen = gen + 1; watching = true; recs = {}
-    H.log("[storm] case grows, from the battle's open; nothing staged, nothing held")
+    H.log("[storm] case grows, from the battle's open; nothing staged, its HP held (#571)")
   end),
-  routeUntil(function() return #recs >= 2 end, 40000, "grows"),
+  routeUntil(function() return #recs >= 2 end, 40000, "grows", holdGrowHp),
   hudCheck("storm grows"),
   H.call(function()
     H.log(string.format("[storm] grows: %d recovery(ies) seen; the dragon's HP %d", #recs,
