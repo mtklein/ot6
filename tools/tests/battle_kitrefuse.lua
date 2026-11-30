@@ -587,6 +587,7 @@ local toolRow, toolBoost
 local toolsOwned = {}                  -- EDGAR's tool rows, from the survey
 local stealPrice, lockeMp0
 
+H.kitListWatch()     -- #573: the kit window's look and its side window's price under R
 H.run({ maxFrames = 620000 }, {
   H.waitFrames(20),
   H.loadState(STATE),

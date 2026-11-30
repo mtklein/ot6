@@ -1,6 +1,7 @@
 -- @suite savestate=vargas_won slow
--- battle_walletmp.lua -- the costed kit lists' layout (#573): one entry
--- per row, its price right-aligned in the row, no MP readout over the list.
+-- battle_walletmp.lua -- the costed kit lists' layout (#573): Lore's
+-- window, one column of names, the caster's MP and the highlighted entry's
+-- price in the side window, no MP readout over the list.
 -- (It was the readout's suite: until #573 the actor's current MP was painted
 -- on the list window's top border, over the first row.)
 --
@@ -109,12 +110,12 @@ local function expect(v)
 end
 
 local function assertWallet(tag, v)
-  -- #573: the kit lists went to one column with a price on each row, and
-  -- the readout of the caster's MP that stood on the window's top border
-  -- over the first row is gone (vanilla shows a caster's MP only in Magic's
-  -- side window).  So: no readout glyph in its old cells, and the window's
-  -- layout holds (H.kitListCheck: the cursor's gap, the border's, every price
-  -- right-aligned at column 28, nothing on the top line), with a price drawn.
+  -- #573: the kit lists take Lore's look: the caster's MP and the
+  -- highlighted entry's price in vanilla's side window, so the readout that
+  -- stood on the window's top border over the first row is gone.  So: no
+  -- readout glyph in its old cells, and H.kitListCheck holds (the names in
+  -- the list window's columns, no price on a row, the side window's number
+  -- the highlighted entry's price).
   local w = walletWords()
   local got = {}
   for i = 1, 5 do got[i] = string.format("%04x", w[i]) end
@@ -124,9 +125,11 @@ local function assertWallet(tag, v)
   end
   local bad, sum = H.kitListCheck()
   for _, b in ipairs(bad) do H.log(string.format("[kitlist] %s: %s", tag, b)) end
-  H.log(string.format("%s: kit window %d lines, %d priced, %d layout violations", tag, sum.lines, sum.priced, #bad))
+  H.log(string.format("%s: kit window %d lines, %d named, side window %d MP Needed for $%02X, %d layout violations",
+    tag, sum.lines, sum.named, sum.need, sum.id, #bad))
   H.assertEq(#bad, 0, tag .. ": the kit window's layout (the [kitlist] lines above)")
-  H.assertEq(sum.priced >= 1, true, tag .. ": a priced row is drawn (the check's control)")
+  H.assertEq(sum.named >= 1, true, tag .. ": a named row is drawn (the check's control)")
+  H.assertEq(sum.checkedNeed == true, true, tag .. ": the side window's price was checked (the check's control)")
 end
 
 -- ------------------------------------------------------------------------
@@ -202,7 +205,7 @@ local function pulse()
   if st ~= mode.state then holdBlank = 0 end
   if st == mode.state and mode.hold then
     local _, sum = H.kitListCheck()
-    if sum.priced >= 1 then                           -- the rows are drawn: hold
+    if sum.named >= 1 then                            -- the rows are drawn: hold
       holdBlank = 0
       H.setPad({})
       return
@@ -263,9 +266,9 @@ local function settleWallet(tag)
             and H.readByte(MSTATE) == mode.state) then since = nil; return false end
     since = since or H.frame
     local _, sum = H.kitListCheck()
-    return sum.priced >= 1 and H.frame - since >= 12   -- the rows drawn, priced
+    return sum.named >= 1 and H.frame - since >= 12    -- the rows drawn
   end, 30000, { H.call(pulse), H.waitFrames(1) },
-    tag .. ": the list's priced rows draw")
+    tag .. ": the list's rows draw")
 end
 
 local sabinPre = nil

@@ -1001,8 +1001,11 @@ MUTANTS = {
     "hudclampmin": ("@clampmin=80", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
-    # column 1, on the border under the cursor, as the old Tools row's price did
+    # column 1, under the cursor (Lore's rows start in column 3)
     "kitgap": ("Ot6KitRowFrame+16=01", None, None),
+    # #573 point 1: the side window's price never set (Ot6KitNeeded returns
+    # at once, an rtl): "MP Needed" keeps whatever the last list left there
+    "kitneeded": ("Ot6KitNeeded=6b", None, None),
     # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
@@ -1177,8 +1180,9 @@ for tag, t, mutant, want in (
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
-        # the cursor's columns
-        ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout")):
+        # the cursor's columns; on kitneeded: the side window's price stale
+        ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

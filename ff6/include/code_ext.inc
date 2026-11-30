@@ -152,7 +152,7 @@ CODE_EXT_INC = 1
 .global Ot6EntryExitVeil_ext
 .global Ot6ScriptBegin_ext, Ot6ScriptEnd_ext
 .global Ot6C1Rtl, DrawMagicListText, _c15a17, _c15729, WaitTfrVRAM_far
-.global _c1898f, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
+.global Ot6KitNeeded, _c1898f, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as
                                 ;   DrawMagicListText is for the magic list

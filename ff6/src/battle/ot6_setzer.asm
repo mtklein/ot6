@@ -400,8 +400,8 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         rtl
 @reels: stz     $6168           ; leave setzer mode, as CloseToolsWindow does
         stz     $7ba5           ; the slot window inits itself
-        lda     #$21
-        sta     $7bf0           ; window animation $21: close the Tools window
+        lda     #$12
+        sta     $7bf0           ; window animation $12: close the kit window (Lore's since #573)
         lda     #$01
         sta     $7bc2           ; wait for the animation ...
         lda     #$06

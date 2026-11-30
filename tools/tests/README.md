@@ -596,15 +596,16 @@ the 400 episodes printed. A body with no gauge (its shield row 0 shields,
 no classes: Terra's flashback soldiers, Tritoch) must show no line cell,
 no mark and no lead on any frame (`battle_flashmark` runs the watch).
 
-The kit window (#573: Tools, Blitz, SwdTech, TresHnt, Slot, Painter, RuneKnt,
-one entry per row) is held to its layout by `H.kitListWatch()`: every frame
-it rests open, `H.kitListCheck()` reads its map and fails on text in the
-cursor's or the border's columns (0-3, 29-31), a digit outside the price
-columns 26-28, a price not right-aligned to column 28 or without a name, and
-anything on the window's top line. `[kitlist]` lines name each violation;
-the run fails at its end on any, or when the window was never seen. Its
-cursor is `H.kitEntry(slot)` (scroll + row) and `H.kitStep(slot, entry)`
-the button toward an entry. `battle_walletmp` and the kit suites run it.
+The kit window (#573: Tools, Blitz, SwdTech, TresHnt, Slot, Painter, RuneKnt)
+opens in Lore's window: one column of names, the caster's MP and the
+highlighted entry's price in vanilla's side window. `H.kitListWatch()` holds
+it every frame it rests open: `H.kitListCheck()` fails on list text outside
+columns 3-19, a digit on a row, or a side-window price ($6178) that is not the
+highlighted Tool's or Blitz's (H.abilityCost, escalated by H.toolPrice under a
+pending boost). `[kitlist]` lines name each violation; the run fails at its
+end on any, or when the window was never seen. Its cursor is
+`H.kitEntry(slot)` (scroll + row) and `H.kitStep(slot, entry)` the button
+toward an entry. `battle_walletmp` and the kit suites run it.
 
 ## Retaining a worktree's evidence
 

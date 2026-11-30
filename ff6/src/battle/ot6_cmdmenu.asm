@@ -168,8 +168,8 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
         sta     $5757           ; +2: font command
         lda     #$05
         sta     $5755           ; +0: blanks
-        lda     #$04
-        sta     $5756           ; +1: four
+        lda     #$03
+        sta     $5756           ; +1: three (Lore's)
         stz     $575b           ; +6: end (the price is laid after the draw)
         plp
         rtl
@@ -262,6 +262,50 @@ OT6_KIT_COSTCOL = 27            ; the price's first column (two digits)
         jml     f:_c1898f
 :
 @none:  ply
+        rtl
+.endproc
+; [ the highlighted entry's price, for the side window ]
+; #573: the kit window uses Lore's window, whose side window shows the
+; caster's MP and w7e6178 as "nn MP Needed" (nmi_player_mp_set).  Each frame
+; the kit window is open, in the battle's main loop (Ot6WalletStage's call,
+; never the menu update's: the price leaves share scratch with Ot6Boost's own
+; pricing, which an nmi-time call would trample), the entry under the cursor
+; (scroll + row) is priced as its row is: Ot6PendToolPrice for a tool,
+; Ot6KitRowCost for any other kit's entry, the pending boost included, so R
+; and L move it.  An empty row: 0.
+; in: y = the slot.  a8/i16, db=$7e.  preserves y.
+.proc Ot6KitNeeded
+        .a8
+        .i16
+        phx
+        lda     $895f,y
+        clc
+        adc     $8967,y
+        pha
+        asl
+        clc
+        adc     $01,s           ; * 3 (no scratch byte: the stack)
+        sta     $01,s
+        pla
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     $4005,x
+        cmp     #$ff
+        beq     @zero
+        pha
+        lda     $6168
+        bne     @kit
+        pla
+        jsl     Ot6PendToolPrice
+        bra     @set
+@kit:   pla
+        jsl     Ot6KitRowCost
+        bra     @set
+@zero:  lda     #$00
+@set:   sta     $6178
+        plx
         rtl
 .endproc
 ; 36 * 256 / max, max = 1..4

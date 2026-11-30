@@ -1845,7 +1845,18 @@ Ot6PipRowAddr:
         lda     $7bca           ; battle menu open?
         beq     @off
         lda     $7bc2           ; menu state
-        cmp     #$21            ; dance list browse (open $1f -> browse $21)
+        cmp     #$30            ; the kit window (Lore's look, #573): its side
+        bne     :+              ;   window's "MP Needed", priced here in the
+        phy                     ;   main loop
+        longa
+        lda     $62ca
+        and     #$0003
+        tay
+        shorta0
+        jsl     Ot6KitNeeded
+        ply
+        bra     @off
+:       cmp     #$21            ; dance list browse (open $1f -> browse $21)
         ; (#573: not the tools shell's, $30, since its rows went to one column
         ;   with a price each: the readout stood on the window's top border
         ;   over the first row, and vanilla shows a caster's MP only in
@@ -3982,69 +3993,19 @@ Ot6MarkWordTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ draw one kit-window row, then lay its price at the row's right ]
+; [ draw one kit-window row ]
 ;
-; #573: DrawToolsListText's tail (was `jsr InitListTextTfr / jsr DrawListText`).
-; The decorators (ot6_cmdmenu.asm) leave the row's text in w7e5755, its font
-; at +3 and its price at +7, past the text's end.  The text is drawn as
-; vanilla draws it, into the line buffer w7e5e4d ($80 bytes: the line's two
-; map rows, the text on the second, a word per column); then the price's
-; digits are laid in columns 27-28 (a hundreds digit, should a boosted price
-; reach one, in column 26), right-aligned, in the row's own font, so a greyed
-; row's price greys with its name.  The names' widths differ by kit, so a
-; text command after the name could not put every price in one column.  A 0
-; (an empty row, or an unpriced one) lays blanks.
+; #573: DrawToolsListText's tail (was `jsr InitListTextTfr / jsr DrawListText`,
+; and is again in effect: the rows carry no price since the kit lists took
+; Lore's look, the highlighted entry's price in the side window,
+; Ot6KitNeeded).  Kept as the one F0 seam the row draw passes through.
 ; entry: jsl from DrawToolsListText, a8/i16, db=$7e.  preserves y.
-OT6_KIT_PRICE = $5e4d + $40 + 26 * 2   ; column 26 of the line's text row
 .proc Ot6KitRowDraw
         .a8
         .i16
         phy
         jsr_c1  InitListTextTfr
         jsr_c1  DrawListText
-        lda     $5758           ; the row's font: name and price together
-        sta     OT6_KIT_PRICE + 1
-        sta     OT6_KIT_PRICE + 3
-        sta     OT6_KIT_PRICE + 5
-        lda     $575c           ; the price
-        ldx     #$00ff          ; x = hundreds tile (blank)
-        ldy     #$00ff          ; y = tens tile (blank)
-        cmp     #100
-        bcc     @tens
-        ldx     #$00b4
-@h:     cmp     #100
-        bcc     :+
-        sbc     #100
-        inx
-        bra     @h
-:       ldy     #$00b4          ; a hundreds digit: the tens always draw
-@tens:  cmp     #10
-        bcc     @ones
-        cpy     #$00ff
-        bne     :+
-        ldy     #$00b4
-:
-@t:     cmp     #10
-        bcc     @ones
-        sbc     #10
-        iny
-        bra     @t
-@ones:  pha
-        txa
-        sta     OT6_KIT_PRICE
-        tya
-        sta     OT6_KIT_PRICE + 2
-        pla
-        cmp     #0
-        bne     :+
-        lda     $575c
-        bne     @zero           ; an interior/ones 0 of a priced row draws
-        lda     #$ff            ; no price: a blank
-        bra     :++
-@zero:  lda     #0
-:       clc
-        adc     #$b4            ; small-font digits $b4-$bd
-:       sta     OT6_KIT_PRICE + 4
         ply
         rtl
 .endproc

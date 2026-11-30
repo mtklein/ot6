@@ -66,6 +66,7 @@ local sabinS
 local r = {}          -- what the turn showed
 local heals = {}      -- AttackerEffect_15: { enter, leave, hp, bodies } per firing
 
+H.kitListWatch()     -- #573: the kit window's look and its side window's price under R
 H.run({ maxFrames = 60000 }, {
   H.waitFrames(350),
   H.repeatN(5, { H.pressButtons({ "start" }, 8), H.waitFrames(25) }),

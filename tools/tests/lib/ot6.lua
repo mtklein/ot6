@@ -5507,65 +5507,74 @@ function M.hudScreenWatch()
 end
 
 -- ------------------------------------------------ the kit window's layout --
--- #573 (owner, 2026-11-30: Tools and Blitz in one column): the tools shell's
--- lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the Rune
--- Knight's) draw one entry per row, as vanilla's Item list does.  Read from
--- the window's own map (BG3 words $7C00-$7D3F: line k's text on row 2k+1,
--- the five ring lines vanilla scrolls through; an unused line is all $EE):
---   * columns 0-3 are blank on every line: the cursor's place (x=16) and
---     the window's left border, never text (the old Tools row put a price
---     at column 0, on the border, under the cursor);
---   * columns 29-31 are blank: a clear column, then the right border;
---   * a digit (the small font's $B4-$BD) stands only in columns 26-28, and
---     a priced line's last digit is in column 28 (right-aligned), with
---     column 25 blank between it and the name, and a name in columns 4-16;
---   * the window's top line (row 0) holds no text: nothing over the first
---     row (the MP readout stood there, #573 A2/A3).
--- Returns a list of violation strings and the counts { lines, priced }.
+-- #573 (owner, 2026-11-30: "doing it like lore will be fine"): the tools
+-- shell's lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the
+-- Rune Knight's) open in Lore's window: one column of names (with their
+-- icons) in the narrow list window, and vanilla's side window beside it with
+-- the caster's MP and "nn MP Needed", the highlighted entry's price.  Read
+-- from the window's own map (BG3 words $7C00-$7D3F: line k's text on row
+-- 2k+1, the five ring lines vanilla scrolls through; an unused line is all
+-- $EE) and from w7e6178, the number the side window draws:
+--   * columns 0-2 are blank on every line (the cursor's place, Lore's x=8);
+--   * nothing past column 19: the list window's right border is column 21,
+--     and the side window owns the rest (the old full-width rows ran to 31);
+--   * no digit on a line: a price lives in the side window, not the row;
+--   * the side window's number is the highlighted entry's price (scroll +
+--     row), judged once the entry and the boost have held 8 frames (it is
+--     priced in the battle's main loop, which trails the cursor by a frame,
+--     and by up to 3 while an animation holds the loop): for a Tool or a
+--     Blitz with no boost pending, H.abilityCost's; with a boost pending,
+--     H.toolPrice's escalation of it (or the flat price, for a row the boost
+--     buys nothing on: Mantra).
+-- Returns a list of violation strings and the counts { lines, named }.
 M.KIT_LINES = { 0x7C20, 0x7C60, 0x7CA0, 0x7CE0, 0x7D20 }
 function M.kitListCheck()
   local vr = emu.memType.snesVideoRam
-  local bad, sum = {}, { lines = 0, priced = 0 }
+  local bad, sum = {}, { lines = 0, named = 0 }
   local function digit(t) return t >= 0xB4 and t <= 0xBD end
   for k, base in ipairs(M.KIT_LINES) do
     local t, used = {}, false
     for c = 0, 31 do t[c] = emu.read((base + c) * 2, vr); if t[c] ~= 0xEE then used = true end end
     if used then
       sum.lines = sum.lines + 1
-      for _, c in ipairs({ 0, 1, 2, 3, 29, 30, 31 }) do
-        if t[c] ~= 0xFF and t[c] ~= 0xEE then
-          bad[#bad + 1] = string.format("line %d: column %d holds $%02X (columns 0-3 are the cursor's and the "
-            .. "border's, 29-31 the gap's and the border's)", k - 1, c, t[c])
-        end
-      end
-      for c = 4, 25 do
+      local named = false
+      for c = 0, 31 do
+        local blank = t[c] == 0xFF or t[c] == 0xEE
+        if not blank and (c <= 2 or c >= 20) then
+          bad[#bad + 1] = string.format("line %d: column %d holds $%02X (the list's text is columns 3-19: the "
+            .. "cursor's place before, the list window's border and the side window after)", k - 1, c, t[c])
+        elseif not blank then named = true end
         if digit(t[c]) then
-          bad[#bad + 1] = string.format("line %d: a digit ($%02X) in column %d: a price stands only in columns 26-28",
-            k - 1, t[c], c)
+          bad[#bad + 1] = string.format("line %d: a digit ($%02X) in column %d: the price is the side window's", k - 1, t[c], c)
         end
       end
-      if digit(t[26]) or digit(t[27]) or digit(t[28]) then
-        sum.priced = sum.priced + 1
-        if not digit(t[28]) then
-          bad[#bad + 1] = string.format("line %d: the price is not right-aligned to column 28", k - 1)
-        end
-        if t[25] ~= 0xFF then
-          bad[#bad + 1] = string.format("line %d: no blank between the name and the price (column 25 $%02X)", k - 1, t[25])
-        end
-        local named = false
-        for c = 4, 16 do if t[c] ~= 0xFF and t[c] ~= 0xEE then named = true end end
-        if not named then
-          bad[#bad + 1] = string.format("line %d: a price with no name in columns 4-16", k - 1)
-        end
-      end
+      if named then sum.named = sum.named + 1 end
     end
   end
-  for c = 0, 31 do
-    local w = emu.read((0x7C00 + c) * 2, vr)
-    if w ~= 0xFF and w ~= 0xEE then
-      bad[#bad + 1] = string.format("the window's top line holds $%02X at column %d (over the first row)", w, c)
-      break
+  local a = M.readByte(0x62CA) & 3
+  local mode = M.readByte(0x6168)
+  local e = M.kitEntry(a)
+  local id = e < 8 and M.readByte(0x4005 + e * 3) or 0xFF
+  local need = M.readByte(0x6178)
+  sum.need, sum.id = need, id
+  local boost = M.readByte(0x3E9D + a * 2)
+  local key = string.format("%d/%d/%d/%d", a, mode, e, boost)
+  local settled = M.kitNeedKey == key and M.frame - (M.kitNeedAt or 0) >= 8
+  if M.kitNeedKey ~= key then M.kitNeedKey, M.kitNeedAt = key, M.frame end
+  if settled and (mode == 0 or mode == 1) and id ~= 0xFF then
+    local base = M.abilityCost(id)
+    if base ~= nil then
+      -- with a boost pending, the escalated price (x2.5 a point) or, for a
+      -- row whose boost buys nothing (Mantra), the flat one
+      local want = boost == 0 and base or M.toolPrice(a, base, boost, id)
+      sum.checkedNeed = true
+      if need ~= want and not (boost > 0 and need == base) then
+        bad[#bad + 1] = string.format("the side window says %d MP Needed for entry %d ($%02X), whose price is %d "
+          .. "(base %d, boost %d)", need, e, id, want, base, boost)
+      end
     end
+  elseif settled and id == 0xFF and need ~= 0 then
+    bad[#bad + 1] = string.format("the side window says %d MP Needed on an empty row (entry %d)", need, e)
   end
   return bad, sum
 end
@@ -5585,7 +5594,8 @@ function M.kitListWatch()
     if M.frame - since < 8 then return end
     local bad, sum = M.kitListCheck()
     K.frames = K.frames + 1
-    K.lines = math.max(K.lines, sum.lines); K.priced = math.max(K.priced, sum.priced)
+    K.lines = math.max(K.lines, sum.lines); K.named = math.max(K.named or 0, sum.named)
+    if sum.checkedNeed then K.needs = (K.needs or 0) + 1 end
     if #bad > 0 then
       K.bad = K.bad + 1
       if not K.first then K.first = M.frame end
@@ -27303,8 +27313,8 @@ function M.run(opts, steps)
       if M.kitList.on then
         local K = M.kitList
         M.log(string.format("[kitlist] run total: %d frames with the kit window open checked, %d with a "
-          .. "violation%s; at most %d lines drawn, %d priced", K.frames, K.bad,
-          K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.priced))
+          .. "violation%s; at most %d lines drawn, %d named; %d with the side window's price checked", K.frames, K.bad,
+          K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.named or 0, K.needs or 0))
         if K.bad > 0 or K.frames == 0 then
           M.log(string.format("FAIL: [kitlist] the kit window's layout %s", K.frames == 0
             and "was never checked (no frame with the window open)"

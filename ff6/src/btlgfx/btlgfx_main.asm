@@ -12820,7 +12820,7 @@ CloseCmdWindow:
 UpdateMenuState_2f:
 CloseToolsWindow:
 @5697:  stz     w7e6168     ; ot6: every tools/blitz close leaves blitz mode
-        lda     #$21
+        lda     #$12        ; ot6 #573: close Lore's window (was $21, Tools')
         sta     w7e7bf0
         clr_a
         jmp     _c15a2c
@@ -13234,9 +13234,9 @@ MakeToolsList_04:
         jsr     _c15729
         bcc     @58ec
         stz     w7e7b9e
-        lda     #$20
-        sta     w7e7bf0
-        lda     #$0f
+        lda     #$11            ; ot6 #573: Lore's window, the list narrowed to
+        sta     w7e7bf0         ;   Magic's look with its side window (was $20,
+        lda     #$0f            ;   the full-width Tools window)
         jmp     _c15a2c
 @58ec:  rts
 
@@ -20852,7 +20852,7 @@ UpdateMenuState_30:
         rts
 .if LANG_EN
 @8822:  jsl     Ot6KitScrollBar ; ot6 #573: the list's scroll bar, as Item's
-        lda     #$10            ;   one column's cursor x, Item's (was the
+        lda     #$08            ;   one column's cursor x, Lore's (was the
         nop2                    ;   column's from ToolsCursorXPosTbl)
 .else
 @8822:  lda     w7e8963,y
