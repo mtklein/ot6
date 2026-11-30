@@ -1,30 +1,33 @@
 # OT6
 
-OT6 is a Final Fantasy VI (Final Fantasy III in the US) ROM hack. It adds
-Octopath Traveler combat mechanics and keeps the FF6 story, world and
+OT6 is a Final Fantasy VI (Final Fantasy III in the US) ROM hack. It gives
+FF6 the battles of Octopath Traveler and keeps FF6's story, world and
 characters.
 
-- Enemies have shields and weaknesses. Weak hits remove shields. Broken
-  enemies lose turns and take more damage.
+- Every enemy has shields and hidden weaknesses. Hit an enemy with something
+  it is weak to and it loses a shield. With no shields left it is broken: it
+  cannot act for a while, and your hits do double damage.
 
   ![A weak hit against a shielded enemy](docs/img/shields.png)
 
-- Characters gain and spend Boost Points. A boost can add hits, raise spell
-  tiers, improve odds, widen a spell's reach or extend an effect.
+- Your characters earn Boost Points. Spend them on a command to make it
+  stronger: more hits, a stronger spell, better odds, more targets or a
+  longer effect.
 
   ![A character's boost aura](docs/img/boost.png)
 
-- Each character has a distinct set of skills.
+- Each character has one job and a list of skills of their own.
 
   ![Locke's skill list](docs/img/skills.png)
 
-- Equipped Esper Magicite lend spells and a summon, and earn lasting bonuses
-  with Magic Points.
+- A character can cast the spells of the Esper they have equipped, and earns
+  its lasting bonuses by winning battles with it.
 
   ![A character's equipped Magicite](docs/img/magicite.png)
 
-See [the player's guide](docs/PLAYING.md) for how the game plays, or read the same in
-the [instruction booklet](docs/manual/ot6-manual.pdf), a printable PDF.
+[The player's guide](docs/PLAYING.md) says how the game plays. The
+[instruction booklet](docs/manual/ot6-manual.pdf), a printable PDF, says the
+same with pictures.
 
 ## Playing
 

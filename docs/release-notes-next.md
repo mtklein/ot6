@@ -15,6 +15,15 @@ and its effect. Cite evidence in the commit message.
   lance, the dagger, the katana, the throwing star and the rod. They show
   under enemies in battle and before every weapon's name.
 
+- The guide, the instruction booklet and the Beginner's House in Narshe are
+  rewritten for someone playing for the first time. The school's first
+  advisor gives the basics in four short boxes, and the advisors inside
+  cover the yellow **!** and the slow and stop marks.
+- At the start of the Whelk fight, Vicks tells you to boost with R.
+- The first hit on a hidden weakness says "Weak against blunt weapons",
+  "ranged weapons" or "bolt", in the same form as the other messages.
+- The Blitz lesson at Vargas says that a Blitz costs MP.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

@@ -245,7 +245,7 @@ MP.
 **Ultimate.** After the Espers' scene in the Magitek factory, a Tool with
 3 BP fires twice, each time at 8x. You pay for both, up to 99 MP.
 
-### Sabin, Monk (Blunt, Dagger)
+### Sabin, Monk (Dagger, Blunt)
 
 You pick a Blitz from a list. Unlike in FF6, there are no button codes to
 enter, and each Blitz costs MP. Sabin learns them by level, as in FF6.
@@ -550,7 +550,7 @@ Notes on the ranks:
   near Narshe. The wolf's ledge holds the Gold Hairpin. You can take only
   one of the two.
 - **Shadow.** On the Floating Continent, choose "Wait!!" at the ledge until
-  Shadow arrives. If you jump before he does, he is gone for the rest of
+  Shadow arrives. If you jump before he does, you lose him for the rest of
   the game. If you waited, he is at the Colosseum in the World of Ruin.
 - **Umaro** joins in the World of Ruin only if Mog is in your party when you
   reach the Narshe cliffs.

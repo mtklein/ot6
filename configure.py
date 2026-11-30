@@ -1351,6 +1351,16 @@ check("weak_order",
        "docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md", "docs/release-notes-next.md",
        "README.md", "tools/manual/manual.html", "ff6/src/text/dlg1_en.json", "docs/design/narshe-school.md",
        "docs/design/kits.md", "docs/design/multi-hit.md", "docs/design/bosses-wor.md"])
+# #574: the player's text (the guide, the booklet's source, the school's
+# strings, the README's player part) is written for a first-time player: no
+# Gil, no release-to-release wording, no version numbers outside the Saves
+# sections, none of the project's internal words, Bolt and Pearl, and a place
+# beside a boss's first mention in a section.  The selftest adds a line that
+# breaks each rule.
+check("player_text",
+      "python3 tools/check_player_text.py --selftest && python3 tools/check_player_text.py",
+      ["tools/check_player_text.py", "docs/PLAYING.md", "README.md", "tools/manual/manual.html",
+       "ff6/src/text/dlg1_en.json"])
 check("spell_grants",
       "python3 tools/check_spell_grants.py --selftest"
       " && python3 tools/check_spell_grants.py",
