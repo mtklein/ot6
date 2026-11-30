@@ -987,6 +987,15 @@ MUTANTS = {
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
     "flushveil": ("@flushveil+4=0000", None, None),
+    # #573, the opening's HUD on the screen: the scroll veil's two loads
+    # dropped (lines ride an animation's bg3 scroll, A1); a numeral's line
+    # test always "no line" (digits land on the gauge, A5); the edge clamp's
+    # upper bound gone (a line runs past x=255, A6); an emptied party row's
+    # blank word 0 (its pip stays in the band twin, A4)
+    "hudscroll": ("@flushscroll=eaeaeaeaeaea", None, None),
+    "numline": ("@numline=80", None, None),
+    "hudclamp": ("@clamp+1=ff", None, None),
+    "pipgone": ("@pipgone+1=0000", None, None),
     # the damage rule (DESIGN.md "Shielded resistance"), each red at its own
     # rule in battle_charweak / battle_laterhits: nobody's weakness doubled
     # (Ot6RuneWeakMul an rtl); no shielded halving (Ot6ShieldedMulW $10, the
@@ -1095,7 +1104,10 @@ for tag, t, mutant, want in (
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
-        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
+        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
+        # #573: the screen invariant on the guards' fight
+        ("hudscreen_hudscroll", "battle_hudscreen", "hudscroll", "INVARIANT: every frame's shield lines"),
+        ("hudscreen_numline", "battle_hudscreen", "numline", "INVARIANT: every frame's shield lines")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

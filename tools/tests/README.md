@@ -571,6 +571,23 @@ in a callback is a real assertion (#438).
 `lib/callback_negative.sh` (`ninja build/checks/callback_negative.ok`)
 proves it with a callback that asserts falsely.
 
+## Dense screenshots and the HUD's screen watch (#573)
+
+`OT6_SHOT_WINDOWS="5200-5800 8000-8200"` takes the live screenshot on every
+frame inside those frame windows (the lib's interval elsewhere), for any
+suite or leg: `OT6_SHOT_WINDOWS=... tools/tests/run.sh tools/tests/gen_vargas.lua
+out.log`, then pull the `[ot6shot]` lines out of the log.
+`OT6_HUDSCREEN=1` (or `OT6_HUDSCREEN = true` in a script; the opening's
+generators set it) runs `H.hudScreenWatch()` over every battle: each drawn
+frame's pixels are held to the shield lines' screen invariant
+(`M.hudScreenCheck`: each line under its monster, on the screen, whole or
+hidden; no numeral on its target's line; no boost cell on an empty party
+row), each violation is logged as `[hudscreen] f<frame> ...`, each fight
+ends with a `[hudscreen] fight ended` line (frames checked, violations,
+frames with bg3 scrolled, leads seen) and a `lines hidden from a shown
+monster` line by reason, and the run fails if any frame broke it.
+`OT6_HUDSCREEN_SHOTS=1` also screenshots the failing frames.
+
 ## Retaining a worktree's evidence
 
 ```sh

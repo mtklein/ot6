@@ -543,8 +543,23 @@
         lsr
         lsr
         lsr
-        dec
-        longa
+        dec                     ; the anchor column, -1..30
+        ; #573: all six cells on the screen.  the lead cell is the anchor's
+        ; left neighbour and the last cell four past it, so the anchor is
+        ; held to columns 1..27: a monster at the right edge (a back
+        ; attack's, or a pincer's) has its line shifted left rather than
+        ; clipped at x=255 and wrapped into the next row, one at the left
+        ; edge shifted right rather than losing its emblem to the row above.
+@clamp:                         ; (mutant_rom.py's seam: +0 the cmp)
+        cmp     #$1c
+        bcc     @cmin           ; 0..27
+        bmi     @clo            ; -1 ($ff)
+        lda     #$1b            ; 28..30: column 27
+        bra     @cok
+@cmin:  cmp     #$01
+        bcs     @cok
+@clo:   lda     #$01            ; -1 or 0: column 1
+@cok:   longa
         and     #$00ff
         clc
         adc     $01,s
@@ -954,7 +969,22 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ora     OT6_HUDVEIL             ; an entry/exit veil (low byte)
         ora     $64d5                   ; dialog window open?
         ora     OT6_FONTDIRTY           ; font re-lay in flight?
-        and     #$00ff                  ;   (the three are bytes)
+        ; the field's bg3 scrolled (#573)?  every line is placed for the
+        ; field's resting scroll (0, mod the 256-px map), and hdma #2 feeds
+        ; w7e4af5/w7e4af7 to the whole field.  an animation that scrolls bg3
+        ; in 8x8 mode (the Cirpius's attack, which flips bg1, not bg3, to
+        ; 16x16, so the test above misses it: $896f = $19, h $ff2d, v $ffb4)
+        ; carried every line 45 px right and 76 px up, the right edge's
+        ; tail wrapped to x=0 and the lower lines into the windows, for the
+        ; animation's 105 frames.  so a nonzero low byte in either scroll
+        ; veils every line, the same frame the scroll takes effect (the
+        ; scroll is written before this nmi, _c105a1, and both land on the
+        ; frame after it); the name box's centring leaves w7e4af5 alone
+        ; (ot6_namebox.asm), so a name box never veils.
+@flushscroll:                           ; (mutant_rom.py's seam: the two
+        ora     $4af5                   ;   scroll loads, +0 and +3)
+        ora     $4af7
+        and     #$00ff                  ;   (the four are bytes)
         pha                             ; [1,s] the veil
         ; any mark live (OT6_MARKCELL, 6 bytes) or shown (OT6_MARKSHOWN,
         ; the byte after them): four words cover the seven bytes
@@ -1569,7 +1599,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         phy
         jsr     Ot6BpWindowSeen ; a window open: its earned point shows
         lda     OT6_PIPLIVE
-        beq     @out            ; the party window not drawn yet this battle
+        jeq     @out            ; the party window not drawn yet this battle
         ldx     #$0000          ; menu row * 2
 @row:   longa
         txa
@@ -1579,9 +1609,23 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     $64d6,y         ; menu row -> character slot
         cmp     #$ff
         bne     :+
-        longa                   ; no character on this row: the flush
-        stz     OT6_PIPROWW,x   ;   leaves its cell alone
+        ; no character on this row.  a row never drawn this battle (word 0)
+        ; the flush leaves alone; a row a character has just left (Vargas's
+        ; fight, where SABIN takes the window alone) is blanked once, in
+        ; both bands (#573: vanilla's redraw blanked the band it staged and
+        ; left the twin's pip standing under SABIN's row for ~150 frames)
+        longa
+        lda     OT6_PIPROWW,x
+        beq     @gone           ; never drawn
+        cmp     #$21ff
+        beq     @gone           ; blanked already
+@pipgone:                       ; (mutant_rom.py's seam: +1 the blank word)
+        lda     #$21ff
+        sta     OT6_PIPROWW,x
         shorta0
+        lda     f:Ot6CharBitTbl,x
+        tsb     OT6_PIPDIRTY
+@gone:  shorta0
         bra     @next
 :       pha
         tya                     ; the menu row

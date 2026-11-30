@@ -6345,10 +6345,10 @@ _c12cc2:
         sbc     $40
         sta     $36
         shorta0
-        lda     $38         ; +$38 = y position
-        sec
-        sbc     $3c
-        sta     $38
+        jsl     Ot6NumLift_ext  ; ot6 #573: y less the bounce, and a monster's
+        nop                     ;   numeral above its shield line
+        nop                     ;   (was lda $38 / sec / sbc $3c / sta $38)
+        nop
         lda     $3a         ; target
         cmp     #$04
         bcc     @2d0e       ; branch if a character

@@ -5,6 +5,15 @@ and its effect. Cite evidence in the commit message.
 
 ## What's changed
 
+- The shield icons under an enemy stay with it while it attacks; when an
+  attack's effect sweeps the battlefield they step aside and come back
+  together.
+- An enemy at the edge of the screen keeps all its shield icons on the
+  screen.
+- Damage numbers land just above an enemy's shield icons, so a number never
+  reads as a shield count.
+- When Sabin faces Vargas alone, no stray boost dot shows on the empty rows
+  below his name.
 - The weakness icons under an enemy, and every list of weapon types and
   elements (the Beginner's House, the booklet), are in one fixed order:
   Sword, Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind,

@@ -314,3 +314,70 @@ Ot6NumMultiSlot:
         sep     #$20
         rtl
 .endproc
+
+; ------------------------------------------------------------------------------
+; [ a damage numeral above its target's shield line (#573) ]
+;
+; _c12cc2 (update damage numeral sprite) placed a numeral at its target's
+; spot less the bounce, and on a monster that spot is the row of the shield
+; line under it: the digits fell on the gauge, and on a Broken body (its
+; count cell blank) a small numeral read as the shield count.  Vanilla's
+; arithmetic first (y less the bounce), then for a monster whose line is
+; live, the numeral's digits (the top 8 rows of its 16x16 sprites) are held
+; to end a pixel above the line's row: a numeral that bounces higher than
+; that is left alone, one that would land on the line rests just above it.
+; The line itself never moves or hides for a numeral, so the gauge's change
+; still shows as the numeral lands (#539).
+; in: a8, $38 the y, $3c the bounce, $3a the target (4+ a monster).
+; out: $38.  preserves x/y and the widths.
+.proc Ot6NumLift_ext
+        .a8
+        lda     $38
+        sec
+        sbc     $3c
+        sta     $38             ; vanilla's: the y less the bounce
+        lda     $3a
+        cmp     #$04
+        bcc     @done           ; a character's numeral
+        php
+        rep     #$30
+        .a16
+        .i16
+        phx
+        and     #$00ff
+        sec
+        sbc     #$0004
+        asl                     ; the monster slot * 2
+        pha
+        asl
+        asl
+        asl
+        sec
+        sbc     $01,s           ; * 14, the slot's shadow line
+        tax
+        pla
+        lda     f:$7e0000+OT6_SHADOW,x
+@numline:                       ; (mutant_rom.py's seam: the line test)
+        beq     @out            ; no line drawn: vanilla's place
+        sec
+        sbc     f:$7e0000+OT6_MAPBASE
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and     #$001f          ; the line's map row
+        asl
+        asl
+        asl                     ; its top scanline
+        sec
+        sbc     #$0009          ; the lowest the digits' top may sit
+        sep     #$20
+        .a8
+        cmp     $38
+        bcs     @out            ; already above it
+        sta     $38
+@out:   plx
+        plp
+@done:  rtl
+.endproc
