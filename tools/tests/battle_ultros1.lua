@@ -66,7 +66,8 @@ end
 -- the party wiped before the break at every shift.  So, on each actor's
 -- turn, before the plan below:
 --   * BANON uses Health (cmd $1A, his designed sustain: a whole-party heal
---     that costs no MP) while a living member is below CARE_PCT of max HP,
+--     that costs no MP) while a living member is below CARE_PCT of max HP
+--     (BANON himself below BANON_PCT: his fall ends the battle),
 --     boosted with every pip he banks (cap 3) -- one strong heal, not
 --     several weak turns;
 --   * otherwise a dead member is raised with a Fenix Down, TERRA first (no
@@ -125,9 +126,15 @@ local function invIdx(item)
     end
   end
 end
+-- BANON himself under BANON_PCT: on the river his fall ends the battle (a Fenix Down cannot answer it), and one
+-- round of Tentacles can take more than 60% of him: on #571's replay he went 150 -> 38 of 192 in one round, and the
+-- next Tentacle killed him before his queued Health ran ("0E:0/192 st1=80 (care: 1 Health, 0 Fenix Down)",
+-- build/attempts/wt/v054-octopath/takeover/battle_ultros1-red1.log)
+local BANON_PCT = 80
 local function needsHealth()
   for s = 0, 3 do
-    if seated(s) and php(s) > 0 and php(s) * 100 < pmax(s) * CARE_PCT then
+    local pct = chid(s) == 0x0E and BANON_PCT or CARE_PCT
+    if seated(s) and php(s) > 0 and php(s) * 100 < pmax(s) * pct then
       return true
     end
   end

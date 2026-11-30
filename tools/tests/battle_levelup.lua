@@ -188,6 +188,13 @@ local function battlePulse()
       -- and confirmation edges so neither is swallowed by the opening frame.
       local q = mfM % 40
       btn = (q < 10) and "right" or ((q >= 20 and q < 30) and "a" or nil)
+    elseif st == 0x27 then
+      -- the Def. window Right opens: confirm it.  (B here backed out, so the
+      -- "Defend" never ran: once #571's waitCast held the others on it, LOCKE's
+      -- window cycled $05 -> $27 -> $01 for 17,000 frames while the Leafer
+      -- killed TERRA, whose turn never came; build/attempts/wt/v054-octopath/
+      -- takeover/battle_levelup-red1.log and levelup/)
+      btn = "a"
     else
       btn = "b"
     end

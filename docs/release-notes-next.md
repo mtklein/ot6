@@ -27,6 +27,10 @@ It is a trial: a later release may go back.
   lance, the dagger, the katana, the throwing star and the rod (its head now
   white, so it does not look like an unfound "?"). They show in battle and
   before every weapon's name.
+- Fights are faster and need fewer breaks. On the automated playthrough,
+  battles won without breaking anything went from 58% to 79%, the party
+  took about a quarter fewer actions a battle (8.2 to 6.3), and boss fights
+  took about a fifth fewer actions (21 to 16).
 
 ## Saves
 

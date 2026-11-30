@@ -604,6 +604,17 @@ local function vargas(tag, prep, names)
     H.call(function()
       H.assertEq(vargasAlone() and H.battleLoadStarted(), true, tag .. ": both Ipoohs are down and VARGAS stands alone")
     end),
+    -- and their bodies gone from the field: an Ipooh at 0 HP still holds its $3A75 bit through its death, and the
+    -- snapshot taken then opened a target select on it that the cursor walk could not leave for VARGAS ("the
+    -- target select never reached monster 0 (8 presses)", #571's replay, alive $05 with slot 2 dying,
+    -- build/attempts/wt/v054-octopath/takeover/battle_sixchip-red1.log)
+    H.waitUntil(function()
+      local m = H.readByte(0x3A75)
+      for s = 0, 5 do
+        if (m >> s) & 1 == 1 and species(s) ~= VARGAS then return false end
+      end
+      return true
+    end, 900, tag .. ": the Ipoohs' bodies gone ($3A75 holds VARGAS alone)", 1),
     H.waitFrames(90),
     H.call(function()
       H.log(string.format("[six] %s, the Ipoohs down: %s", tag, formationText()))

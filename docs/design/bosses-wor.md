@@ -1007,7 +1007,14 @@ first turn under 15,360", because a certain Cyclonic on every low rotation
 would be three times vanilla's. The gauge opens at 10 and comes back from each
 break with two more, to 14 (`Ot6GrowTbl`, section 1.6); the HUD's count tile
 drew the new count 2-3 frames after each recovery (`battle_stormdrgn`'s grows
-and cap cases). Cyclonic took a target from 1,382 to 87 HP and another from 51
+and cap cases). Since #571 (Octopath's numbers: no shielded halving), the route's own
+fighter kills the dragon before its first recovery, so the line's play no
+longer sees the gauge grow: on the final v0.55 ROM the unheld grows case saw
+0 recoveries and the dragon dead (`[stormlab] unheld grows: 0 recovery(ies)
+seen; the dragon is gone`,
+`build/attempts/wt/v054-octopath/takeover/storm/unheld.log`). The growth
+(10, 12, 14) is now shown only with the dragon's HP held, a declared write in
+`battle_stormdrgn`'s grows case. Cyclonic took a target from 1,382 to 87 HP and another from 51
 to 4 (it leaves each target about a sixteenth of its HP: the suite's landed
 case, `[storm] effect`).
 Lab (one turn of fuse; the final ROM's own fixtures, seven shifts, six distinct

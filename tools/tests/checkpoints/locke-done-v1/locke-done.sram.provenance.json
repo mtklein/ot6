@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "9ad5d7e4a93da3ccbcab2d93c8aea8cd2277db04469f922ce9efed60a67fa170",
-  "generator_sig": "6bd7700c46d6525d67d034a9c5a44a370585a10f737717b2fb2c0ab073751087 gen_tunnelarmr",
+  "payload_sha256": "fcf365f3c86d8962deb3e80c84050f7319c6f3d45204d8c1a00e04c4b5738d63",
+  "generator_sig": "29c902856f8fddcd638de45fff00b4012a76d4b918647414205fea6acd06dc9c gen_tunnelarmr",
   "ancestors": [
     {
       "path": "build/states/celes_freed.stamp",
-      "sha256": "35bb3fd728c1b078ab466ae3f8ba79d041cbc3cc90b85628c55b16f634f95992"
+      "sha256": "3a8fc4e1372cb3a887eb056116926a1b8664db235dbb639fdeb4ad7a153a9b8b"
     }
   ]
 }
