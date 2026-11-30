@@ -391,13 +391,16 @@ Ot6ElemAddTbl:
         lda     $3a47
         bmi     done            ; monsters kept hp: no fresh load to scale
         longa
+        bra     @band           ; hp lab (#571, wt/v055-hp*): no authored
+                                ;   exemption and no scan (the scan run to
+                                ;   the table's end for every body held
+                                ;   n128_won's fight-6 read past its window)
         ldx     #$0000
 @scan:  lda     f:Ot6ShieldTbl,x
         cmp     #$ffff
         beq     @band           ; end of table: non-authored, transform
         cmp     OT6_SPECIES-8,y
-        nop                     ; hp lab (#571, wt/v055-hp*): no authored
-        nop                     ;   exemption, every species takes its band
+        beq     @exempt         ; authored species: hp is theirs to keep
         inx
         inx
         inx
