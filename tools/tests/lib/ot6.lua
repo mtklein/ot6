@@ -5154,12 +5154,21 @@ function M.hudScreenCheck(buf, width)
   end
   -- boost dots only on occupied party rows (#573): a menu row with no
   -- character ($64d6+row = $ff) shows no pip cell in either band of the
-  -- party window (the band twin is +$100 words), once the window is drawn
+  -- party window (the band twin is +$100 words), once the window is drawn.
+  -- A row is judged from 30 frames after it empties: the party changes
+  -- inside a battle event (Vargas's fight) with a blank window over the
+  -- party's (19 frames, f26143-f26161 of the Vargas leg, nothing shown),
+  -- and the stray the check is for stood ~150 frames in the window itself
+  M.hudEmptyRow = M.hudEmptyRow or {}
+  for r = 0, 3 do
+    if M.readByte(0x64d6 + r) == 0xFF then M.hudEmptyRow[r] = (M.hudEmptyRow[r] or 0) + 1
+    else M.hudEmptyRow[r] = 0 end
+  end
   if M.readByte(0xEEFC) ~= 0 then
     local preg = M.readByte(0x897f)
     local pbase = ((preg - (preg % 4)) * 256) * 2
     for r = 0, 3 do
-      if M.readByte(0x64d6 + r) == 0xFF then
+      if M.readByte(0x64d6 + r) == 0xFF and M.hudEmptyRow[r] > 30 then
         for band = 0, 1 do
           local w = emu.readWord(pbase + 0x68 + r * 0x80 + band * 0x200, vr)
           if (w & 0xFF) ~= 0xFF and (w & 0xFF) ~= 0xEE then
@@ -5205,7 +5214,8 @@ function M.hudScreenCheck(buf, width)
   end
   -- a damage numeral's digits off its target's line (#573 A5): for each
   -- numeral thread live on a monster (w7e631a,x enabled, w7e631e,x = 4 +
-  -- the slot), no numeral sprite (OAM, palette 4 white or 5 green) near
+  -- the slot), no numeral sprite (OAM, palette 4 white or 5 green, a tile
+  -- of the numeral block 192-223, vram $2c00-$2dff) near
   -- that monster has its digit rows (the sprite's top 8) on the line's row
   -- over the line's span
   local oam = emu.memType.snesSpriteRam
@@ -5223,7 +5233,8 @@ function M.hudScreenCheck(buf, width)
           local attr = emu.read(i * 4 + 3, oam)
           local pal = (attr >> 1) & 7
           local sy = emu.read(i * 4 + 1, oam)
-          if (pal == 4 or pal == 5) and sy < 224 then
+          local tile = emu.read(i * 4 + 2, oam) + ((attr & 1) << 8)
+          if (pal == 4 or pal == 5) and sy < 224 and tile >= 192 and tile <= 223 then
             local hi = emu.read(512 + (i >> 2), oam)
             local sx = emu.read(i * 4, oam) + (((hi >> ((i & 3) * 2)) & 1) == 1 and -256 or 0)
             if sx + 16 > lx0 and sx < lx0 + 48 and sy + 8 > ltop and sy < ltop + 8

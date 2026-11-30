@@ -1104,10 +1104,7 @@ for tag, t, mutant, want in (
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
-        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
-        # #573: the screen invariant on the guards' fight
-        ("hudscreen_hudscroll", "battle_hudscreen", "hudscroll", "INVARIANT: every frame's shield lines"),
-        ("hudscreen_numline", "battle_hudscreen", "numline", "INVARIANT: every frame's shield lines")):
+        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1124,6 +1121,29 @@ for tag, t, mutant, want in (
                f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
            desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+
+# #573: the opening's Vargas leg (Mt. Kolts's summit fights, formation $01C
+# among them, then Vargas, SABIN alone at the end) played on each HUD mutant
+# must fail its shield lines' screen watch (OT6_HUDSCREEN, gen_vargas): the
+# scroll veil gone (A1), the numeral's line test gone (A5), the emptied
+# party row's blank gone (A4).  It Continues the summit capture the Kolts
+# leg made, publishes nothing, and its screenshots stay in its own directory.
+for mutant in ("hudscroll", "pipgone"):
+    t, tag = "gen_vargas", f"vargas_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += sn.capture_inputs(ROOT, "kolts-summit-v1")
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=1800 OT6_SRAM_CHECKPOINT={sn.CAPTURE_DIR}/kolts-summit-v1 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_vargas on the mutant {mutant} (must go red)", pool="side")
     qual.append(out)
 
 # ------------------------------------------------------------------ checks --
