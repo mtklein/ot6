@@ -723,9 +723,8 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         lda     $01,s                   ; a mark live or shown anywhere?
         bne     .ident(.sprintf("@fm%d", k))
         lda     OT6_SHADOW+14*k
-.if k = 0
-@flushaddr0:                            ; (mutant_rom.py's seam: line 0's
-.endif                                  ;   lead-cell address)
+.ident(.sprintf("@flushaddr%d", k)):    ; (mutant_rom.py's seam: line k's
+                                        ;   lead-cell address)
         dec     a                       ; no: the address of the lead cell
         sta     z:OT6_DP_VMADD
 .ident(.sprintf("@fq%d", k)):
