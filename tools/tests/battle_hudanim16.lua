@@ -17,7 +17,9 @@
 --
 -- kolts_cave's natural pool is Cirpius x3: pace into the fight, let the
 -- entry finish, then run ~2 player turns with Terra casting (her spells
--- carry the 16x16-with-priority anims) under a per-frame watch:
+-- carry the 16x16-with-priority anims) under a per-frame watch, the
+-- Cirpii's HP raised to 30,000 as it opens (declared, #571: her spells now
+-- end the fight inside it):
 --   * invariant: on every mid-fight frame with $896F bit6 set and BG3 on
 --     the battlefield main screen, no live hud line cell in vram holds a
 --     painted OT6 glyph (attr $21 plus a claimed char).
@@ -149,23 +151,28 @@ H.run({ maxFrames = 40000 }, {
     return H.readByte(0x57be) == 0 and H.fieldHudPresent()
   end, 1200, "entry done, hud painted", 5),
 
-  -- ~2 player rounds under the per-frame watch.  Since #571 (no shielded
-  -- halving) Terra's spells can end the fight inside 2600 frames, and the
-  -- repaint below needs a line to repaint: so the watch also ends once its
-  -- positive controls hold (24 16x16 frames, one veiled line), the mode is
-  -- back to 8x8 and a monster still stands (on the v0.53 line the Cirpius
-  -- trio outlived the 2600 frames)
+  -- ~2 player rounds under the per-frame watch, the whole 2600 frames.  Since
+  -- #571 (no shielded halving) Terra's spells can end the fight inside them,
+  -- and the repaint below needs a line to repaint: so each Cirpius's HP is
+  -- raised to 30,000 as the watch opens (DECLARED,
+  -- tools/state_write_waivers.txt; on the v0.53 line the trio outlived the
+  -- 2600 frames by play).  The flush is what is watched, not the kill.
   (function()
-    local n = 0
-    local function standing()
-      for s = 0, 5 do if H.monStanding(s) then return true end end
-      return false
+    local n, held = 0, false
+    local function hold()
+      if held then return end
+      held = true
+      for s = 0, 5 do
+        if H.monStanding(s) then H.writeWord(0x3BFC + s * 2, 30000) end
+      end
+      H.log("[hudanim16] every standing Cirpius's HP := 30000 as the watch opens (declared)")
     end
     return H.driveUntil(function()
       n = n + 1
-      return n >= 2600 or (frames16 >= 24 and veiled16 >= 1 and H.readByte(0x896f) % 128 < 64 and standing())
+      return n >= 2600
     end, 3200, {
       H.call(function()
+        hold()
         watchFrame()
         local b = driveMenus()
         if b then H.setPad(b) else H.setPad({}) end

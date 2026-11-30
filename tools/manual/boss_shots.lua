@@ -6,7 +6,8 @@
 -- into the Ultros battle, and fights it with the library's menu driver (real
 -- inputs only).  Each time the number of Ultros's weaknesses on show grows,
 -- it takes "boss_rev<N>" (N = weaknesses revealed), and "boss_rev<N>_late"
--- 40 frames on, once the hit's message and numbers have settled.
+-- 40 frames on, once the hit's message and numbers have settled.  Ultros's HP is held (a declared write, for
+-- the picture) until the cover's frame is taken: the party's Fights now kill it before any reveal.
 local H = dofile("tools/tests/lib/ot6.lua")
 local DOOR = "build/states/ultros2_entry.mss.lua"
 local ULTROS2 = 0x012d
@@ -17,6 +18,7 @@ local function SH(s) return 0x3E38 + (8 + s * 2) end    -- current shields
 local function bits(v) local n = 0; while v > 0 do n = n + (v & 1); v = v >> 1 end; return n end
 
 local slot, best, late, aPh = nil, 0, nil, 0
+local holdHp, covered = nil, false
 local F
 
 local function watch()
@@ -26,6 +28,11 @@ local function watch()
     end
     if slot == nil then return end
   end
+  -- the hold (declared staging for a picture, not play; #571 review): since Octopath's numbers the party's
+  -- unkeyed Fights kill Ultros before it reveals a weakness ("[boss] done: 0 weaknesses shown at most"), so its HP
+  -- is held at its value as the fight opened until the cover's frame (two revealed, 40 frames on) is taken
+  holdHp = holdHp or H.readWord(0x3BFC + slot * 2)
+  if not covered and H.readWord(0x3BFC + slot * 2) < holdHp then H.writeWord(0x3BFC + slot * 2, holdHp) end
   local n = bits(H.readByte(RVE(slot))) + bits(H.readByte(RVC(slot)))
   if n > best then
     best = n
@@ -35,6 +42,7 @@ local function watch()
   end
   if late and H.frame >= late.at then
     H.screenshot(late.tag)
+    if late.tag == "boss_rev2_late" then covered = true end
     late = nil
   end
 end

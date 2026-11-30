@@ -8,8 +8,8 @@ local H = dofile("tools/tests/lib/ot6.lua")
 -- x4 of the shielded-equivalent hit the race prices and a body with no gauge x2) and test the race's decisions,
 -- not the factors, so they run under those factors, pinned here; the library's own (#571, Octopath's numbers:
 -- x2 and x1) are restored for the factor cases (31's #571 line, and 60 at the end), which assert the new numbers.
-local LIVE = { H.DMG_BROKEN_X, H.DMG_BARE_X }
-H.DMG_BROKEN_X, H.DMG_BARE_X = 4, 2
+local LIVE = { H.DMG_BROKEN_X, H.DMG_BARE_X, H.DMG_WEAK_X }
+H.DMG_BROKEN_X, H.DMG_BARE_X, H.DMG_WEAK_X = 4, 2, 1    -- (v0.53: a keyed hit's x2 was in both states alike)
 
 local n = 0
 local function check(ok, what) assert(ok, what); n = n + 1 end
@@ -1233,7 +1233,7 @@ end
 
 -- 60. #571, Octopath's numbers: the factor cases under the library's live factors -- a shielded body takes the
 -- hit whole and a Broken one x2 of it (so the shielded-equivalent hit is vanilla's), a body with no gauge whole.
-H.DMG_BROKEN_X, H.DMG_BARE_X = LIVE[1], LIVE[2]
+H.DMG_BROKEN_X, H.DMG_BARE_X, H.DMG_WEAK_X = LIVE[1], LIVE[2], LIVE[3]
 check(H.DMG_BROKEN_X == 2 and H.DMG_BARE_X == 1, "the library's factors are #571's: Broken x2, no gauge x1")
 do
   local st={actor=1, samples=0, contCare=false, horizon=1,
@@ -1261,6 +1261,21 @@ do
   check(r.leftNow==990,"#571: a body with no gauge takes the hit whole: 10")
   check(H.killEstimate({ per = 100, hits = 3, chips = 3, need = 1 }) == 100 + 2 * 2 * 100,
     "#571: the kill estimate: one hit to the break, two Broken at x2")
+  -- #571 review: the Broken factor is state-aware.  A measured unbroken hit off every weakness is the hit's base,
+  -- so Broken is x2 of it; one on a weakness already carries x1.3, so Broken (x2 of the base) is 2/1.3 of it
+  check(H.brokenX(false) == 2, "#571: Broken of an unkeyed measured hit: x2")
+  check(math.abs(H.brokenX(true) - 2 * 256 / 333) < 1e-9, "#571: Broken of a keyed measured hit: 2 x 256/333")
+  check(H.killEstimate({ per = 130, hits = 3, chips = 3, need = 1, keyed = true }) == 130 + math.floor(260 * 512 / 333),
+    "#571: the kill estimate for a keyed hit of 130 (base 100): one at 130, two Broken at 200 each")
+  local kr = H.raceSim({actor=1, samples=0, contCare=false, horizon=1, party={member(1000,1000,0,{period=1000})},
+    enemies={{hp=1000,sh=1,eta=100,period=1000,act={dmg={0}}}}},
+    {kind="attack",line={per=130,hits=2,chips=1,keyed=true},boost=0})
+  check(math.abs(kr.leftNow - (1000 - 130 - 130 * 512 / 333)) < 1e-6,
+    "#571: the race prices a keyed line's swing past the break at 2/1.3 of it: " .. tostring(kr.leftNow))
+  local qk = { { drop = 130, broken = false }, { drop = 200, broken = true } }
+  local nk = H.dropFromPasses(qk, 330, 1, false, true)
+  check(nk == 130 + math.floor(200 * 333 / 512), "#571: a keyed Broken drop of 200 reads 130 unbroken-equivalent: "
+    .. tostring(nk))
 end
 
 print(string.format("care_race_selftest: PASS -- %d checks: the Gate's lift, #414's review case, the 250 "

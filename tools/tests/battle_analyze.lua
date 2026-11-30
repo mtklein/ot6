@@ -35,6 +35,7 @@
 --      holds them for the species;
 --   2. at 1 BP: Ot6AnalyzeOne read every present, scannable body, and each
 --      one's revealed bytes hold its weaknesses afterwards;
+--   1b. Scan's "weak against" messages name the weak elements in the one order (#571, Ot6ScanWeakMsgs);
 --   3. Scan cost its price at each boost (3 MP; at 1 BP the x2.5 ladder
 --      every boosted spell pays, H.battleSpellPrice), and the bank paid the
 --      boost.
@@ -90,6 +91,12 @@ local function arm()
     rec = { pend = H.readByte(0x3E9D + e), bank0 = H.readByte(0x3E9C + e), mp0 = H.readWord(0x3C08 + e),
       b0 = bodies(), f = H.frame, read = {} }
   end, emu.callbackType.write, 0x7E3410, 0x7E3410)
+  -- Scan's "weak against <element>" messages ($2D6F = $15 + the element's bit index), as the cast prints them
+  emu.addMemoryCallback(function(_, v)
+    if rec == nil or rec.ended or v < 0x15 or v > 0x1C then return end
+    rec.msgs = rec.msgs or {}
+    rec.msgs[#rec.msgs + 1] = v - 0x15
+  end, emu.callbackType.write, 0x7E2D6F, 0x7E2D6F)
   local ae = H.sym("Ot6ActionEnd")
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or seat == nil then return end
@@ -123,6 +130,19 @@ local function holds(n, o, what)
   H.assertEq(n.rev & o.weak, o.weak, what .. ": every weak element revealed")
   H.assertEq(n.rcls & o.cls, o.cls, what .. ": every weak class revealed")
 end
+-- #571 review: Scan's messages name the weak elements in the one order (fire, ice, bolt, wind, pearl, poison, earth,
+-- water: Ot6ScanWeakMsgs walks Ot6WeakOrderTbl), not vanilla's bit order (poison before wind)
+local ELEM_RANK = { [0] = 0, [1] = 1, [2] = 2, [4] = 3, [5] = 4, [3] = 5, [6] = 6, [7] = 7 }
+local function checkMsgs(r, what)
+  local m, ranks = r.msgs or {}, {}
+  for i, b in ipairs(m) do ranks[i] = ELEM_RANK[b] end
+  H.log(string.format("[analyze] %s: Scan's weak-against messages, by element bit: %s", what,
+    #m > 0 and table.concat(m, " ") or "none"))
+  for i = 2, #ranks do
+    H.assertEq(ranks[i] > ranks[i - 1], true, string.format("%s: RULE scan-order: Scan's messages come in the one "
+      .. "order (element bits %s)", what, table.concat(m, " ")))
+  end
+end
 local function checkPrice(r, boost)
   H.assertEq(r.pend, boost, string.format("the cast ran at the %d BP planned", boost))
   local want = H.battleSpellPrice(seat, SCAN, boost)
@@ -140,6 +160,7 @@ local function readHolds(r, s, what)
 end
 local function checkOne(r, t)
   checkPrice(r, 0)
+  checkMsgs(r, "unboosted")
   readHolds(r, t, string.format("unboosted, the target (slot %d)", t))
   for s = 0, 5 do
     if s ~= t then

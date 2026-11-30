@@ -16,21 +16,20 @@ It is a trial: a later release may go back.
   1.3x on top. The hit that breaks it still counts as a hit on an unbroken
   enemy; the hits after it, the rest of a multi-hit attack included, do 2x.
 - Your party still takes FF6's double damage from an element it is weak to.
-- Celes's stronger blades now multiply the weakness's damage by 1.5x
-  (Fire 2 Blade) and 2x (Fire 3 Blade).
+- Celes's blade's higher tiers multiply on top of that: up to 2.6x on an
+  unbroken enemy's weakness and 4x on a broken enemy (x1.5 at the second
+  tier, x2 at the third).
 - Weaknesses are shown in one order everywhere, Octopath's: Sword, Spear,
   Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
   Earth, Water. Under each enemy the weapon types now come before the
-  elements. The Beginner's House, this guide and the booklet use the same
-  order.
+  elements. The Beginner's House, the booklet and Scan's readout use the
+  same order. An enemy with more than four weaknesses shows the first four
+  in that order, so on some enemies an element weakness is not shown.
 - The six weapon-type icons are FF6's own item icons again: the sword, the
   lance, the dagger, the katana, the throwing star and the rod (its head now
   white, so it does not look like an unfound "?"). They show in battle and
   before every weapon's name.
-- Fights are faster and need fewer breaks. On the automated playthrough,
-  battles won without breaking anything went from 58% to 79%, the party
-  took about a quarter fewer actions a battle (8.2 to 6.3), and boss fights
-  took about a fifth fewer actions (21 to 16).
+- Fights are faster, and more of them end before anything is broken.
 
 ## Saves
 

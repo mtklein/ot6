@@ -334,7 +334,8 @@ Ot6SwingHitPalTbl:
 ; jsl from CalcTargetDmg in place of its jsl Ot6SeraphHeal, which this ends
 ; in.  The rune's elements join the hit only on a body they bite
 ; (Ot6RuneBites): there the hit truly carries the element, vanilla's weak
-; branch below runs, Ot6Chip chips, and Ot6StateDmg multiplies by the
+; branch below runs (noting OT6_SWING_WEAK), Ot6Chip chips, and
+; Ot6StateDmg multiplies a damaging hit that reached that branch by the
 ; rune's tier (OT6_BLADESWING bit 1 says the rune bit this target).  On any
 ; other body the rune adds nothing, so it never turns her Fight into
 ; something a body drinks.

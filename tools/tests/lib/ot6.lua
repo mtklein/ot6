@@ -1954,6 +1954,13 @@ M.RACE_HORIZON = 8
 -- Integers, so the models' floor divisions stay integer.
 M.DMG_SHIELDED, M.DMG_BROKEN = 1, 2
 M.DMG_BROKEN_X, M.DMG_BARE_X = 2, 1    -- M.DMG_BROKEN / M.DMG_SHIELDED, 1 / M.DMG_SHIELDED
+-- A measured unbroken hit already carries its own weakness factor (x1.3 when the hit keys the body: an element
+-- it is weak to, or a weapon type), and a Broken hit takes x2 of the hit's base with no weakness on top
+-- (Ot6StateDmg).  So the Broken hit is M.brokenX(keyed) times the measured unbroken one: x2 for a hit off every
+-- weakness, x2/1.3 (2 x 256/333, about 1.54) for a keyed one (#571 review: one factor of 2 priced keyed hits
+-- past the break ~30% high).
+M.DMG_WEAK_X = (256 + 77) / 256         -- Ot6WeakFrac (M.DMG_WEAK_FRAC, below)
+function M.brokenX(keyed) return keyed and M.DMG_BROKEN_X / M.DMG_WEAK_X or M.DMG_BROKEN_X end
 M.RACE_TICK_MARGIN = nil       -- nil: the quickest enemy's period
 M.RACE_LEFT_MARGIN = 0.05      -- of the enemy's effective HP at the start
 M.RACE_COST_MARGIN = 200       -- gil
@@ -2010,7 +2017,8 @@ function M.raceLine(plan, per, effects)
   effects = effects or {}
   local boost = plan.boostLeft or 0
   local mult = plan.kind == "fight" and 1 or M.raceDamageMultiplier(boost)
-  return { per = per * mult, hits = plan.hits or 1, chips = effects.chips or plan.chips or 0,
+  local chips = effects.chips or plan.chips or 0
+  return { per = per * mult, hits = plan.hits or 1, chips = chips, keyed = chips > 0,
     hit = effects.hit or 1, target = plan.aim, aoe = effects.aoe,
     byTarget = effects.byTarget, boost = boost, mp = plan.mp or 0,
     cost = effects.cost or 0, delay = effects.delay or 0, latencyKnown = effects.latencyKnown,
@@ -2064,7 +2072,9 @@ function M.dmgOwed(h)
   local weakC = cls ~= 0 and cls < 0x80 and (cls & (h.bpcls or 0)) ~= 0 and not h.heal
   if h.brk and not h.broke and not h.heal then v = sat(v * 2)
   elseif weakE or weakC then v = sat(v + (v * M.DMG_WEAK_FRAC) // 256) end
-  if h.rune then
+  -- the rune's tier: a damaging hit the rune bit that reached the elemental weak branch (an element the body
+  -- absorbs, nulls or halves never does), unbroken or Broken; never a heal (#571 review)
+  if h.rune and weakE and not h.heal then
     if h.tier == 2 then v = sat(v + v // 2) elseif h.tier == 3 then v = sat(v * 2) end
   end
   return elemOut, v
@@ -2173,8 +2183,8 @@ function M.dmgWatch(opts)
   return w
 end
 
-function M.raceDamageBase(drop, shieldMax, broken)
-  return drop / (broken and M.DMG_BROKEN_X or shieldMax == 0 and M.DMG_BARE_X or 1)
+function M.raceDamageBase(drop, shieldMax, broken, keyed)
+  return drop / (broken and M.brokenX(keyed) or shieldMax == 0 and M.DMG_BARE_X or 1)
 end
 -- Whether a monster HP drop the damage watch sees landed on a Broken body
 -- (#542).  The gauge reads Broken from the damage calc of the hit that
@@ -2209,20 +2219,20 @@ end
 -- frame's HP fall there; fallback the frame rule's verdict for any of it no pass accounts for.
 -- Returns the shielded-equivalent sum, the race's base sum (M.raceDamageBase), the hit count and the HP the
 -- passes account for.
-function M.dropFromPasses(passes, drop, shMax, fallback)
+function M.dropFromPasses(passes, drop, shMax, fallback, keyed)
   local sum, norm, race, n = 0, 0, 0, 0
   for _, q in ipairs(passes) do
     if q.drop > 0 then
       sum, n = sum + q.drop, n + 1
-      norm = norm + (q.broken and q.drop // M.DMG_BROKEN_X or q.drop)
-      race = race + M.raceDamageBase(q.drop, shMax, q.broken)
+      norm = norm + (q.broken and math.floor(q.drop / M.brokenX(keyed)) or q.drop)
+      race = race + M.raceDamageBase(q.drop, shMax, q.broken, keyed)
     end
   end
   local rest = drop - sum
   if rest > 0 then
     n = n + 1
-    norm = norm + (fallback and rest // M.DMG_BROKEN_X or rest)
-    race = race + M.raceDamageBase(rest, shMax, fallback)
+    norm = norm + (fallback and math.floor(rest / M.brokenX(keyed)) or rest)
+    race = race + M.raceDamageBase(rest, shMax, fallback, keyed)
   end
   return norm, race, n, sum
 end
@@ -2263,7 +2273,7 @@ local function strike(e, line, hit, draw, t)
     -- still a shielded hit; only the swings after it get the broken x2
     -- (M.DMG_BROKEN_X here: per is the shielded-body hit).
     local mult = (e.sh or 0) > 0 and 1
-      or ((e.shMax == nil or e.breakUntil) and M.DMG_BROKEN_X or M.DMG_BARE_X)
+      or ((e.shMax == nil or e.breakUntil) and M.brokenX(line.keyed) or M.DMG_BARE_X)
     if (e.sh or 0) > 0 and i <= chips then
       e.sh = math.max(0, e.sh - landed)
       if e.sh == 0 and e.shMax ~= nil then e.breakUntil = t + e.breakDuration end
@@ -3041,7 +3051,9 @@ function M.killEstimate(o)
   local toBreak = need == 0 and 0 or math.ceil(need * hits / chips)
   if toBreak > hits then return nil end
   local broken = hits - toBreak
-  return per * toBreak + per * M.DMG_BROKEN_X * broken, toBreak, broken
+  -- (o.keyed: the measured hit was on a weakness, so its Broken hit is M.brokenX(true) of it)
+  local keyed = o.keyed == true
+  return per * toBreak + math.floor(per * M.brokenX(keyed) * broken), toBreak, broken
 end
 
 -- Heading for a wipe (#374, as hits needed #395), the arithmetic
@@ -7795,7 +7807,10 @@ end
 -- chips on a slash|pierce-weak gauge -- Nerapa's five, in one action;
 -- one of those blades alone at 2 BP swings six times and lands three.
 -- A hand whose weapon's element the slot's body absorbs chips nothing: the hit heals it (M.absorbedHand).
-local function fightChips(actor, slot, boost)
+local fightChips
+-- whether actor's Fight keys monster slot `slot` (its hands chip it): its measured hit carries the x1.3 (#571)
+local function keyedOn(actor, slot) return actor ~= nil and actor < 4 and fightChips(actor, slot, 0) > 0 end
+function fightChips(actor, slot, boost)
   local r, l = handsOf(actor)
   local mainHits, offHits = M.fightHits(l ~= nil and 2 or 1, boost)
   local ch = M.readByte(BATTLE.BCHID + actor * 2)
@@ -8948,7 +8963,7 @@ function Driver:mayKill(actor, s)
     end
   end
   if seen == nil then return nil end
-  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and M.DMG_BROKEN_X or 1
+  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and M.brokenX(keyedOn(actor, s)) or 1
   return seen * mult >= M.readWord(BATTLE.MON_HP + s * 2)
 end
 
@@ -8964,14 +8979,14 @@ end
 -- a Fight queued ahead of it took) and gkN_s9.
 function Driver:mayFallFirst(actor, s)
   local hp = M.readWord(BATTLE.MON_HP + s * 2)
-  local mult = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 and M.DMG_BROKEN_X or 1
+  local brokenNow = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0
   local take = 0
   for e = 0, 3 do
     if e ~= actor and M.readWord(0x3BF4 + e * 2) > 0 then
       local p = M.readByte(0x32CC + e * 2)
       if p < 0x80 and (M.readByte(0x3520 + p * 2 + 1) >> s) & 1 == 1 then
         local seen = self.dmgSeen and self.dmgSeen[e]
-        take = take + (seen == nil and hp or seen * mult)
+        take = take + (seen == nil and hp or seen * (brokenNow and M.brokenX(keyedOn(e, s)) or 1))
       end
     end
   end
@@ -9539,9 +9554,10 @@ function Driver:finishAim(actor, boost)
       local sh = M.readByte(BATTLE.SH_CUR + s * 2)
       local broken = M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0
       local est
-      if broken then est = per * M.DMG_BROKEN_X * hits
+      if broken then est = math.floor(per * M.brokenX(keyedOn(actor, s)) * hits)
       else
-        est = M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, boost), need = sh })
+        est = M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, boost), need = sh,
+          keyed = keyedOn(actor, s) })
           or per * hits
       end
       if est >= hp then
@@ -11803,8 +11819,8 @@ function Driver:partyWindow(actor, slot)
   for e2 = 0, 3 do
     if e2 ~= actor and M.readWord(0x3BF4 + e2 * 2) > 0 and (leftMask >> e2) & 1 == 0
        and M.readWord(0x3C1C + e2 * 2) > 0 and self.dmgSeen[e2] then
-      local mult = broken and M.DMG_BROKEN_X or 1
-      window = window + self.dmgSeen[e2] * mult
+      local mult = broken and M.brokenX(keyedOn(e2, slot)) or 1
+      window = window + math.floor(self.dmgSeen[e2] * mult)
       parts[#parts + 1] = string.format("e%d:%dx%d", e2, self.dmgSeen[e2], mult)
     end
   end
@@ -11818,7 +11834,7 @@ function Driver:finishInReach(actor)
   if M.FINISH_ZOMBIE == false or rawget(_G, "OT6_FINISH_ZOMBIE") == false then return false end
   local slot = soleTarget()
   if slot == nil or not self.dmgSeen[actor] then return false end
-  local mult = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0 and M.DMG_BROKEN_X or 1
+  local mult = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0 and M.brokenX(keyedOn(actor, slot)) or 1
   return self.dmgSeen[actor] * mult >= M.readWord(BATTLE.MON_HP + slot * 2)
 end
 
@@ -14071,8 +14087,9 @@ function Driver:aimedBoostPlan(actor, plan)
     for b = 0, boost do
       local mh, oh = M.fightHits(l ~= nil and 2 or 1, b)
       local hits = mh + oh
-      local est = broken and per * M.DMG_BROKEN_X * hits
-        or M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, b), need = sh })
+      local est = broken and math.floor(per * M.brokenX(keyedOn(actor, s)) * hits)
+        or M.killEstimate({ per = per, hits = hits, chips = fightChips(actor, s, b), need = sh,
+          keyed = keyedOn(actor, s) })
         or per * hits
       if est * 224 // 256 >= hp then return b, est, hp, sh, broken end
     end
@@ -15076,8 +15093,9 @@ function Driver:makePlanRules(actor)
       for b = 0, boost - 1 do
         local mh, oh = M.fightHits(l ~= nil and 2 or 1, b)
         local hits = mh + oh
-        local est = broken and dh.per * M.DMG_BROKEN_X * hits
-          or M.killEstimate({ per = dh.per, hits = hits, chips = fightChips(actor, slot, b), need = sh })
+        local est = broken and math.floor(dh.per * M.brokenX(keyedOn(actor, slot)) * hits)
+          or M.killEstimate({ per = dh.per, hits = hits, chips = fightChips(actor, slot, b), need = sh,
+            keyed = keyedOn(actor, slot) })
           or dh.per * hits
         if est >= hp then
           standSay = string.format("[%s] actor=%d [last stand] slot %d at %d HP (%d shield(s)%s) dies to a Fight at "
@@ -15617,7 +15635,7 @@ function Driver:makePlanRules(actor)
         estWhy = string.format("%s has no per-hit figure yet", best.what)
       else
         est, toBreak, brokenN = M.killEstimate({ per = dh.per, hits = best.hits,
-                                                  chips = best.chips, need = need })
+                                                  chips = best.chips, need = need, keyed = (best.chips or 0) > 0 })
         if est == nil then
           estWhy = string.format("%s cannot be priced (%d a hit, %d hit(s))",
             best.what, dh.per, best.hits)
@@ -23278,12 +23296,14 @@ function Driver:watchDamage()
         -- M.brokenForDrop), and the per-hit figure (#165) must not
         -- average the two
         local shMax = M.readByte(BATTLE.SH_MAX + s * 2)
-        local fnorm, frace = (brkHit and (drop // M.DMG_BROKEN_X) or drop), M.raceDamageBase(drop, shMax, brkHit)
+        local keyed = keyedOn(who, s)
+        local fnorm = brkHit and math.floor(drop / M.brokenX(keyed)) or drop
+        local frace = M.raceDamageBase(drop, shMax, brkHit, keyed)
         local norm, race, n = fnorm, frace, 1
         local qs = passesOn[s]
         if qs and not M.BREAKPASS_OFF then
           local sum
-          norm, race, n, sum = M.dropFromPasses(qs, drop, shMax, brkHit)
+          norm, race, n, sum = M.dropFromPasses(qs, drop, shMax, brkHit, keyed)
           if norm ~= fnorm or n ~= 1 then
             local t = {}
             for _, q in ipairs(qs) do t[#t + 1] = string.format("%d%s", q.drop, q.broken and "b" or "s") end

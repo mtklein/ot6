@@ -685,6 +685,47 @@ Ot6WeakOrderTbl:
         .byte   7               ; Water
 .assert * - Ot6WeakOrderTbl = OT6_WEAK_KEYS, error, "the draw order names every key once"
 
+; [ Scan's "weak against" messages (#571) ]
+; jsl from Scan's message tail (battle_main.asm, in place of vanilla's loop
+; over the element bits): one message a weak element left in $ee (weak,
+; less halved, absorbed and nulled), message $15 + the element's bit index,
+; walked in the one order (Ot6WeakOrderTbl's element keys), so the reading
+; Scan prints names the weaknesses as the HUD row draws them.  Any widths;
+; db = $7e.  Preserves x/y; clobbers a.
+.proc Ot6ScanWeakMsgs
+        php
+        phx
+        phy
+        sep     #$20
+        .a8
+        rep     #$10
+        .i16
+        ldy     #$0000          ; the draw-order position
+@ord:   tyx
+        lda     f:Ot6WeakOrderTbl,x
+        cmp     #$08
+        bcs     @next           ; a weapon type: Scan reads elements
+        tax
+        lda     f:Ot6KeyBitTbl,x
+        bit     $ee
+        beq     @next
+        txa
+        clc
+        adc     #$15            ; "weak against <element>"
+        sta     $2d6f
+        phy
+        lda     #$04            ; battle graphics $04 (execute battle script)
+        jsl     ExecBtlGfx_ext
+        ply
+@next:  iny
+        cpy     #OT6_WEAK_KEYS
+        bcc     @ord
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
 ; a key (Ot6WeakOrderTbl's) -> its bit on its axis
 Ot6KeyBitTbl:
         .byte   $01,$02,$04,$08,$10,$20,$40,$80         ; the eight elements

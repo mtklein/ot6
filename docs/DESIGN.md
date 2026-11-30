@@ -219,7 +219,7 @@ factor (`Ot6StateDmg`, the tail of `Ot6HitJoin`):
   is halved and then ×1.3 on an unbroken body. Vanilla checks absorb, null,
   halve and weak in that order, so a body both weak to and halving an element
   halves it.
-- **My calls inside the owner's direction** (the TLM's, #571): the ×1.3
+- **Calls made inside the owner's direction** (by the TLM, #571): the ×1.3
   applies to every monster, shield row or not, so a body with no gauge (it
   can never be Broken) only ever sees ×1.3 on a weakness; and the weapon-type
   weakness takes the same ×1.3 as an element's (until #571 a type weakness

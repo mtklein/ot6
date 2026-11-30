@@ -40,7 +40,7 @@ local SH_CUR, BRK_TICKS, BP_CLASS = 0x3E38, 0x3E88, 0x3E9C   -- OT6_SHIELD_CUR, 
 local BLUNT = 0x04                                             -- Bum Rush's class (Ot6SkillClassTbl: Blunt, #566; bludgeon until then)
 
 local seat, rec, recs, stage, battles, mode = nil, nil, {}, 1, 0, nil
-local dmg, laterBroken = nil, 0   -- #571: every blow against the damage rule; blows landing on a body Broken earlier in the action
+local dmg = nil   -- #571: every blow against the damage rule
 local plan = {}
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local function sabinX() return (emu.getState()["cpu.x"] & 0xFF) == seat * 2 end
@@ -178,21 +178,10 @@ local function judge()
   H.assertEq(n.anim, 1, "the script plays the Bum Rush animation ONCE (#554: once per blow before)")
   H.assertEq(n.fold, r.hits - 1, "each blow after the first is a folded strike: no animation")
   H.assertEq(n.num, r.hits, "and each landed blow has its numeral")
-  -- #571: the blows against the damage rule; a blow on a body this action broke is x2 (its later hits)
+  -- #571: the blows against the damage rule (H.dmgWatch: a blow on a body this action broke is judged x2 there).
+  -- (The route's bodies by Duncan's house fall to the blows before a later blow lands on a body its action broke,
+  -- so that case is battle_laterhits', staged; the separate assertion here never fired and is gone.)
   dmg.check(string.format("Bum Rush stage %d", stage))
-  local brokeHere = {}
-  for _, h in ipairs(dmg.hits) do
-    if h.stage == stage then
-      if h.broke then brokeHere[h.slot] = true
-      elseif h.brk and brokeHere[h.slot] then
-        laterBroken = laterBroken + 1
-        H.log(string.format("[bumrush] stage %d: a later blow on slot %d, Broken by an earlier blow of this action: "
-          .. "base %d -> %d (x%.2f)", stage, h.slot, h.din, h.dout, h.din > 0 and h.dout / h.din or 0))
-        H.assertEq(h.dout, math.min(h.din * 2, 0xFFFF), "RULE broken-flat: a later blow of the action that broke "
-          .. "the body lands on it Broken: x2")
-      end
-    end
-  end
   H.assertEq(r.mp0 - r.mp1, BUMRUSH_MP, "Bum Rush cost 99 MP")
   H.assertEq(r.bank1, r.bank0 - 3, "the bank paid the full boost")
   return true
@@ -302,8 +291,7 @@ H.run({ maxFrames = 600000 }, {
     }),
   }, "the two Bum Rushes"),
   H.call(function()
-    H.log(string.format("[bumrush] MEASURED: %d later blow(s) of a Bum Rush landed on a body it had broken, each x2 "
-      .. "(#571); every blow %s", laterBroken, dmg.summary()))
+    H.log(string.format("[bumrush] MEASURED: every blow %s", dmg.summary()))
     H.log("[bumrush] PASS: under three points Bum Rush is refused at the list; at three it runs as four blows for "
       .. "99 MP and the full bank, again in a later battle; a random Blitz never picks it")
   end),

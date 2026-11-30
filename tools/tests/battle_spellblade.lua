@@ -108,6 +108,10 @@
 -- once n checks are made in it, so that every check is also made as the
 -- first of a later battle (the resuming this header promises).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
+-- #571 review: 5x, her weapon's own element absorbed on a body the rune bites (the heal takes no tier, the
+-- octruneheal mutant red at "RULE rune-tier"); 5y, a swing weak by both the rune's element and her blade's type
+-- (staged row $3F: x1.3 once, then the tier; octtwice red at "RULE weak-once"); octtier2 and octtier3 red at
+-- 5t2's and 5t3's tier checks.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local CELES, RUNIC, FIGHT, MAGIC = 0x06, 0x0B, 0x00, 0x02
@@ -138,7 +142,7 @@ local PASSES = 3      -- times one battle is asked for what is still open
 local S = { battles = 0, tick = 0, acts = {}, hits = {}, pals = {}, absorbs = {}, arms = {}, casts = {}, settle = {},
   shots = {}, starts = {}, signLags = {}, runeViol = {}, armedNow = 0, ching = 0, buzz = 0 }
 local D = {}          -- checks made
-local NEED = { "1", "2", "2t2", "2t3", "3", "4a", "4b", "4c1", "4c2", "5a", "5t2", "5t3", "5w", "5b", "5c", "5d", "5e",
+local NEED = { "1", "2", "2t2", "2t3", "3", "4a", "4b", "4c1", "4c2", "5a", "5t2", "5t3", "5w", "5x", "5y", "5b", "5c", "5d", "5e",
   "6", "7a", "7b", "7c", "8", "9a", "9b", "10a", "10b", "10c", "10d", "10e", "10f", "11", "12", "13a", "13b",
   "13c", "13d" }
 local IN_BATTLE = {}  -- (all but 7c, which the next battle's first frame makes)
@@ -363,7 +367,7 @@ end
 
 -- ---- staging (declared writes; the header says why) ----
 local STAGED = { 0x3BE0, 0x3BCC, 0x3BCD, 0x3BE1, 0x3E9C, 0x3E38, 0x3E39, 0x3E88, 0x3E89 }
-local function stage(weak, absorb, null, half)
+local function stage(weak, absorb, null, half, cls)
   local y = monY()
   if S.orig == nil then
     S.orig = { hp = H.readWord(0x3BF4 + y), max = H.readWord(0x3C1C + y), pendEl = H.readByte(0xED45 + S.slot * 2) }
@@ -374,7 +378,7 @@ local function stage(weak, absorb, null, half)
   end
   -- weak, absorb, null, half; no class weakness; nine shields, not Broken; no element revealed or about to be
   for _, c in ipairs({ { 0x3BE0 + y, weak }, { 0x3BCC + y, absorb }, { 0x3BCD + y, null }, { 0x3BE1 + y, half },
-      { 0x3E9C + y, 0 }, { 0x3E38 + y, 9 }, { 0x3E39 + y, 9 }, { 0x3E88 + y, 0 }, { 0x3E89 + y, 0 },
+      { 0x3E9C + y, cls or 0 }, { 0x3E38 + y, 9 }, { 0x3E39 + y, 9 }, { 0x3E88 + y, 0 }, { 0x3E89 + y, 0 },
       { 0xED45 + S.slot * 2, 0 } }) do
     H.writeByte(c[1], c[2])
   end
@@ -451,7 +455,7 @@ local function arm()
     -- her swing an ally out of control can have hit it (a Zombied SABIN's eight blows took eight shields,
     -- suite/dev07)
     if S.restage ~= nil and S.cur.cmd == FIGHT and S.slot ~= nil then
-      stage(S.restage[1], S.restage[2], S.restage[3], S.restage[4])
+      stage(S.restage[1], S.restage[2], S.restage[3], S.restage[4], S.restage[5])
     end
     if S.slot ~= nil then S.cur.hp0, S.cur.sh0 = monHp(), shields() end
     S.acts[#S.acts + 1] = S.cur
@@ -850,7 +854,7 @@ local function fightCheck(key, o)
   return block(key, o.when, {
     play("check " .. key, function()
       S.restage = { o.bytes() }
-      stage(S.restage[1], S.restage[2], S.restage[3], S.restage[4])
+      stage(S.restage[1], S.restage[2], S.restage[3], S.restage[4], S.restage[5])
       local plan = {}
       if o.tier ~= nil and not armedAt(o.tier) then plan[#plan + 1] = bladeEntry(boostFor(o.tier))
       elseif o.rune and not armedAt(nil) then plan[#plan + 1] = bladeEntry(0) end
@@ -1484,6 +1488,45 @@ add({
       H.assertEq(count(r.swings, function(h) return h.weak end), own, "5w. the other hand's hit takes no weak branch")
       H.assertEq(r.act.sh0 - r.act.sh1, own + count(r.procs, function(h) return h.chip end), "5w. one shield a hit "
         .. "the weapon's own element chips")
+      return true
+    end }),
+  -- 5x (#571 review): the rune bites the body, but her weapon's own element is one it absorbs, so that hand's hit
+  -- heals before it reaches the weak branch: the tier multiplies no heal (Ot6StateDmg's RuneGate)
+  fightCheck("5x", { tier = 3, when = function() return bblade() == 0 and boostFor(3) ~= nil end,
+    what = "her weapon's own element absorbed on a body the rune bites: the heal takes no tier",
+    bytes = function() return S.RB.bit, S.wElems, 0, 0 end,
+    judge = function(r)
+      local heals = {}
+      for _, h in ipairs(r.swings) do
+        if (h.el & S.wElems) ~= 0 and (h.f2 & 1) == 1 then heals[#heals + 1] = h end
+      end
+      if #heals == 0 then say("check 5x: no swing of the elemental hand landed as a heal; asked again"); return false end
+      for _, h in ipairs(heals) do
+        H.log(string.format("[spellblade] 5x: heal swing f%d: rune bit %s, weak branch %s, in %d, out %s", h.f,
+          tostring((h.bs & 0x02) ~= 0), tostring(h.weak), h.dmg, tostring(h.out)))
+      end
+      H.assertEq(count(heals, function(h) return h.weak end), 0, "5x. the absorbed hit never reached the weak branch")
+      H.assertEq(count(heals, function(h) return h.out == h.dmg end), #heals, "5x. RULE rune-tier: a heal takes no "
+        .. "tier (the absorbed hit leaves at the amount it joined with, not x2 at tier 3)")
+      return true
+    end }),
+  -- 5y (#571 review): a swing weak by both the rune's element and her blade's type (every type a key, staged) is
+  -- x1.3 once, then the tier: not x1.3 twice
+  fightCheck("5y", { tier = 3, when = function() return bblade() == 0 and boostFor(3) ~= nil end,
+    what = "weak by element and by type: x1.3 once, then the tier",
+    bytes = function() return S.RB.bit, 0, 0, 0, 0x3F end,
+    judge = function(r)
+      local both = {}
+      for _, h in ipairs(r.swings) do
+        if h.weak and (h.el & S.RB.bit) ~= 0 and h.pre and h.pre > 0 and not h.br0 then both[#both + 1] = h end
+      end
+      if #both == 0 then say("check 5y: no unbroken rune swing landed; asked again"); return false end
+      for _, h in ipairs(both) do
+        H.log(string.format("[spellblade] 5y: swing f%d: weak branch %d, out %d (owed %d: x1.3 once, x2 tier 3)", h.f,
+          h.pre, h.out or -1, runeOwed(h.pre, false, 3)))
+      end
+      H.assertEq(count(both, function(h) return h.out == runeOwed(h.pre, false, 3) end), #both, "5y. RULE weak-once: "
+        .. "a swing weak by both its element and its type takes x1.3 once (then the tier's x2), not x1.69")
       return true
     end }),
 })

@@ -1736,12 +1736,15 @@ Ot6ClassMsgTbl:
 ; a weakness, as every keyed chip is, it is x1.3, and the x2 starts with
 ; the next hit, later hits of the same action included.  Characters are
 ; never scaled here: vanilla's weakness x2 stays theirs (Ot6WeakHit).
-; Then Celes's rune (#563): a hit the rune bit (OT6_BLADESWING bit 1)
-; takes its tier on top, x1 / x1.5 / x2 at tiers 1-3, the ratio the old
-; x2 / x3 / x4 weakness multipliers held.
+; Then Celes's rune (#563): a damaging hit the rune bit (OT6_BLADESWING
+; bit 1) that reached the elemental weak branch (OT6_SWING_WEAK), unbroken
+; or Broken, takes its tier on top, x1 / x1.5 / x2 at tiers 1-3, the ratio
+; the old x2 / x3 / x4 weakness multipliers held (Ot6RuneWeakMul sat in that
+; branch).  A hit whose element the body absorbed, nulled or halved first
+; never reaches it, and a heal is never multiplied.
 ; A resolved heal ($f2 bit 0: an absorb, an undead's reversed drain) is
-; never doubled by Broken; it keeps the weakness factor vanilla's x2 gave
-; it.  a8, y = target, $f0 = 16-bit damage, $f2 = resolved spell flags3;
+; never doubled by Broken, nor tiered; a heal on a weapon type the body
+; is weak to takes no x1.3 (the class chip's gate).  a8, y = target, $f0 = 16-bit damage, $f2 = resolved spell flags3;
 ; either index width (the damage loop runs i8).  Preserves x/y.
 
 Ot6WeakFrac:
@@ -1769,32 +1772,51 @@ StateBrk:                       ; (mutant_rom.py's seam: the mark's test)
         lda     $f2             ; heal bit only; the whole-byte gate let
         lsr                     ;   $20 can't-dodge block the double for
         bcs     unbroken        ;   every beam and skill that carries it
+BrokenX2:                       ; (mutant_rom.py's seam: Broken's double)
         jsr     Ot6Dmg2x        ; Broken: x2.0, flat
 StateFlat:                      ; (mutant_rom.py's seam: Broken's exit)
         bra     tier
 unbroken:
         lda     f:$7e0000+OT6_BLADESWING
         and     #OT6_SWING_WEAK
-        bne     weak            ; an element it is weak to (Ot6WeakHit)
+        beq     typekey         ; no element it is weak to (Ot6WeakHit)
+        jsr     Ot6DmgWeak      ; an element it is weak to: x1.3
+WeakOnce:                       ; (mutant_rom.py's seam: once, not again
+        bra     tier            ;   for a weapon type on top)
+typekey:
         lda     f:$7e0000+OT6_ATKCLASS
         beq     tier            ; classless
         bmi     tier            ; a null-break property: keys nothing
         and     OT6_BP_CLASS,y
+TypeWeak:                       ; (mutant_rom.py's seam: the type's x1.3)
         beq     tier            ; not a weapon type it is weak to
         lda     $f2
         lsr
         bcs     tier            ; a resolved heal (the class chip's gate)
-weak:   jsr     Ot6DmgWeak
-tier:   lda     f:$7e0000+OT6_BLADESWING
-        bit     #$02
-        beq     done            ; the rune did not bite this target
+        jsr     Ot6DmgWeak      ; a weapon type it is weak to: x1.3
+tier:
+RuneGate:                       ; (mutant_rom.py's seam: the tier's gate,
+        lda     $f2             ;   both tests; ot6runeheal puts v0.54's
+        lsr                     ;   rune-bit-only test back)
+        bcs     done            ; a resolved heal: never multiplied
+        lda     f:$7e0000+OT6_BLADESWING
+        and     #$02|OT6_SWING_WEAK
+        cmp     #$02|OT6_SWING_WEAK
+        bne     done            ; the rune did not bite, or the hit never
+                                ;   reached the weak branch (her weapon's
+                                ;   own element absorbed, nulled or halved
+                                ;   first): no tier
+        lda     f:$7e0000+OT6_BLADESWING
         and     #$30
         cmp     #$20
         bcc     done            ; tier 1: x1
-        beq     @half
+        beq     tierhalf
+TierDouble:                     ; (mutant_rom.py's seam: tier 3's x2)
         jsr     Ot6Dmg2x        ; tier 3: x2
         bra     done
-@half:  jsr     Ot6Dmg1p5       ; tier 2: x1.5
+tierhalf:
+TierHalf:                       ; (mutant_rom.py's seam: tier 2's x1.5)
+        jsr     Ot6Dmg1p5       ; tier 2: x1.5
 done:   plp
         rtl
 .endproc
@@ -1986,7 +2008,8 @@ Ot6ShieldedMulW:
         cmp     #$08
         bcc     done            ; characters carry no shields
         lda     OT6_SHIELD_CUR,y
-        bne     @held           ; shields up: attenuate
+        bne     @held           ; shields up: weigh by Ot6ShieldedMulW
+                                ;   (the identity since #571)
         jsr     Ot6HitBit       ; 0: broken or shieldless, unless this very
         and     OT6_HITBRK      ;   hit took the last one (#542): it landed
         beq     done            ;   on a shielded body

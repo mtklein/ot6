@@ -65,7 +65,14 @@ RANK = {n: i for i, n in enumerate(ORDER)}
 # docs that state the row's order, the booklet's source, the school's text
 SURFACES = ["docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md",
             "docs/release-notes-next.md", "README.md", "tools/manual/manual.html",
-            "ff6/src/text/dlg1_en.json"]
+            "ff6/src/text/dlg1_en.json", "docs/design/narshe-school.md", "docs/design/kits.md",
+            "docs/design/multi-hit.md", "docs/design/bosses-wor.md"]
+# the fewest lists and tables each surface is known to hold (#571 review): a file whose parse finds fewer has
+# lost them or stopped parsing, and an empty parse must not read as "in order"
+MIN_LISTS = {"docs/PLAYING.md": 1, "docs/DESIGN.md": 1, "docs/design/weapon-classes.md": 1,
+             "README.md": 0, "tools/manual/manual.html": 1, "ff6/src/text/dlg1_en.json": 1,
+             "docs/release-notes-next.md": 1, "docs/design/narshe-school.md": 1, "docs/design/kits.md": 1,
+             "docs/design/multi-hit.md": 1, "docs/design/bosses-wor.md": 1}
 
 NAME = r"(?:%s)" % "|".join(sorted(SYNONYMS, key=len, reverse=True))
 SEP = r"(?:,\s+and\s+|,\s+or\s+|,\s+|\s+and\s+|\s+or\s+|\s*/\s*|\s*·\s*|\s*&middot;\s*)"
@@ -196,7 +203,13 @@ def run(rom, sym, texts):
     def fail(rule, msg):
         fails.append((rule, msg))
     check_rom(rom, sym, fail)
-    n = sum(check_text(p, t, fail) for p, t in texts.items())
+    n = 0
+    for p, t in texts.items():
+        k = check_text(p, t, fail)
+        if k < MIN_LISTS.get(p, 1):
+            fail("count", "%s: %d lists and tables read, fewer than the %d it is known to hold"
+                 % (p, k, MIN_LISTS.get(p, 1)))
+        n += k
     return fails, n
 
 
@@ -280,6 +293,10 @@ def selftest(args):
     else:
         print("selftest: no element list naming wind before holy to mutate")
         ok = False
+    # a surface whose lists are gone (or no longer parse): the count rule, not a silent "in order"
+    t = dict(texts)
+    t["docs/design/multi-hit.md"] = ""
+    cases.append(("multi-hit.md emptied", rom, t, "count"))
     for what, r, tx, rule in cases:
         f, _ = run(r, sym, tx)
         rules = {x for x, _ in f}

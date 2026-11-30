@@ -22,6 +22,7 @@ Run from the repo root.  Idempotent: the glyphs are rebuilt from the font at
 BASE (origin/main, or $OT6_SPLIT_BASE).
 """
 import json
+import sys
 import os
 import subprocess
 from pathlib import Path
@@ -89,4 +90,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # (#571 review) superseded: its font edit would put v0.51's redrawn cells back over FF6's own icons
+    sys.exit("font.py: superseded by #571 (v0.54): the six type cells are FF6's own item icons, held by "
+             "tools/check_six_classes.py's ART; running this would put v0.51's redrawn cells back.  Not run.")

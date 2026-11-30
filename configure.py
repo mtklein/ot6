@@ -988,6 +988,22 @@ MUTANTS = {
     "octvan2x": ("WeakWho=80", None, None),
     "octcharweak": ("Ot6WeakHit=6b", None, None),
     "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
+    # #571 review: the weapon-type x1.3 never taken (TypeWeak's beq a bra);
+    # an element-weak hit taking the type's x1.3 again (WeakOnce's bra two
+    # nops: x1.69); the rune's tier 2 and tier 3 multiplies gone (each jsr
+    # three nops); the tier's gate back to v0.54's rune-bit-only test (a
+    # heal, or a hit that never reached the weak branch, tiered); Broken's
+    # x2 gone (BrokenX2's jsr three nops); and the flush rewrite: line 0's
+    # lead-cell address (the fast path's dec) dropped, and the hoisted
+    # veil's 16x16 test masked to nothing
+    "octtype": ("TypeWeak=80", None, None),
+    "octtwice": ("WeakOnce=eaea", None, None),
+    "octtier2": ("TierHalf=eaeaea", None, None),
+    "octtier3": ("TierDouble=eaeaea", None, None),
+    "octruneheal": ("RuneGate=eaeaeaeaeaaf38ee7e2902c902", None, None),
+    "octnobrk": ("BrokenX2=eaeaea", None, None),
+    "flushaddr": ("@flushaddr0=ea", None, None),
+    "flushveil": ("@flushveil+4=0000", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1085,7 +1101,16 @@ for tag, t, mutant, want in (
         ("charweak_octcharweak", "battle_charweak", "octcharweak", "RULE char-weak"),
         ("charweak_octhalf", "battle_charweak", "octhalf", "RULE unbroken-whole"),
         ("laterhits_octstack", "battle_laterhits", "octstack", "RULE broken-flat"),
-        ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph")):
+        ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
+        # #571 review: the rules that had none, and the flush rewrite
+        ("sixchip_octtype", "battle_sixchip", "octtype", "RULE unbroken-weak"),
+        ("spellblade_octtwice", "battle_spellblade", "octtwice", "RULE weak-once"),
+        ("spellblade_octtier2", "battle_spellblade", "octtier2", "a tier-2 rune's hit is its state's factor"),
+        ("spellblade_octtier3", "battle_spellblade", "octtier3", "a tier-3 rune's hit is its state's factor"),
+        ("spellblade_octruneheal", "battle_spellblade", "octruneheal", "RULE rune-tier"),
+        ("break_octnobrk", "battle_break", "octnobrk", "RULE broken-flat"),
+        ("banner_flushaddr", "battle_banner", "flushaddr", "hud line 0 cell 0 present"),
+        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1339,7 +1364,8 @@ check("weak_order",
       "python3 tools/check_weak_order.py --selftest && python3 tools/check_weak_order.py",
       ["tools/check_weak_order.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md", "docs/release-notes-next.md",
-       "README.md", "tools/manual/manual.html", "ff6/src/text/dlg1_en.json"])
+       "README.md", "tools/manual/manual.html", "ff6/src/text/dlg1_en.json", "docs/design/narshe-school.md",
+       "docs/design/kits.md", "docs/design/multi-hit.md", "docs/design/bosses-wor.md"])
 check("spell_grants",
       "python3 tools/check_spell_grants.py --selftest"
       " && python3 tools/check_spell_grants.py",

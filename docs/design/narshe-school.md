@@ -13,11 +13,11 @@ else in the school is untouched.
 
 > Weapon classes: v0.51 replaced the four classes this document was
 > written under (slash, pierce, bludgeon, special ¤) with six: Sword,
-> Dagger, Spear, Katana, Blunt, Ranged
+> Spear, Dagger, Katana, Ranged, Blunt
 > ([weapon-classes.md](weapon-classes.md)). $0264 teaches the six
 > ("The six weapon types", below). Quoted logs and dated measurements
 > keep the words they were recorded in: slash is now Sword or Katana,
-> pierce Dagger, Spear or Ranged, bludgeon Blunt or Ranged, special
+> pierce Spear, Dagger or Ranged, bludgeon Ranged or Blunt, special
 > Ranged or Blunt.
 
 ## The vanilla school (inventory, from source)
@@ -67,7 +67,7 @@ is, what the screen shows and which button to press, in the words the
 game's own screens use (the shield and '?' cells under each monster, the
 dots after each name, the R and L Buttons, the Magic list, and the six
 weapon types by the names the item menu's type column shows: Sword,
-Dagger, Spear, Katana, Blunt, Ranged). The 2026-09-28 rewrite (#289)
+Spear, Dagger, Katana, Ranged, Blunt). The 2026-09-28 rewrite (#289)
 replaced the first version's lore voice ("Strike NOW!", "Greed loses",
 the deserter's riddle about the Empire's plates), which players could
 not follow.
@@ -337,7 +337,7 @@ so the dialog runs seven pages where it ran four.
 What the pages have to carry is the part a player cannot read off a weapon:
 the item menu shows every weapon's icon and type word, so the names of the
 six and the rule "Fight uses your weapon's type" are one page; the two
-classes that are not a kind of blade (Blunt, Ranged) get a page saying what
+classes that are not a kind of blade (Ranged, Blunt) get a page saying what
 counts; the places a guess goes wrong (claws are not Blunt, ninja blades
 are not Katana, Gau's bare hand is not Blunt, a curved sword is not Sword)
 get a page; and one page
@@ -383,7 +383,7 @@ screenshots every page it waits on) and one battle message of each type the
 practice fight can show ("Weak against daggers", and "Weak against fire").
 
 **The practice chest.** Its one Lobo has 27 HP and three shields, and takes
-Dagger, Spear and fire (opening.md). TERRA's and LOCKE's daggers and her
+Spear, Dagger and fire (opening.md). TERRA's and LOCKE's daggers and her
 Fire all turn a '?', which is the lesson the advisor points at; the Lobo
 dies before its third shield goes, so the chest does not show a break.
 opening.md proposes one shield.

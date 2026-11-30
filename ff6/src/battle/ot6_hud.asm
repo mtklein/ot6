@@ -723,6 +723,9 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         lda     $01,s                   ; a mark live or shown anywhere?
         bne     .ident(.sprintf("@fm%d", k))
         lda     OT6_SHADOW+14*k
+.if k = 0
+@flushaddr0:                            ; (mutant_rom.py's seam: line 0's
+.endif                                  ;   lead-cell address)
         dec     a                       ; no: the address of the lead cell
         sta     z:OT6_DP_VMADD
 .ident(.sprintf("@fq%d", k)):
@@ -945,8 +948,10 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; in every cell it did not draw itself, in both tile modes.  the
         ; main loop can flip $896f mid-frame between our nmi reads; the
         ; exposure is bounded at one partial frame at effect onset.
-        lda     $896f                   ; battlefield $2105 shadow
-        and     #$0040                  ;   bg3 tile size 16x16?
+@flushveil:                             ; (mutant_rom.py's seam: the
+        lda     $896f                   ;   16x16 test's mask, +4)
+        and     #$0040                  ; battlefield $2105 shadow: bg3
+                                        ;   tile size 16x16?
         ora     OT6_HUDVEIL             ; an entry/exit veil (low byte)
         ora     $64d5                   ; dialog window open?
         ora     OT6_FONTDIRTY           ; font re-lay in flight?
