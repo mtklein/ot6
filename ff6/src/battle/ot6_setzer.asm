@@ -109,30 +109,30 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         sta     $4005
         stz     $4006
         stz     $4007
-        ; --- row 1: Coin Toss (offset 6) ---
+        ; --- row 1: Coin Toss (offset 3: one entry per row, #573) ---
         lda     #OT6_SETZER_COIN
+        sta     $4008
+        jsl     Ot6SetzerCost
+        sta     $4009
+        lda     #$6a            ; GP Rain's targeting: the enemy side
+        sta     $400a
+        ; --- row 2: Hired Help (offset 6) ---
+        lda     #OT6_SETZER_HIRE
         sta     $400b
         jsl     Ot6SetzerCost
         sta     $400c
-        lda     #$6a            ; GP Rain's targeting: the enemy side
-        sta     $400d
-        ; --- row 2: Hired Help (offset 12) ---
-        lda     #OT6_SETZER_HIRE
-        sta     $4011
-        jsl     Ot6SetzerCost
-        sta     $4012
         lda     #$43            ; MANUAL|ONE_SIDE|ENEMY: one enemy
-        sta     $4013
-        ; --- row 3: Jackpot (offset 18), once learned ---
+        sta     $400d
+        ; --- row 3: Jackpot (offset 9), once learned ---
         lda     OT6_JACKPOT_SW
         and     #OT6_JACKPOT_BIT
         beq     @shown
         lda     #OT6_SETZER_JACKPOT
-        sta     $4017
+        sta     $400e
         jsl     Ot6SetzerCost
-        sta     $4018
+        sta     $400f
         lda     #$43
-        sta     $4019
+        sta     $4010
 @shown: ; --- Config>Cursor honored as Blitz/Bushido/Tools/thief do ---
         stz     $7ba5           ; force MakeToolsList_04 to re-init the window
         lda     #$04
@@ -400,8 +400,8 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         rtl
 @reels: stz     $6168           ; leave setzer mode, as CloseToolsWindow does
         stz     $7ba5           ; the slot window inits itself
-        lda     #$21
-        sta     $7bf0           ; window animation $21: close the Tools window
+        lda     #$12
+        sta     $7bf0           ; window animation $12: close the kit window (Lore's since #573)
         lda     #$01
         sta     $7bc2           ; wait for the animation ...
         lda     #$06

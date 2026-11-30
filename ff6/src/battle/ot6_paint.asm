@@ -328,27 +328,18 @@ Ot6PaintBanner:
         rts
 .endproc
 
-; the k-th packed cell, read down the columns: cell (k & 3) * 2 + k / 4.
-; in: A = k (0-7).  out: Y = its wItemList offset (cell * 3).  a8/i16;
+; the k-th packed entry: the window's k-th row (#573: one entry per row; it
+; read down the columns, cell (k & 3) * 2 + k / 4).
+; in: A = k (0-7).  out: Y = its wItemList offset (k * 3).  a8/i16;
 ; preserves x; clobbers a.
 .proc Ot6PaintCell
         .a8
         .i16
         pha                     ; [1,s] k
-        and     #$03
         asl
-        pha                     ; [1,s] (k & 3) * 2, [2,s] k
-        lda     $02,s
-        lsr
-        lsr                     ; k / 4
         clc
-        adc     $01,s           ; the cell
+        adc     $01,s           ; k * 3
         sta     $01,s
-        asl
-        clc
-        adc     $01,s           ; * 3
-        sta     $02,s
-        pla
         pla                     ; the offset
         longa
         and     #$00ff

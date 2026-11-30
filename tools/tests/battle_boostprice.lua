@@ -353,8 +353,8 @@ local function pulse()
         if H.readByte(ITEMLIST + i * 3) == want.row then entry = i end
       end
       if entry == nil then H.setPad({}) return end
-      local r, c = entry // 2, entry % 2
-      local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+      local r, c = entry, 0   -- one column since #573
+      local cr, cc = H.kitEntry(a), 0
       if cr ~= r then btn = (cr < r) and "down" or "up"
       elseif cc ~= c then btn = (cc < c) and "right" or "left"
       else btn = "a" end

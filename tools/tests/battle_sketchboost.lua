@@ -202,11 +202,7 @@ local function runTry(t)
                 local want
                 for i = 0, 7 do if H.readByte(0x4005 + i * 3) == ROW_SKETCH then want = i; break end end
                 assert(want ~= nil, "RELM's painter's list holds the Sketch row")
-                local wc, wr = want % 2, want // 2
-                local cc, cr = H.readByte(0x8963 + relmS), H.readByte(0x8967 + relmS)
-                if cc ~= wc then held = wc > cc and "right" or "left"
-                elseif cr ~= wr then held = wr > cr and "down" or "up"
-                else held = "a" end
+                held = H.kitStep(relmS, want) or "a"   -- one column since #573
               elseif st == ST_LIST or st == 0x2E or st == 0x2F then
                 held = nil       -- the list opening or closing: wait
               elseif st == ST_CMD then

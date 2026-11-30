@@ -539,100 +539,72 @@ ot6_dense_list "Rage",  OT6_LIST_RAGE,  $892b
 .endproc
 
 ; ------------------------------------------------------------------------------
-
-; [ keep a two-column, four-row cursor on its list's entries ]
+; [ the Dance window: one dance per row, in Lore's window (#573) ]
 ;
-; in: a8/i16, db = $7e.  a = n, the entries listed (packed from the first
-; cell); x = the slot's column cell (its row cell is 4 bytes on, both lists'
-; shape); carry clear = the cells read across the rows (cell = row*2 + col),
-; set = down the columns (cell = col*4 + row).  A cursor on cell n or later
-; moves to cell n-1; with n = 0 it stays (nothing to land on; the confirm's
-; buzz answers A).  Preserves a, x, y and P.
-.proc Ot6GridClamp
-        .a8
-        .i16
-        php                     ; P: the carry is the order
-        pha
-        cmp     #0
-        beq     @done           ; nothing listed
-        pha                     ; 1,s n, 2,s a, 3,s P
-        lda     3,s
-        lsr                     ; carry = the order
-        bcs     @cols
-        lda     a:$0004,x       ; across the rows: row * 2 + column
-        asl
-        clc
-        adc     a:$0000,x
-        bra     @have
-@cols:  lda     a:$0000,x       ; down the columns: column * 4 + row
-        asl
-        asl
-        clc
-        adc     a:$0004,x
-@have:  cmp     1,s
-        bcc     @fine           ; on an entry
-        lda     1,s
-        dec                     ; the last entry
-        pha                     ; 1,s cell, 2,s n, 3,s a, 4,s P
-        lda     4,s
-        lsr
-        bcs     @col2
-        lda     1,s
-        and     #$01
-        sta     a:$0000,x       ; its column
-        lda     1,s
-        lsr
-        sta     a:$0004,x       ; its row
-        bra     @set
-@col2:  lda     1,s
-        and     #$03
-        sta     a:$0004,x       ; its row
-        lda     1,s
-        lsr
-        lsr
-        sta     a:$0000,x       ; its column
-@set:   pla
-@fine:  pla                     ; n
-@done:  pla
-        plp
-        rtl
-.endproc
-
+; Owner, 2026-11-30: "doing it like lore will be fine".  The Dance list opens
+; in Lore's window (w7e7bf0 $11/$12): one column of names, Lore's cursor
+; (x=8, three blanks before each name), and vanilla's side window beside it
+; with MOG's MP and "nn MP Needed", the highlighted dance's price (the
+; boosted one while a boost is pending).  A dance he cannot pay for greys.
+; Four rows show; Down at the last row scrolls while dances lie below, Up at
+; the first scrolls back, as the kit window's list does.  The slot's dance
+; cursor keeps vanilla's two bytes: w7e8937 (the column, in vanilla) is the
+; list's scroll, w7e893b the row, and the entry is scroll + row.
 ; ------------------------------------------------------------------------------
 
-; [ the Dance window's cursor kept on a listed dance ]
-;
-; in: a8/i16, db = $7e, y = the slot.  Preserves a, x, y and P.
-.proc Ot6DanceClamp
+; [ the dances listed: the cells up to the first empty one ]
+; out: A = n (0-8).  a8/i16, db=$7e.  preserves x and y.
+.proc Ot6DanceCount
         .a8
         .i16
-        php
-        rep     #$30
-        .a16
-        pha
         phx
-        tya
-        and     #$0003
-        clc
-        adc     #$8937          ; this slot's column cell (row cell $893b)
-        pha
-        sep     #$20
-        .a8
         ldx     #$0000
-@n:     lda     a:$267e,x       ; n: the cells up to the first empty one
+@n:     lda     a:$267e,x
         cmp     #$ff
         beq     @have
         inx
         cpx     #8
         bcc     @n
 @have:  txa
-        plx                     ; (a 16-bit pull: x = the column cell)
-        clc                     ; across the rows, vanilla's cell order
-        jsl     Ot6GridClamp
-        rep     #$30
-        .a16
         plx
-        pla
+        cmp     #0              ; flags for the caller
+        rts
+.endproc
+
+; [ the furthest scroll: n - 4, or 0 ]
+.proc Ot6DanceMaxScroll
+        .a8
+        .i16
+        jsr     Ot6DanceCount
+        sec
+        sbc     #$04
+        bcs     :+
+        lda     #$00
+:       rts
+.endproc
+
+; [ the cursor kept on a listed dance ]
+; The scroll no further than the list's end, the entry (scroll + row) no
+; further than the last dance; with none listed it stays (the confirm's buzz
+; answers A).  in: y = the slot.  a8/i16, db=$7e.  preserves a, x, y, P.
+.proc Ot6DanceClamp
+        .a8
+        .i16
+        php
+        pha
+        jsr     Ot6DanceMaxScroll
+        cmp     $8937,y
+        bcs     :+
+        sta     $8937,y         ; past the end: the furthest scroll
+:       jsr     Ot6DanceCount
+        beq     @done           ; nothing listed
+        dec                     ; the last entry, n - 1
+        sec
+        sbc     $8937,y         ; its row at this scroll (>= 0: scroll <= n-1)
+        cmp     $893b,y
+        bcs     @done           ; the row is on a dance
+        sta     $893b,y
+@done:  pla
         plp
         rts
 .endproc
@@ -651,15 +623,221 @@ ot6_dense_list "Rage",  OT6_LIST_RAGE,  $892b
         rtl
 .endproc
 
-; UpdateMenuState_21's store (`lda $36 / sta w7e8937,y / lda $37 / sta
-; w7e893b,y`), then the clamp.  y = the slot.  a8/i16, db = $7e.
-.proc Ot6DenseDanceStore
+; OpenDanceWindow's first frame: the rows are drawn from the list's scroll
+; (MakeToolsList_04's shape), and the staging byte w7e7ba5 armed.
+; a8/i16, db = $7e.  clobbers a.
+.proc Ot6DanceOpenTop
         .a8
         .i16
-        lda     $36
-        sta     $8937,y
-        lda     $37
-        sta     $893b,y
-        jsr     Ot6DanceClamp
+        phx
+        ldx     $62ca
+        lda     $8937,x
+        sta     $7ba6
+        lda     #$80
+        sta     $7ba5
+        plx
         rtl
+.endproc
+
+; [ UpdateMenuState_21: GetCursorInput's inputs, one column ]
+; in: y = the slot.  a8/i16, db = $7e.
+.proc Ot6DanceCursorIn
+        .a8
+        .i16
+        stz     $36             ; the one column
+        lda     $893b,y
+        sta     $37             ; the row
+        lda     $8937,y
+        sta     $38             ; the scroll (as the kit window passes it)
+        stz     $39             ; one column: x runs 0..0
+        rtl
+.endproc
+
+; [ UpdateMenuState_21: the move ]
+; After GetCursorInput: $3c = 0 stores the row; $3c > 0 (Down, or Right, at
+; the last row) scrolls one dance down while dances lie below; $3c < 0 (Up,
+; or Left, at the first) scrolls one up while the scroll is above 0.  A
+; scroll draws the row that comes into view (DrawDanceListText) and hands the
+; window to the list-scroll states ($17 down / $18 up), which come back to
+; $21, as the kit window's ScrollToolsListDown/Up do.  The cursor is then
+; clamped onto the list.  in: y = the slot.  a8/i16, db = $7e.  preserves y.
+.proc Ot6DanceMove
+        .a8
+        .i16
+        lda     $3c
+        bne     @move
+        lda     $37             ; no scroll: the row as GetCursorInput left it
+        sta     $893b,y
+@done:  jsr     Ot6DanceClamp
+        rtl
+@move:  bpl     @down
+        jmp     @up
+@down:  jsr     Ot6DanceMaxScroll
+        cmp     $8937,y
+        beq     @done           ; the list's end: the cursor stays
+        bcc     @done
+        lda     $8937,y
+        inc
+        sta     $8937,y
+        inc     $94             ; the cursor's sound
+        clc
+        adc     #$03            ; the entry coming into view at the bottom
+        jsr_c1  DrawDanceListText
+        lda     #$17
+        sta     $7bc2
+        phy
+        jsr_c1  _c18269
+        ply
+        lda     $7afd
+        cmp     #$04
+        beq     :+
+        inc
+        bra     :++
+:       lda     #$00
+:       sta     $7afd
+        jmp     @back
+@up:    lda     $8937,y
+        bne     :+
+        jmp     @done           ; the top: the cursor stays
+:
+        dec
+        sta     $8937,y
+        inc     $94
+        jsr_c1  DrawDanceListText ; the entry coming into view at the top
+        lda     #$18
+        sta     $7bc2
+        phy
+        jsr_c1  _c18269
+        ply
+        lda     $7afd
+        beq     :+
+        dec
+        bra     :++
+:       lda     #$04
+:       sta     $7afd
+@back:  lda     #$03
+        sta     $7ba8
+        lda     #$21            ; the scroll states return to the Dance list
+        sta     $7bc3
+        jmp     @done
+.endproc
+
+; [ the highlighted dance's cell ]
+; out: x = scroll + row of the active slot (16-bit).  a8/i16, db = $7e.
+.proc Ot6DanceEntryX
+        .a8
+        .i16
+        phy
+        ldy     $62ca
+        lda     $8937,y
+        clc
+        adc     $893b,y
+        longa
+        and     #$00ff
+        tax
+        shorta
+        ply
+        rtl
+.endproc
+
+; [ one Dance row: Lore's layout ]
+; DrawDanceListText (C1) jsl's here with a = the entry (0-7); the row is
+; built into w7e5755 as the kit window's are (Ot6KitRowFrame): three blanks
+; (the cursor's place), the font (white, or grey when MOG cannot pay the
+; price), the dance's name ($17), the end.  An empty cell ($ff) draws
+; blanks.  The price (Ot6DanceRowCost: the flat Ot6DanceCost, the pending
+; boost's escalation included) is kept for the side window
+; (OT6_LISTPRICE), and set there at once when the row is the cursor's.
+; a8/i16, db = $7e.  clobbers a.
+.proc Ot6DanceRowBuild
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        longa
+        and     #$0007
+        tax
+        shorta
+        lda     #$05
+        sta     $5755           ; +0: blanks
+        lda     #$03
+        sta     $5756           ; +1: three (Lore's)
+        lda     #$04
+        sta     $5757           ; +2: font command
+        lda     #$17
+        sta     $5759           ; +4: the dance's name
+        lda     a:$267e,x
+        sta     $575a           ; +5: its id
+        stz     $575b           ; +6: end
+        jsl     Ot6DanceRowCost ; -> the price (0 for an empty cell)
+        sta     f:$7e0000+OT6_LISTPRICE,x
+        jsl     Ot6AbilityGrey  ; -> $04 grey / $00 white
+        ora     #$21
+        sta     $5758           ; +3: the font
+        jsr     Ot6DanceNeedSet ; the cursor's row: the side window now
+        plx
+        plp
+        rtl
+.endproc
+
+; [ the side window's price: the highlighted dance's ]
+; w7e6178 (vanilla's "nn MP Needed") = the kept price of the entry under the
+; cursor, 0 on an empty cell.  The price was made when that row was drawn
+; (every visible row is drawn at the open, on a scroll, and again when a
+; boost moves the prices: OT6_RESTAGE), so this reads, never prices: it runs
+; in the menu update on the frame the cursor moves, as vanilla's Magic and
+; Lore set it, and cannot meet Ot6Boost's pricing scratch.
+; a8/i16, db = $7e.  preserves x and y.
+.proc Ot6DanceNeedSet
+        .a8
+        .i16
+        phx
+        jsl     Ot6DanceEntryX
+        lda     a:$267e,x
+        cmp     #$ff
+        beq     @zero
+        lda     f:$7e0000+OT6_LISTPRICE,x
+        bra     @set
+@zero:  lda     #$00
+@set:   sta     $6178
+        plx
+        rts
+.endproc
+
+; [ UpdateMenuState_21's end: the cursor, the scroll bar, the price ]
+; Lore's cursor x ($08), the row's y (ListCursorYPosTbl), the scroll bar as
+; the kit window draws it, and the side window's price.  in: y = the slot.
+; a8/i16, db = $7e.  preserves y.
+.proc Ot6DanceCursorOut
+        .a8
+        .i16
+        jsr     Ot6DanceNeedSet
+        lda     #$08
+        sta     $88e4           ; w7e88e3+1: x
+        lda     $893b,y
+        longa
+        and     #$0003
+        tax
+        shorta
+        lda     f:ListCursorYPosTbl,x
+        sta     $88e5           ; w7e88e3+2: y
+        inc     $88e3
+        jsr     Ot6DanceMaxScroll
+        beq     @none           ; the list fits the window: no bar
+        sta     $36
+        dec
+        asl
+        longa
+        and     #$00ff
+        tax
+        lda     f:Ot6KitBarStep,x
+        sta     $2e
+        shorta
+        phy
+        lda     $8937,y
+        jsr_c1  _c1898f
+        ply
+@none:  rtl
 .endproc

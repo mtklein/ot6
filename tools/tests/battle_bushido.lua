@@ -515,14 +515,12 @@ end
 local function checkWindow(ceil, tag)
   local techs = window(ceil)
   for r = 0, 3 do
-    local id = H.readByte(ITEMLIST + r * 6)
-    local right = H.readByte(ITEMLIST + r * 6 + 3)
-    H.assertEq(right, 0xFF, string.format("%s row %d: right column empty", tag, r))
+    local id = H.readByte(ITEMLIST + r * 3)
     if techs[r + 1] then
       local t = techs[r + 1]
       H.assertEq(id, techId(t), string.format("%s row %d (boost %d): %s id $%02x",
         tag, r, r + 1, techName(t), techId(t)))
-      H.assertEq(H.readByte(ITEMLIST + r * 6 + 1), techCost(t), string.format(
+      H.assertEq(H.readByte(ITEMLIST + r * 3 + 1), techCost(t), string.format(
         "%s row %d: %s costs %d (Ot6AbilityCostTbl)", tag, r, techName(t),
         techCost(t)))
     else
@@ -531,7 +529,7 @@ local function checkWindow(ceil, tag)
         .. "short)", tag, r))
     end
   end
-  H.assertEq(H.readByte(ITEMLIST + 3 * 6), 0xFF,
+  H.assertEq(H.readByte(ITEMLIST + 3 * 3), 0xFF,
     tag .. ": the 4th window row is always empty (the 0x tier is gone)")
 end
 
@@ -948,7 +946,7 @@ H.run({ maxFrames = 150000 }, {
     steps[#steps+1] = H.call(function()
       H.assertEq(H.readByte(LEARNED) & 0x80, 0,
         "Cleave is not learned here (before the Phantom Train farewell, #379)")
-      H.assertEq(H.readByte(ITEMLIST + 2 * 6), techId(6), string.format(
+      H.assertEq(H.readByte(ITEMLIST + 2 * 3), techId(6), string.format(
         "a staged count of 8 with Cleave unlearned: row 2 (boost 3) = tech 6 "
         .. "(%s, id $%02x), not %s -- the count never names the divine, "
         .. "only learning it does (#379)", techName(6), techId(6), techName(7)))

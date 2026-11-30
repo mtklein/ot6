@@ -5,6 +5,15 @@ and its effect. Cite evidence in the commit message.
 
 ## What's changed
 
+- Shield icons stay with their enemy while it attacks; when an attack's
+  effect sweeps the battlefield, they all step aside and come back together.
+- An enemy at the edge of the screen keeps all its shield icons on screen,
+  in back attacks too.
+- Damage numbers on enemies appear just above their shield icons, so a
+  number never reads as a shield count.
+- Edgar's Tools, Sabin's Blitzes and the other skill lists look like the
+  Magic list: one skill per row, with your MP and the highlighted skill's
+  cost beside it.
 - The weakness icons under an enemy, and every list of weapon types and
   elements (the Beginner's House, the booklet), are in one fixed order:
   Sword, Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind,

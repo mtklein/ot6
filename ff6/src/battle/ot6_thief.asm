@@ -238,29 +238,19 @@ Ot6ThiefBanner:
         inx
         cpx     #$0018          ; 8 cells * 3 bytes
         bcc     @pad
-        ; --- every learned row, packed: the k-th goes down the left column,
-        ; then down the right (cell (k & 3) * 2 + k / 4), so a row the story
-        ; has not taught leaves no hole (#541's sequel) ---
+        ; --- every learned row, packed: the k-th is the window's k-th row
+        ; (#573: one entry per row; it went down the left column, then the
+        ; right), so a row the story has not taught leaves no hole (#541's
+        ; sequel) ---
         ldx     #$0000
         lda     #0
         pha                     ; 1,s k, the rows placed
 @row:   jsl     Ot6ThiefRowKnown
         bcc     @next
         lda     1,s
-        lsr
-        lsr
-        pha                     ; 1,s its column, 2,s k
-        lda     2,s
-        and     #$03
         asl
         clc
-        adc     1,s             ; its cell
-        sta     1,s
-        asl
-        clc
-        adc     1,s             ; * 3, the wItemList offset
-        sta     1,s
-        pla
+        adc     1,s             ; k * 3, the wItemList offset
         longa
         and     #$00ff
         tay                     ; Y = the cell
@@ -299,24 +289,16 @@ Ot6ThiefBanner:
 .endproc
 
 ; [ the thief list's cursor kept on a listed row ]
-; n = the listed cells (Ot6ThiefListOpen packs them, so any $ff is past the
-; last), read down the columns as the list is.  in: a8/i16, db = $7e, y =
-; the slot.  Preserves a, x, y and P.
+; n = the listed entries (Ot6ThiefListOpen packs them, so any $ff is past the
+; last), one per row (#573).  The entry under the cursor is scroll + row; one
+; past the last moves back to the last.  in: a8/i16, db = $7e, y = the slot.
+; Preserves a, x, y and P.  (Relm's and the Rune Knight's lists share it.)
 .proc Ot6ThiefClamp
         .a8
         .i16
         php
-        rep     #$30
-        .a16
         pha
         phx
-        tya
-        and     #$0003
-        clc
-        adc     #$8963          ; this slot's column cell (row cell $8967)
-        pha
-        sep     #$20
-        .a8
         ldx     #$0000
         lda     #0
 @n:     pha
@@ -328,13 +310,29 @@ Ot6ThiefBanner:
 :       inx
         inx
         inx
-        cpx     #$0018          ; 8 cells * 3 bytes
+        cpx     #$0018          ; 8 entries * 3 bytes
         bcc     @n
-        plx                     ; (a 16-bit pull: x = the column cell)
-        sec                     ; down the columns
-        jsl     Ot6GridClamp
-        rep     #$30
-        .a16
+        cmp     #0
+        beq     @done           ; nothing listed
+        dec                     ; the last entry
+        pha                     ; 1,s last
+        lda     $895f,y
+        clc
+        adc     $8967,y         ; the entry under the cursor
+        cmp     1,s
+        bcc     @fine
+        beq     @fine
+        lda     1,s
+        sec
+        sbc     $895f,y
+        bcs     :+              ; the last is on the window
+        lda     1,s             ; (above it: put it at the top)
+        sta     $895f,y
+        lda     #0
+:       sta     $8967,y
+@fine:  pla
+@done:  lda     #0
+        sta     $8963,y         ; one column
         plx
         pla
         plp

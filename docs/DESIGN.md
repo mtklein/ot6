@@ -245,6 +245,20 @@ screen; while a centred name is up, the layer's scroll is split so only the
 box's two text rows (scanlines 16-31) take the centred scroll and the line
 stays under its monster (#570, `ot6_namebox.asm`: hdma #2's tables $05 and
 $11 give way to split copies while `OT6_BOXOFS` is set).
+A line is under its monster or hidden, on every frame (#573): every line
+hides at once, and comes back at once, while an entry or exit effect, a
+battle dialogue or its font re-lay, or an animation that owns the text layer
+(16x16 tiles, or the field's scroll moved off its resting place, as a
+Cirpius's attack does) is on the screen, or for the two or three frames
+vanilla takes the text layer off the battlefield while it draws an attack's
+name box (its clear keeps the layer on: `btlgfx_main.asm` GfxCmd_01,
+GfxCmd_11 and `_c19917` write $16, not $12); a single line goes on its own
+only with its monster. A line is held to the screen's columns 2-27 (column
+1's cell would sit under the battle screen's masked left edge), so a monster
+at an edge keeps all six cells; a damage numeral on a monster rests just
+above that monster's line (`Ot6NumLift_ext`) rather than on it. The
+opening's legs hold every battle frame to this on the screen itself
+(`H.hudScreenWatch`, tools/tests/README.md).
 
 **Sources of chip by character.** This is what makes party composition a
 puzzle: weapon attacks chip by weapon class; spells chip by element; each

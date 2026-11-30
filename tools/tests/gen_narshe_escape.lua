@@ -12,6 +12,9 @@
 -- it opens, so the script splits there and presses START itself.
 
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local WAKE = "build/states/arvis_wake.mss.lua"
 
 -- n consecutive calm frames, optionally with an extra condition

@@ -31,6 +31,9 @@
 -- reload the capture as the consumer timeline, give it 300 frames, and
 -- require the same calm map-98 field before accepting the blob.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local L = H.newSeedSweep("battle 66")
 
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
@@ -253,14 +256,13 @@ local function pulse()
     M.d = 0
     if M.plan.kind ~= "pummel" then return (ph < 5) and { "b" } or {} end
     M.via = "blitz"
-    local row, col = nil, nil
+    local want = nil
     for i = 0, 7 do
-      if H.readByte(ITEMLIST + i * 3) == PUMMEL then row, col = i // 2, i % 2 end
+      if H.readByte(ITEMLIST + i * 3) == PUMMEL then want = i end
     end
-    if row == nil then return {} end     -- list still building
-    local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
-    if cr ~= row then return (ph < 5) and { (cr < row) and "down" or "up" } or {} end
-    if cc ~= col then return (ph < 5) and { (cc < col) and "right" or "left" } or {} end
+    if want == nil then return {} end    -- list still building
+    local step = H.kitStep(a, want)       -- one column since #573
+    if step then return (ph < 5) and { step } or {} end
     if not sabinPummeled then
       sabinPummeled = true
       H.log(string.format("[vargas] PUMMEL chosen at f%d, V=%d", H.frame, vHp()))

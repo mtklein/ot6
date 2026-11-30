@@ -104,7 +104,7 @@ end
 -- assert the packed window rows against an expected id list (nil id => $ff pad)
 local function assertRows(want, tag)
   for r = 0, 3 do
-    local id = H.readByte(ITEMLIST + r * 6)
+    local id = H.readByte(ITEMLIST + r * 3)
     if want[r + 1] then
       H.assertEq(id, want[r + 1], string.format("%s: row %d id $%02x", tag, r, want[r + 1]))
     else
@@ -245,7 +245,7 @@ H.run({ maxFrames = 40000 }, {
   openSub("manual: reopen with an unlearned stored slot1"),
   H.waitFrames(6),
   H.call(function()
-    local row0 = H.readByte(ITEMLIST + 0 * 6)
+    local row0 = H.readByte(ITEMLIST + 0 * 3)
     H.assertEq(row0, 0x5a,
       "unlearned stored slot1 (tech 2) fell back to the auto window tech ($5a)")
     assertRows({ 0x5a, 0x55, 0x58 }, "manual w/ fallback")

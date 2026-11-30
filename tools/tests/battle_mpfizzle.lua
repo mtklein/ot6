@@ -312,10 +312,8 @@ local function pulse()
   elseif st == ST_DANCE and V.cmd == CMD_DANCE then
     local cell = danceCell(danceId)
     assert(cell, string.format("the Dance list holds dance %d", danceId))
-    local row, col = cell // 2, cell % 2
-    local cr, cc = H.readByte(0x893B + a), H.readByte(0x8937 + a)
-    if cr ~= row then btn = (cr < row) and "down" or "up"
-    elseif cc ~= col then btn = (cc < col) and "right" or "left"
+    local step = H.danceStep(a, cell)   -- one column since #573
+    if step then btn = step
     else rec.price = danceCost(); btn = "a" end
   elseif st == ST_TGT then
     btn = "a"

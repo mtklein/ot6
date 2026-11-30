@@ -93,10 +93,8 @@ local function pulse()
     local row = nil
     for i = 0, 7 do if H.readByte(ITEMLIST + i * 3) == SUPLEX then row = i end end
     assert(row, "Suplex is in SABIN's Blitz list (learned at this fixture)")
-    local wc, wr = row % 2, row // 2
-    local cc, cr = H.readByte(BLCOL + actor), H.readByte(BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = H.kitStep(actor, row)
+    if step then return { step } end
     cast = true
     return { "a" }
   end

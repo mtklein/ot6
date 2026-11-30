@@ -410,6 +410,7 @@ local function parkRead(tag)
   })
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),

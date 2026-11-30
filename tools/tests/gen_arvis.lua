@@ -11,6 +11,9 @@
 -- spared), ending with Terra waking in Arvis's house (map 30).  Saves
 -- arvis_wake.mss at the first calm control point.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local ENTRY = "build/states/whelk_entry.mss.lua"
 
 -- goal-fight signature: 0x134 "Head" is the distinctive word; $57C0 is

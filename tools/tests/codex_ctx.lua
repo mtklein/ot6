@@ -567,8 +567,8 @@ local function battlePulse()
         if H.readByte(ITEMLIST + i * 3) == PUMMEL then entry = i end
       end
       if entry == nil then H.setPad({}) return end   -- list still building
-      local row, col = entry // 2, entry % 2
-      local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+      local row, col = entry, 0   -- one column since #573
+      local cr, cc = H.kitEntry(a), 0
       btn = "a"
       if cr ~= row then btn = (cr < row) and "down" or "up"
       elseif cc ~= col then btn = (cc < col) and "right" or "left" end

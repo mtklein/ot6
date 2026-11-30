@@ -312,11 +312,9 @@ local function pulse()
   elseif st == ST_TOOLS then
     local e = entryOf(want)
     if e == nil then H.setPad({}) return end
-    local row, col = e // 2, e % 2
-    local cr, cc = H.readByte(CUR_ROW + a), H.readByte(CUR_COL + a)
-    if H.readByte(SCROLL + a) ~= 0 then
-      H.setPad(edge and { up = true } or {})
-    elseif cr ~= row then
+    local row, col = e, 0   -- one column since #573
+    local cr, cc = H.kitEntry(a), 0
+    if cr ~= row then
       H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
     elseif cc ~= col then
       H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})

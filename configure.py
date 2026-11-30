@@ -987,6 +987,47 @@ MUTANTS = {
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
     "flushveil": ("@flushveil+4=0000", None, None),
+    # #573, the opening's HUD on the screen: the scroll veil's two loads
+    # dropped (lines ride an animation's bg3 scroll, A1); a numeral's line
+    # test always "no line" (digits land on the gauge, A5); the edge clamp's
+    # upper bound gone (a line runs past x=255, A6); an emptied party row's
+    # blank word 0 (its pip stays in the band twin, A4)
+    "hudscroll": ("@flushscroll=eaeaeaeaeaea", None, None),
+    "numline": ("@numline=80", None, None),
+    "hudclamp": ("@clamp+1=ff", None, None),
+    "pipgone": ("@pipgone+1=0000", None, None),
+    # #573 r2: the edge clamp's lower bound gone (a line at the left edge
+    # anchored in column 0 or 1, its emblem under the masked left 8 px)
+    "hudclampmin": ("@clampmin=80", None, None),
+    # #573 point 1: the kit window's row without its four leading blanks
+    # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
+    # column 1, under the cursor (Lore's rows start in column 3)
+    "kitgap": ("Ot6KitRowFrame+16=01", None, None),
+    # #573 point 1: the side window's price never set (Ot6KitNeeded returns
+    # at once, an rtl): "MP Needed" keeps whatever the last list left there
+    "kitneeded": ("Ot6KitNeeded=6b", None, None),
+    # #573 round three: the side window's price set only when a row is drawn,
+    # never on a cursor move (Ot6KitScrollBar's `jsl Ot6KitNeeded` made four
+    # nops): "MP Needed" trails the cursor until the next draw
+    "kitlag": ("Ot6KitScrollBar=eaeaeaea", None, None),
+    # #573 round three, the Dance list in Lore's look: the side window's
+    # price never set for a dance (Ot6DanceNeedSet returns at once, an rts),
+    # and each row's three leading blanks made one (Ot6DanceRowBuild's
+    # `lda #$03` operand): the names in the cursor's columns
+    "danceneeded": ("Ot6DanceNeedSet=60", None, None),
+    "dancegap": ("Ot6DanceRowBuild+20=01", None, None),
+    # #573 round three: a monster line's cells blanked in place again at the
+    # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
+    # shadow line and the lead cell), so a flush that lands inside the
+    # rebuild paints the line blank while the others show
+    "hudstage": ("@hudstage=9ff5ec7e @hudstage+4=9ff7ec7e @hudstage+8=9ff9ec7e "
+                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea", None, None),
+    # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
+    # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
+    # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
+    # shieldless branch two nops, #546's flash_mark)
+    "nogaugelead": ("@nogauge=0901", None, None),
+    "nogaugemark": ("Ot6MarkStage+18=eaea", None, None),
     # the damage rule (DESIGN.md "Shielded resistance"), each red at its own
     # rule in battle_charweak / battle_laterhits: nobody's weakness doubled
     # (Ot6RuneWeakMul an rtl); no shielded halving (Ot6ShieldedMulW $10, the
@@ -1097,7 +1138,11 @@ for tag, t, mutant, want in (
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
-        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
+        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
+        # #573 point 3: the flashback's soldiers held to no HUD at all on the
+        # screen watch (battle_flashmark runs it), a gauge or a mark brought back
+        ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "which has no gauge"),
+        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "which has no gauge")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1114,6 +1159,81 @@ for tag, t, mutant, want in (
                f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
            desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+
+# #573: the opening's Vargas leg (Mt. Kolts's summit fights, formation $01C
+# among them, then Vargas, SABIN alone at the end) played on each HUD mutant
+# must fail its shield lines' screen watch (OT6_HUDSCREEN, gen_vargas): the
+# scroll veil gone (A1), the numeral's line test gone (A5), the emptied
+# party row's blank gone (A4).  It Continues the summit capture the Kolts
+# leg made, publishes nothing, and its screenshots stay in its own directory.
+for mutant in ("hudscroll", "pipgone", "hudstage"):
+    t, tag = "gen_vargas", f"vargas_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += sn.capture_inputs(ROOT, "kolts-summit-v1")
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=1800 OT6_SRAM_CHECKPOINT={sn.CAPTURE_DIR}/kolts-summit-v1 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_vargas on the mutant {mutant} (must go red)", pool="side")
+    qual.append(out)
+
+# #573 round two: the numeral's lift and the edge clamp each red at the screen
+# watch.  battle_hudscreen (the guards' fight) on numline: the numeral's
+# digits rest on a guard's line (2 frames, f782-783 on round two's ROM).
+# battle_hudedge (kolts_cave, the battle type and one monster's x staged,
+# declared) on hudclamp: a back attack's line past x=255; on hudclampmin: a
+# left-edge line anchored in column 0.  gen_edgar (Figaro's M-TekArmor back
+# attack, formation $1B2) on numline: the numerals land on the gauges
+# (359 frames).  The legs boot their graph fixtures; nothing is published.
+for tag, t, mutant, want in (
+        ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
+        ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
+        ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
+        # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
+        # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
+        # the cursor's columns; on kitneeded: the side window's price stale
+        ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
+        # #573 round three: the price on the cursor's move (battle_mantrarefuse
+        # walks SABIN's Blitz list) on kitlag; the Dance list's price and
+        # layout (battle_densekits, MOG's list) on danceneeded and dancegap
+        ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
+        ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
+        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3")):
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += fixture_deps(f)
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
+           desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+for mutant in ("numline",):
+    t, tag = "gen_edgar", f"edgar_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += [f"build/states/figaro_entry.{x}" for x in ("mss.lua", "mss", "stamp")]
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=2400 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_edgar on the mutant {mutant} (must go red)", pool="side")
     qual.append(out)
 
 # ------------------------------------------------------------------ checks --

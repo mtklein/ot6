@@ -375,7 +375,7 @@ local function decide()
         elseif cur > row then btn = "up"
         else
           btn = "a"
-          listId = H.readByte(ITEMLIST + row * 6)   -- what the row holds
+          listId = H.readByte(ITEMLIST + row * 3)   -- what the row holds
         end
       elseif st == ST_TGT then btn = "a"
       else btn = "b" end

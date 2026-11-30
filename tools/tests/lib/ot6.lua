@@ -191,6 +191,17 @@ local LIVE_IVL = 128
 -- this is seconds apart; measured in docs/TOOLING.md.
 M.HB_IVL = 1024
 
+-- OT6_SHOT_WINDOWS (compose.py, #573): { {a, b}, ... } frame windows in which
+-- the live screenshot is taken on every frame, so any leg can be re-shot
+-- frame by frame (tools/tests/README.md "Dense screenshots").
+function M.inShotWindow(f)
+  if not OT6_SHOT_WINDOWS then return false end
+  for _, w in ipairs(OT6_SHOT_WINDOWS) do
+    if f >= w[1] and f <= w[2] then return true end
+  end
+  return false
+end
+
 -- A table's keys in sorted order, for a loop whose order can reach a verdict,
 -- a log line or a choice: Mesen's Lua seeds string hashing per run, so
 -- pairs() over string keys walks them in a different order each run.
@@ -3780,11 +3791,36 @@ local function toolList()
   return out
 end
 
+-- The kit window (the tools shell: Tools, Blitz, SwdTech, the thief's list,
+-- Setzer's table, Relm's lists, the Rune Knight's) is one column since #573:
+-- one entry per row, four rows on the window, scrolling. Its cursor is
+-- per-actor ($895F scroll, $8967 row; $8963, vanilla's column, stays 0), and
+-- the entry under it is scroll + row. M.kitEntry reads it; M.kitStep says
+-- which button moves it one entry toward `want` (nil: it is there).
+function M.kitEntry(slot)
+  return M.readByte(0x895F + (slot or 0)) + M.readByte(0x8967 + (slot or 0))
+end
+-- The Dance list's entry under the slot's cursor (#573: one dance per row
+-- in Lore's window; $8937, vanilla's column, is the list's scroll and
+-- $893B the row), and the pad direction toward entry `want`.
+function M.danceEntry(slot)
+  return M.readByte(0x8937 + (slot or 0)) + M.readByte(0x893B + (slot or 0))
+end
+function M.danceStep(slot, want)
+  local cur = M.danceEntry(slot)
+  if want > cur then return "down" elseif want < cur then return "up" end
+  return nil
+end
+function M.kitStep(slot, want)
+  local cur = M.kitEntry(slot)
+  if want > cur then return "down" elseif want < cur then return "up" end
+  return nil
+end
 -- Which tool THIS actor's Tools row will name, and its unboosted price
 -- (#230).
 --
--- The kit window's cursor is per-actor and persists across turns ($8963 col
--- / $8967 row, a 2-column grid; cell = row*2 + col), so a fighter whose
+-- The kit window's cursor is per-actor and persists across turns (the
+-- entry is M.kitEntry: scroll + row, one column since #573), so a fighter whose
 -- sequence is "down, A, A, A" -- open Tools, confirm whatever is under the
 -- cursor, confirm the target -- names the cell the cursor is already on.
 -- That is the id to price, and it is NOT a property of the kit: measured,
@@ -3801,8 +3837,7 @@ end
 function M.namedTool(slot)
   local list = toolList()
   if #list == 0 then return nil, nil end
-  local cell = M.readByte(0x8967 + (slot or 0)) * 2
-             + M.readByte(0x8963 + (slot or 0))
+  local cell = M.kitEntry(slot)
   local id = list[cell + 1]
   if id == nil then
     for _, t in ipairs(list) do
@@ -3813,8 +3848,7 @@ function M.namedTool(slot)
   end
   return id, M.abilityCost(id)
 end
--- The 0-based cell of tool `id` in the Tools grid (row = cell // 2, column = cell % 2, the cursor bytes namedTool
--- reads), or nil when the bag holds none: for a fighter that steers to a named tool (gen_scenario's EDGAR, #566).
+-- The 0-based entry of tool `id` in the Tools list (M.kitEntry's, one column since #573), or nil when the bag holds none: for a fighter that steers to a named tool (gen_scenario's EDGAR, #566).
 function M.toolCell(id)
   for i, t in ipairs(toolList()) do if t == id then return i - 1 end end
   return nil
@@ -5043,6 +5077,577 @@ function M.hudColours(drawn)
   end
   return out
 end
+-- ------------------------------------------------ the HUD on the screen --
+-- #573: the suites asserted the HUD's RAM and VRAM; nothing looked at the
+-- screen, and a line could stand 100 px from its monster for 105 frames
+-- while every word in RAM was right (an animation scrolled the layer).
+-- M.hudScreenCheck reads the frame's pixels and says where each line's lead
+-- cell (the shield emblem, or the broken shield) really is.
+--
+-- The invariant, per frame:
+--   * every lead glyph found on the battlefield (scanlines 0-159) lies in a
+--     fixed box of a shown monster's sprite: x in [left - 24, right - 8], y -
+--     by in [-16,16], where left..right is the sprite's span ($80c3 and
+--     2*$800f - $80c3) and by its bottom row ($804b), the coordinates the
+--     game draws it from; the line's nominal place is (centre - 16..23, by),
+--     so the box is a tile of slack (and the Whelk head's 8 px priority
+--     seed); a line the edge clamp holds on the screen (#573) may stand
+--     past it, at most to its lead's held columns (x 8 and 208);
+--   * no line's six cells pass x = 0 or x = 255: on the screen, the found
+--     lead's x + 48 <= 256; in the map, the lead cell is in the line's own
+--     row (anchor column >= 1) and the last cell is too (column <= 27);
+--   * a line is whole or hidden: its six map cells are all vanilla's $01ee
+--     fill (veiled) or none of them is (a lead cell veiled while the cells
+--     after it draw is a partial line).
+-- A glyph is found by its art and colours as VRAM and CGRAM hold them that
+-- frame (the lead words the map holds), so a line drawn under a colour-math
+-- flash or a fade is not seen (and not judged) on those frames.
+-- Returns a list of violation strings (empty: the frame is clean) and a
+-- summary { lines = n live, shown = n found on screen }.
+M.HUD_SHADOW, M.HUD_LEADS = 0xECF1, 0xEE2C
+M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
+function M.hudTemplate(word)
+  local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
+  local ch, pal = word & 0x3FF, (word >> 10) & 7
+  local t = {}
+  for r = 0, 7 do
+    local p0 = emu.read(0xA000 + ch * 16 + 2 * r, vr)
+    local p1 = emu.read(0xA000 + ch * 16 + 2 * r + 1, vr)
+    for c = 0, 7 do
+      local v = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1)
+      if v ~= 0 then
+        local bgr = emu.readWord((pal * 4 + v) * 2, cg) & 0x7FFF
+        local r5, g5, b5 = bgr & 31, (bgr >> 5) & 31, (bgr >> 10) & 31
+        local rgb = (((r5 << 3) | (r5 >> 2)) << 16) | (((g5 << 3) | (g5 >> 2)) << 8)
+          | ((b5 << 3) | (b5 >> 2))
+        t[#t + 1] = { c, r, rgb }
+      end
+    end
+  end
+  return t
+end
+function M.hudFind(buf, width, tmpl, ymax)
+  local out = {}
+  if #tmpl == 0 then return out end
+  local ax, ay, ac = tmpl[1][1], tmpl[1][2], tmpl[1][3]
+  for y = ay, ymax do
+    local row = y * width
+    for x = ax, width - 8 + ax do
+      if (buf[row + x + 1] & 0xFFFFFF) == ac then
+        local ok = true
+        for i = 2, #tmpl do
+          local p = tmpl[i]
+          local px = buf[(y - ay + p[2]) * width + x - ax + p[1] + 1]
+          if px == nil or (px & 0xFFFFFF) ~= p[3] then ok = false; break end
+        end
+        if ok then out[#out + 1] = { x - ax, y - ay } end
+      end
+    end
+  end
+  return out
+end
+-- M.hudNoGauge(sp): true when the species' Ot6ShieldTbl record (species
+-- word, shields, classes) is 0 shields and no classes, the row a scripted or
+-- shieldless body carries (battle_breakwob_events's NO_GAUGE), read from the
+-- ROM once per species
+M.hudNoGaugeCache = {}
+function M.hudNoGauge(sp)
+  local c = M.hudNoGaugeCache[sp]
+  if c ~= nil then return c end
+  local t = M.sym("Ot6ShieldTbl") & 0x3FFFFF
+  c = false
+  for i = 0, 1023 do
+    local id = M.readRomWord(t + i * 4)
+    if id == 0xFFFF then break end
+    if id == sp then c = M.readRomByte(t + i * 4 + 2) == 0 and M.readRomByte(t + i * 4 + 3) == 0; break end
+  end
+  M.hudNoGaugeCache[sp] = c
+  return c
+end
+function M.hudScreenCheck(buf, width)
+  local vr = emu.memType.snesVideoRam
+  local bad, sum = {}, { lines = 0, shown = 0 }
+  local reg = M.readByte(0x897b)
+  local base = (reg & 0xFC) << 8
+  local leads = {}
+  for k = 0, 5 do
+    local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+    if cur ~= 0 then
+      sum.lines = sum.lines + 1
+      local col = cur & 31
+      local fill, drawn = 0, 0
+      for i = -1, 4 do
+        local w = emu.readWord((cur + i) * 2, vr)
+        if w == 0x01EE then fill = fill + 1 elseif (w & 0xFF) ~= 0xFF then drawn = drawn + 1 end
+      end
+      if drawn == 0 then
+        -- veiled or blank: nothing of it is on the screen
+      elseif col == 0 then
+        bad[#bad + 1] = string.format("line %d anchored in column 0 ($%04X): its lead cell is in the row above, at x=248", k, cur)
+      elseif col == 1 then
+        -- the battle screen masks its left 8 pixels (#573 r2: the emblem gone)
+        bad[#bad + 1] = string.format("line %d anchored in column 1 ($%04X): its lead cell is under the screen's masked left 8 pixels", k, cur)
+      elseif col + 4 > 31 then
+        bad[#bad + 1] = string.format("line %d ($%04X) runs past column 31 (x=255) into the next row", k, cur)
+      end
+      if fill > 0 and drawn > 0 then
+        bad[#bad + 1] = string.format("line %d ($%04X) is partly hidden: %d cells veiled, %d drawn", k, cur, fill, drawn)
+      end
+      local lw = emu.readWord((cur - 1) * 2, vr)
+      if lw ~= 0x01EE and (lw & 0xFF) ~= 0xFF then leads[lw] = true end
+    end
+  end
+  -- boost dots only on occupied party rows (#573): a menu row with no
+  -- character ($64d6+row = $ff) shows no pip cell in either band of the
+  -- party window (the band twin is +$100 words), once the window is drawn.
+  -- A row is judged from 30 frames after it empties: the party changes
+  -- inside a battle event (Vargas's fight) with a blank window over the
+  -- party's (19 frames, f26143-f26161 of the Vargas leg, nothing shown),
+  -- and the stray the check is for stood ~150 frames in the window itself
+  M.hudEmptyRow = M.hudEmptyRow or {}
+  for r = 0, 3 do
+    if M.readByte(0x64d6 + r) == 0xFF then M.hudEmptyRow[r] = (M.hudEmptyRow[r] or 0) + 1
+    else M.hudEmptyRow[r] = 0 end
+  end
+  if M.readByte(0xEEFC) ~= 0 then
+    local preg = M.readByte(0x897f)
+    local pbase = ((preg - (preg % 4)) * 256) * 2
+    for r = 0, 3 do
+      if M.readByte(0x64d6 + r) == 0xFF and M.hudEmptyRow[r] > 30 then
+        for band = 0, 1 do
+          local w = emu.readWord(pbase + 0x68 + r * 0x80 + band * 0x200, vr)
+          if (w & 0xFF) ~= 0xFF and (w & 0xFF) ~= 0xEE then
+            bad[#bad + 1] = string.format("a boost cell ($%04X) stands on empty party row %d (band %d)", w, r, band)
+          end
+        end
+      end
+    end
+  end
+  local boxes = {}
+  local shown = M.readByte(0x201e)
+  for k = 0, 5 do
+    if (shown >> k) & 1 == 1 and (M.readByte(0x3aa8 + 2 * k) & 1) == 1 then
+      local cx, left = M.readByte(0x800f + 2 * k), M.readByte(0x80c3 + 2 * k)
+      local right = 2 * cx - left
+      if left > cx then left, right = cx - 8, cx + 8 end   -- a sprite wrapped past x=0: its centre
+      boxes[#boxes + 1] = { k, cx, M.readByte(0x804b + 2 * k), left, right }
+    end
+  end
+  -- #573 point 3: a body with no gauge (its Ot6ShieldTbl row 0 shields, no
+  -- classes: Terra's flashback soldiers $179, Tritoch $114/$115 in the
+  -- esper scene, the battle-event runner, the Whelk's shell-less body $100)
+  -- shows nothing of OT6's on any frame: its line's six map cells blank or
+  -- veiled, no mark staged (OT6_MARKCELL) or drawn before the line, and no
+  -- lead found on the screen in its box (the found-lead loop below)
+  for _, b in ipairs(boxes) do
+    local k = b[1]
+    local sp = M.readWord(0x57c0 + 2 * k)
+    if M.hudNoGauge(sp) then
+      sum.nogauge = (sum.nogauge or 0) + 1
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      if M.readByte(0xEF16 + k) ~= 0 then
+        bad[#bad + 1] = string.format("a mark ($%02X) is staged for monster %d, species $%03X, which has no gauge",
+          M.readByte(0xEF16 + k), k, sp)
+      end
+      if cur ~= 0 then
+        for i = -2, 4 do
+          local w = emu.readWord((cur + i) * 2, vr)
+          -- cell -2 is the mark's (the dagger, the knife, the fuse's "!");
+          -- otherwise it may be a neighbour's line, judged only for a mark
+          local drawn = w ~= 0x01EE and (w & 0xFF) ~= 0xFF
+          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x29BE) end
+          if drawn then
+            bad[#bad + 1] = string.format("monster %d, species $%03X, has no gauge, but its line's cell %d ($%04X) "
+              .. "draws $%04X", k, sp, i, cur + i, w)
+            break
+          end
+        end
+      end
+    end
+  end
+  -- the control for #573's scroll veil: the field's bg3 scrolled off its
+  -- resting place (an animation's) while a line is live
+  if sum.lines > 0 and ((M.readWord(0x4af5) | M.readWord(0x4af7)) & 0xFF) ~= 0 then sum.scrolled = true end
+  for _, lw in ipairs(M.sortedKeys(leads)) do
+    for _, m in ipairs(M.hudFind(buf, width, M.hudTemplate(lw), 159)) do
+      sum.shown = sum.shown + 1
+      local x, y = m[1], m[2]
+      local home = nil
+      for _, b in ipairs(boxes) do
+        local dy = y - b[3]
+        -- a box overlapping another's (the Whelk's shell-less body and its
+        -- head) gives the lead to the monster that has a gauge
+        -- (a line the edge clamp holds on the screen, its lead at column 1
+        -- or 26, stands past a box whose monster is half off the screen)
+        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 and dy <= 16 then
+          if not home or M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then home = b[1] end
+        end
+      end
+      if home then sum.found = sum.found or {}; sum.found[home] = true end
+      sum.leadsFound = sum.leadsFound or {}
+      sum.leadsFound[#sum.leadsFound + 1] = { x, y }
+      if home and M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then
+        bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) stands under monster %d, "
+          .. "species $%03X, which has no gauge (a scripted or shieldless body)", lw, x, y, home,
+          M.readWord(0x57c0 + 2 * home))
+      end
+      if not home then
+        local near = {}
+        for _, b in ipairs(boxes) do near[#near + 1] = string.format("%d@x%d-%d,by%d", b[1], b[4], b[5], b[3]) end
+        bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) is under no monster (sprites: %s)",
+          lw, x, y, table.concat(near, " "))
+      end
+      if x + 48 > 256 then
+        bad[#bad + 1] = string.format("a shield line at screen x=%d passes x=255 (its last cell at x=%d)", x, x + 40)
+      end
+    end
+  end
+  -- a damage numeral's digits off its target's line (#573 A5): for each
+  -- numeral thread live on a monster (w7e631a,x enabled, w7e631e,x = 4 +
+  -- the slot) whose line is on the screen, no numeral sprite (OAM, a tile of
+  -- the numeral block $C0-$DF, name table 0: _c2e394's four threads' pairs;
+  -- any palette, since a sprite monster's $80e8 mask ANDs into the
+  -- attribute) has its digit rows on the line's cells.  Both sides are
+  -- where the frame buffer has them (#573 r2): a sprite's digits are its
+  -- rows 0-7, on buffer rows y+7..y+14 (M.HUD_SPRITE_DY); the line is where
+  -- M.hudFind found its lead cell in the buffer, its six cells x..x+47.
+  -- Measured on the Whelk (arvis_wake, f6372): OAM y 120's digits on the
+  -- screenshot's rows 120-127, the line's row 16 (map y 128) on its rows
+  -- 127-134 and at buffer y 134 (the buffer is the screenshot 7 rows down).
+  -- The first version compared OAM y with the map row (120+8 > 128 false)
+  -- and passed the "369" whose last row lay on the line's first.
+  local oam = emu.memType.snesSpriteRam
+  for t = 0, 3 do
+    local tg = M.readByte(0x631e + t)
+    if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
+      local k = tg - 4
+      sum.numeral = true
+      -- the line's lead as found on the screen: the found lead nearest its
+      -- map cell (column*8, row*8), within a cell
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      local at, bestd = nil, 99
+      if cur ~= 0 then
+        local mx, my = ((cur - 1) & 31) * 8, (((cur - base) >> 5) & 31) * 8
+        for _, f in ipairs(sum.leadsFound or {}) do
+          local d = math.max(math.abs(f[1] - mx), math.abs(f[2] - my))
+          if d <= 8 and d < bestd then at, bestd = f, d end
+        end
+      end
+      if at then
+        local lx0, ltop = at[1], at[2]
+        for i = 0, 127 do
+          local attr = emu.read(i * 4 + 3, oam)
+          local sy = emu.read(i * 4 + 1, oam)
+          local tile = emu.read(i * 4 + 2, oam) + ((attr & 1) << 8)
+          if sy < 224 and tile >= 0xC0 and tile <= 0xDF then
+            local hi = emu.read(512 + (i >> 2), oam)
+            local sx = emu.read(i * 4, oam) + (((hi >> ((i & 3) * 2)) & 1) == 1 and -256 or 0)
+            sum.numSeen = (sum.numSeen or 0) + 1
+            local dy0 = sy + M.HUD_SPRITE_DY     -- its digits' first row in the buffer
+            if sx + 16 > lx0 and sx < lx0 + 48 and dy0 + 8 > ltop and dy0 < ltop + 8 then
+              bad[#bad + 1] = string.format("a damage numeral's sprite at OAM (%d,%d) (digits on buffer rows %d-%d) "
+                .. "lies on line %d's cells (buffer x %d-%d, y %d-%d)", sx, sy, dy0, dy0 + 7, k, lx0, lx0 + 47, ltop, ltop + 7)
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+  -- why each shown, living monster's line is not on the screen this frame
+  -- (#573's A7 rule: a line hides only while something would corrupt or
+  -- cover it): the veil's reasons, or the builder's own (line off), or
+  -- nothing known ("unseen": drawn in the map, not found on the screen)
+  local why = nil
+  if (M.readByte(0x896f) & 0x40) ~= 0 then why = "bg3-16x16"
+  elseif M.readByte(0x57be) ~= 0 then why = "entry-exit"
+  elseif M.readByte(0x64d5) ~= 0 then why = "dialog"
+  elseif M.readByte(0x57b9) ~= 0 then why = "font-relay"
+  -- vanilla's battlefield main-screen designation ($898d -> $212c) without
+  -- bg3: the attack-name box's open and close take bg1 and bg3 off the
+  -- battlefield (GfxCmd_01/11, _c19917: $12) while they draw or clear it
+  elseif (M.readByte(0x898d) & 0x04) == 0 then why = "bg3-off"
+  elseif sum.scrolled then why = "bg3-scroll" end
+  sum.hidden = {}
+  for _, b in ipairs(boxes) do
+    local k = b[1]
+    -- (a body with no gauge has no line to hide: not counted)
+    local ok = (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(M.readWord(0x57c0 + 2 * k))
+    if ok then sum.live = (sum.live or 0) + 1 end
+    if ok and not (sum.found and sum.found[k]) then
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      local r = why or (cur == 0 and "line-off") or nil
+      if not r then
+        -- the map's six cells as VRAM has them: all vanilla's fill or blank
+        -- is a line the flush (or vanilla) took out of the map for a reason
+        -- not named above
+        local drawn = 0
+        for i = -1, 4 do
+          local w = emu.readWord((cur + i) * 2, vr)
+          if w ~= 0x01EE and (w & 0xFF) ~= 0xFF then drawn = drawn + 1 end
+        end
+        if drawn == 0 then r = "map-blank" end
+      end
+      if not r then
+        -- drawn in the map, not found on the screen: a sprite over its lead
+        -- cell (the cursor, an attack's sprites, the monster's own), else
+        -- unseen (a colour-math tint or fade the template does not match)
+        local lx, ly = ((cur - 1) & 31) * 8, (((cur - 1 - base) >> 5) & 31) * 8
+        local oam = emu.memType.snesSpriteRam
+        for i = 0, 127 do
+          local sy = emu.read(i * 4 + 1, oam)
+          if sy < 224 then
+            local hi = emu.read(512 + (i >> 2), oam)
+            local bits = (hi >> ((i & 3) * 2)) & 3
+            local sx = emu.read(i * 4, oam) - ((bits & 1) == 1 and 256 or 0)
+            local sz = (bits & 2) ~= 0 and 16 or 8
+            if sx < lx + 8 and sx + sz > lx and sy < ly + 8 and sy + sz > ly then r = "sprite-over"; break end
+          end
+        end
+      end
+      sum.hidden[k] = r or "unseen"
+    end
+  end
+  return bad, sum
+end
+
+-- Run M.hudScreenCheck on every drawn frame of every battle from here on
+-- (render on demand asks for each one).  Each violation is logged once per
+-- (frame, text) as "[hudscreen] f<frame> <text>", and counted; the caller
+-- asserts M.hudScreen.bad == 0 (and M.hudScreen.frames > 0, the control).
+-- OT6_HUDSCREEN_SHOTS=1 also screenshots each failing frame.
+M.hudScreen = { frames = 0, bad = 0, first = nil, lines = 0, shown = 0, scrolled = 0, on = false }
+function M.hudScreenWatch()
+  if M.hudScreen.on then return end
+  M.hudScreen.on = true
+  local shots = OT6_HUDSCREEN_SHOTS == true
+  rawAddEventCallback(function()
+    if not M.battleActive() then return end
+    M.requestRender()
+  end, emu.eventType.startFrame)
+  local inFight, fightBad, fightFrames, fightScr, fightShown = false, 0, 0, 0, 0
+  rawAddEventCallback(function()
+    local S = M.hudScreen
+    if not M.battleActive() then
+      if inFight then
+        inFight = false
+        M.log(string.format("[hudscreen] fight ended f%d (formation $%03X): %d frames checked, "
+          .. "%d with a violation, %d with the field's bg3 scrolled under a live line, %d shield-line leads seen",
+          M.frame, M.hudScreen.form or 0, S.frames - fightFrames, S.bad - fightBad, S.scrolled - fightScr,
+          S.shown - fightShown))
+        local parts = {}
+        for _, r in ipairs({ "bg3-16x16", "entry-exit", "dialog", "font-relay", "bg3-scroll", "bg3-off", "line-off", "map-blank", "sprite-over", "unseen" }) do
+          local h = S.hides and S.hides[r]
+          if h then parts[#parts + 1] = string.format("%s %d frames/%d hides", r, h.frames, h.eps) end
+        end
+        M.log("[hudscreen] lines hidden from a shown monster: " .. (#parts > 0 and table.concat(parts, ", ") or "never"))
+        local sp = {}
+        for _, r in ipairs(M.sortedKeys(S.split or {})) do sp[#sp + 1] = string.format("%s %d", r, S.split[r]) end
+        M.log("[hudscreen] lines hidden while others showed (line-frames): "
+          .. (#sp > 0 and table.concat(sp, ", ") or "never"))
+        S.split = {}
+        if (S.nogauge or 0) > 0 then
+          M.log(string.format("[hudscreen] bodies with no gauge: %d body-frames checked, %d frame(s) with a violation",
+            S.nogauge, S.bad - fightBad))
+        end
+        S.hides = {}; S.nogauge = 0
+      end
+      return
+    end
+    if not inFight then
+      inFight = true; fightBad, fightFrames, fightScr, fightShown = S.bad, S.frames, S.scrolled, S.shown
+      S.form = M.readWord(0x11E0) & 0x3FF
+    end
+    if not M.frameDrawn() then return end
+    if (emu.getState()["ppu.screenBrightness"] or 15) < 15 then return end
+    local width = emu.getScreenSize().width
+    local bad, sum = M.hudScreenCheck(rawGetScreenBuffer(), width)
+    S.frames = S.frames + 1
+    S.lines = S.lines + sum.lines; S.shown = S.shown + sum.shown
+    if sum.scrolled then S.scrolled = S.scrolled + 1 end
+    if sum.numeral then S.numerals = (S.numerals or 0) + 1 end
+    if sum.numSeen then S.numDrawn = (S.numDrawn or 0) + 1 end   -- a monster's numeral on the screen by its line
+    S.nogauge = (S.nogauge or 0) + (sum.nogauge or 0)
+    S.hides = S.hides or {}
+    for k = 0, 5 do
+      local r = sum.hidden[k]
+      local h = S.hides
+      if r ~= (h["cur" .. k]) then
+        local was = h["cur" .. k]
+        if was and (S.epsAll or 0) <= (OT6_HUDHIDE_MAX or 400) then
+          print(string.format("[hudhide] f%d slot %d %s for %d frames", M.frame, k, was, M.frame - (h["at" .. k] or M.frame)))
+        end
+        h["at" .. k] = M.frame
+        if r then
+          h[r] = h[r] or { eps = 0, frames = 0 }
+          h[r].eps = h[r].eps + 1
+          S.epsAll = (S.epsAll or 0) + 1
+          if S.epsAll <= (OT6_HUDHIDE_MAX or 400) then print(string.format("[hudhide] f%d slot %d %s", M.frame, k, r)) end
+        end
+        h["cur" .. k] = r
+      end
+      if r then h[r].frames = h[r].frames + 1 end
+    end
+    -- A7: some living, shown monsters' lines hidden while others show (the
+    -- rule hides them all at once; one goes alone only with its monster)
+    local hid, nh = {}, 0
+    for k = 0, 5 do if sum.hidden[k] then nh = nh + 1; hid[#hid + 1] = k .. "=" .. sum.hidden[k] end end
+    local split = (nh > 0 and nh < (sum.live or 0)) and table.concat(hid, ",") or nil
+    if split then
+      S.split = S.split or {}
+      S.alone = S.alone or {}
+      for k = 0, 5 do
+        local r = sum.hidden[k]
+        if r then
+          S.split[r] = (S.split[r] or 0) + 1
+          S.alone[r] = (S.alone[r] or 0) + 1
+          -- #573 round three: a line the map shows blank (or the builder
+          -- switched off) while its fellows show is the builder's rebuild
+          -- met by the flush, not a reason to hide: a violation
+          if r == "map-blank" or r == "line-off" then
+            bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
+              (sum.live or 0) - nh)
+          end
+        end
+      end
+    end
+    if split ~= S.splitCur then
+      S.splitEps = (S.splitEps or 0) + 1
+      if S.splitEps <= (OT6_HUDHIDE_MAX or 400) then
+        print(string.format("[hudsplit] f%d %s", M.frame, split and ("hidden alone: " .. split
+          .. " (of " .. sum.live .. " living lines)") or "together again"))
+      end
+      S.splitCur = split
+    end
+    if #bad > 0 then
+      S.bad = S.bad + 1
+      if not S.first then S.first = M.frame end
+      for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d %s", M.frame, b)) end
+      if shots and S.bad <= 40 then M.liveShot() end
+    end
+  end, emu.eventType.endFrame)
+end
+
+-- ------------------------------------------------ the kit window's layout --
+-- #573 (owner, 2026-11-30: "doing it like lore will be fine"): the tools
+-- shell's lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the
+-- Rune Knight's) open in Lore's window: one column of names (with their
+-- icons) in the narrow list window, and vanilla's side window beside it with
+-- the caster's MP and "nn MP Needed", the highlighted entry's price.  Read
+-- from the window's own map (BG3 words $7C00-$7D3F: line k's text on row
+-- 2k+1, the five ring lines vanilla scrolls through; an unused line is all
+-- $EE) and from w7e6178, the number the side window draws:
+--   * columns 0-2 are blank on every line (the cursor's place, Lore's x=8);
+--   * nothing past column 19: the list window's right border is column 21,
+--     and the side window owns the rest (the old full-width rows ran to 31);
+--   * no digit on a line: a price lives in the side window, not the row;
+--   * the side window's number is the highlighted entry's price (scroll +
+--     row), on the frame the cursor moves (the menu update sets it from the
+--     price kept when the row was drawn, as vanilla's Lore sets its own),
+--     once the boost has held 8 frames (a boost re-prices the rows as they
+--     are restaged, one a frame): for a Tool or a Blitz with no boost
+--     pending, H.abilityCost's; with a boost pending, H.toolPrice's
+--     escalation of it (or the flat price, for a row the boost buys nothing
+--     on: Mantra); for a dance, Ot6DanceCost's, escalated as a boost does.
+-- The Dance list (menu state $21) is held to the same look: one dance per
+-- row in Lore's window, the entry scroll ($8937) + row ($893B).
+-- Returns a list of violation strings and the counts { lines, named }.
+M.KIT_LINES = { 0x7C20, 0x7C60, 0x7CA0, 0x7CE0, 0x7D20 }
+function M.kitListCheck()
+  local vr = emu.memType.snesVideoRam
+  local bad, sum = {}, { lines = 0, named = 0 }
+  local function digit(t) return t >= 0xB4 and t <= 0xBD end
+  for k, base in ipairs(M.KIT_LINES) do
+    local t, used = {}, false
+    for c = 0, 31 do t[c] = emu.read((base + c) * 2, vr); if t[c] ~= 0xEE then used = true end end
+    if used then
+      sum.lines = sum.lines + 1
+      local named = false
+      for c = 0, 31 do
+        local blank = t[c] == 0xFF or t[c] == 0xEE
+        if not blank and (c <= 2 or c >= 20) then
+          bad[#bad + 1] = string.format("line %d: column %d holds $%02X (the list's text is columns 3-19: the "
+            .. "cursor's place before, the list window's border and the side window after)", k - 1, c, t[c])
+        elseif not blank then named = true end
+        if digit(t[c]) then
+          bad[#bad + 1] = string.format("line %d: a digit ($%02X) in column %d: the price is the side window's", k - 1, t[c], c)
+        end
+      end
+      if named then sum.named = sum.named + 1 end
+    end
+  end
+  local a = M.readByte(0x62CA) & 3
+  local dance = M.readByte(0x7BC2) == 0x21
+  local mode = dance and 0xDA or M.readByte(0x6168)
+  local e = dance and M.danceEntry(a) or M.kitEntry(a)
+  local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
+  local need = M.readByte(0x6178)
+  sum.need, sum.id = need, id
+  local boost = M.readByte(0x3E9D + a * 2)
+  -- the number is set in the menu update on the frame the cursor moves (as
+  -- vanilla's Lore sets it), so a cursor move is judged on its own frame;
+  -- the rows' prices move with a boost once they are restaged (one row a
+  -- frame), so the boost (and the list) must have held 8 frames
+  local key = string.format("%d/%d/%d", a, mode, boost)
+  local settled = M.kitNeedKey == key and M.frame - (M.kitNeedAt or 0) >= 8
+  if M.kitNeedKey ~= key then M.kitNeedKey, M.kitNeedAt = key, M.frame end
+  if settled and dance and id ~= 0xFF then
+    -- Ot6DanceCost's flat price (its `lda #imm`), x2.5 a pending point
+    local base = M.readRomByte((M.sym("Ot6DanceCost") & 0x3FFFFF) + 1)
+    local want = M.boostPrice(base, boost)
+    sum.checkedNeed = true
+    if need ~= want then
+      bad[#bad + 1] = string.format("the side window says %d MP Needed for dance entry %d ($%02X), whose price is %d "
+        .. "(base %d, boost %d)", need, e, id, want, base, boost)
+    end
+  elseif settled and (mode == 0 or mode == 1) and id ~= 0xFF then
+    local base = M.abilityCost(id)
+    if base ~= nil then
+      -- with a boost pending, the escalated price (x2.5 a point) or, for a
+      -- row whose boost buys nothing (Mantra), the flat one
+      local want = boost == 0 and base or M.toolPrice(a, base, boost, id)
+      sum.checkedNeed = true
+      if need ~= want and not (boost > 0 and need == base) then
+        bad[#bad + 1] = string.format("the side window says %d MP Needed for entry %d ($%02X), whose price is %d "
+          .. "(base %d, boost %d)", need, e, id, want, base, boost)
+      end
+    end
+  elseif settled and id == 0xFF and need ~= 0 then
+    bad[#bad + 1] = string.format("the side window says %d MP Needed on an empty row (entry %d)", need, e)
+  end
+  return bad, sum
+end
+-- Check every frame the kit window or the Dance list rests open (menu state
+-- $30 or $21, 8 frames in,
+-- so its four lines are staged); the run fails at its end on any violation,
+-- or when no such frame was seen (the control).  M.kitList: frames, bad,
+-- lines, priced, first.
+M.kitList = { on = false, frames = 0, bad = 0, lines = 0, priced = 0 }
+function M.kitListWatch()
+  if M.kitList.on then return end
+  M.kitList.on = true
+  local since = nil
+  rawAddEventCallback(function()
+    local K = M.kitList
+    local st = M.readByte(0x7BC2)
+    if not M.battleActive() or M.readByte(0x7BCA) == 0 or (st ~= 0x30 and st ~= 0x21) then since = nil; return end
+    since = since or M.frame
+    if M.frame - since < 8 then return end
+    local bad, sum = M.kitListCheck()
+    K.frames = K.frames + 1
+    K.lines = math.max(K.lines, sum.lines); K.named = math.max(K.named or 0, sum.named)
+    if sum.checkedNeed then K.needs = (K.needs or 0) + 1 end
+    if #bad > 0 then
+      K.bad = K.bad + 1
+      if not K.first then K.first = M.frame end
+      if K.bad <= 20 then
+        for _, b in ipairs(bad) do print(string.format("[kitlist] f%d %s: %s", M.frame, M.readByte(0x7BC2) == 0x21
+          and "dance" or ("kit " .. M.readByte(0x6168)), b)) end
+      end
+    end
+  end, emu.eventType.endFrame)
+end
+
 function M.fieldHudPresent()
   local vr = emu.memType.snesVideoRam
   local reg = M.readByte(0x897b)
@@ -7954,11 +8559,9 @@ function M.crossbowPlan(slot)
     end
   end
   if not pays then return nil end
-  local cc, cr = M.readByte(0x8963 + slot), M.readByte(0x8967 + slot)
-  local tr, tc = cell // 2, cell % 2
+  local cur = M.kitEntry(slot)
   local moves = {}
-  for _ = 1, math.abs(tr - cr) do moves[#moves + 1] = tr > cr and "down" or "up" end
-  for _ = 1, math.abs(tc - cc) do moves[#moves + 1] = tc > cc and "right" or "left" end
+  for _ = 1, math.abs(cell - cur) do moves[#moves + 1] = cell > cur and "down" or "up" end
   return M.AUTOCROSSBOW, moves
 end
 
@@ -9974,10 +10577,7 @@ function M.slotRowButton(actor)
     if M.readByte(0x4005 + i * 3) == BATTLE.SETZER.SLOT then want = i; break end
   end
   if want == nil then return "b" end
-  local cc, cr = M.readByte(0x8963 + actor), M.readByte(0x8967 + actor)
-  if cc ~= want % 2 then return want % 2 > cc and "right" or "left" end
-  if cr ~= want // 2 then return want // 2 > cr and "down" or "up" end
-  return "a"
+  return M.kitStep(actor, want) or "a"
 end
 
 -- The 3-BP divines of CYAN and SABIN, where one pays (#388; kits.md "Divines"), else nil (the lines below).
@@ -17697,10 +18297,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == BATTLE.RUNE_RUNIC then want = i; break end
     end
     if want == nil then self:dropPlan("runic_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     return { "a" }
   end
   -- SETZER's Slot row (ot6_setzer.asm): the Slot command opens his table,
@@ -17713,10 +18311,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == BATTLE.SETZER.SLOT then want = i; break end
     end
     if want == nil then self:dropPlan("slot_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     return { "a" }
   end
   if st == BATTLE.ST_TOOLS and self.plan.kind == "skill" then
@@ -17733,19 +18329,19 @@ function Driver:button(actor)
       return { "b" }
     end
     if self.plan.bushido and self.plan.skill == nil then
-      -- The SwdTech list is built on open (Ot6BushidoListOpen): left
-      -- column only, row i = boost i+1, +1 = MP cost.  Take the deepest
+      -- The SwdTech list is built on open (Ot6BushidoListOpen): one
+      -- entry per row, row i = boost i+1, +1 = MP cost.  Take the deepest
       -- row at or under the planned tier that is present, paid for in
       -- BP (Ot6BushidoConfirm refuses i+1 > bank) and in MP.
       local bank = M.readByte(BATTLE.BP + actor * 2)
       local mp = M.readWord(BATTLE.CURMP + actor * 2)
       for r = self.plan.tier - 1, 0, -1 do
-        local tid = M.readByte(BATTLE.ITEMLIST + r * 6)
-        if tid ~= 0xFF and r + 1 <= bank and M.readByte(BATTLE.ITEMLIST + r * 6 + 1) <= mp then
+        local tid = M.readByte(BATTLE.ITEMLIST + r * 3)
+        if tid ~= 0xFF and r + 1 <= bank and M.readByte(BATTLE.ITEMLIST + r * 3 + 1) <= mp then
           self.plan.skill = tid
           M.log(string.format("[%s] actor=%d SwdTech row %d: tech $%02X at %d BP "
             .. "(bank %d), %d MP of %d", self.tag or "fight", actor, r, tid, r + 1,
-            bank, M.readByte(BATTLE.ITEMLIST + r * 6 + 1), mp))
+            bank, M.readByte(BATTLE.ITEMLIST + r * 3 + 1), mp))
           break
         end
       end
@@ -17767,10 +18363,8 @@ function Driver:button(actor)
       if M.readByte(BATTLE.ITEMLIST + i * 3) == wantId then want = i; break end
     end
     if want == nil then self:dropPlan("skill_row_missing"); return { "b" } end
-    local wc, wr = want % 2, want // 2
-    local cc, cr = M.readByte(BATTLE.BLCOL + actor), M.readByte(BATTLE.BLROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local step = M.kitStep(actor, want)
+    if step then return { step } end
     if noTarget then
       self.plan.committed = M.frame
       M.log(string.format("[%s] actor=%d %s $%02X committed from the list "
@@ -18853,9 +19447,8 @@ function M.setzerBattle(plan, opts)
       local want
       for i = 0, 7 do if M.readByte(0x4005 + i * 3) == p.row then want = i end end
       M.assertEq(want ~= nil, true, string.format("the table holds row $%02X", p.row))
-      local cc, cr = M.readByte(0x8963 + a), M.readByte(0x8967 + a)
-      if cc ~= want % 2 then pulse(want % 2 > cc and "right" or "left"); return end
-      if cr ~= want // 2 then pulse(want // 2 > cr and "down" or "up"); return end
+      local step = M.kitStep(a, want)
+      if step then pulse(step); return end
       if p.refused then
         -- the row must be refused: A buzzes and the list stays up
         p.presses = (p.presses or 0) + (cool == 0 and 1 or 0)
@@ -19492,9 +20085,8 @@ function M.kitBattle(plan, opts)
         local cur = M.readByte(0x8953 + a) + M.readByte(0x895B + a)
         if cur ~= want then pulse(cur < want and "down" or "up"); return end
       else
-        local cc, cr = M.readByte(0x8963 + a), M.readByte(0x8967 + a)
-        if cc ~= want % 2 then pulse(want % 2 > cc and "right" or "left"); return end
-        if cr ~= want // 2 then pulse(want // 2 > cr and "down" or "up"); return end
+        local step = M.kitStep(a, want)
+        if step then pulse(step); return end
       end
       if p.refused == "list" then
         p.presses = (p.presses or 0) + (cool == 0 and 1 or 0)
@@ -26131,6 +26723,7 @@ function M.run(opts, steps)
 
   local finished = false
   startRenderOnDemand()
+  if OT6_HUDSCREEN then M.hudScreenWatch() end      -- #573's screen lever
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.
@@ -26595,7 +27188,7 @@ function M.run(opts, steps)
     end
     M.frame = M.frame + 1
     M.keysWatch()       -- #566: one [keys] line a battle, whoever drives it
-    if M.frame == 20 or M.frame % LIVE_IVL == 0 then M.liveShot() end
+    if M.frame == 20 or M.frame % LIVE_IVL == 0 or M.inShotWindow(M.frame) then M.liveShot() end
     if M.frame % M.PROG_IVL == 0 then M.progressSample() end
     -- The run's heartbeat (docs/TOOLING.md "The run's heartbeat"): the
     -- frame, a reserved field, and the progress counter with the frame
@@ -26759,6 +27352,36 @@ function M.run(opts, steps)
         M.log(string.format("[retry] this PASS followed a failed attempt: "
           .. "%d/%d class=%s: %s", f.attempt, RUN.attempts, f.class, f.msg))
       end
+      if M.kitList.on then
+        local K = M.kitList
+        M.log(string.format("[kitlist] run total: %d frames with the kit window open checked, %d with a "
+          .. "violation%s; at most %d lines drawn, %d named; %d with the side window's price checked", K.frames, K.bad,
+          K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.named or 0, K.needs or 0))
+        if K.bad > 0 or K.frames == 0 then
+          M.log(string.format("FAIL: [kitlist] the kit window's layout %s", K.frames == 0
+            and "was never checked (no frame with the window open)"
+            or string.format("failed on %d frame(s), first f%d (the [kitlist] lines above say how)", K.bad, K.first)))
+          stopRun(1)
+          return
+        end
+      end
+      if M.hudScreen.on then
+        local S = M.hudScreen
+        M.log(string.format("[hudscreen] run total: %d battle frames checked, %d with a violation%s, "
+          .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
+          .. "(%d with its digits drawn by a shown line)",
+          S.frames, S.bad, S.first and (" (first f" .. S.first .. ")") or "", S.scrolled, S.numerals or 0, S.numDrawn or 0))
+        local al, an = {}, 0
+        for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
+        M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
+          .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
+        if S.bad > 0 then
+          M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
+            .. "first f%d (the [hudscreen] lines above say how)", S.bad, S.first))
+          stopRun(1)
+          return
+        end
+      end
       M.log(string.format("PASS (frame %d) attempts=%d/%d", M.frame,
         RUN.attempt, RUN.attempts))
       stopRun(0)
@@ -26777,7 +27400,7 @@ function M.run(opts, steps)
   local function renderAhead()
     if not renderOn then return end
     local nxt = M.frame + 1
-    if #pendingShots > 0 or nxt == 20 or nxt % LIVE_IVL == 0
+    if #pendingShots > 0 or nxt == 20 or nxt % LIVE_IVL == 0 or M.inShotWindow(nxt)
        or nxt % WATCH.sampleEvery == 0 then
       emu.requestRender()
     end

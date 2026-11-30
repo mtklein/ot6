@@ -95,8 +95,9 @@ local function readCost(nameSeq)
   local w = findName(nameSeq)
   if not w then return nil end
   local vr = emu.memType.snesVideoRam
-  local units = emu.readWord((w - 2) * 2, vr) & 0xFF
-  local tens  = emu.readWord((w - 3) * 2, vr) & 0xFF
+  local base = w - (w & 31)              -- the name's line: its price ends in column 28 (#573)
+  local units = emu.readWord((base + 28) * 2, vr) & 0xFF
+  local tens  = emu.readWord((base + 27) * 2, vr) & 0xFF
   if units < 0xb4 or units > 0xbd then return nil end   -- not a digit: unexpected
   local n = units - 0xb4
   if tens >= 0xb4 and tens <= 0xbd then n = n + (tens - 0xb4) * 10 end
@@ -243,10 +244,8 @@ H.run({ maxFrames = 60000 }, {
   end),
 
   -- 3. costs render, and are correct -----------------------------------------
-  -- read the two tiles left of each name and decode the stamped MP cost
-  -- against the charge table in the ROM.  With three entries the grid is
-  -- row-major over two columns, so this covers column 1 (entries 0, 2) and
-  -- column 2 (entry 1) in one render.
+  -- read the price at the end of each name's row (columns 27-28, one entry
+  -- per row since #573) and decode it against the charge table in the ROM.
   H.call(function()
     for _, id in ipairs({ BIOBLASTER, NOISEBLASTER, AUTOCROSSBOW }) do
       local want = costOf(id)

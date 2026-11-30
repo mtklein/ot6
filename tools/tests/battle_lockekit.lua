@@ -256,7 +256,7 @@ local function onList(p, a)
   -- table's order, down the left column and then the right, the rest empty
   local want, k = {}, 0
   for _, id in ipairs({ STEAL, FILCH, BESTOW, MUG, TRICK, DIS, APP, MARK }) do
-    if H.lockeKnows(id) then want[(k % 4) * 2 + k // 4] = id; k = k + 1 end
+    if H.lockeKnows(id) then want[k] = id; k = k + 1 end   -- one entry per row (#573)
   end
   for i = 0, 7 do
     H.assertEq(cells[i].id, want[i] or 0xFF, string.format("cell %d holds %s", i,

@@ -113,7 +113,7 @@ local function monsterHpSum()
   return n
 end
 local function row(i)
-  local o = ILIST + i * 6
+  local o = ILIST + i * 3
   return H.readByte(o), H.readByte(o + 1), H.readByte(o + 2)
 end
 -- Since v0.19 an unaffordable kit row is refused AT THE CONFIRM: it buzzes
@@ -224,6 +224,7 @@ local function parkAtSubmenu(_, tag)
   })
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -284,8 +285,7 @@ H.run({ maxFrames = 120000 }, {
     H.assertEq(f0, 0x43, "Steal targets an enemy (MANUAL|ONE_SIDE|ENEMY)")
     H.assertEq(f1, 0x43, "Filch targets an enemy")
     H.assertEq(f2, 0x03, "Bestow targets the PARTY side (MANUAL|ONE_SIDE)")
-    H.assertEq(H.readByte(ILIST + 3), 0xFF, "row 0 column 2 is empty ($ff)")
-    H.assertEq(H.readByte(ILIST + 18), 0xFF, "row 3 is empty ($ff)")
+    H.assertEq(H.readByte(ILIST + 9), 0xFF, "row 3 is empty ($ff): one entry per row since #573")
     H.assertEq(findName(NM.Steal) ~= nil, true, "the Steal row draws its name")
     H.assertEq(findName(NM.Filch) ~= nil, true, "the Filch row draws its name")
     H.assertEq(findName(NM.Bestow) ~= nil, true, "the Bestow row draws its name")

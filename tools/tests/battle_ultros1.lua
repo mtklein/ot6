@@ -312,9 +312,8 @@ local function pulse()
   end
   if st == ST_TOOLS and plan == "tool" then
     local cell = H.toolCell(H.AUTOCROSSBOW)
-    local cc, cr = H.readByte(0x8963 + a), H.readByte(0x8967 + a)
-    if cr ~= cell // 2 then H.setPad(ph < 5 and { cr < cell // 2 and "down" or "up" } or {}); return end
-    if cc ~= cell % 2 then H.setPad(ph < 5 and { cc < cell % 2 and "right" or "left" } or {}); return end
+    local step = H.kitStep(a, cell)      -- one column since #573
+    if step then H.setPad(ph < 5 and { step } or {}); return end
     M.via = "tool"
     H.setPad(ph < 5 and { "a" } or {})
     return

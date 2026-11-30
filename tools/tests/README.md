@@ -571,6 +571,50 @@ in a callback is a real assertion (#438).
 `lib/callback_negative.sh` (`ninja build/checks/callback_negative.ok`)
 proves it with a callback that asserts falsely.
 
+## Dense screenshots and the HUD's screen watch (#573)
+
+`OT6_SHOT_WINDOWS="5200-5800 8000-8200"` takes the live screenshot on every
+frame inside those frame windows (the lib's interval elsewhere), for any
+suite or leg: `OT6_SHOT_WINDOWS=... tools/tests/run.sh tools/tests/gen_vargas.lua
+out.log`, then pull the `[ot6shot]` lines out of the log.
+`OT6_HUDSCREEN=1` (or `OT6_HUDSCREEN = true` in a script; the opening's
+generators set it) runs `H.hudScreenWatch()` over every battle: each drawn
+frame's pixels are held to the shield lines' screen invariant
+(`M.hudScreenCheck`: each line under its monster, on the screen, whole or
+hidden; no numeral on its target's line; no boost cell on an empty party
+row), each violation is logged as `[hudscreen] f<frame> ...`, each fight
+ends with a `[hudscreen] fight ended` line (frames checked, violations,
+frames with bg3 scrolled, leads seen) and a `lines hidden from a shown
+monster` line by reason, and the run fails if any frame broke it.
+`OT6_HUDSCREEN_SHOTS=1` also screenshots the failing frames.
+Each hide of a living monster's line is printed as `[hudhide]` with its
+reason (`bg3-16x16`, `entry-exit`, `dialog`, `font-relay`, `bg3-scroll`,
+`bg3-off`: vanilla's attack-name box took bg3 off the battlefield,
+`line-off`, `map-blank`, `sprite-over`, `unseen`), and a frame where some
+lines hide while others show as `[hudsplit]`; `OT6_HUDHIDE_MAX=N` raises
+the 400 episodes printed. A line hidden alone because its map cells are
+blank (`map-blank`) or its builder switched it off (`line-off`) while others
+show is a violation (#573: the builder's rebuild met by the flush), and the
+run total counts every line-frame hidden alone by reason. A body with no gauge (its shield row 0 shields,
+no classes: Terra's flashback soldiers, Tritoch) must show no line cell,
+no mark and no lead on any frame (`battle_flashmark` runs the watch).
+
+The kit window (#573: Tools, Blitz, SwdTech, TresHnt, Slot, Painter, RuneKnt)
+and Mog's Dance list open in Lore's window: one column of names, the
+caster's MP and the highlighted entry's price in vanilla's side window.
+`H.kitListWatch()` holds them every frame one rests open (menu state $30 or
+$21): `H.kitListCheck()` fails on list text outside columns 3-19, a digit on
+a row, or a side-window price ($6178) that is not the highlighted Tool's,
+Blitz's or dance's (H.abilityCost, escalated by H.toolPrice under a pending
+boost; a dance's Ot6DanceCost, escalated by H.boostPrice), judged on the
+frame the cursor moves (the menu update sets it, as vanilla's Lore does)
+once a boost has held 8 frames. `[kitlist]` lines name each violation; the
+run fails at its end on any, or when the window was never seen. The kit
+cursor is `H.kitEntry(slot)` (scroll + row) and `H.kitStep(slot, entry)` the
+button toward an entry; the Dance cursor `H.danceEntry(slot)` ($8937 the
+scroll, $893B the row) and `H.danceStep`. `battle_walletmp`, the kit suites,
+`battle_densekits` and the Dance suites run it.
+
 ## Retaining a worktree's evidence
 
 ```sh

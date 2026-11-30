@@ -4,6 +4,9 @@
 -- figaro_entry.mss at the first controllable interior moment.
 
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 -- Boots the world-narshe-v1 checkpoint: gen_worldmap saves there as worldmap_narshe ends,
 -- and this leg Continues that save (a cut in savestate_graph.py;
 -- the contract is lib/ot6_contract.lua's "world-narshe-v1").

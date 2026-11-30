@@ -282,11 +282,11 @@ local function wantList(seat)
   if learned() then rows[#rows + 1] = { id = ROW_BREAK, price = BREAK_MP } end
   return rows
 end
--- the open list, in row order: the k-th row sits in cell (k & 3) * 2 + k // 4 (down the left column, then the right)
+-- the open list, in row order: the k-th row sits in cell k (one entry per row since #573)
 local function readList()
   local t = {}
   for k = 0, 7 do
-    local c = (k & 3) * 2 + (k >> 2)
+    local c = k                     -- one entry per row since #573
     t[#t + 1] = { id = H.readByte(0x4005 + c * 3), price = H.readByte(0x4006 + c * 3),
       flags = H.readByte(0x4007 + c * 3) }
   end
@@ -1255,10 +1255,11 @@ add({ block("3", function() return bblade() == 0 end, {
 }) })
 
 -- 4. a blade row takes a boost
--- what the list shows for the blade row under the cursor, in VRAM: its name, where the row's own name stood
--- when the list was first read, and the price drawn after it (the digits in the cells that follow the name).
--- The list's own price cell (wItemList's Qty) is written when the list opens, at the boost then pending; an R
--- on the row redraws the row through Ot6RuneRowCost and leaves that cell, so the drawn price is what is read
+-- what the list shows for the blade row under the cursor: its name in VRAM, where the row's own name stood
+-- when the list was first read, and its price in the side window ("nn MP Needed", w7e6178: since #573 the
+-- kit lists take Lore's look, no price on a row).  The list's own price cell (wItemList's Qty) is written
+-- when the list opens, at the boost then pending; an R on the row redraws the row through Ot6RuneRowCost and
+-- leaves that cell, so the side window's price is what is read
 local function rowShown(p)
   local b = S.RB
   local row = rowOf(readList(), b.id)
@@ -1274,8 +1275,8 @@ local function rowShown(p)
       if c >= 0xB4 and c <= 0xBD then digits = digits .. string.char(48 + c - 0xB4) end
     end
     o.tails[#o.tails + 1] = tail
-    if o.price == nil and digits ~= "" then o.price = tonumber(digits) end
   end
+  o.price = H.readByte(0x6178)       -- the side window's price for the highlighted row
   return o
 end
 local function shownText(o)
@@ -1283,7 +1284,7 @@ local function shownText(o)
   for i, n in ipairs(o.names) do
     t[#t + 1] = string.format("\"%s|%s\" at VRAM $%04X", tilesText(n), tilesText(o.tails[i]), S.namePos[i])
   end
-  return string.format("%d pending, price drawn %s (the list's cell %s), row %s", o.pend, tostring(o.price),
+  return string.format("%d pending, price shown %s (the list's cell %s), row %s", o.pend, tostring(o.price),
     tostring(o.cell), #t > 0 and table.concat(t, ", ") or "not found")
 end
 -- the row as it must read with o.pend points pending
@@ -1291,7 +1292,7 @@ local function rowJudge(tag, o)
   local b, n = S.RB, o.pend
   local want = nameRecord(rowNameId(b, n))
   H.assertEq(#o.names >= 1, true, tag .. ": the row's name was found in VRAM as the list opened")
-  H.assertEq(o.price, rowPrice(b, n), string.format("%s: with %d point(s) pending the row's price is drawn as its "
+  H.assertEq(o.price, rowPrice(b, n), string.format("%s: with %d point(s) pending the row's price is shown as its "
     .. "line's spell's ($%02X: MagicProp's MP)", tag, n, rowSpell(b, n)))
   H.assertEq(count(o.names, function(t) return sameTiles(want, t) end) >= 1, true, string.format("%s: with %d "
     .. "point(s) pending the row is named \"%s\" (Ot6RuneName's record $%02X)", tag, n, tilesText(want),

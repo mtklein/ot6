@@ -243,6 +243,11 @@ OT6_WALLETCUR        := $ed5d
 OT6_WALLETPREV       := $ed5f
 OT6_WALLET_W         = 5        ; [M][P][hundreds][tens][ones]
 OT6_WALLETCELLS      := $ed61   ; OT6_WALLET_W words
+OT6_LISTPRICE        := $ed61   ; #573: 8 bytes, the kit or Dance list's
+                                ;   prices by entry, kept as each row is
+                                ;   drawn for the side window's "MP Needed"
+                                ;   (the wallet's cells: the wallet went with
+                                ;   the Dance list's two columns)
 OT6_WALLETSIG        := $ed6d   ; staged MP value; the flush repaints only
 OT6_WALLETSIGP       := $ed6f   ;   when CUR or SIG moves (see the flush)
 OT6_FOLDN            := $ed6b   ; #554: a fixed multi-hit's strikes per
@@ -503,6 +508,11 @@ OT6_NOACTION         := $eda9
 OT6_SHHAVE           := $edc0   ; 6 bytes
 OT6_SHWANT           := $edc6   ; 6 bytes
 OT6_SHPEND           := $edcc
+; #573: a monster line's six cells (five, then the lead cell) as
+; Ot6BgHudLine builds them, copied into the line whole at the build's end
+OT6_HUDSTAGE         := $edaa   ; 12 bytes
+.assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
+.assert OT6_HUDSTAGE + 12 <= OT6_SHHAVE, error, "the hud stage must end before the shield-tile state"
 .assert OT6_SHHAVE >= OT6_NOACTION + 1, error, "shield-tile state must not collide with the dance tier or the no-action flag"
 .assert OT6_SHWANT = OT6_SHHAVE + 6, error, "shield-tile want must follow have without overlap"
 .assert OT6_SHPEND = OT6_SHWANT + 6, error, "shield-tile pending mask must follow want without overlap"

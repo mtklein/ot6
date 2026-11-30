@@ -259,8 +259,7 @@ end
 -- row that climbs nothing arms tier 1 and takes no boost.  The shell has
 -- eight cells: a blade is listed while a cell is free for it (the last is
 -- Break Blade's once learned), so the last elements in bit order are cut.
--- The k-th row sits in cell (k & 3) * 2 + (k >> 2): down the left column,
--- then the right.  `cells` is the eight cells as the list holds them
+-- The k-th row sits in cell k - 1 (one entry per row since #573).  `cells` is the eight cells as the list holds them
 -- (id.price.flags, FF for an empty one); price, tier, spell and climbs are
 -- by element bit.
 local function spellElem(id) return H.readRomByte((H.sym("MagicProp") & 0x3FFFFF) + id * 14 + 1) end
@@ -303,7 +302,7 @@ local function runeModel(s, boost)
   local cells = {}
   for c = 0, 7 do cells[c] = "FF" end
   for k, row in ipairs(m.rows) do
-    cells[((k - 1) & 3) * 2 + ((k - 1) >> 2)] = string.format("%02X.%02X.02", row[1], row[2])
+    cells[k - 1] = string.format("%02X.%02X.02", row[1], row[2])
   end
   m.cells = table.concat(cells, " ", 0, 7)
   return m
@@ -976,7 +975,7 @@ local ROUNDS = {
   } },
   { tag = "R4", cmds = { { 1, CMD.SWDTECH }, { 2, CMD.RAGE }, { 3, CMD.DANCE } }, entries = {
     { tag = "swdtech", e = { cmd = CMD.SWDTECH, boost = 3, peek = true }, onList = function()
-        got.swdtech = { mode = H.readByte(MODE), r2 = H.readByte(ITEMLIST + 2 * 6) }
+        got.swdtech = { mode = H.readByte(MODE), r2 = H.readByte(ITEMLIST + 2 * 3) }
       end, check = function()
         local g = got.swdtech
         H.assertEq(H.readByte(0x1CF7) & 0x80, 0x80, "R4 precondition: CYAN has learned Cleave ($1CF7 bit 7, the Phantom Train farewell in gen_sabin_train)")

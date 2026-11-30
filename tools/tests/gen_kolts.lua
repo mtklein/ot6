@@ -42,6 +42,9 @@
 -- The care layer: every crossing ends with a check of the party's hit
 -- points, and the route stops at the shop in South Figaro.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 
 -- map compares stay masked: loaders leave flag bits in $1F64's high byte
