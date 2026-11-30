@@ -1,8 +1,8 @@
 # The machines tools/status checks and live.py's health banner judges.
 # One per line: host, then optionally "excluded:" and why.  An excluded
 # machine is shown as such and never counts as unhealthy.
-mbp.local
-air.local
+mbp.local  excluded: away for a while (owner, 2026-11-29)
+air.local  excluded: away for a while (owner, 2026-11-29)
 px13.local
 mini.local  excluded: out of the pool (coordinator, 2026-10-11)
 
