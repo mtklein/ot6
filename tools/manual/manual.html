@@ -42,8 +42,6 @@
         your items or even a save file.</li>
       <li><b>Back up your save file</b> before you try one of the saves that come with OT6. Copying one in replaces your
         own save file.</li>
-      <li><b>Keep saves moving forward.</b> Saves from OT6 v0.28 and later load in this version. A save made in a newer
-        version is not meant to load in an older one.</li>
       <li><b>Take a break</b> of ten minutes or so every hour, even if a monster has only one shield left. It will still
         have one shield when you come back.</li>
       <li><b>Do not blow into the patch file.</b> It has never helped.</li>
@@ -76,7 +74,7 @@
       <li>Espers and their ranks<span class="dots"></span><span class="pg">{{page:p-espers}}</span></li>
       <li>Battles, Exp. and things you can miss<span class="dots"></span><span class="pg">{{page:p-encounters}}</span></li>
       <li class="part">The characters</li>
-      <li>Fourteen heroes and their kits<span class="dots"></span><span class="pg">{{page:p-chars}}</span></li>
+      <li>Fourteen heroes and their skills<span class="dots"></span><span class="pg">{{page:p-chars}}</span></li>
       <li class="part">The journey</li>
       <li>Tips, area by area<span class="dots"></span><span class="pg">{{page:p-tips}}</span></li>
       <li class="sub">The World of Balance<span class="dots"></span><span class="pg">{{page:p-tips}}</span></li>
@@ -117,9 +115,6 @@
         when an emulator applies the patch.</li>
       <li>Start the game, choose Continue, and load slot 3.</li>
     </ol>
-    <div class="tip" data-label="GOOD TO KNOW">
-      <p>A save from before v0.44 loads with no Esper progress. Everything else in it carries over.</p>
-    </div>
   </div>
 </section>
 
@@ -184,8 +179,7 @@
     when you stand on a save point or on the world map.</p>
     <h2>In battle</h2>
     <p>When a character's meter is full, their command window opens. Choose with <span class="btn">A</span>, back
-    out with <span class="btn">B</span>. The next page has the rest, including the two buttons OT6 gives new
-    jobs.</p>
+    out with <span class="btn">B</span>. The next page has the rest, including the two buttons you boost with.</p>
   </div>
 </section>
 
@@ -194,16 +188,16 @@
   <div class="body">
     <h2>The R and L Buttons: boosting</h2>
     <figure class="fig-right"><img class="shot" src="img/boost.png" alt="">
-      <figcaption>Two arrows after VICKS: two Boost Points are pending on his next command.</figcaption></figure>
+      <figcaption>Two arrows after VICKS: two Boost Points are on his next command.</figcaption></figure>
     <p>This is the button you will press most in OT6. While you choose a command, press <span class="btn sh">R</span>
-    to put a Boost Point on it: up to three, and never more than the character has. Arrows after the name show how many
-    are pending, and the character glows. Press <span class="btn sh">L</span> to take one back.</p>
-    <p>The points are spent when the action happens. If the action you pick cannot use a boost, the R Button does
-    nothing, or the pending points are dropped before they cost anything.</p>
-    <p>In the Magic list, the R Button also shows you what the boost buys: the spell's name and price change as you
-    press it. Fire becomes Fire 2, then Fire 3. In a list it adds no point the MP cannot pay for. Once you pick a
-    spell or skill from its list, the boost is the one the list showed: at the target choice, L and R spread a
-    spell over a group, as always, and leave the boost alone.</p>
+    to put a Boost Point on it: up to three, and never more than the character holds. Arrows after the name show how
+    many, and the character glows. Press <span class="btn sh">L</span> to take one back.</p>
+    <p>You spend the points when the action happens. If the action you pick gains nothing from a boost, the R Button
+    does nothing and you keep your points.</p>
+    <p>In the Magic list, the R Button also shows you what the boost buys: the spell's name and MP change as you
+    press it. Fire becomes Fire 2, then Fire 3. R adds a point only if the character has the MP for it. Once you
+    pick a spell or skill from its list, its boost is set: when you choose a target, L and R spread a spell over a
+    group, as in Final Fantasy III.</p>
     <div class="clear"></div>
     <h2>Other battle buttons</h2>
     <table class="compact">
@@ -212,7 +206,7 @@
       <tr><td class="k">B</td><td>Back out of a list or a target choice.</td></tr>
       <tr><td class="k">X or Y</td><td>Pass the turn to the next character who is ready.</td></tr>
       <tr><td class="k">R</td><td>Add a Boost Point to the command you are choosing.</td></tr>
-      <tr><td class="k">L</td><td>Take a pending Boost Point back.</td></tr>
+      <tr><td class="k">L</td><td>Take a Boost Point back off the command.</td></tr>
       <tr><td class="k">L and R, held</td><td>Run away. Some battles can't be escaped.</td></tr>
       <tr><td class="k">Left / Right</td><td>On the command window: Row or Def. (Defense halves damage until your next command.)</td></tr>
       <tr><td class="k">Up, in Magic</td><td>The equipped Esper. Summon it with A, once a battle.</td></tr>
@@ -243,9 +237,9 @@
     is there.</p>
     <p>That is where your story begins.</p>
     <div class="ornament">&#9670; &#9670; &#9670;</div>
-    <h2>What OT6 changes</h2>
-    <p>The story, the world, the towns and the dungeons are the ones you remember. What is new is the way battles
-    work: monsters carry shields and hidden weaknesses, and your heroes save up Boost Points to make one action
+    <h2>What makes OT6 different</h2>
+    <p>The story, the world, the towns and the dungeons are Final Fantasy III's. The battles are not: monsters
+    carry shields and hidden weaknesses, and your heroes save up Boost Points to make one action
     count. The pages that follow explain it all, and the Beginner&rsquo;s House in Narshe teaches the basics in the
     game itself.</p>
   </div>
@@ -256,29 +250,31 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">At a glance</span></div>
   <div class="body">
     <h1>OT6 at a Glance</h1>
-    <div class="sub">For players who know Final Fantasy III</div>
+    <div class="sub">The short version</div>
     <ul>
-      <li><b>Shields and weaknesses.</b> Enemies have shields and hidden weaknesses. Hitting a weakness removes a
-        shield. At zero shields an enemy is broken: it loses its turns, and the hits after the one that broke it do double damage.</li>
-      <li><b>Boost Points.</b> Each character has Boost Points. Pressing the R Button while choosing a command spends
-        points to make an action stronger, surer, wider or longer.</li>
-      <li><b>One job, one kit.</b> Every character has one job and a kit of up to eight skills. Most skills cost MP,
-        including Blitz, Tools, SwdTech, Steal, Dance and Rage.</li>
-      <li><b>Espers lend.</b> Spells you cast with an Esper equipped are lent, not learned. The Esper also gives
-        lasting bonuses, earned with Magic Points.</li>
-      <li><b>Fewer, richer battles.</b> Random battles come half as often and pay double Exp. and GP. A level-up
-        fully restores HP and MP.</li>
-      <li><b>Everything else is Final Fantasy III:</b> the story, the dungeons, the commands, and the old bugs.</li>
+      <li><b>Shields and weaknesses.</b> Every enemy has shields and hidden weaknesses. Hit an enemy with something
+        it is weak to and it loses a shield. With no shields left it is broken: it cannot act for a while, and your
+        hits do double damage.</li>
+      <li><b>Boost Points.</b> Your characters earn Boost Points. Press the R Button while you choose a command to
+        spend points on it and make it stronger.</li>
+      <li><b>One job each.</b> Each character has one job and a list of up to eight skills. Unlike in FF6, most
+        skills cost MP, including Blitz, Tools, SwdTech, Steal, Dance and Rage.</li>
+      <li><b>Espers lend.</b> Unlike in FF6, nobody learns spells from an Esper. A character can cast an Esper's
+        spells while it is equipped, and earns its lasting bonuses by winning battles with it.</li>
+      <li><b>Fewer, richer battles.</b> Unlike in FF6, random battles come half as often and give double Exp. and
+        GP, and a level-up restores all HP and MP.</li>
+      <li><b>Everything else is Final Fantasy III,</b> which this booklet calls FF6 for short: the story, the
+        dungeons, the commands, and the bugs.</li>
     </ul>
     <h2>The Beginner's House</h2>
     <div class="pair">
       <figure><img class="shot" src="img/school_door.png" alt="">
-        <figcaption>The Beginner's House in Narshe teaches what OT6 changes.</figcaption></figure>
+        <figcaption>The Beginner's House in Narshe teaches how battles work.</figcaption></figure>
       <figure><img class="shot" src="img/school.png" alt="">
         <figcaption>Each advisor explains one rule, in plain words.</figcaption></figure>
     </div>
-    <p>The school in Narshe has been rewritten for OT6. Its advisors explain shields and weaknesses, Boost Points,
-    stronger spells, the skills that work differently, and how Espers are worn. A chest beside the right-hand room
+    <p>The advisors in Narshe's Beginner's House explain shields and weaknesses, Boost Points, stronger spells,
+    each character's skills, and how Espers work. A chest beside the right-hand room
     holds a practice fight.</p>
   </div>
 </section>
@@ -287,18 +283,18 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">The battle screen</span></div>
   <div class="body">
     <h1>The Battle Screen</h1>
-    <div class="sub">What the new marks mean</div>
+    <div class="sub">What the marks mean</div>
     <figure class="annotated"><div class="shotwrap"><img class="shot" src="img/aura.png" alt=""><span class="mk" style="left:22%;top:41%">1</span><span class="mk" style="left:37%;top:41%">2</span><span class="mk" style="left:19%;top:55%">3</span><span class="mk" style="left:61.5%;top:69%">4</span><span class="mk" style="left:41.2%;top:85.4%">5</span><span class="mk" style="left:83%;top:40%">6</span></div></figure>
     <ol class="keys">
       <li><b>Shields left.</b> The number beside the shield icon. While it is above zero, the monster takes half
         damage.</li>
       <li><b>A weakness you have found.</b> Its icon: an element, or a weapon type.</li>
-      <li><b>A weakness not yet found.</b> A grey question mark. Hit it with the right thing and it turns into an
-        icon, for every monster of that kind, for good.</li>
-      <li><b>The bank.</b> The dots after a name are the Boost Points that character holds, up to five.</li>
+      <li><b>A weakness not yet found.</b> A dark blue question mark. Hit the monster with what it is
+        weak to and the mark turns into an icon, for every monster of that kind, for good.</li>
+      <li><b>Boost Points.</b> The dots after a name are the Boost Points that character holds, up to five.</li>
       <li><b>A boost on the way.</b> Arrows after the name show the points put on a command, until its action
         starts.</li>
-      <li><b>The glow.</b> A character with a boost pending lights up, so you can see who is about to spend.</li>
+      <li><b>The glow.</b> A character with points on a command lights up, so you can see who is about to spend.</li>
     </ol>
     <p class="small"><i>The next pages explain each of these. If a monster ever has no line at all, it simply has
     no shields, which is its own kind of honesty.</i></p>
@@ -315,7 +311,7 @@
       <figcaption>The Whelk's head: four shields, and two weaknesses not yet found.</figcaption></figure>
     <h2>Reading the display</h2>
     <p>Under each enemy is one line. First comes a shield icon and a number: how many shields the enemy has left.
-    Then there is one cell for each weakness. A grey <b>?</b> is a weakness you have not found yet. Once you hit it,
+    Then there is one cell for each weakness. A dark blue <b>?</b> is a weakness you have not found yet. Once you hit it,
     the cell shows the icon of the element or weapon type. The cells keep one order, weapon types first: Sword,
     Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.</p>
     <p>A few enemies have no shields and show no line.</p>
@@ -323,14 +319,14 @@
     <h2>Taking shields</h2>
     <figure class="fig-left"><img class="shot" src="img/shields.png" alt="">
       <figcaption>A found weakness shows its icon. This guard is down to one shield.</figcaption></figure>
-    <p>While an enemy has shields it takes half damage. Each hit that matches a weakness removes one shield. A hit
-    that matches both an element and a weapon type removes two, and an attack that strikes several times removes a
-    shield per hit.</p>
-    <p>A weakness you find is remembered for every enemy of that kind, in later battles and in your save. Scan
-    reveals all of a kind's weaknesses at once.</p>
+    <p>While an enemy has shields it takes half damage. Each hit with something it is weak to removes one shield. A
+    hit that matches both a weapon type and an element removes two, and an attack that strikes several times removes
+    a shield with each strike.</p>
+    <p>You find a weakness once. The game remembers it for every enemy of that kind, in later battles and in your
+    save. Scan shows all of an enemy's weaknesses at once.</p>
     <div class="clear"></div>
     <div class="tip" data-label="NO WEAKNESS NEEDED">
-      <p>A few attacks take shields whatever the enemy is weak to: the <b>Break</b> spell, Locke's <b>Filch</b>,
+      <p>A few attacks remove shields whatever the enemy is weak to: the <b>Break</b> spell, Locke's <b>Filch</b>,
       Sabin's <b>Bum Rush</b>, and Cyan's <b>Cleave</b> on a boss.</p>
     </div>
   </div>
@@ -340,34 +336,39 @@
   <div class="runhead"><span>How OT6 plays</span><span class="mark">Weapons &amp; Break</span></div>
   <div class="body">
     <h2>Weapon types</h2>
-    <p>A weapon's icon shows its type, and the item menu names it. Fight uses the type of the weapon in hand; an
-    empty hand is a fist, which is Blunt.</p>
+    <p>Every weapon has an icon that shows its type, and the item menu names the type. The icons are FF6's own:
+    sword, lance, dagger, katana (leaning the opposite way from the sword), shuriken and rod. Fight hits with the
+    type of the weapon you hold; an empty hand is a fist, which is Blunt.</p>
     <table class="compact">
       <tr><th style="width:0.75in">Type</th><th>Weapons and skills</th></tr>
-      <tr><td class="k">Sword</td><td>swords but the curved ones; Edgar's Chain Saw</td></tr>
+      <tr><td class="k">Sword</td><td>swords, except the curved ones; Edgar's Chain Saw</td></tr>
       <tr><td class="k">Spear</td><td>spears; Edgar's Drill</td></tr>
       <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws, Gau's fangs; Locke's Trickshot and Dismantle</td></tr>
       <tr><td class="k">Katana</td><td>katanas and the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar); Cyan's SwdTech</td></tr>
-      <tr><td class="k">Ranged</td><td>thrown stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
+      <tr><td class="k">Ranged</td><td>anything thrown or shot: stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
       <tr><td class="k">Blunt</td><td>fists, knuckles, rods, brushes, flails, clubs; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw</td></tr>
     </table>
-    <p>Skills have a type of their own: Pummel is Blunt whatever Sabin wears, and Edgar's Chain Saw is a Sword hit.
-    A weapon with an element hits the weapon's type and its element at once.</p>
+    <p>A skill has its own type: Pummel is Blunt whatever Sabin wears. A weapon with an element hits with its type
+    and its element at once.</p>
     <h2>Elements</h2>
-    <p>Fire, ice, lightning, wind, holy, poison, earth and water. A spell hits the weakness of its element, and the
-    Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the usual extra
-    damage.</p>
+    <p>Fire, Ice, Bolt (lightning), Wind, Pearl (holy), Poison, Earth and Water. A spell hits with its element, and
+    the Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the extra
+    damage it does in FF6.</p>
     <h2>Break!</h2>
     <figure class="fig-right"><img class="shot" src="img/break.png" alt="">
       <figcaption>Broken: the Whelk's head shows the broken shield, and a beam on it does double.</figcaption></figure>
-    <p>When the last shield falls, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
-    hits on it do double damage. The hit that breaks it still does half, so the payoff comes on the next hit.</p>
-    <p>When it recovers, its shields come back. So plan the break: strip the shields, then hit hard while it is
-    down.</p>
+    <p>When the last shield goes, the enemy breaks. Its shield icon is drawn cracked. It cannot act for a while, and
+    your hits on it do double damage. The hit that breaks it still does half, so the payoff starts with the next
+    hit.</p>
+    <p>When it recovers, it gets all its shields back. So plan the break: remove the shields, then hit hard while
+    it is down.</p>
+    <p><b>A boss's big move.</b> Some bosses announce their biggest move with a line of text, and a yellow
+    <b>!</b> appears in front of the shield icon. Break the boss while the <b>!</b> is showing and you cancel the
+    move. (A small mark in the same place means an enemy is slowed; a blade pointing down, stopped.)</p>
     <div class="clear"></div>
     <div class="tip" data-label="TIP">
-      <p>Bring a spread of weapon types. Each hero's weapon is a key for some lock. No party holds all six, so when
-      nobody holds a monster's, use a spell of its element, Filch, the Break spell or Hired Help.</p>
+      <p>Bring a spread of weapon types. No party holds all six, so when nobody holds a type a monster is weak to,
+      use a spell of an element it is weak to, Filch, the Break spell or Hired Help.</p>
     </div>
   </div>
 </section>
@@ -380,21 +381,20 @@
     <div class="sub">Save up, then make one action count</div>
     <h2>Earning</h2>
     <ul>
-      <li>Every character starts a battle with 1 Boost Point (BP).</li>
-      <li>A character gains 1 BP after each action, up to 5. An action that was boosted earns none. The new point
-        shows when that character's next turn comes.</li>
+      <li>Each character starts a battle with 1 Boost Point (BP).</li>
+      <li>A character gains 1 BP after each action, up to 5. A boosted action gains none.</li>
     </ul>
     <h2>Spending</h2>
     <ul>
       <li>The R Button puts up to 3 points on the command you are choosing, and the L Button takes one back
         (page {{page:p-controls-battle}}).</li>
-      <li>The points are spent when the action happens. Until it starts, the arrows stay after the name.</li>
-      <li>A Mimic copies the action but pays nothing, and the boost buys what it buys on the copied action.</li>
+      <li>You spend the points when the action happens. Until it starts, the arrows stay after the name.</li>
+      <li>Gogo's Mimic copies an action and its boost without paying points or MP.</li>
     </ul>
     <div class="clear"></div>
     <h2>Ultimates</h2>
-    <p>Some characters have an <b>ultimate</b>, offered only at 3 BP. It can be used again whenever the bank holds
-    three. Each hero's page says what theirs is.</p>
+    <p>Some characters have an <b>ultimate</b>: a skill you can use only with 3 BP on it. Each hero's page says
+    what theirs is.</p>
     <div class="tip" data-label="TIP">
       <p>Unbroken enemies take about half damage, and everyone starts with one point. A one-point boosted Fight is a
       good habit in random battles: the extra swing makes up for the shields.</p>
@@ -407,23 +407,23 @@
   <div class="body">
     <h2>What a point buys</h2>
     <table class="compact">
-      <tr><th style="width:0.95in">Kind</th><th style="width:1.45in">Examples</th><th>A point buys</th></tr>
-      <tr><td class="k">Fight</td><td>Fight, Mug, Capture</td><td>one more hit with a weapon in hand. With the Genji Glove and two weapons, both hands swing again. No MP.</td></tr>
-      <tr><td class="k">Spell families</td><td>Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste</td><td>the next spell of the line: one point casts Fire 2, two points Fire 3. A third adds nothing. You pay the MP of the spell cast.</td></tr>
-      <tr><td class="k">Damage or healing</td><td>Blitz, Tools, Lores, Dances, Esper summons, Drain, Pearl, Quake, Merton, Ultima, items that heal a number</td><td>double damage for 1 point, 4&times; for 2, 8&times; for 3</td></tr>
-      <tr><td class="k">Chance</td><td>Steal, Slot, Rage, a Dance's start (the stumble and the first step)</td><td>better odds; the third point removes the gamble</td></tr>
-      <tr><td class="k">Duration</td><td>Runic, Morph</td><td>more of the character's own turns, or more time</td></tr>
-      <tr><td class="k">Reach</td><td>Safe, Shell, Rflect, Vanish (on your party), Bserk, Regen, Antdot, Remedy, Mute, Sleep, Muddle, Stop, Imp, Dispel; Shadow's smoke and exit</td><td>one more target per point</td></tr>
-      <tr><td class="k">Shields</td><td>the Break spell, Filch</td><td>one more shield per point</td></tr>
-      <tr><td class="k">Steps</td><td>Dismantle, Debilitator</td><td>one more application per point</td></tr>
-      <tr><td class="k">Reading</td><td>Scan, Appraise</td><td>every enemy at one point or more</td></tr>
-      <tr><td class="k">SwdTech</td><td>Cyan's techs</td><td>the tech itself (see Cyan)</td></tr>
+      <tr><th style="width:2.2in">You boost</th><th>A point buys</th></tr>
+      <tr><td>Fight, Mug, Capture</td><td>one more hit with each weapon in hand, for no MP</td></tr>
+      <tr><td>Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste</td><td>the next stronger spell: one point casts Fire 2, two points Fire 3. A third adds nothing. You pay the MP of the spell you cast.</td></tr>
+      <tr><td>An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item</td><td>double the number for 1 point, 4&times; for 2, 8&times; for 3</td></tr>
+      <tr><td>Steal, Slot, Rage, the start of a Dance</td><td>better odds; the third point makes it certain</td></tr>
+      <tr><td>Runic, Morph</td><td>a longer effect</td></tr>
+      <tr><td>A status or protective spell (Safe, Shell, Rflect, Vanish, Bserk, Regen, Antdot, Remedy, Mute, Sleep, Muddle, Stop, Imp, Dispel); Shadow Edge and Inviz Edge</td><td>one more target per point</td></tr>
+      <tr><td>The Break spell, Filch</td><td>one more shield per point</td></tr>
+      <tr><td>Dismantle, Debilitator</td><td>one more use on the same enemy per point</td></tr>
+      <tr><td>Scan, Appraise</td><td>every enemy instead of one</td></tr>
+      <tr><td>SwdTech</td><td>the tech itself (see Cyan)</td></tr>
     </table>
-    <p class="small">Reach spells cover as many bodies as there are points, skipping anyone the spell would not
-    change. Each point costs the spell's MP again, even if nobody is left for it.</p>
-    <p class="small">Extra hits stay on the enemy you picked. A boosted Fight, Pummel, Hired Help or Jackpot on one enemy
-    stops when that enemy falls, and the hits left over are lost, so boost only as far as it needs. An action
-    that hits every enemy, like Coin Toss, keeps going until they are all down.</p>
+    <p class="small">A boosted status or protective spell skips anyone it would not change. You pay its MP again
+    for each point, even if nobody is left for it.</p>
+    <p class="small">Extra hits stay on the enemy you picked. If that enemy falls, the hits left over are lost, so
+    boost only as far as the enemy needs. An attack that hits every enemy, like Coin Toss, keeps going until they
+    are all down.</p>
   </div>
 </section>
 
@@ -432,31 +432,30 @@
   <div class="body">
     <h2>What a boost costs in MP</h2>
     <ul>
-      <li>An action whose damage or healing is multiplied pays 2.5 times its MP per point: 1 point 2.5&times;,
-        2 points about 6&times;, 3 points about 16&times;. The price never goes above 99 and never below the unboosted
-        price.</li>
-      <li>Fight, Capture, Steal, Rage and Slot are not charged extra for a boost. Spells that move up a tier and
-        SwdTech pay for the tier or tech you get.</li>
-      <li>Reach spells, Debilitator and Filch pay their base price once per point used.</li>
-      <li>The Magic list shows the name and price of the spell as you press R. Skills you cannot pay for are
-        greyed.</li>
+      <li>For an attack or cure whose number is multiplied, you pay 2.5 times the MP for each point: 2.5&times; for
+        1 point, about 6&times; for 2, about 16&times; for 3. You never pay more than 99 MP.</li>
+      <li>You pay no extra MP to boost Fight, Capture, Steal, Rage or Slot.</li>
+      <li>For a spell that becomes a stronger spell, and for SwdTech, you pay for the spell or tech you get.</li>
+      <li>For a status or protective spell, Debilitator and Filch, you pay the normal MP once per point used.</li>
+      <li>The Magic list shows the name and MP of the spell you will cast as you press R. A skill you cannot pay
+        for is greyed.</li>
     </ul>
     <h2>Actions that take no boost</h2>
-    <p class="small">On these, R does nothing, or a boost raised earlier is dropped before it costs anything:</p>
+    <p class="small">On these, R does nothing, or the points you put on the command come back to you unspent:</p>
     <ul class="small">
       <li>Def., Row, Leap, Revert, Control and Possess;</li>
-      <li>spells with no damage or healing number to raise: Doom, X-Zone, Demi, Quartr, W Wind, Float, Warp and
+      <li>spells with no damage or healing number: Doom, X-Zone, Demi, Quartr, W Wind, Float, Warp and
         Quick;</li>
       <li>items that heal a fraction or cure a status: Fenix Down, X-Potion, X-Ether, Elixir, Megalixir, Tent,
         Sleeping Bag, Antidote, Eyedrop, Soft, Remedy, Green Cherry, Echo Screen, Smoke Bomb and Warp Stone, and the
         Gravity Rod used as an item;</li>
       <li>Lores with no number: Condemned, Roulette, Big Guard, L.5 Doom, L.3 Muddle, Reflect???, ForceField,
         Dischord, Sour Mouth, Pep Up and Rippler; and Revenge, Blow Fish, Pearl Wind, Step Mine and Exploder, whose
-        damage is set by something else;</li>
+        damage comes from something else;</li>
       <li>summons with no damage number, such as Hope Song and Life Guard;</li>
-      <li>Edgar's NoiseBlaster, Sabin's Mantra, and MagiTek Confuser and X-fer.</li>
+      <li>Edgar's NoiseBlaster, Sabin's Mantra, and the Magitek armor's Confuser and X-fer;</li>
+      <li>a Sketch that draws an attack with no number.</li>
     </ul>
-    <p class="small">A Sketch that draws an attack with no number to raise drops the boost.</p>
   </div>
 </section>
 
@@ -466,9 +465,12 @@
   <div class="body">
     <h1>Espers &amp; Ranks</h1>
     <div class="sub">Magicite that lends its power</div>
-    <p>Equip an Esper under Skills, then Espers. While it is equipped, the wearer can cast its spells and summon it
-    once a battle: in battle, open Magic and press up on the Control Pad. Take the Esper off and both go. Nobody
-    learns the spells. Unlike FF6, an Esper does not raise or lower stats while worn.</p>
+    <p>Equip an Esper under Skills, then Espers. While it is equipped, the character can cast its spells and summon
+    it once a battle: in battle, open Magic and press up on the Control Pad. Unlike in FF6, nobody learns the
+    spells: unequip the Esper and they go with it.</p>
+    <p>Unlike in FF6, equipping an Esper doesn't change your stats by itself. You earn each Esper's stat bonuses
+    and other lasting effects by winning battles with it equipped, and once earned they stay with that character
+    whatever Esper they equip later.</p>
     <div class="pair">
       <figure><img class="shot" src="img/esper_page.png" alt="">
         <figcaption>Ramuh's page for TERRA: rank 2, and 59 of the 75 Magic Points rank 3 needs.</figcaption></figure>
@@ -477,19 +479,16 @@
     </div>
     <h2>Magic Points and ranks</h2>
     <ul class="small">
-      <li>A won battle that pays Magic Points gives them to each living party member, for the Esper that member
-        wears. Random battles pay double. A few story battles pay none. Characters outside the party earn
-        nothing.</li>
-      <li>Each Esper has five ranks per character, at 10, 30, 75, 200 and 500 Magic Points. Ranks 1, 2 and 4 are stat
-        points; ranks 3 and 5 are effects. Once reached, a rank stays with that character whatever they wear
-        later.</li>
-      <li>The victory screen shows the points and any new rank. An Esper's page shows the selected character's rank,
-        points and what each rank gives. Move the cursor right onto the ranks to read each one. A rank whose effect
-        the character already has from another rank says &ldquo;Already held&rdquo;. Max HP and max MP bonuses do not
-        add up; the largest applies.</li>
-      <li>Odin and Raiden share one count. Umaro and Gogo cannot wear Espers.</li>
+      <li>When you win a battle, each living party member earns its Magic Points for the Esper they have equipped.
+        Random battles give double. A few story battles give none.</li>
+      <li>Each character has five ranks with each Esper, at 10, 30, 75, 200 and 500 Magic Points. Ranks 1, 2 and 4
+        raise a stat; ranks 3 and 5 give an effect.</li>
+      <li>The victory screen shows the points earned and any new rank. An Esper's page shows the character's rank
+        and points. Move the cursor right onto the ranks to read what each gives.</li>
+      <li>Bonuses to max HP or max MP do not add up: you get the largest one. Odin and Raiden share one count of
+        points. Umaro and Gogo cannot equip Espers.</li>
     </ul>
-    <p class="small">Boosting a spell lent by an Esper works as for any spell: Fire becomes Fire 2 and Fire 3. Every
+    <p class="small">Every
     Esper's spells and ranks are in the table at the back of this booklet, page {{page:p-esper-table}}.</p>
   </div>
 </section>
@@ -500,18 +499,18 @@
   <div class="body">
     <h2>Battles, Exp. and GP</h2>
     <ul>
-      <li>Random battles come half as often.</li>
-      <li>Random battles pay double Exp. and GP, so a stretch of walking pays about what it does in FF6. Event and
-        boss battles pay what they pay in FF6.</li>
-      <li>A level-up fully restores HP and MP.</li>
-      <li>The Cursed Shield counts a won random battle twice toward becoming the Paladin Shield.</li>
+      <li>Unlike in FF6, random battles come half as often, and you earn double Exp. and GP from each. A stretch of
+        walking earns you about what it does in FF6.</li>
+      <li>You earn Exp. and GP from event and boss battles just as in FF6.</li>
+      <li>A level-up restores all of that character's HP and MP.</li>
+      <li>A won random battle counts twice toward turning the Cursed Shield into the Paladin Shield.</li>
     </ul>
     <h2>Things you can miss</h2>
     <ul class="small">
       <li><b>Mog's Water Rondo.</b> Mog learns it by fighting underwater. In the World of Balance that is the Serpent
         Trench, reached from Crescent Mountain on the Veldt. Mog must be in the party.</li>
-      <li><b>Mog or the Gold Hairpin.</b> Mog is recruited during the Lone Wolf chase near Narshe. The wolf's ledge
-        holds the Gold Hairpin. Only one of the two can be taken.</li>
+      <li><b>Mog or the Gold Hairpin.</b> You recruit Mog during the Lone Wolf chase near Narshe. The wolf's ledge
+        holds the Gold Hairpin. You can take only one of the two.</li>
       <li><b>Shadow.</b> On the Floating Continent, choose &ldquo;Wait!!&rdquo; at the ledge until Shadow arrives. If
         you jump before he does, he is gone for the rest of the game.</li>
       <li><b>Umaro</b> joins in the World of Ruin only if Mog is in your active party when you reach the Narshe
@@ -529,10 +528,10 @@
   <div class="runhead"><span>The characters</span><span class="mark">Terra</span></div>
   <div class="body">
     <h1>The Characters</h1>
-    <div class="sub">Fourteen heroes, fourteen kits</div>
-    <p class="small">Skills come from each character's own way of learning, as in Final Fantasy III. Prices are in
-    MP. Every character's first skill is theirs from the day they join. A <span style="color:var(--blue)">&#9733;</span>
-    marks an ultimate, offered only at 3 BP.</p>
+    <div class="sub">Fourteen heroes, fourteen jobs</div>
+    <p class="small">Each character learns skills the way they do in FF6. Costs are in MP. Every character has
+    their first skill from the day they join. A <span style="color:var(--blue)">&#9733;</span>
+    marks an ultimate, which needs 3 BP.</p>
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_terra.png" alt=""><span class="name">Terra</span><span class="job">Mage</span><span class="arms">Sword &middot; Katana &middot; fire</span></div>
       <ul>
@@ -1172,6 +1171,11 @@
   <div class="body">
     <h1>Notes</h1>
     <div class="sub">Weaknesses found, rages wanted, where you left the airship</div>
+    <!-- saves-note -->
+    <p class="small"><b>If you have a save from an earlier release of OT6:</b> saves from v0.28 and later load in
+    this version. A save from before v0.44 loads with no Esper ranks or Magic Points. A save made in a newer
+    version is not meant to load in an older one.</p>
+    <!-- /saves-note -->
     <div class="lines"></div>
   </div>
 </section>
