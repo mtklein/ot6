@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "1717aaf24c5a6f4b3d7e1f8634bfaadcf7e86b41e5fd8a720bd6eb018f1f3711",
+  "sha256": "53b3a405bda04e543e5609cd77303b4a98472a9dd24fbcf584ee2cb6ea61355d",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "1717aaf24c5a6f4b3d7e1f8634bfaadcf7e86b41e5fd8a720bd6eb018f1f3711",
-    "generator_sig": "a927a65cbf9bd848f447fd2e5f65a3a685a510f4c7e5c0a1f903224bd143d568 gen_wor_tritoch build/checkpoints/wor-narshe-cliffs-v1/manifest.json build/checkpoints/wor-narshe-cliffs-v1/wor-narshe-cliffs.sram",
+    "payload_sha256": "53b3a405bda04e543e5609cd77303b4a98472a9dd24fbcf584ee2cb6ea61355d",
+    "generator_sig": "fb196ed3a1ac8f1e3d93574d003ae070598c5ad6ef649b8bce657a227283e07f gen_wor_tritoch build/checkpoints/wor-narshe-cliffs-v1/manifest.json build/checkpoints/wor-narshe-cliffs-v1/wor-narshe-cliffs.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-narshe-cliffs-v1/manifest.json",
-        "sha256": "b9b9b497514723a0eb8193cba7b510e6da1bc69375b2d9a8bb0c73147a7727fc"
+        "sha256": "33b2479fcbe8743894244c21f00eb834b41079958c9e089fbcedeff50eb426d0"
       }
     ]
   }

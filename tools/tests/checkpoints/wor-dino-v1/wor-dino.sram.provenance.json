@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "9e8f6b951329632b394d9eae9b80442d1f7a1d1cbc6ae30901e09f27aee14ea4",
-  "generator_sig": "ef3799a4e6fdde45653942a669e3fb35d31f3a4c166f891fe8459f1650466d84 gen_wor_dino build/checkpoints/wor-colosseum-v1/manifest.json build/checkpoints/wor-colosseum-v1/wor-colosseum.sram",
+  "payload_sha256": "9b4e8496454cd5ae997f940c8887d34f68e4f907824b32be9af1469b86e9fb4c",
+  "generator_sig": "3a02c7e4f6f013fb36eb3672cf3e4a815d0dd6d260e0a809d4a8ec0c96442e1a gen_wor_dino build/checkpoints/wor-colosseum-v1/manifest.json build/checkpoints/wor-colosseum-v1/wor-colosseum.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-colosseum-v1/manifest.json",
-      "sha256": "e8de1545949356b91ad7db6ff99f3e5ccbdbdfb013bb77ecf0880150fa145eda"
+      "sha256": "966d525bea25ef18d035f171296d514b1dbe2b8a81ff395aa43187ce1e3f6bde"
     }
   ]
 }
