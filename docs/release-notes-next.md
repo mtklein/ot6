@@ -5,6 +5,16 @@ and its effect. Cite evidence in the commit message.
 
 ## What's changed
 
+- The weakness icons under an enemy, and every list of weapon types and
+  elements in the game and the booklet, follow one order: Sword, Spear,
+  Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
+  Earth, Water. An enemy with more than four weaknesses shows the first
+  four.
+- Scan lists an enemy's weak elements in the same order.
+- The six weapon-type icons are the game's own item icons: the sword, the
+  lance, the dagger, the katana (leaning the other way from the sword), the
+  throwing star and the rod. They show under enemies in battle and before
+  every weapon's name.
 - Shield icons stay with their enemy while it attacks; when an attack's
   effect sweeps the battlefield, they all step aside and come back together.
 - An enemy at the edge of the screen keeps all its shield icons on screen,
@@ -14,24 +24,12 @@ and its effect. Cite evidence in the commit message.
 - Edgar's Tools, Sabin's Blitzes and the other skill lists look like the
   Magic list: one skill per row, with your MP and the highlighted skill's
   cost beside it.
-- The weakness icons under an enemy, and every list of weapon types and
-  elements (the Beginner's House, the booklet), are in one fixed order:
-  Sword, Spear, Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind,
-  Pearl, Poison, Earth, Water. An enemy with more than four weaknesses
-  shows the first four in that order.
-- Scan lists an enemy's weak elements in the same order.
-- The six weapon-type icons are the game's own item icons: the sword, the
-  lance, the dagger, the katana, the throwing star and the rod. They show
-  under enemies in battle and before every weapon's name.
-
-- The guide, the instruction booklet and the Beginner's House in Narshe are
-  rewritten for someone playing for the first time. The school's first
-  advisor gives the basics in four short boxes, and the advisors inside
-  cover the yellow **!** and the slow and stop marks.
-- At the start of the Whelk fight, Vicks tells you to boost with R.
+- The Beginner's House in Narshe, the guide and the instruction booklet are
+  written for someone playing for the first time, and at the start of the
+  Whelk fight Vicks tells you to boost with R.
 - The first hit on a hidden weakness says "Weak against blunt weapons",
-  "ranged weapons" or "bolt", in the same form as the other messages.
-- The Blitz lesson at Vargas says that a Blitz costs MP.
+  "Weak against ranged weapons" or "Weak against bolt", like the other
+  weakness messages.
 
 ## Saves
 

@@ -42,7 +42,7 @@ touches vanilla behavior where a pillar requires it.
 | Edgar | Machinist | Spear (Ranged: the AutoCrossbow; Sword: the Chain Saw) | — | seven Tools, learned by acquisition; divine: Overclock. Air Anchor is a findable extra |
 | Sabin | Monk | Blunt (fists, knuckles), Dagger (claws) | Fire/Wind/Holy | the 8 Blitzes, selected from a menu |
 | Cyan | Samurai | Katana | Wind | the 8 SwdTech, priced in BP (see below) |
-| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, the hit's state factor times x1, x1.5 or x2 by the tier (#571; x2, x3, x4 until then); divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
+| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, x2, x3 or x4 by the tier; divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
 | Gau | Beast Tamer | Dagger (his fangs) | varies by rage | Rage learned without limit on the Veldt, 8 equipped (see below); no divine (a varied set needs none; owner, 2026-11-15) |
 | Setzer | Gambler/Merchant | Ranged (cards, dice, darts) | — | Slot from the start (signature), with Coin Toss and Hired Help (paid in gil) behind it; divine: Jackpot, a Fixed-Dice triple, never Slot itself (kits.md) |
 | Strago | Scholar | Blunt (rod) | varies by lore | Lores (five equipped), Aqua Rake as the free row; **Analyze** (Scan: reveals every weakness of a species), always his, 3 MP; divine: Study, his Scan at a full boost, which learns every lore the monsters present could cast; Bserk, learned by watching a monster inflict Berserk (kits.md) |
@@ -61,8 +61,9 @@ Blunt (fists, knuckles, rods, brushes, flails, clubs; Octopath's staff),
 `OT6_SWORD` ($01) .. `OT6_SPEAR` ($20) in `ot6_class.asm` (the bits are
 v0.51's, which saves keep); `Ot6WeapClassTbl` gives
 every weapon one. Each type's icon is FF6's own item-type icon nearest
-Octopath's (#571): the sword, the lance, the dagger, the katana, the
-shuriken and the rod. The column
+Octopath's (#571): the sword, the lance, the dagger, the katana (mirrored,
+so it leans the other way from the sword; owner, 2026-11-30), the shuriken
+and the rod. The column
 above is the class each character really holds (signature weapon or
 command); [weapon-classes.md](design/weapon-classes.md) has every class
 each can equip into. Through v0.50 there were four (slash, pierce,

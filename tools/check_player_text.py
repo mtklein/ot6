@@ -108,6 +108,7 @@ BOSSES = {
     r"Skull (?:Dragon|Drgn)": ["Kefka's Tower", "eight dragons"],
     r"MagiMaster": ["Fanatics", "Magi tower"],
     r"Poltrgeist": ["Kefka's Tower"],
+    r"Goddess": ["Kefka's Tower"],
     r"Guardian": ["Kefka's Tower", "Vector"],
     r"Inferno": ["Kefka's Tower"],
     r"Atma(?!Weapon| Weapon)": ["Kefka's Tower"],

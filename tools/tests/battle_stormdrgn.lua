@@ -36,7 +36,8 @@
 --   outside   a break with no fuse lit: nothing is cancelled and the cells stand, and the fuse then lights and fires.
 --   and in every case: Cyclonic comes only announced (every Cyclonic has its line since the one before); the script
 --   names Cyclonic once (the fuse's); every roll of its arming block arms exactly when it is under the chance.
--- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
+-- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there; and noupload
+-- (configure.py: the flush never uploads a slot's count tile), red at the HUD's 60 drawn frames.  A mechanism
 -- test, not play (grows writes nothing, landed holds the party's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row's classes and held HP through them; the cap case
@@ -112,8 +113,8 @@ local function watchAll()
     end
     if watching and lr ~= nil and lr.hudF == nil and (lr.drawn or 0) <= 60 and H.readByte(HAVE + lr.slot) == lr.count then
       lr.hudF = H.frame - lr.f
-      H.log(string.format("[storm] f%d the HUD's count tile for slot %d reads %d, %d frame(s) after the recovery",
-        H.frame, lr.slot, lr.count, lr.hudF))
+      H.log(string.format("[storm] f%d the HUD's count tile for slot %d reads %d, %d frame(s) after the recovery "
+        .. "(%d of them with the HUD drawn)", H.frame, lr.slot, lr.count, lr.hudF, lr.drawn or 0))
     end
     if watching and lastTicks ~= nil and lastTicks > 0 and ticks == 0 then
       recs[#recs + 1] = { f = H.frame, before = lastMax, after = mx, count = H.readByte(0x3E38 + e), slot = slotOf(),

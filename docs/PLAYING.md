@@ -99,8 +99,8 @@ does the extra damage it does in FF6.
 
 ### Marks in front of the shield
 
-- A small mark in front of an enemy's shield icon means the enemy is slowed.
-  A blade pointing down means it is stopped.
+- A small dagger in front of an enemy's shield icon means the enemy is
+  slowed. A blade pointing down means it is stopped.
 - A yellow **!** means a boss has announced its big move (next section).
 
 ### A boss's big move

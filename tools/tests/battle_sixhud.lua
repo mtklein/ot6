@@ -24,7 +24,9 @@
 --      cells are six different tiles; each tile's pixels in VRAM (the battle
 --      font, byte $B000 + cell*16) are the ROM font's, differ from the other
 --      five's, and are FF6's own item-type icons (ART: the sword, the lance,
---      the dagger, the katana, the shuriken, the rod; #571, the owner's).
+--      the dagger, the katana mirrored left to right, the shuriken, the rod;
+--      #571, the owner's; the katana leans the other way from the sword, the
+--      owner, 2026-11-30).
 --      Screenshot sixhud_six: the six icons, on two bodies.
 --   3. every class in every cell it can take.  For each class c, a row of c
 --      and the classes before it in the order (c alone; c and one before;
@@ -71,12 +73,13 @@ local ELEMS = {   -- fire, ice, bolt, wind, pearl, poison, earth, water
 -- Ot6ClassGlyphTbl's index for a class bit (the table is in bit order)
 local function bitIndex(b) local i = 0; while b > 1 do b = b >> 1; i = i + 1 end; return i end
 -- ' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white: vanilla FF6's own item-type icons (#571), the rod's
--- head raised from grey to the white stroke (vanilla's rod is grey alone, the '?' grey)
+-- head raised from grey to the white stroke (vanilla's rod is grey alone, the '?' grey), and the katana's
+-- mirrored left to right (owner, 2026-11-30: "let's keep that axis swap for katana"; check_six_classes's ART)
 local ART = {
   sword  = { "#o      ", "#oo     ", ".#oo    ", " .#oo # ", "  .#oo #", "   .#o# ", "   #.## ", "   .# .#" },
   spear  = { "#o      ", "o##     ", ".#o #   ", " ..#    ", "  #.o   ", " ...oo  ", "    .oo ", "     .oo" },
   dagger = { "        ", "        ", "  #o    ", "  .#o   ", "   .#o  ", "    ..o ", "    .ooo", "     .oo" },
-  katana = { "#       ", "#o      ", ".#o     ", " .#o    ", "  .#o # ", "   ..#  ", "    #.o ", "    . .#" },
+  katana = { "       #", "      o#", "     o#.", "    o#. ", " # o#.  ", "  #..   ", " o.#    ", "#. .    " },
   ranged = { "#oo.  #.", ".#o. #o.", " .###oo.", "  # #...", "oo###   ", "o#..o#  ", "#.  oo# ", ".   ...." },
   blunt  = { " ###    ", "####    ", "##.##   ", ".#.##   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
 }

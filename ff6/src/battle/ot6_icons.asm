@@ -704,6 +704,7 @@ Ot6WeakOrderTbl:
         .a8
         ldy     #$0000          ; the draw-order position
 @ord:   tyx
+        tdc                     ; b = 0: the `tax` below moves the whole c
         lda     f:Ot6WeakOrderTbl,x
         cmp     #$08
         bcs     @next           ; a weapon type: Scan reads elements

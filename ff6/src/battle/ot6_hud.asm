@@ -867,6 +867,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; synthetic upload mid-dialog drew a shield in the empty box).  the
         ; bit stays pending, and the close's re-lay (slice A re-uploads
         ; every slot from OT6_SHHAVE) runs first, so the upload lands after.
+@shpend:                        ; (mutant_rom.py's seam: the pending load)
         lda     f:$7e0000+OT6_SHPEND
         beq     @noslot
         lda     f:$7e0000+$64d5 ; dialog window open?

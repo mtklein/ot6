@@ -2,7 +2,8 @@
 """font.py -- the six classes' text and font edits (#566).
 
 Superseded for the icons by #571 (v0.54): the six cells are FF6's own
-item-type icons again (the rod's head raised to white), and
+item-type icons again (the rod's head raised to white, the katana's mirrored
+left to right, so it leans the other way from the sword), and
 tools/check_six_classes.py's ART holds them; running this would put v0.51's
 redrawn cells back.  Kept as the record of how v0.51 drew them.
 
@@ -91,5 +92,6 @@ def main():
 
 if __name__ == "__main__":
     # (#571 review) superseded: its font edit would put v0.51's redrawn cells back over FF6's own icons
-    sys.exit("font.py: superseded by #571 (v0.54): the six type cells are FF6's own item icons, held by "
-             "tools/check_six_classes.py's ART; running this would put v0.51's redrawn cells back.  Not run.")
+    sys.exit("font.py: superseded by #571 (v0.54): the six type cells are FF6's own item icons (the katana's "
+             "mirrored), held by tools/check_six_classes.py's ART; running this would put v0.51's redrawn cells "
+             "back.  Not run.")

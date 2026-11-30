@@ -1010,6 +1010,10 @@ MUTANTS = {
     # never on a cursor move (Ot6KitScrollBar's `jsl Ot6KitNeeded` made four
     # nops): "MP Needed" trails the cursor until the next draw
     "kitlag": ("Ot6KitScrollBar=eaeaeaea", None, None),
+    # v0.55 review: the flush never uploads a slot's shield-count tile (its
+    # pending load made `lda #$00`): a recovered gauge keeps the old count's
+    # tile (battle_stormdrgn's 60 drawn frames)
+    "noupload": ("@shpend=a900eaea", None, None),
     # #573 round three, the Dance list in Lore's look: the side window's
     # price never set for a dance (Ot6DanceNeedSet returns at once, an rts),
     # and each row's three leading blanks made one (Ot6DanceRowBuild's
@@ -1206,7 +1210,10 @@ for tag, t, mutant, want in (
         # layout (battle_densekits, MOG's list) on danceneeded and dancegap
         ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
         ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
-        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3")):
+        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3"),
+        # v0.55 review: the storm dragon's recovered count drawn within 60
+        # frames the HUD is drawn (battle_stormdrgn's window) on noupload
+        ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

@@ -107,6 +107,7 @@ assert(P_MSG < P_MSG_END and P_MSG_END - P_MSG < 0x40, "Ot6RevealCommit follows 
 
 local function species(s) return H.readWord(SPECIES + s * 2) end
 local function shields(s) return H.readByte(SH_CUR + s * 2) end
+local function shieldMax(s) return H.readByte(SH_CUR + 1 + s * 2) end   -- OT6_SHIELD_MAX, the gauge's full count
 local function row(s) return H.readByte(ROW + s * 2) end
 local function rev(s) return H.readByte(REV + s * 2) end
 local function mhp(s) return H.readWord(0x3BFC + s * 2) end
@@ -494,8 +495,11 @@ local function branch(cls, side)
         if not (r.brk0[q] and not broken(q)) and r.here0[q] then
           H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
         elseif shields(q) ~= r.shAll0[q] then
+          -- its gauge moved only by refilling: whole, never chipped
           H.log(string.format("[six] %s: slot %d was Broken or not standing as the record opened (%d -> %d "
-            .. "shields): its gauge refilled, no chip", name, q, r.shAll0[q], shields(q)))
+            .. "shields of %d)", name, q, r.shAll0[q], shields(q), shieldMax(q)))
+          H.assertEq(shields(q), shieldMax(q), string.format("%s: slot %d, Broken or not standing as the record "
+            .. "opened, has its full gauge (a refill, no chip)", name, q))
         end
         H.assertEq(rev(q), r.rev0[q], string.format("%s: slot %d's revealed byte did not change", name, q))
         H.assertEq(codex(species(q)), r.codex0[q], string.format("%s: slot %d's species' codex did not change", name, q))

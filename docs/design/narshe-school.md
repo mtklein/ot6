@@ -175,7 +175,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> A small mark before a monster's shield means it is slowed. A blade pointing down means it is stopped.
+> A small dagger before a monster's shield means it is slowed. A blade pointing down means it is stopped.
 
 **$0264 — weaknesses: the ? marks, the codex, elements and weapon types (middle room):**
 

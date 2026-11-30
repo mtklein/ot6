@@ -84365,7 +84365,7 @@ _cc341b:
                 ; Hit its weakness and it loses a shield. At zero it breaks: it can’t act for a while, and your next hits do double damage.
                 ; A broken monster’s shield icon is drawn cracked. When it recovers, its shields come back.
                 ; A yellow ! before a boss’s shield means it has announced its big move. Break the boss in time and you cancel the move.
-                ; A small mark before a monster’s shield means it is slowed. A blade pointing down means it is stopped.
+                ; A small dagger before a monster’s shield means it is slowed. A blade pointing down means it is stopped.
         return
 _cc341f:
         dlg $0268
