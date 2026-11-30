@@ -154,15 +154,17 @@ shuriken"):
 | Sword | $d9 | vanilla's sword (sword) |
 | Spear | $da | vanilla's lance (polearm) |
 | Dagger | $d8 | vanilla's dagger (dagger) |
-| Katana | $db | vanilla's katana, unmirrored (axe) |
+| Katana | $db | vanilla's katana, mirrored left to right (axe) |
 | Ranged | $de | vanilla's shuriken (bow) |
 | Blunt | $dc | vanilla's rod, its head raised from grey to white (staff) |
 
 Vanilla's rod is drawn in grey alone, the unrevealed '?''s grey, so its
 head takes the white stroke the other five are drawn in (#397's rule: the
-types white, the '?' grey; `battle_break`'s colour check). The cost the
-owner was shown: five of the six now lie on one diagonal, as in FF6's item
-menu. v0.51-v0.53 redrew the spear upright, the dagger level and blunt a
+types white, the '?' grey; `battle_break`'s colour check). The katana is
+vanilla's mirrored, so it leans the other way from the sword (owner,
+2026-11-30: "i like that you made katanas point the other way. let's keep
+that axis swap for katana"); the other five lie on one diagonal, as in FF6's
+item menu. v0.51-v0.53 redrew the spear upright, the dagger level and blunt a
 mallet, and mirrored the katana, so each blade had its own axis
 (`tools/six_classes/font.py`; build/attempts/wt/v051-six-classes/glyphs-v3.png).
 The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new.png.

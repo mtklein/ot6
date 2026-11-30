@@ -122,7 +122,7 @@ GAU = 0x0B
 # icon that most closely resembles the octopath one"; Ranged: "let's stick with shuriken"), the
 # vanilla font's cells (the rod's head raised from grey to white, below).  v0.51-v0.53 redrew the spear, dagger and blunt cells and mirrored
 # the katana (build/attempts/wt/v051-six-classes/glyphs-v3.png); the old and new rows side by side
-# are build/attempts/wt/v054-octopath/icons/old-new.png.
+# are build/attempts/wt/v054-octopath/icons/old-new.png.  The katana stays mirrored (owner, 2026-11-30).
 ART = {
     SWORD: [  # $D9, the sword
         "#o      ",
@@ -151,15 +151,17 @@ ART = {
         "    ..o ",
         "    .ooo",
         "     .oo"],
-    KATANA: [  # $DB, the katana
-        "#       ",
-        "#o      ",
-        ".#o     ",
-        " .#o    ",
-        "  .#o # ",
-        "   ..#  ",
-        "    #.o ",
-        "    . .#"],
+    KATANA: [  # $DB, the katana: vanilla's mirrored left to right, so it leans the other way from the
+        # sword (owner, 2026-11-30: "i like that you made katanas point the other way. let's keep that
+        # axis swap for katana")
+        "       #",
+        "      o#",
+        "     o#.",
+        "    o#. ",
+        " # o#.  ",
+        "  #..   ",
+        " o.#    ",
+        "#. .    "],
     RANGED: [  # $DE, the shuriken
         "#oo.  #.",
         ".#o. #o.",

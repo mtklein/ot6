@@ -740,14 +740,15 @@ Ot6KeyBitTbl:
 ; $5800 font tiles.  Since #571 each is FF6's own item-type icon, the one
 ; nearest Octopath's (owner: "use the preexisting game weapon type icon
 ; that most closely resembles the octopath one"); v0.51-v0.53 redrew the
-; dagger, blunt and spear cells and mirrored the katana's.
+; dagger, blunt and spear cells and mirrored the katana's; the katana stays
+; mirrored (owner, 2026-11-30), leaning the other way from the sword.
 Ot6ClassGlyphTbl:
         .byte   $d9             ; sword: the sword icon (Octopath's sword)
         .byte   $d8             ; dagger: the dagger icon (dagger)
         .byte   $dc             ; blunt: the rod icon (staff)
         .byte   $de             ; ranged: the shuriken (bow; owner: "let's
                                 ;   stick with shuriken")
-        .byte   $db             ; katana: the katana icon (axe)
+        .byte   $db             ; katana: the katana icon, mirrored (axe)
         .byte   $da             ; spear: the lance icon (polearm)
 
 ; 8x8 2bpp element icons, element-bit order (fire $01 ... water $80)
