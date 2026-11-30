@@ -13,7 +13,8 @@
 -- of sight, the strike's weapon for the class; the third pass is the Imp (graphics $0F, the Imp status's battle
 -- set, its palette loaded into the slot's by status_pat_tfr) swinging the Imp Halberd or, on a target answered with
 -- a blow (#566: a Blunt hire), the Morning Star; and at SETZER's Ot6ActionEnd his own sheet, position and pose, not the Imp's.
--- A mechanism test of the crew's third figure, not a claim about play.
+-- The hire is judged as its action closes, and the battle is not fought out after it (the raised bodies outlast
+-- the party under #571's numbers).  A mechanism test of the crew's third figure, not a claim about play.
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -67,6 +68,19 @@ H.run({ maxFrames = 200000 }, {
       return { tick = function()
         step = step or H.setzerBattle({ { row = "defend" }, { row = HIRE, boost = 2 } }, {})
         local r = step:tick()
+        -- the hire with three strikes is judged once its action has closed (the record is SETZER's exec to his
+        -- Ot6ActionEnd); the battle is not fought out after it.  Its bodies hold the raised HP, and under #571's
+        -- numbers (Broken x2 flat, not stacking to x8) the party lost the fight-out to three 30,000-HP bodies,
+        -- a GAME OVER 30,000 frames after the judged hire (build/attempts/wt/v054-octopath/), where on main's
+        -- numbers it had won it in ~1,500
+        for _, rec in ipairs(H.vars.setzer) do
+          if got == nil and rec.row == HIRE and rec.costs ~= nil and #rec.costs == 3 then got = rec end
+        end
+        if got ~= nil then
+          H.log(string.format("[hireimp] f%d the hire's action closed with three strikes: judged, the battle left "
+            .. "unfinished", H.frame))
+          return "done"
+        end
         if r == "done" then
           -- a hire whose third pass found no one to strike is played again in the next battle (gate 3 at
           -- ce985aaa: "pass 3: mark $A2 -- the Imp (class bits 0)", two strikes paid,

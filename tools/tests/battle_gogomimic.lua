@@ -399,9 +399,12 @@ local function install()
         H.log(string.format("[gogomimic] f%d GOGO's copied throw: no standing monster without a Death ward to "
           .. "stage: not counted, played again next battle", H.frame))
       elseif (cur.tgt & cur.staged) == 0 then
+        -- (the body it was aimed at gone: SHADOW's own Shuriken can fell it under #571's numbers, and the engine
+        -- then aims the copy anew, so the bodies it hits are what it is judged by, cur.hit below)
         H.log(string.format("[gogomimic] f%d GOGO's copied throw is aimed at monsters $%02X, none of the staged "
-          .. "$%02X: not counted, played again next battle", H.frame, cur.tgt, cur.staged))
+          .. "$%02X: counted only if it hits one", H.frame, cur.tgt, cur.staged))
       end
+      cur.hit = 0
     end
   end, emu.callbackType.exec, H.sym("ExecCmd@battle_code"), H.sym("ExecCmd@battle_code"))
   -- the copy's source is stored once the action has run (SaveForMimic, after ExecCmd's animation)
@@ -417,6 +420,14 @@ local function install()
     if cur and not cur.ended and (cpu()["cpu.x"] & 0xFF) == cur.seat * 2 then cur.passes = cur.passes + 1 end
   end, emu.callbackType.exec, pt, pt)
   local ag = H.sym("Ot6AssassinateGate")
+  -- the monster bodies the copied throw reaches the gate with (its primary target after ChooseTarget, and each
+  -- hit): a copy aimed at a fallen body is aimed anew by the engine
+  emu.addMemoryCallback(function()
+    if not (cur and not cur.ended and cur.hit ~= nil) then return end
+    local st = cpu()
+    local x, y = st["cpu.x"] & 0xFF, st["cpu.y"] & 0xFF
+    if x == cur.seat * 2 and y >= 8 and y < 20 then cur.hit = cur.hit | (1 << ((y - 8) // 2)) end
+  end, emu.callbackType.exec, ag, ag)
   emu.addMemoryCallback(function(_, v)
     local p = pc(cpu())
     if cur and not cur.ended and p >= ag and p < ag + 0x60 and (v & 0x80) ~= 0 then cur.marks = cur.marks + 1 end
@@ -520,7 +531,7 @@ local ROUNDS = {
       -- any other body is not counted (battle_gogokits' R3 drew such a throw
       -- on formation 00D2 0087 00B0 00B0: 0 marks with $02 staged)
       { tag = "assassinate", owner = SHADOW, cmd = CMD.THROW, atk = SHURIKEN,
-        counts = function(a) return a.staged ~= nil and (a.tgt & a.staged) ~= 0 end,
+        counts = function(a) return a.staged ~= nil and ((a.tgt | (a.hit or 0)) & a.staged) ~= 0 end,
         src = { who = SHADOW, cmd = CMD.THROW, row = SHURIKEN, boost = 0, slotFn = throwSlot },
         check = function(a)
           H.assertEq(a.marks > 0, true, string.format("M1: GOGO's Mimic of SHADOW's 0-BP Shuriken, copied at 3 of "

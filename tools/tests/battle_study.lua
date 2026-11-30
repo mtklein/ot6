@@ -34,7 +34,9 @@
 -- TERRA and LOCKE before the cast on a later ROM's draw, and STRAGO alone
 -- lost the fight-out (build/attempts/wt/v030-route/study/).  A battle
 -- without a Chimera, where STRAGO cannot cast, or whose Chimera falls
--- before the cast is fought out and the next taken.
+-- before the cast (or whose Scan, its target fallen, reaches no monster) is
+-- fought out and the next taken.  What the study should learn is read as
+-- the Scan reaches a monster (Ot6Analyze), the species present then.
 -- Every fight-out (after the cast, or of a battle that counts nothing) is
 -- the route's Fight driver (H.fightBattleByMenu), which heals in battle as
 -- a player does: a Fight-only fight-out wiped to a lone Chimera on v0.35's
@@ -90,6 +92,20 @@ local function arm()
     rec = { pend = H.readByte(0x3E9D + e), mp0 = H.readWord(0x3C08 + e), known = lores(), pend0 = pending(),
       want = want & ~lores() & 0xFFFFFF, studied = 0, f = H.frame }
   end, emu.callbackType.write, 0x7E3410, 0x7E3410)
+  -- the cast reaching a monster: Ot6Analyze, from CalcAttackEffect's per-target loop, for STRAGO's Scan on a
+  -- monster target.  The study rides that hit, so what it should learn is read there: the lores of the species
+  -- present as the Scan lands.  A Scan whose monster fell after the confirm reaches no one and studies nothing
+  -- (on #571's draw the others' Fights felled the Chimera, and with it the cast's target, between STRAGO's
+  -- confirm and his cast: no Ot6Analyze call, $3A84 untouched, build/attempts/wt/v054-octopath/)
+  local an = H.sym("Ot6Analyze")
+  emu.addMemoryCallback(function()
+    if rec == nil or rec.ended or seat == nil or rec.hit then return end
+    local st = emu.getState()
+    if (st["cpu.x"] & 0xFF) ~= seat * 2 or (st["cpu.y"] & 0xFF) < 8 or H.readByte(0xB6) ~= SCAN then return end
+    local want = 0
+    for s = 0, 5 do if present(s) then want = want | row(species(s)) end end
+    rec.hit, rec.want = true, want & ~lores() & 0xFFFFFF
+  end, emu.callbackType.exec, an, an)
   local ae = H.sym("Ot6ActionEnd")
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or seat == nil then return end
@@ -209,6 +225,11 @@ H.run({ maxFrames = 900000 }, {
         end
         H.log(string.format("[study] cast at %d BP (f%d): MP %d -> %d; want $%06X; Ot6StudyOne wrote $%06X; "
           .. "$3A84 $%06X -> $%06X", rec.pend, rec.f, rec.mp0, rec.mp1, rec.want, rec.studied, rec.pend0, rec.pend1))
+        if stage == 3 and not rec.hit then
+          H.log("[study] the Scan reached no monster (its target fell before the cast): not counted")
+          mode = "skip"
+          return
+        end
         if stage == 3 and rec.want == 0 then
           -- the Chimera fell to the others' Fights before the cast: nothing
           -- on the field had a lore to teach, so this cast is not counted

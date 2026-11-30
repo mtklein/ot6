@@ -20439,14 +20439,25 @@ function M.fuseCases(cfg)
   -- of a Fight (cfg.via's cases), boost 0
   -- miss (optional): true once the moment the break was aimed at has passed with no break (the fuse's move came
   -- first); breakIt then ends with C.missed set, the gauge back at 63 so the hit still in flight only chips
+  -- a member who can take a turn: not Asleep, Berserk or Muddled (status 2 $B0), Stopped (status 3 $10) or Frozen
+  -- (status 4 $02).  (The Ice Dragon's fuse is armed by freezing: on #571's draw its N. Cross froze the breaker
+  -- before the line, and TERRA's Fight, confirmed while she stood Frozen, never came in three fuses,
+  -- build/attempts/wt/v054-octopath/)
+  local function canAct(i)
+    return (M.readByte(0x3EE5 + 2 * i) & 0xB0) == 0 and (M.readByte(0x3EF8 + 2 * i) & 0x10) == 0
+      and (M.readByte(0x3EF9 + 2 * i) & 0x02) == 0
+  end
   local function breakIt(why, when, max, via, miss)
-    local plan, staged = {}, false
+    local plan, staged, seat = {}, false, nil
     -- (an aimed break, or the suite's breaker, takes the plan path in the "outside" case too)
     if when == nil and (cfg.aim or cfg.breaker) and via == nil then when = function() return true end end
-    return M.seqStep({
+    -- a breaker who can no longer act before its moment (a status taken while it waits) is replaced by another, up
+    -- to three times in one try; the planning below runs again for each
+    local replan = false
+    local function planOnce()
+      return {
       M.call(function()
-        standing()
-        C.nBreaks = #W.breaks
+        plan, staged, seat, replan = {}, false, nil, false
         if when == nil then stageBreak(why); return end
         hold("the breaker waits for its moment: nothing else is to break the boss first")
         -- (cfg.plainBreaker, wt/v052-tg-wor1: the seats in order, but a member whose hand's weapon carries a special
@@ -20474,7 +20485,8 @@ function M.fuseCases(cfg)
         for _, i in ipairs(seats) do
           local id = M.readByte(0x3ED8 + 2 * i)
           if id ~= 0xFF and (via == nil or id == via.who) and M.readWord(0x3BF4 + 2 * i) > 0
-             and (M.readByte(0x3EE4 + 2 * i) & 0xC2) == 0 then
+             and (M.readByte(0x3EE4 + 2 * i) & 0xC2) == 0 and canAct(i) then
+            seat = i
             local confirmWhen = function()
               if gone() or not when() then return false end
               if not staged then staged = true; stageBreak(why) end
@@ -20507,8 +20519,8 @@ function M.fuseCases(cfg)
           end
         end
         M.assertEq(#plan, 1, via and string.format("%s: character %d stands to aim the breaking %s (the case's "
-          .. "precondition: the entry state seats them)", tag, via.who, via.name)
-          or tag .. ": a member stands to aim the breaking Fight")
+          .. "precondition: the entry state seats them, able to act)", tag, via.who, via.name)
+          or tag .. ": a member stands to aim the breaking Fight, able to act")
       end),
       M.lazy(function()
         return M.kitBattle(plan, { maxFrames = max or 6000, care = when ~= nil,
@@ -20517,12 +20529,32 @@ function M.fuseCases(cfg)
           -- waits: on wt/v051-tg-wob1's gate draw an Imp'd breaker missed the first fuse, and Defending others never
           -- armed a second)
           others = (cfg.arm == "fight" and when ~= nil) and "fight" or nil,
-          giveUp = function() return gone() or #W.breaks > C.nBreaks or (miss ~= nil and miss()) end })
+          giveUp = function()
+            if not staged and seat ~= nil and not canAct(seat) and not gone() then
+              replan = true
+              say(string.format("the breaker (seat %d) can no longer act before its moment (status $%02X/$%02X/$%02X): "
+                .. "another is chosen", seat, M.readByte(0x3EE5 + 2 * seat), M.readByte(0x3EF8 + 2 * seat),
+                M.readByte(0x3EF9 + 2 * seat)))
+              return true
+            end
+            return gone() or #W.breaks > C.nBreaks or (miss ~= nil and miss())
+          end })
       end),
+      }
+    end
+    local steps = {
+      M.call(function()
+        standing()
+        C.nBreaks = #W.breaks
+      end),
+    }
+    for _, s in ipairs(planOnce()) do steps[#steps + 1] = s end
+    for _ = 1, 3 do steps[#steps + 1] = M.cond(function() return replan end, planOnce(), {}) end
+    for _, s in ipairs({
       M.call(function()
         standing()
         C.missed = nil
-        if #W.breaks == C.nBreaks and miss ~= nil and miss() then
+        if #W.breaks == C.nBreaks and miss ~= nil and (miss() or replan) then
           C.missed = true
           stage(63, "the moment passed with no break: the hit still in flight only chips")
           return
@@ -20540,7 +20572,8 @@ function M.fuseCases(cfg)
           say("after the break: " .. W.cellsLine(C.brk.post))
         end),
       }, {}),
-    })
+    }) do steps[#steps + 1] = s end
+    return M.seqStep(steps)
   end
   local function untilRecovered()
     return M.seqStep({
