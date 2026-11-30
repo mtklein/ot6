@@ -282,11 +282,11 @@ local function wantList(seat)
   if learned() then rows[#rows + 1] = { id = ROW_BREAK, price = BREAK_MP } end
   return rows
 end
--- the open list, in row order: the k-th row sits in cell (k & 3) * 2 + k // 4 (down the left column, then the right)
+-- the open list, in row order: the k-th row sits in cell k (one entry per row since #573)
 local function readList()
   local t = {}
   for k = 0, 7 do
-    local c = (k & 3) * 2 + (k >> 2)
+    local c = k                     -- one entry per row since #573
     t[#t + 1] = { id = H.readByte(0x4005 + c * 3), price = H.readByte(0x4006 + c * 3),
       flags = H.readByte(0x4007 + c * 3) }
   end

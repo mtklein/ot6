@@ -33,7 +33,7 @@
 -- with Imp left out of her spells (Break took Imp's place at 13 in her
 -- natural magic; a save from before still holds Imp, which has no element).
 -- Asserted in each: the list's cells ($4005 + 3i: id, price, flags $02; read
--- down the left column, then the right) are exactly the rows the suite
+-- top to bottom, one per row since #573) are exactly the rows the suite
 -- computes from her live battle Magic list and the ROM's MagicProp (+1 the
 -- elements, +5 the MP, through her Gold Hairpin or Economizer as Ot6SpellMP
 -- does), in element bit order, Runic first and Break Blade last, the blades
@@ -138,8 +138,8 @@ local stage = 0
 local function onList(_, seat)
   if read[stage] ~= nil then return end
   local got, flags = {}, {}
-  -- the cells in the order the list packs them: the left column, then the right
-  for _, i in ipairs({ 0, 2, 4, 6, 1, 3, 5, 7 }) do
+  -- the cells in the order the list packs them: one entry per row (#573)
+  for i = 0, 7 do
     local id = H.readByte(0x4005 + i * 3)
     if id ~= 0xFF then
       got[#got + 1] = { id, H.readByte(0x4006 + i * 3) }
