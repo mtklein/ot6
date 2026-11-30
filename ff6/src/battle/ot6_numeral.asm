@@ -324,8 +324,12 @@ Ot6NumMultiSlot:
 ; count cell blank) a small numeral read as the shield count.  Vanilla's
 ; arithmetic first (y less the bounce), then for a monster whose line is
 ; live, the numeral's digits (the top 8 rows of its 16x16 sprites) are held
-; to end a pixel above the line's row: a numeral that bounces higher than
-; that is left alone, one that would land on the line rests just above it.
+; to end two pixels above the line as the screen shows it: the field's bg3
+; draws a map row one scanline up (row 16's cells on scanlines 127-134,
+; measured #573 r2), and a sprite's row 0 on its y, so the digits' last row
+; (y + 7) stays at or above row*8 - 4: two clear rows between them (one
+; read as touching on the Whelk, round two's frames).  A numeral that bounces higher than that is
+; left alone, one that would land on the line rests just above it.
 ; The line itself never moves or hides for a numeral, so the gauge's change
 ; still shows as the numeral lands (#539).
 ; in: a8, $38 the y, $3c the bounce, $3a the target (4+ a monster).
@@ -371,7 +375,7 @@ Ot6NumMultiSlot:
         asl
         asl                     ; its top scanline
         sec
-        sbc     #$0009          ; the lowest the digits' top may sit
+        sbc     #$000b          ; the lowest the digits' top may sit
         sep     #$20
         .a8
         cmp     $38
@@ -379,5 +383,11 @@ Ot6NumMultiSlot:
         sta     $38
 @out:   plx
         plp
+        lda     #$00            ; B (A's high byte) back to 0: the caller
+        xba                     ;   sizes its sprite index as `lda $71 /
+                                ;   longa / asl2 / tay`, which vanilla's
+                                ;   shorta0 had zeroed; the shadow word left
+                                ;   in B sent every monster's numeral to a
+                                ;   wrong OAM slot (none drew, #573 r2)
 @done:  rtl
 .endproc

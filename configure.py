@@ -996,6 +996,15 @@ MUTANTS = {
     "numline": ("@numline=80", None, None),
     "hudclamp": ("@clamp+1=ff", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
+    # #573 r2: the edge clamp's lower bound gone (a line at the left edge
+    # anchored in column 0 or 1, its emblem under the masked left 8 px)
+    "hudclampmin": ("@clampmin=80", None, None),
+    # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
+    # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
+    # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
+    # shieldless branch two nops, #546's flash_mark)
+    "nogaugelead": ("@nogauge=0901", None, None),
+    "nogaugemark": ("Ot6MarkStage+18=eaea", None, None),
     # the damage rule (DESIGN.md "Shielded resistance"), each red at its own
     # rule in battle_charweak / battle_laterhits: nobody's weakness doubled
     # (Ot6RuneWeakMul an rtl); no shielded halving (Ot6ShieldedMulW $10, the
@@ -1104,7 +1113,11 @@ for tag, t, mutant, want in (
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
-        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph")):
+        ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
+        # #573 point 3: the flashback's soldiers held to no HUD at all on the
+        # screen watch (battle_flashmark runs it), a gauge or a mark brought back
+        ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "which has no gauge"),
+        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "which has no gauge")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1144,6 +1157,47 @@ for mutant in ("hudscroll", "pipgone"):
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
                f"\"[hudscreen] the shield lines' screen invariant failed\"",
            desc=f"gen_vargas on the mutant {mutant} (must go red)", pool="side")
+    qual.append(out)
+
+# #573 round two: the numeral's lift and the edge clamp each red at the screen
+# watch.  battle_hudscreen (the guards' fight) on numline: the numeral's
+# digits rest on a guard's line (2 frames, f782-783 on round two's ROM).
+# battle_hudedge (kolts_cave, the battle type and one monster's x staged,
+# declared) on hudclamp: a back attack's line past x=255; on hudclampmin: a
+# left-edge line anchored in column 0.  gen_edgar (Figaro's M-TekArmor back
+# attack, formation $1B2) on numline: the numerals land on the gauges
+# (359 frames).  The legs boot their graph fixtures; nothing is published.
+for tag, t, mutant, want in (
+        ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
+        ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
+        ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack")):
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += fixture_deps(f)
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
+           desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+for mutant in ("numline",):
+    t, tag = "gen_edgar", f"edgar_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += [f"build/states/figaro_entry.{x}" for x in ("mss.lua", "mss", "stamp")]
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=2400 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_edgar on the mutant {mutant} (must go red)", pool="side")
     qual.append(out)
 
 # ------------------------------------------------------------------ checks --

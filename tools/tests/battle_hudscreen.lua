@@ -53,10 +53,15 @@ H.run({ maxFrames = 30000 }, {
   H.call(function()
     local S = H.hudScreen
     H.log(string.format("[hudscreen] battle frames checked %d, with a violation %d, bg3 scrolled under a "
-      .. "live line %d, a numeral on a monster %d", S.frames, S.bad, S.scrolled, S.numerals or 0))
+      .. "live line %d, a numeral on a monster %d (its digits drawn by a shown line %d)", S.frames, S.bad,
+      S.scrolled, S.numerals or 0, S.numDrawn or 0))
     H.assertEq(S.frames >= 300, true, "control: >= 300 battle frames checked")
     H.assertEq(S.scrolled >= 1, true, "control: the beams scrolled bg3 under a live line")
     H.assertEq((S.numerals or 0) >= 1, true, "control: a numeral stood on a monster")
+    -- and drew there: round one's lift left the numeral's sprite index
+    -- garbage and no monster's numeral drew at all, while the thread count
+    -- above held (#573 r2)
+    H.assertEq((S.numDrawn or 0) >= 1, true, "control: a monster's numeral drew beside its shown line")
     H.assertEq(S.bad, 0, "INVARIANT: every frame's shield lines are under their monsters, whole or hidden, "
       .. "clear of numerals")
   end),

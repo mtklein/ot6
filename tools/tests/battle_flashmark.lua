@@ -15,6 +15,9 @@
 -- the new test's branch made two nops, the bug back) is red at "no mark is staged for a soldier".
 -- Nothing is written: a played fight, read only.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: the whole fight held to the HUD's screen watch, whose no-gauge rule says a soldier (species $0179, no
+-- gauge) shows no line, no mark and no gauge cell on any frame (mutants nogaugelead and nogaugemark, red)
+OT6_HUDSCREEN = true
 local STATE = "build/states/moogle_entry.mss.lua"
 
 local SOLDIER = 0x179

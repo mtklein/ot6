@@ -22934,7 +22934,7 @@ GfxCmd_11:
         sta     w7e898d
         lda     #$20
         jsr     WaitA       ; wait 32 frames
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
         jsr     WaitFrame
@@ -22997,7 +22997,7 @@ GfxCmd_01:
         lda     #$17
         sta     w7e898d
         jsr     _c198a7
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
         jsr     WaitFrame
@@ -23195,7 +23195,7 @@ anim_window_rset:
         beq     @994a
         lda     w7e898d
         pha
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c1994c
         jsr     _c1999c

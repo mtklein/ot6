@@ -2522,6 +2522,14 @@ def main() -> int:
     for var in ("OT6_HUDSCREEN", "OT6_HUDSCREEN_SHOTS"):
         if os.environ.get(var) == "1":
             preamble.append("%s = true  -- #573\n" % var)
+    # OT6_HUDHIDE_MAX=N: how many [hudhide] episodes the screen watch prints
+    # (400 by default), for a lab that reads every hide of a long leg
+    raw = os.environ.get("OT6_HUDHIDE_MAX")
+    if raw:
+        if not raw.isdigit():
+            print(f"error: OT6_HUDHIDE_MAX={raw!r} is not a number")
+            return 1
+        preamble.append("OT6_HUDHIDE_MAX = %s  -- #573\n" % raw)
     # Lab levers (lib/ot6.lua M.lever): OT6_LEVERS a comma list of rule
     # switches for an A/B arm (WORST_LIFT_OFF ...); never set by the graph.
     raw = os.environ.get("OT6_LEVERS")

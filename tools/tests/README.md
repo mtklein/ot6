@@ -587,6 +587,14 @@ ends with a `[hudscreen] fight ended` line (frames checked, violations,
 frames with bg3 scrolled, leads seen) and a `lines hidden from a shown
 monster` line by reason, and the run fails if any frame broke it.
 `OT6_HUDSCREEN_SHOTS=1` also screenshots the failing frames.
+Each hide of a living monster's line is printed as `[hudhide]` with its
+reason (`bg3-16x16`, `entry-exit`, `dialog`, `font-relay`, `bg3-scroll`,
+`bg3-off`: vanilla's attack-name box took bg3 off the battlefield,
+`line-off`, `map-blank`, `sprite-over`, `unseen`), and a frame where some
+lines hide while others show as `[hudsplit]`; `OT6_HUDHIDE_MAX=N` raises
+the 400 episodes printed. A body with no gauge (its shield row 0 shields,
+no classes: Terra's flashback soldiers, Tritoch) must show no line cell,
+no mark and no lead on any frame (`battle_flashmark` runs the watch).
 
 ## Retaining a worktree's evidence
 

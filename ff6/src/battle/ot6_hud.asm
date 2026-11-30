@@ -316,7 +316,9 @@
         bpl     @count
         lda     #100            ; the broken shield's tile
         bra     @tile
-@count: and     #$3f
+@count:
+@nogauge:                       ; (mutant_rom.py's seam: +0 the and, #573)
+        and     #$3f
         jeq     @slots          ; shieldless
         cmp     #100            ; the count tiles run 1..99
         bcc     @tile
@@ -546,19 +548,22 @@
         dec                     ; the anchor column, -1..30
         ; #573: all six cells on the screen.  the lead cell is the anchor's
         ; left neighbour and the last cell four past it, so the anchor is
-        ; held to columns 1..27: a monster at the right edge (a back
+        ; held to columns 2..27: a monster at the right edge (a back
         ; attack's, or a pincer's) has its line shifted left rather than
         ; clipped at x=255 and wrapped into the next row, one at the left
-        ; edge shifted right rather than losing its emblem to the row above.
+        ; edge shifted right rather than losing its emblem to the row above
+        ; or to the battle screen's masked left 8 pixels (column 0: round
+        ; two's battle_hudedge saw the emblem gone at anchor 1).
 @clamp:                         ; (mutant_rom.py's seam: +0 the cmp)
         cmp     #$1c
         bcc     @cmin           ; 0..27
         bmi     @clo            ; -1 ($ff)
         lda     #$1b            ; 28..30: column 27
         bra     @cok
-@cmin:  cmp     #$01
+@cmin:  cmp     #$02
+@clampmin:                      ; (mutant_rom.py's seam: +0 the bcs)
         bcs     @cok
-@clo:   lda     #$01            ; -1 or 0: column 1
+@clo:   lda     #$02            ; -1 to 1: column 2
 @cok:   longa
         and     #$00ff
         clc
