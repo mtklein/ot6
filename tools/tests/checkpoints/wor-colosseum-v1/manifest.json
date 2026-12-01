@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "4f1e6b81d5fa269ac216e9622b6b98fc639daa0d287ce3bbee5c57d1e18d99e5",
+  "sha256": "a4bdba150b6b067b7d886fc397ace2985d3e246cb99469cd2c45188b77817d4f",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "4f1e6b81d5fa269ac216e9622b6b98fc639daa0d287ce3bbee5c57d1e18d99e5",
-    "generator_sig": "e96732eec03ed9594d5247683c220dfa11ce5ba8ca2d7bcafbf13f408ef11ead gen_wor_colosseum build/checkpoints/wor-ancient-v1/manifest.json build/checkpoints/wor-ancient-v1/wor-ancient.sram",
+    "payload_sha256": "a4bdba150b6b067b7d886fc397ace2985d3e246cb99469cd2c45188b77817d4f",
+    "generator_sig": "62ef6ac8973cde30739177676f89909b3c47890471e345c98ea9f02851dbdcb2 gen_wor_colosseum build/checkpoints/wor-ancient-v1/manifest.json build/checkpoints/wor-ancient-v1/wor-ancient.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-ancient-v1/manifest.json",
-        "sha256": "720faab74b89733c1437e64812ba09ac88df159717111a56fe14babfcdebc69a"
+        "sha256": "ffc6f0f9dc733d870d6b88c04d765cb2c77fb1aedd8ed8b3e2991c739df9c098"
       }
     ]
   }
