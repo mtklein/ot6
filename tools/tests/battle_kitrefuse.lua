@@ -826,6 +826,7 @@ H.run({ maxFrames = 620000 }, {
     H.assertEq(lockeMp0 >= stealPrice, true,
       "LOCKE starts this arm able to afford a steal (the control)")
     H.writeWord(0x3C08 + locke * 2, stealPrice - 1)
+    H.kitList.mpWaive = true     -- the side window's MP line is the party window's text: not redrawn by the write
     H.log(string.format("[steal] LOCKE's pool pinned %d -> %d, one under the "
       .. "flat price %d", lockeMp0, stealPrice - 1, stealPrice))
   end),
@@ -859,6 +860,7 @@ H.run({ maxFrames = 620000 }, {
     H.screenshot("kitrefuse_steal_refused")
     -- restore the real pool; the arm's second and last write
     H.writeWord(0x3C08 + locke * 2, lockeMp0)
+    H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[steal] LOCKE's pool restored to the real " .. lockeMp0)
     want.mode, want.row, want.press = "idle", nil, false
     H.log("PASSED: an unaffordable kit row is refused at the confirm on all "

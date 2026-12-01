@@ -330,6 +330,7 @@ H.run({ maxFrames = 250000 }, {
       end
     end
     H.writeWord(0x3C08 + mogSlot * 2, DANCE_COST - 1)
+    H.kitList.mpWaive = true     -- the side window's MP line is the party window's text: not redrawn by the write
     H.log("[isolation arm] MOG's pool := 7 -- below the flat price")
   end),
   openDance("the poor dancer's list opens"),
@@ -413,6 +414,7 @@ H.run({ maxFrames = 250000 }, {
     -- back out of the list, then restore the real pool read at battle start;
     -- the arm's second write
     H.writeWord(0x3C08 + mogSlot * 2, mp0)
+    H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[isolation arm] MOG's pool restored to the real " .. mp0)
   end),
   H.driveUntil(function() return H.readByte(MSTATE) == ST_CMD end, 900, {
