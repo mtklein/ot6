@@ -84230,7 +84230,7 @@ _cc339c:
         if_switch $00A4=1, _cc33a6
         dlg $0257
                 ; This is a classroom for beginners. Here are the basics. Our advisors inside explain the rest.
-                ; Hit a monster with something it is weak to and it loses a shield.
+                ; Hit an enemy with something it is weak to and it loses a shield.
                 ; With no shields left it breaks: it can’t act for a while, and it takes double damage.
                 ; The dots after a name are Boost Points. Press R on a command to spend one and make it stronger. L undoes it.
         return
@@ -84256,7 +84256,7 @@ _cc33b8:
                 end
         dlg $0257
                 ; This is a classroom for beginners. Here are the basics. Our advisors inside explain the rest.
-                ; Hit a monster with something it is weak to and it loses a shield.
+                ; Hit an enemy with something it is weak to and it loses a shield.
                 ; With no shields left it breaks: it can’t act for a while, and it takes double damage.
                 ; The dots after a name are Boost Points. Press R on a command to spend one and make it stronger. L undoes it.
         wait_30f
@@ -84299,8 +84299,8 @@ _cc33ec:
 _cc33f0:
         dlg $025D
                 ; Ha!
-                ; Sometimes monsters lurk inside of treasure chests!
-                ; The chest beside me has monsters in it. Open it to practice what you learned here.
+                ; Sometimes enemies lurk inside of treasure chests!
+                ; The chest beside me has an enemy in it. Open it to practice what you learned here.
         return
 _cc33f4:
         dlg $025E
@@ -84344,10 +84344,9 @@ _cc340b:
 _cc340f:
         dlg $0264
                 ; The ? marks next to the shield are weaknesses you haven’t found yet. A weakness is an element or a weapon type.
-                ; Hit a weakness and its ? turns into an icon. The game remembers it for every monster of that kind.
+                ; Hit a weakness and its ? turns into an icon. The game remembers it for every enemy of that kind.
                 ; In battle, the Magic list shows a spell’s element as an icon. A weapon’s icon shows its type.
                 ; The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon’s type.
-                ; Bare fists are Blunt. Some skills have a type of their own: Pummel is Blunt, and the AutoCrossbow is Ranged.
         return
 _cc3413:
         dlg $0265
@@ -84356,16 +84355,14 @@ _cc3413:
         return
 _cc3417:
         dlg $0266
-                ; Damage is more severe when caught in a pincer attack!
-                ; Use care when running!
+                ; A yellow ! before a boss’s shield means it has announced its big move. Break the boss in time and you cancel the move.
+                ; A small dagger before an enemy’s shield means it is slowed. A blade pointing down means it is stopped.
         return
 _cc341b:
         dlg $0267
-                ; Under each monster is a shield icon with a number: its shields. While it has shields, it takes half damage.
+                ; Under each enemy is a shield icon with a number: its shields. While it has shields, it takes half damage.
                 ; Hit its weakness and it loses a shield. At zero it breaks: it can’t act for a while, and your next hits do double damage.
-                ; A broken monster’s shield icon is drawn cracked. When it recovers, its shields come back.
-                ; A yellow ! before a boss’s shield means it has announced its big move. Break the boss in time and you cancel the move.
-                ; A small dagger before a monster’s shield means it is slowed. A blade pointing down means it is stopped.
+                ; A broken enemy’s shield icon is drawn cracked. When it recovers, its shields come back.
         return
 _cc341f:
         dlg $0268
@@ -84665,7 +84662,8 @@ _cc3692:
 _cc3696:
         dlg $026F
                 ; “Runic”
-                ; Turns the next spell into MP and a Boost Point. Later in the story, 3 points send it back.
+                ; Turns the next spell into MP and a Boost Point.
+                ; Late in the story, Runic with 3 points throws the spell back.
                 ; “Morph”
                 ; Raises Attack and Magic. Each Boost Point adds time; with 3 it lasts the battle.
                 ; “Dance” and “Rage”
@@ -84711,7 +84709,7 @@ _cc36b5:
 _cc36b9:
         dlg $0276
                 ; Unlike in FF6, Blitz, Tools, SwdTech, Steal, Dance and Rage cost MP. A skill you can’t pay for is greyed out.
-                ; Locke’s TresHnt command opens a list. Filch takes a shield from any monster and gives Locke a Boost Point.
+                ; Locke’s TresHnt command opens a list. Filch takes a shield from any enemy and gives Locke a Boost Point.
                 ; Boost Steal, Slot or Rage and you improve the odds, not the damage. With 3 points Steal always works.
                 ; Unlike in FF6, Cyan’s SwdTech has no gauge to wait for. It lists three skills, for 1, 2 and 3 Boost Points.
         return

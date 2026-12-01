@@ -1,7 +1,7 @@
 # Playing OT6
 
-OT6 is Final Fantasy VI (Final Fantasy III in the US) with the battle system
-of Octopath Traveler. The story, world, characters and maps are FF6's. This
+OT6 is Final Fantasy VI (FF6; Final Fantasy III in the US) with the battle
+system of Octopath Traveler. The story, world, characters and maps are FF6's. This
 guide is for someone playing OT6 for the first time. It helps to know FF6,
 but you do not need to. To patch the game, see the [README](../README.md).
 
@@ -24,8 +24,7 @@ material as this guide, with pictures and tips for each area, is in the
   winning battles with it.
 - Unlike in FF6, random battles come half as often and give double Exp. and
   GP, and a level-up restores all HP and MP.
-- Everything else is FF6, bugs included. A Sketch that misses can corrupt
-  your items or a save, so save before you Sketch.
+- Everything else is FF6.
 
 ## Shields, weaknesses and breaking
 
@@ -40,9 +39,7 @@ Under each enemy is one line:
 
 The cells always come in the same order, weapon types first: Sword, Spear,
 Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
-Earth, Water. The line has room for four weaknesses; an enemy can have more
-than it shows. An enemy that any weapon can break shows a single cell for
-that, which turns into a sparkle once a weapon has hit it.
+Earth, Water.
 
 A few enemies have no shields and show no line.
 
@@ -62,8 +59,8 @@ You find a weakness once. The game remembers it for every enemy of that
 kind, in later battles and in your save. Scan shows all of an enemy's
 weaknesses at once.
 
-A few attacks remove shields whatever the enemy is weak to: the Break spell,
-Locke's Filch, Sabin's Bum Rush, and Cyan's Cleave on a boss.
+A few skills remove shields from any enemy; each character's page says
+which.
 
 ### Weapon types
 
@@ -82,7 +79,7 @@ hold. An empty hand is a fist, which is Blunt.
 
 A skill has its own type, whatever its user holds: Edgar's AutoCrossbow is
 always Ranged. A weapon with an element hits with its type and its element
-at once. With the Genji Glove, each hand hits with its own weapon's type.
+at once.
 
 The first time you hit a hidden weapon weakness, a message names it, such as
 "Weak against swords".
@@ -121,18 +118,14 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 ### Earning and spending
 
 - Each character starts a battle with 1 Boost Point (BP) and gains 1 after
-  each action, up to 5. A boosted action gains none.
+  each action, up to 5. A character who boosts gains no point that turn.
 - The dots after a character's name show the points that character holds.
 - While you choose a command, press the R Button to put a point on it: up to
   3, and no more than the character holds. Press the L Button to take one
   back. Arrows after the name and a glow show how many points are on the
   command.
 - You spend the points when the action happens.
-- In a list of spells or skills, R adds a point only if the character has
-  the MP for it. Once you pick a spell or skill from its list, its boost is
-  set. When you choose a target, L and R spread a spell over a group, as in
-  FF6.
-- Gogo's Mimic copies an action and its boost without paying points or MP.
+- You cannot boost a spell or skill past the MP you have.
 
 ### What a point buys
 
@@ -157,8 +150,8 @@ Extra hits stay on the enemy you picked. If that enemy falls, the hits left
 over are lost, so boost only as far as the enemy needs. An attack that hits
 every enemy, like Coin Toss, keeps going until they are all down.
 
-A boosted status or protective spell skips anyone it would not change. You
-pay its MP again for each point, even if nobody is left for it.
+When you boost a status or protective spell, it skips anyone it would not
+change. You still pay its MP for each point, even if nobody is left for it.
 
 Some characters have an ultimate: a skill you can use only with 3 BP on it.
 
@@ -178,7 +171,7 @@ Some characters have an ultimate: a skill you can use only with 3 BP on it.
 ## The characters
 
 Each character learns skills the way they do in FF6: by level, from the
-story, from shops or from monsters. Costs are in MP. Every character has
+story, from shops or from enemies. Costs are in MP. Every character has
 their first skill from the day they join.
 
 ### Terra, Mage (Sword, Fire)
@@ -213,8 +206,8 @@ and Bestow.
 | Mug | 4 | a Fight whose hits each steal; a boost adds hits | escaping South Figaro |
 | Trickshot | 4 | a thrown coin that ignores defense; a boost multiplies it | Lete River |
 | Dismantle | 8 | lowers the enemy's defense, then stabs; a boost lowers it more | Sealed Gate |
-| Appraise | 3 | shows one enemy's weaknesses; a boost shows every enemy's | Thamasa, after Strago joins |
-| **Master's Mark** (ultimate) | 99 | steals from every enemy and shows its weaknesses, with 3 BP | the Floating Continent |
+| Appraise | 3 | shows one enemy's weaknesses; a boost shows every enemy's | in Thamasa, when you meet Strago |
+| **Master's Mark** (ultimate) | 99 | steals from every enemy and shows its weaknesses, with 3 BP | on the airship, on the way to the Floating Continent |
 
 - **Boosting Steal.** Without a boost, Steal has the odds it has in FF6. One
   point makes success and the rare item likelier, two points much likelier.
@@ -241,6 +234,7 @@ MP.
 | Drill | 16 | Figaro Castle, after it dives under the sand | two hits; Spear |
 | Chain Saw | 18 | a chest in Zozo | Sword |
 | Debilitator | 10 | Vector's weapon shop, during the banquet | gives an enemy a new weakness and shows it; a boost adds one more per point |
+| Air Anchor | 14 | a chest in the Fanatics' Tower | Ranged |
 
 **Ultimate.** After the Espers' scene in the Magitek factory, a Tool with
 3 BP fires twice, each time at 8x. You pay for both, up to 99 MP.
@@ -289,7 +283,7 @@ Celes's RuneKnt command opens a list. Its first row, Runic, is hers from the
 start.
 
 - **Runic** absorbs the next spell anyone casts, an ally's included, as in
-  FF6. Celes gains its MP and 1 BP (one BP a round at most). Each point you
+  FF6. Celes gains its MP and 1 BP (at most 1 BP between her turns). Each point you
   put on Runic keeps it up for one more of her turns, and she can act as
   usual in them.
 - **The element on her blade.** When Runic absorbs a spell with an element,
@@ -341,7 +335,7 @@ Setzer's Slot command opens a short list.
 
 | Skill | Cost | Effect |
 |---|---|---|
-| Slot | free | the reels. 1 point removes the rigged miss; 2 points tilt the reels your way; 3 points guarantee three of the icon you stop first. |
+| Slot | free | the reels. 1 point stops the reels from cheating you out of a win; 2 points tilt the reels your way; 3 points guarantee three of the icon you stop first. |
 | Coin Toss | his level x 30 GP | throws GP at every enemy; Ranged. A boost adds a toss per point. |
 | Hired Help | his level x 50 GP | one hired blow of a type the target is weak to. A boost adds a blow per point. |
 | **Jackpot** (ultimate) | 99 MP | with 3 BP, throws the Fixed Dice twice at one enemy. Each roll is a triple, so a low roll does little. Learned when Setzer rejoins you in Kohlingen in the World of Ruin. |
@@ -350,15 +344,15 @@ His cards, dice and darts are Ranged.
 
 ### Strago, Scholar (Blunt)
 
-Strago learns a Lore when a monster casts it in a battle he is in, as in
+Strago learns a Lore when an enemy casts it in a battle he is in, as in
 FF6. Under Skills > Lore you choose the five he takes into battle. Aqua
 Rake, once learned, is always in his list as a sixth.
 
 - **Scan** is his from the start, for 3 MP. It shows all of an enemy's
   weaknesses. With a boost it shows every enemy's.
 - **Ultimate: Study.** Scan with 3 BP costs 99 MP. When you win, Strago
-  learns every Lore any monster in the battle could have cast.
-- **Bserk.** Strago learns it the first time a monster berserks someone in a
+  learns every Lore any enemy in the battle could have cast.
+- **Bserk.** Strago learns it the first time an enemy berserks someone in a
   battle he finishes standing. The Insecares on Esper Mountain and the
   L.50 Magic in the Fanatics' Tower can teach it.
 - **Lores to look for.** Pearl Wind, from the Sprinters in the wood
@@ -375,15 +369,15 @@ joins with Sketch and Portrait.
 | Portrait | 12 | gives an ally one free point for their next boosted action, even if they hold none | on joining |
 | Tint | 10 | you pick an element; for four of the ally's turns their weapon hits with it | level 18 |
 | Varnish | 14 | the next enemy attack on the ally misses | level 24 |
-| Still Life | 24 | the enemy's next break (or the one it is in) lasts twice as long | Owzer's mansion |
-| Underpainting | 28 | the next hit on the enemy's weakness removes two shields | level 36 |
+| StillLife (Still Life) | 24 | the enemy's next break (or the one it is in) lasts twice as long | Owzer's mansion |
+| Underpnt. (Underpainting) | 28 | the next hit on the enemy's weakness removes two shields | level 36 |
 | Gesture | 30 | the ally takes a turn at once | level 42 |
-| **Masterpiece** (ultimate) | 99 | with 3 BP, every other ally gets Portrait's free point | when Strago rejoins |
+| **Mstrpiece** (Masterpiece; ultimate) | 99 | with 3 BP, every other ally gets Portrait's free point | when Strago rejoins |
 
-- A boost on Tint, Varnish, Still Life, Underpainting or Gesture adds one
-  target per point. You pay the MP again for each.
-- A green shield icon marks an enemy with Still Life on it. A green shield
-  number marks one with Underpainting on it.
+- Each point you put on Tint, Varnish, StillLife, Underpnt. or Gesture adds
+  one target. You pay the MP again for each.
+- A green shield icon marks an enemy with StillLife on it. A green shield
+  number marks one with Underpnt. on it.
 - A character with two points and a Portrait can use their ultimate.
 - In the field menu, Skills > Painter shows all eight skills and how each is
   learned.
@@ -405,15 +399,14 @@ boost multiplies the damage of a throw.
 - **Ultimate: Assassinate.** With 3 BP, a hit of his that breaks an enemy
   kills it, and so does a hit on an enemy that is already broken. A boss is
   only broken.
-- A boosted Shadow Edge or Inviz Edge covers one more ally per point.
-- Interceptor blocks and counters physical attacks half the time, as in FF6.
+- Each point you put on a Shadow Edge or Inviz Edge covers one more ally.
 
-| Item | Where you buy it | Effect |
+| Item | Where you get it | Effect |
 |---|---|---|
 | Shuriken | the merchant at the house where Shadow joins, Kohlingen, Albrook, the Phantom Train; Thamasa in the World of Ruin | Ranged |
 | Ninja Star | Thamasa in the World of Ruin | Ranged |
-| Tack Star | the Colosseum | Ranged |
-| Fire Skean, Water Edge, Bolt Edge | Narshe after Vector, Kohlingen, Jidoor, Albrook; Maranda in the World of Ruin | Ranged and its element, on every enemy |
+| Tack Star | won at the Colosseum by wagering a Ninja Star | Ranged |
+| Fire Skean, Water Edge, Bolt Edge | Narshe after Vector, Kohlingen, Jidoor, Albrook; Maranda in the World of Ruin; Fire Skean also from the Phantom Train's ghost merchant | Ranged and its element, on every enemy |
 | Shadow Edge | the merchant where Shadow joins, Jidoor; Maranda in the World of Ruin | casts Image on the thrower |
 | Inviz Edge | the merchant where Shadow joins, Kohlingen; Maranda in the World of Ruin | casts Vanish on the thrower |
 
@@ -456,8 +449,8 @@ Blizzard Orb. He has no MP and cannot equip Espers.
 
 ### Gogo, Mime
 
-Gogo joins in the Zone Eater's belly. Mimic costs nothing and copies the
-last action, boost included. Gogo cannot equip Espers.
+Gogo joins in the Zone Eater's belly. Mimic copies the last action and its
+boost without paying points or MP. Gogo cannot equip Espers.
 
 Give Gogo another character's command and Gogo gets that character's whole
 list of skills, as far as its owner has learned it, the ultimate included.
@@ -476,8 +469,8 @@ Esper they equip later.
 
 ### Magic Points and ranks
 
-- When you win a battle, each living party member earns its Magic Points
-  for the Esper they have equipped. Random battles give double. A few story
+- When you win a battle, each living character earns the battle's Magic
+  Points for the Esper they have equipped. Random battles give double. A few story
   battles give none.
 - Each character has five ranks with each Esper, at 10, 30, 75, 200 and 500
   Magic Points. Ranks 1, 2 and 4 raise a stat. Ranks 3 and 5 give an effect.
@@ -529,7 +522,6 @@ Notes on the ranks:
 - Bahamut's rank 5 lets everything the character deals do up to 42,069
   damage: attacks, spells, throws, summons and counters. Healing still stops
   at 9999.
-- Sraphim, Golem and ZoneSeek are optional Espers.
 
 ## Battles, Exp. and GP
 
@@ -538,8 +530,8 @@ Notes on the ranks:
   in FF6.
 - You earn Exp. and GP from event and boss battles just as in FF6.
 - A level-up restores all of that character's HP and MP.
-- A won random battle counts twice toward turning the Cursed Shield into the
-  Paladin Shield.
+- Each random battle you win counts twice toward turning the Cursed Shield
+  into the Paladin Shield.
 
 ## Things you can miss
 
@@ -552,13 +544,13 @@ Notes on the ranks:
 - **Shadow.** On the Floating Continent, choose "Wait!!" at the ledge until
   Shadow arrives. If you jump before he does, you lose him for the rest of
   the game. If you waited, he is at the Colosseum in the World of Ruin.
-- **Umaro** joins in the World of Ruin only if Mog is in your party when you
-  reach the Narshe cliffs.
-- **Optional Espers.** Sraphim (a man in the woods near Tzen), Golem and
-  ZoneSeek (the Jidoor auction).
-- **Gau's rages and Strago's Lores** are learned only by meeting the
-  monster. Gau learns a rage by Leaping on the Veldt and returning. Strago
-  learns a Lore by being in the battle when a monster casts it.
+- **Umaro** joins in the World of Ruin only if Mog is in your party when
+  you find Umaro in his cave.
+- **Optional Espers.** Sraphim (a man hiding in the trees in Tzen sells
+  it), Golem and ZoneSeek (the Jidoor auction).
+- **Gau's rages and Strago's Lores** are learned only by meeting the enemy.
+  Gau learns a rage by Leaping on the Veldt and returning. Strago learns a
+  Lore by being in the battle when an enemy casts it.
 
 ## Saves
 
@@ -574,15 +566,22 @@ one:
 
 ### If you have a save from an earlier release of OT6
 
-- Saves from v0.28 and later load in the current release. A save made in a
-  newer release is not meant to load in an older one.
+- Saves from v0.28 and later load in this release. A save made in a newer
+  release is not meant to load in an older one.
 - A save from before v0.44 starts with no Esper ranks or Magic Points.
-- A save from before v0.51 keeps the weaknesses you had found. Each shows as
-  one of the six weapon types.
-- If Celes is already past level 13 in your save, she has Break when you
-  load it, and keeps the Imp spell she had learned.
+- A save from before v0.51 keeps the weaknesses you had found, shown as the
+  six weapon types. A few early enemies lose one; hit them to find it again.
+- If Celes is past level 13 in your save, she has Break when you load it,
+  and keeps the Imp spell she had learned.
 
 ## Reference
+
+### The shield line
+
+- The line under an enemy has room for four weaknesses; an enemy can have
+  more than it shows.
+- An enemy that any weapon can break shows a single cell for that, which
+  turns into a sparkle once a weapon has hit it.
 
 ### Who can use which weapon type
 
@@ -603,6 +602,7 @@ one:
 | Umaro | Blunt (bare fists, Bone Club) | none | Charge, Throw: Blunt |
 | Gogo | Blunt (rods; Flail, Morning Star) | Dagger, the same weapons as Strago | those of the command Gogo uses |
 
+- With the Genji Glove, each hand hits with its own weapon's type.
 - The Fixed Dice and the Heal Rod remove no shields.
 - Whoever wears the Dragoon Boots can equip any spear (Umaro cannot). Take
   the boots off and the spear comes off with them.
@@ -620,17 +620,17 @@ World of Balance:
 | The Marshal | the guard captain in the Narshe mines, when Locke and the moogles protect Terra | "Strike as one!" | |
 | Ultros | on the Lete River, when your raft is attacked | "Squirm, BANON!" | |
 | TunnelArmr | the digging machine in the cave out of South Figaro, when Locke and Celes escape | "Laser charges!" | |
-| Telstar | the machine the Imperial camp sends after Sabin and Cyan | "It radios in!" | |
-| GhostTrain | the Phantom Train's engine, at the end of the train | "Whistle blows!" | two turns ahead |
+| Telstar | a machine hiding in a treasure chest in the Imperial Camp | "It radios in!" | |
+| GhostTrain | the Phantom Train itself, fought from the tracks in front of it | "Whistle blows!" | two turns ahead |
 | Rizopas | the fish at the bottom of Baren Falls, after Sabin and Cyan jump | "Waters swell!" | |
 | Kefka | at Narshe, when you defend the frozen Esper | "Frost creeps!" | |
 | Dadaluma | the fighter at the top of Zozo, before you find Terra | "He crouches!" | after you cast three spells at him |
 | Ultros | on the opera stage | "Imp! Pal! Buddy!" | |
 | Ifrit and Shiva | the two Espers in Vector's Magitek factory | "It inhales!" | |
-| Number 024 | the guard at the end of the Magitek factory | "Its wall glows!" | its elemental wall stays up until the spell |
+| Number 024 | the guard before the room of Espers in tubes, in Vector's Magitek factory | "Its wall glows!" | its elemental wall stays up until the spell |
 | Number 128 | on the mine cart ride out of the Magitek factory | "Its core heats!" | when one of its blades falls |
 | The Cranes | the two cranes that grab the airship as you leave Vector | "Deck groans!" | each Crane has its own |
-| Ultros | on Esper Mountain, at the statues | "He looms over you!" | once he has crept all the way forward; enough hits push him back a step |
+| Ultros | on Esper Mountain, on the way up | "He looms over you!" | once he has crept all the way forward; enough hits push him back a step |
 | FlameEater | in the burning house in Thamasa | "It swells with flame!" | |
 | MissileBay | part of the Air Force, the flying machine you fight on the way to the Floating Continent | "Missiles lock on!" | once it is badly damaged; break the MissileBay, not the Air Force |
 | AtmaWeapon | guarding the way to the statues on the Floating Continent | "Vast energy focused" | Flare Star; once it is badly hurt it announces only one turn ahead |
@@ -640,17 +640,17 @@ World of Ruin:
 
 | Boss | Where you meet it | Its line | Notes |
 |---|---|---|---|
-| The Tentacles | the four Tentacles in Figaro Castle's engine room | "It coils to seize!" | a turn before one Seizes a slowed member; breaking a Tentacle at any time frees the member it holds |
+| The Tentacles | the four Tentacles in Figaro Castle's engine room | "It coils to seize!" | a turn before one Seizes a slowed character; breaking a Tentacle at any time frees the character it holds |
 | Dullahan | at the end of Darill's Tomb, where Setzer's second airship lies | "Its blade rimes over!" | after you hit it eight times |
 | Phunbaba | when he comes back to Mobliz, the village Terra protects | "He fills his lungs!" | once he has lost about a fifth of his HP; break him before he breathes and he leaves without using BabaBreath |
 | Chadarnook | the demon in the painting in Owzer's house in Jidoor | "The paint runs!" | a turn before he hides behind the goddess; break him then and he stays out for the break |
 | Umaro | the yeti in the cave under Narshe's cliffs | "He digs out a Green Cherry!" | break him then and he loses the cherry for the fight |
 | Tritoch | the frozen Esper on Narshe's cliff | "Frost climbs the cliff!" | a turn before Ice 3 |
-| Storm Dragon | one of the eight dragons, on Mt. Zozo | "It swallows the wind!" | Cyclonic, once it is badly hurt. It has 10 shields and comes back from each break with two more, up to 14. |
-| Ice Dragon | one of the eight dragons, on Narshe's cliffs | "The air goes still!" | Absolute 0, a turn later, when one of your members is Frozen at its turn. Thaw the member with Fire first and it does not start. |
+| Storm Drgn (the Storm Dragon) | one of the eight dragons, on Mt. Zozo | "It swallows the wind!" | Cyclonic, once it is badly hurt. It has 10 shields and comes back from each break with two more, up to 14. |
+| Ice Dragon | one of the eight dragons, on Narshe's cliffs | "The air goes still!" | Absolute 0, a turn later, when one of your characters is Frozen at its turn. Thaw the character with Fire first and it does not start. |
 | Red Dragon | one of the eight dragons, in the Phoenix Cave | "Its scales turn white!" | Flare Star on its next turn |
-| Gold Dragon | one of the eight dragons, in Kefka's Tower | "Gold Dragon begins to store energy!" | Bolt 3 |
-| Atma | the guardian inside Kefka's Tower | "Vast energy focused" | Ultima |
+| Gold Drgn (the Gold Dragon) | one of the eight dragons, in Kefka's Tower | "Gold Dragon begins to store energy!" | Bolt 3 |
+| Atma | the guardian inside Kefka's Tower | "Unknown light surrounded Atma!" | Ultima |
 | Kefka | the last battle, at the top of his tower | "The end comes…beyond chaos." | Goner. He announces it again on his first turn after a break. |
 
 - Where a boss counts what you do (Dadaluma your spells, Nerapa your Fights,
