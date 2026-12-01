@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "2df566e836bcb9c76cbd0e78fad05af153da994f0aaaebb9558e4aca30b1e173",
+  "sha256": "d474b14a816ccaa2804201d3dddfe84adf98ea849d849f5c0969d4b7b83ef28e",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "2df566e836bcb9c76cbd0e78fad05af153da994f0aaaebb9558e4aca30b1e173",
-    "generator_sig": "2af5d8307578c35c890981688230f301dc192ade82f428b4c1401f8980c2face gen_wor_kt_goddess build/checkpoints/wor-kt-poltergeist-v1/manifest.json build/checkpoints/wor-kt-poltergeist-v1/wor-kt-poltergeist.sram",
+    "payload_sha256": "d474b14a816ccaa2804201d3dddfe84adf98ea849d849f5c0969d4b7b83ef28e",
+    "generator_sig": "3801d6c18d6a9424620b0cbee88e93c6804f762ab0cdce1eb0d523318f927d74 gen_wor_kt_goddess build/checkpoints/wor-kt-poltergeist-v1/manifest.json build/checkpoints/wor-kt-poltergeist-v1/wor-kt-poltergeist.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-kt-poltergeist-v1/manifest.json",
-        "sha256": "987a9e2c35af5f2837a0e17ded7db3cc96949c03558c1d63f59920a585e2390f"
+        "sha256": "52d8883a863beb8f7ad68ed6bfcdb6e7bf7e8cf712bb8ad9be493e0ea83065bf"
       }
     ]
   }
