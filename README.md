@@ -31,8 +31,7 @@ same with pictures.
 
 ## Playing
 
-The latest release is [v0.54](https://github.com/mtklein/ot6/releases/tag/v0.54).
-`main` is v0.55 in development.
+The latest release is [v0.55](https://github.com/mtklein/ot6/releases/tag/v0.55).
 
 You need a Final Fantasy III (USA) 1.0 ROM with SHA-1
 `4f37e4274ac3b2ea1bedb08aa149d8fc5bb676e7`. Each release has a BPS patch for
