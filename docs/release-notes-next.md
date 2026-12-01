@@ -20,6 +20,8 @@
   number never reads as a shield count.
 - Each skill list (Tools, Blitz and the rest) shows one skill per row, with
   your MP and the highlighted skill's cost beside it.
+- Edgar's Debilitator names the weakness it adds as the rest of the game
+  does: "Now weak against bolt!", "pearl" and "earth".
 - The Beginner's House in Narshe explains shields, breaking and boosting in
   a few short lessons, and at the start of the Whelk fight Vicks tells you
   to boost with R.
