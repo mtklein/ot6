@@ -68,10 +68,11 @@ SURFACES = ["docs/PLAYING.md", "docs/DESIGN.md", "docs/design/weapon-classes.md"
             "ff6/src/text/dlg1_en.json", "docs/design/narshe-school.md", "docs/design/kits.md",
             "docs/design/multi-hit.md", "docs/design/bosses-wor.md"]
 # the fewest lists and tables each surface is known to hold (#571 review): a file whose parse finds fewer has
-# lost them or stopped parsing, and an empty parse must not read as "in order"
+# lost them or stopped parsing, and an empty parse must not read as "in order" (the next-release notes are
+# empty right after a release is cut, so their floor is 0, as README's is)
 MIN_LISTS = {"docs/PLAYING.md": 1, "docs/DESIGN.md": 1, "docs/design/weapon-classes.md": 1,
              "README.md": 0, "tools/manual/manual.html": 1, "ff6/src/text/dlg1_en.json": 1,
-             "docs/release-notes-next.md": 1, "docs/design/narshe-school.md": 1, "docs/design/kits.md": 1,
+             "docs/release-notes-next.md": 0, "docs/design/narshe-school.md": 1, "docs/design/kits.md": 1,
              "docs/design/multi-hit.md": 1, "docs/design/bosses-wor.md": 1}
 
 NAME = r"(?:%s)" % "|".join(sorted(SYNONYMS, key=len, reverse=True))

@@ -314,8 +314,11 @@ def selftest():
     # and each allowed line is in the tree (an allowance nothing uses is a stale one)
     for path, rule, phrase, _why in ALLOW:
         used = any(phrase in line for _n, line, _s, _v in files[path])
-        print("selftest: allow    %s  <- %s: %r" % ("in use" if used else "STALE", path, phrase))
-        ok = ok and used
+        # README's "in development" line is absent in the release commit itself (the tlm skill removes it
+        # for the cut and restores it with the next VERSION), so its allowance may rest unused
+        rests = (path == README and phrase == "in development")
+        print("selftest: allow    %s  <- %s: %r" % ("in use" if used else ("resting" if rests else "STALE"), path, phrase))
+        ok = ok and (used or rests)
     # the anchored forms pass: MagiMaster with the owner's own anchor, in a section of its own
     f = {k: list(v) for k, v in files.items()}
     f[GUIDE] = f[GUIDE] + [(9999, "MagiMaster, the boss of the Magi tower where you find Strago", 9999, False)]
