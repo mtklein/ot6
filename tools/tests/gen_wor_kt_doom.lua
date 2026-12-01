@@ -97,6 +97,10 @@ H.run({ maxFrames = 3000000 }, {
         end
         return {}
       end
+      -- formation 400 runs slowly: its escape difficulty is 18 and the counters climb ~8 per 600 frames ("flee:
+      -- held 1203 of 1800 frames -- running=1 difficulty=18 counters=16,17,17,16"), so navTo's 1800-frame cap gave
+      -- up just short of the release on the first try of this repair (fix/replay/gate-replay2.log)
+      o.fleeCap = o.fleeCap or 3600
       return nav0(x, y, o)
     end
     local step = T.trainLap("party 3 below Doom", TRAIN_LEVEL)
