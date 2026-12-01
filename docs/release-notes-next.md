@@ -1,8 +1,5 @@
 # Next release
 
-Add each player-visible change as one short paragraph. Describe the change
-and its effect. Cite evidence in the commit message.
-
 ## What's changed
 
 - The weakness icons under an enemy, and every list of weapon types and
@@ -15,26 +12,21 @@ and its effect. Cite evidence in the commit message.
   lance, the dagger, the katana (leaning the other way from the sword), the
   throwing star and the rod. They show under enemies in battle and before
   every weapon's name.
-- Shield icons stay with their enemy while it attacks; when an attack's
-  effect sweeps the battlefield, they all step aside and come back together.
+- An enemy's shields and weaknesses stay under it while it attacks. During
+  a large attack animation they all hide for a moment.
 - An enemy at the edge of the screen keeps all its shield icons on screen,
   in back attacks too.
 - Damage numbers on enemies appear just above their shield icons, so a
   number never reads as a shield count.
-- Edgar's Tools, Sabin's Blitzes and the other skill lists look like the
-  Magic list: one skill per row, with your MP and the highlighted skill's
-  cost beside it.
-- The Beginner's House in Narshe, the guide and the instruction booklet are
-  written for someone playing for the first time, and at the start of the
-  Whelk fight Vicks tells you to boost with R.
-- The first hit on a hidden weakness says "Weak against blunt weapons",
-  "Weak against ranged weapons" or "Weak against bolt", like the other
-  weakness messages.
+- Each skill list (Tools, Blitz and the rest) shows one skill per row, with
+  your MP and the highlighted skill's cost beside it.
+- The Beginner's House in Narshe explains shields, breaking and boosting in
+  a few short lessons, and at the start of the Whelk fight Vicks tells you
+  to boost with R.
 
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44
-starts with no esper progress. A save from before v0.51 keeps its revealed
-weaknesses, each shown as the new type that weakness became for that
-monster; a few early enemies show two types or lose one, which is found
-again by hitting them.
+starts with no Esper ranks or Magic Points. A save from before v0.51 keeps
+the weaknesses you had found, shown as the six weapon types. A few early
+enemies lose one; hit them to find it again.

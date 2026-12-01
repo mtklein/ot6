@@ -200,7 +200,10 @@ release is published:
   golden saves and what older saves lack, never a "save layout"
   (`golden_saves.py notes`, checked on release-notes-next.md by `ninja` and
   on the cut by `ninja release`), a fresh release-notes-next.md that keeps that
-  Saves section, README's current-release
+  Saves section and opens, under its title, with the writers' note "Add each
+  player-visible change as one short bullet, in the player's terms. Cite the
+  evidence in the commit message." (the published notes carry no such note,
+  so the cut removes it), README's current-release
   line and tag link; branch `release/vX.Y` at it. The bump relinks only the
   ROM's two version fields (tools/build/rom_version.py); states bind to
   the ROM's identity with those masked, so it regenerates nothing.

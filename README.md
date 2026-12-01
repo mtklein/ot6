@@ -46,9 +46,18 @@ it.
   that holds the ROM. It finds the ROM, applies the patch and writes
   `OT6.sfc` beside it. After an update it does this again.
 
-The zip also has a `saves` folder: saves at points through the story. Saves
-from v0.28 and later load in the current release. The
+The zip also has a `saves` folder: saves at points through the story. The
 [player's guide](docs/PLAYING.md#saves) says how to use one.
+
+### Saves from an earlier release
+
+- Saves from v0.28 and later load in this release. A save made in a newer
+  release is not meant to load in an older one.
+- A save from before v0.44 starts with no Esper ranks or Magic Points.
+- A save from before v0.51 keeps the weaknesses you had found, shown as the
+  six weapon types. A few early enemies lose one; hit them to find it again.
+- If Celes is past level 13 in your save, she has Break when you load it,
+  and keeps the Imp spell she had learned.
 
 ## Building
 

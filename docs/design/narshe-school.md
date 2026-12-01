@@ -6,10 +6,23 @@ the school's tutorial rooms only, and no story scenes or dialog
 elsewhere.
 
 Diff discipline: where an advisor's vanilla lesson is still true in OT6,
-the vanilla text is kept byte for byte. Eleven dialog ids differ from
-vanilla (nine advisors rewritten, $0274's Esper pages, which were vanilla
+the vanilla text is kept byte for byte. Twelve dialog ids differ from
+vanilla (ten advisors rewritten, $0274's Esper pages, which were vanilla
 and are false in OT6, and $026F's Runic and Morph pages); everything else
 in the school is untouched.
+
+> **The v0.55 release audit (owner, 2026-11-30).** The school says
+> "enemy", never "monster" (shorter, and the word the guide and booklet
+> use), $025D's vanilla first page included. $0267, the basic shields
+> advisor, keeps its three shield and break pages; the yellow ! and the
+> slow and stop marks move to an advisor of their own, $0266 (the middle
+> room's pincer warning, "Damage is more severe when caught in a pincer
+> attack! Use care when running!", the least needed lesson in the room
+> where shields are taught). $0264 loses its page about bare fists,
+> Pummel and the AutoCrossbow (four pages). $026F's Runic line is the
+> owner's: "Late in the story, Runic with 3 points throws the spell
+> back.", on a page of its own, since it does not fit under the Runic
+> heading with the first sentence.
 
 > **The first-time-player rewrite (v0.55, #574; owner, 2026-11-30).** The
 > reader is playing for the first time and has never seen an earlier OT6;
@@ -96,8 +109,9 @@ not follow.
 |---|---|---|
 | The basics: a weakness hit removes a shield; broken (cannot act, double damage); Boost Points, R and L | $0257 greeter | outside the door, and the hall |
 | Level-ups restore HP/MP; half as many random battles, double Exp./GP | $0271 | hall |
-| Shields, half damage while shielded, breaking (can't act, ×2 damage on the hits after the breaking one), recovery; the yellow ! (a boss's announced move, cancelled by a break); the slow and stop marks | $0267 | middle (106) |
-| Weaknesses: '?' cells, the codex (remembered for every monster of that kind), elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name, bare fists and skills with a type of their own | $0264 | middle (106) |
+| Shields, half damage while shielded, breaking (can't act, ×2 damage on the hits after the breaking one), recovery | $0267 | middle (106) |
+| The yellow ! (a boss's announced move, cancelled by a break); the slow and stop marks | $0266 | middle (106) |
+| Weaknesses: '?' cells, the codex (remembered for every enemy of that kind), elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name | $0264 | middle (106) |
 | Boost Points: 1 at the start, +1 a turn (shown at the next turn), cap 5; R adds (up to 3; arrows until the action starts), L takes back; no point on a boosted turn | $026D | left (105) |
 | What a boost buys: Fight's extra hits (free; twice as many with two weapons); ×2/×4/×8 damage on other skills, Dance included; MP ×2.5 a point, capped at 99 and never below the unboosted price; a status spell's reach, one more target a point at its MP again | $0270 | left (105) |
 | Stronger spells: Fire → Fire 2 → Fire 3 and the other families, at the cast spell's MP; the Magic list previews | $026E | left (105) |
@@ -143,7 +157,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> Hit a monster with something it is weak to and it loses a shield.
+> Hit an enemy with something it is weak to and it loses a shield.
 >
 > *(next box)*
 >
@@ -157,9 +171,9 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 
 > Unlike in FF6, random battles come half as often and give double Exp. and GP. A level-up restores all your HP and MP.
 
-**$0267 — shields and breaking, the yellow ! and the slow and stop marks (middle room):**
+**$0267 — shields and breaking (middle room):**
 
-> Under each monster is a shield icon with a number: its shields. While it has shields, it takes half damage.
+> Under each enemy is a shield icon with a number: its shields. While it has shields, it takes half damage.
 >
 > *(next box)*
 >
@@ -167,15 +181,15 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> A broken monster's shield icon is drawn cracked. When it recovers, its shields come back.
->
-> *(next box)*
->
+> A broken enemy's shield icon is drawn cracked. When it recovers, its shields come back.
+
+**$0266 — the yellow ! and the slow and stop marks (middle room, the advisor at (60,28); vanilla's line was the pincer warning):**
+
 > A yellow ! before a boss's shield means it has announced its big move. Break the boss in time and you cancel the move.
 >
 > *(next box)*
 >
-> A small dagger before a monster's shield means it is slowed. A blade pointing down means it is stopped.
+> A small dagger before an enemy's shield means it is slowed. A blade pointing down means it is stopped.
 
 **$0264 — weaknesses: the ? marks, the codex, elements and weapon types (middle room):**
 
@@ -183,7 +197,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> Hit a weakness and its ? turns into an icon. The game remembers it for every monster of that kind.
+> Hit a weakness and its ? turns into an icon. The game remembers it for every enemy of that kind.
 >
 > *(next box)*
 >
@@ -192,10 +206,6 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 > *(next box)*
 >
 > The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon's type.
->
-> *(next box)*
->
-> Bare fists are Blunt. Some skills have a type of their own: Pummel is Blunt, and the AutoCrossbow is Ranged.
 
 **$026D — Boost Points and the R/L Buttons (left room):**
 
@@ -243,7 +253,11 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 
 **$026F — Runic, Morph, Dance and Rage (left room; the third page is vanilla's):**
 
-> ``Runic'' / Turns the next spell into MP and a Boost Point. Later in the story, 3 points send it back.
+> ``Runic'' / Turns the next spell into MP and a Boost Point.
+>
+> *(next box)*
+>
+> Late in the story, Runic with 3 points throws the spell back.
 >
 > *(next box)*
 >
@@ -259,7 +273,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> Locke's TresHnt command opens a list. Filch takes a shield from any monster and gives Locke a Boost Point.
+> Locke's TresHnt command opens a list. Filch takes a shield from any enemy and gives Locke a Boost Point.
 >
 > *(next box)*
 >
@@ -271,11 +285,11 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 
 **$025D — the practice fight (right room, beside the monster chest):**
 
-> Ha! / Sometimes monsters lurk inside of treasure chests!
+> Ha! / Sometimes enemies lurk inside of treasure chests!
 >
 > *(next box)*
 >
-> The chest beside me has monsters in it. Open it to practice what you learned here.
+> The chest beside me has an enemy in it. Open it to practice what you learned here.
 
 **$0274 — Espers (the magicite ghost in the hall; first three pages vanilla):**
 
@@ -447,12 +461,12 @@ unchanged: the same advisor, three more key presses.
 $0258 WoR greeter, $0259 spring, $025A/$06D4 save point, $025B pots,
 $025C curatives, $025E/$06D2 relics ($06D2 is shared with a WoR scene,
 so it is out of scope anyway), $025F buttons, $0260 equip arrows, $0261 Wait
-mode, $0262 run, $0263 ATB/pass, $0265 Row/Defense, $0266 pincer,
+mode, $0262 run, $0263 ATB/pass, $0265 Row/Defense,
 $0268 back row, $0269/$026A statuses, $026B undead, $026C Life 3/Regen,
-$0271 experience, $0272 near-fatal, $0273 the Esper prompt, $0274's
-first three pages, $0275 SwdTech names (the charge gauge is gone, and
-this line never mentioned it), $0277–$027D color demo, $03A5/$03A6
-chocobo (shared with stables), $025D's first page.
+$0272 near-fatal, $0273 the Esper prompt, $0274's
+first three pages, $0275 SwdTech names (this line never mentioned the
+charge gauge), $0277–$027D color demo, $03A5/$03A6
+chocobo (shared with stables).
 
 ## $026F names the Boost Point
 

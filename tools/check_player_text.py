@@ -25,8 +25,9 @@ Rules.  Each is a list below; add to the list, not to the code.
             A difference from FF6 is written "Unlike in FF6, ...".
   version   An OT6 version number ("v0.44").  Allowed only where the text
             is for someone who has a save from an earlier release: the
-            guide's "## Saves" section and the booklet's saves note
-            (between the <!-- saves-note --> markers).
+            guide's "## Saves" section, the README's "### Saves from an
+            earlier release" and the booklet's saves note (between the
+            <!-- saves-note --> markers).
   internal  The project's own words, which a player has never been taught:
             divine (say ultimate), key and lock for a weakness, chip (say
             "removes a shield"), body (enemy, target), tier, kit, bank,
@@ -43,6 +44,17 @@ Rules.  Each is a list below; add to the list, not to the code.
             heading to the next, so an area's heading anchors its bosses.
             The lint checks the place; the few words of story beside it are
             the writer's job.
+  enemy     The text says "enemy" (owner, 2026-11-30), never "monster",
+            except inside quoted screen text ("...", ``...'').  "member"
+            likewise: the text says "character".
+  ff6       The booklet calls the game FF6, defined once on its "Before you
+            begin" page.  "Final Fantasy III" stands only in the product's
+            name, "Final Fantasy III (USA)", and on the cover and the legal
+            note (ALLOW).
+  screen    A name the screen spells short is written as the screen spells
+            it (Storm Drgn, GhostTrain, Underpnt., Mstrpiece).  The prose
+            spelling may stand only as a gloss in parentheses, or inside
+            quoted screen text.
 
 ALLOW lists the exceptions, each with its reason.  An allowed line is named
 by file and a phrase it contains; the rule is skipped for that line only.
@@ -72,6 +84,14 @@ INTERNAL = [
     r"\bthe rune\b", r"\bpending\b", r"\bRunicBlade\b", r"\bOverclock\b",
 ]
 ELEMENT = [r"\blightning\b", r"\bholy\b"]
+ENEMY = [r"\bmonsters?\b", r"\bmembers?\b"]
+FF3 = r"Final Fantasy III(?! \(USA\))"
+# the prose spelling -> the screen's (monster_name_en.json, ot6_paint.asm's names)
+SCREEN = {"Storm Dragon": "Storm Drgn", "Gold Dragon": "Gold Drgn", "Skull Dragon": "Skull Drgn",
+          "Blue Dragon": "Blue Drgn", "White Dragon": "White Drgn", "Ghost Train": "GhostTrain",
+          "Underpainting": "Underpnt.", "Masterpiece": "Mstrpiece"}
+QUOTED = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d|``.*?\'\'')
+PAREN = re.compile(r"\([^)]*\)")
 ELEMENT_GLOSS = [r"Bolt \(lightning\)", r"Pearl \(holy\)", r"Bolt is lightning; Pearl is holy"]
 
 # boss -> the words that place it (any one).  Names that are also a character, an Esper, a spell or a skill
@@ -123,10 +143,12 @@ ALLOW = [
     (SCHOOL, "change", "that person is now in your party",
      "vanilla's shop advisor ($0260), kept byte for byte: 'now' is the moment you look at the shop screen"),
     (GUIDE, "internal", "Missiles lock on!", "a boss's own line, quoted from the screen"),
+    (BOOKLET, "ff6", "A Final Fantasy III adventure", "the cover's band: the cartridge's name"),
+    (BOOKLET, "ff6", "The world of Final Fantasy III", "the cover's subtitle: the cartridge's name"),
+    (BOOKLET, "ff6", "Final Fantasy III or Octopath Traveler", "the legal note names the games as sold"),
     (README, "version", "releases/tag", "the link to the latest release"),
     (README, "version", "in development", "which version main is: for someone choosing a download"),
-    (README, "version", "from v0.28 and later load", "the README's one line for someone with an older save; "
-     "it points at the guide's Saves section"),
+    (SCHOOL, "enemy", "you attack party members", "vanilla's status advisor ($026A), kept byte for byte"),
 ]
 
 
@@ -168,13 +190,14 @@ def load(root=ROOT):
     texts = json.load(open(os.path.join(root, SCHOOL), encoding="utf8"))["text"]
     out[SCHOOL] = [(i, texts[i].replace("{page}", " ").replace("{n}", " "), i, False) for i in SCHOOL_IDS]
     # the README's player part
-    lines, sec = [], 0
+    lines, sec, saves = [], 0, False
     for n, line in enumerate(open(os.path.join(root, README), encoding="utf8").read().split("\n"), 1):
         if line.startswith("## Building"):
             break
         if re.match(r"#+ ", line):
             sec += 1
-        lines.append((n, line, sec, False))
+            saves = bool(re.match(r"#+ Saves\b", line))
+        lines.append((n, line, sec, saves))
     out[README] = lines
     return out
 
@@ -210,6 +233,19 @@ def check(files):
                 m = re.search(pat, line, re.I if pat.islower() else 0)
                 if m:
                     fail(path, n, "internal", repr(m.group(0)), line)
+            plain = QUOTED.sub(" ", line)
+            for pat in ENEMY:
+                m = re.search(pat, plain, re.I)
+                if m:
+                    fail(path, n, "enemy", "%r: say enemy (or character)" % m.group(0), line)
+            if path == BOOKLET:
+                m = re.search(FF3, line)
+                if m:
+                    fail(path, n, "ff6", "the booklet calls the game FF6", line)
+            bare = PAREN.sub(" ", plain)
+            for prose, screen in SCREEN.items():
+                if re.search(r"\b%s\b" % re.escape(prose), bare):
+                    fail(path, n, "screen", "%r: the screen says %s" % (prose, screen), line)
             gloss = re.sub("|".join(ELEMENT_GLOSS), "", line)
             for pat in ELEMENT:
                 m = re.search(pat, gloss, re.I)
@@ -269,6 +305,11 @@ def selftest():
         mutant(GUIDE, "### Sabin", "Aura Bolt is holy.", "element"),
         mutant(GUIDE, "### Shadow", "Dullahan is weak to his throws.", "anchor"),
         mutant(BOOKLET, "Boost Points", "Save your points for MagiMaster.", "anchor"),
+        mutant(GUIDE, "### Strago", "Strago learns a Lore when a monster casts it.", "enemy"),
+        mutant(BOOKLET, "Boost Points", "Each living party member earns a point.", "enemy"),
+        mutant(BOOKLET, "Boost Points", "L and R choose a target, as in Final Fantasy III.", "ff6"),
+        mutant(GUIDE, "### Relm", "Masterpiece gives every ally a point.", "screen"),
+        mutant(BOOKLET, "Boost Points", "The Storm Dragon on Mt. Zozo absorbs Wind.", "screen"),
     ])
     # and each allowed line is in the tree (an allowance nothing uses is a stale one)
     for path, rule, phrase, _why in ALLOW:
@@ -280,7 +321,13 @@ def selftest():
     f[GUIDE] = f[GUIDE] + [(9999, "MagiMaster, the boss of the Magi tower where you find Strago", 9999, False)]
     passed = not check(f)
     print("selftest: anchor   %s  <- the owner's example passes" % ("ok" if passed else "WRONGLY CAUGHT"))
-    return 0 if ok and passed else 1
+    # quoted screen text and a gloss in parentheses pass
+    f = {k: list(v) for k, v in files.items()}
+    f[GUIDE] = f[GUIDE] + [(9998, 'The screen says "Another monster appeared!" on Mt. Zozo when the Storm Drgn (Storm Dragon) '
+                                  'arrives.', 9998, False)]
+    quoted = not check(f)
+    print("selftest: enemy    %s  <- quoted screen text and a gloss pass" % ("ok" if quoted else "WRONGLY CAUGHT"))
+    return 0 if ok and passed and quoted else 1
 
 
 def main():
