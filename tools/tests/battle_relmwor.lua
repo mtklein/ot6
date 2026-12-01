@@ -368,7 +368,7 @@ local function judge()
   if stage == 1 then
     H.assertEq(seen ~= nil and seen.mode == 5, true, "Sketch opened the painter's list")
     for i, id in ipairs(ORDER) do
-      local cell = ((i - 1) % 4) * 2 + (i - 1) // 4
+      local cell = i - 1                    -- one entry per row since #573
       local c = seen.cells[cell]
       H.log(string.format("[relmwor] cell %d: $%02X at %d MP", cell, c.id, c.qty))
       H.assertEq(c.id, id, string.format("cell %d holds row $%02X", cell, id))
@@ -418,7 +418,7 @@ local function judge()
     H.assertEq(seen ~= nil and seen.who == GOGO and seen.mode == 5, true, "GOGO's Sketch opened RELM's list")
     local same = true
     for i, id in ipairs(ORDER) do
-      if seen.cells[((i - 1) % 4) * 2 + (i - 1) // 4].id ~= id then same = false end
+      if seen.cells[i - 1].id ~= id then same = false end   -- one entry per row since #573
     end
     H.assertEq(same, true, "GOGO's list holds RELM's eight rows")
     local ex = lastExec(relm * 2, GESTURE)

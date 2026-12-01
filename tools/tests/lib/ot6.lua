@@ -5521,7 +5521,7 @@ function M.hudScreenWatch()
     end
     if #bad > 0 then
       S.bad = S.bad + 1
-      if not S.first then S.first = M.frame end
+      if not S.first then S.first, S.firstWhy = M.frame, bad[1] end
       for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d %s", M.frame, b)) end
       if shots and S.bad <= 40 then M.liveShot() end
     end
@@ -20663,14 +20663,22 @@ function M.fuseEngage(talk, species, what, tries)
       if here() then return M.logStep(string.format("[fuse] %s: its battle is up (try %d)", what, tries + 1)) end
       M.assertEq(tries < 4, true, what .. ": the talk opened its battle within four tries")
       return M.seqStep({
-        M.logStep(string.format("[fuse] %s: a random battle opened on the talk's step; it is fought out", what)),
-        -- (by the tactical fight driver, as the routes fight their random battles: wt/v052-tg-wor1's replay drew
-        -- one below Atma that the plain Fights of M.kitBattle lost, every member at 0 HP,
-        -- build/attempts/wt/v052-tg-wor1/regen1/red/battle_atma-red.log)
+        M.logStep(string.format("[fuse] %s: a random battle opened on the talk's step; the party runs from it",
+          what)),
+        -- These suites test the boss, not play, so the incidental random battle is run from (held L+R, as a
+        -- player can), and fought out only when its formation cannot be run from (the tactical fight driver, as
+        -- the routes fight theirs).  Fighting every one lost the suite twice: wt/v052-tg-wor1's replay (plain
+        -- Fights, every member at 0 HP, build/attempts/wt/v052-tg-wor1/regen1/red/battle_atma-red.log) and the
+        -- v0.55 RC replay (the tactical driver wiped in formation $1AA below Atma,
+        -- build/attempts/wt/v055-rc/repairs/)
+        M.fleeBattle(9000, { onCantRun = "return" }),
         M.lazy(function()
+          if M.fleeOutcome ~= "cantrun" then
+            return M.logStep(string.format("[fuse] %s: the random battle ended (%s)", what, tostring(M.fleeOutcome)))
+          end
           local F = M.fightDriverFor("fuseEngage", { tactical = true, boost = true, items = true, healPercent = 55 }, {})
           return M.driveUntil(function() return not M.battleLoadStarted() end, 60000,
-            { M.call(function() F.frame() end) }, what .. ": the random battle fought out")
+            { M.call(function() F.frame() end) }, what .. ": the random battle, which cannot be run from, fought out")
         end),
         M.waitUntil(function() return not M.battleLoadStarted() and M.hasControl() and M.tileAligned() end, 9000,
           what .. ": the field again after the random battle", 2),
@@ -27377,7 +27385,7 @@ function M.run(opts, steps)
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
         if S.bad > 0 then
           M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
-            .. "first f%d (the [hudscreen] lines above say how)", S.bad, S.first))
+            .. "first f%d: %s (the [hudscreen] lines above say how)", S.bad, S.first, S.firstWhy or "?"))
           stopRun(1)
           return
         end

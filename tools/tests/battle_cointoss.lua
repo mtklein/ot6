@@ -63,15 +63,15 @@ local COIN = 0x59
 local RANGED = 0x08     -- OT6_RANGED: the coins' class (OT6_CLS_COIN; special $08 until #566)
 
 local function checkList(l)
-  local want = { [0] = 0x5C, 0xFF, 0x59, 0xFF, 0x5A, 0xFF, 0x5B, 0xFF }
+  local want = { [0] = 0x5C, 0x59, 0x5A, 0x5B, 0xFF, 0xFF, 0xFF, 0xFF }   -- one entry per row since #573
   for i = 0, 7 do
     H.assertEq(l.ids[i], want[i], string.format("the table's cell %d", i))
   end
   H.assertEq(l.mode, 4, "the Tools shell is in setzer mode ($6168 = 4)")
-  H.assertEq(l.qty[6], 99, "Jackpot is drawn at 99 MP")
-  H.assertEq(l.qty[2] + l.qty[4], 0, "Coin Toss and Hired Help draw no MP price")
-  H.assertEq(l.flags[2], 0x6A, "Coin Toss targets the enemy side (GP Rain's $6A)")
-  H.assertEq(l.flags[4], 0x43, "Hired Help targets one enemy ($43)")
+  H.assertEq(l.qty[3], 99, "Jackpot is priced at 99 MP")
+  H.assertEq(l.qty[1] + l.qty[2], 0, "Coin Toss and Hired Help are priced at no MP")
+  H.assertEq(l.flags[1], 0x6A, "Coin Toss targets the enemy side (GP Rain's $6A)")
+  H.assertEq(l.flags[2], 0x43, "Hired Help targets one enemy ($43)")
 end
 
 -- A Zombie on the party side does not move SETZER's aim; SETZER Zombied

@@ -336,6 +336,20 @@ end
 -- The cap: its run ended at f29,055 with the telegraph's cases (wt/v051-tg-wob1), so 60,000 is about 2x the longest.
 H.run({ maxFrames = 60000 }, {
   H.loadState(DOOR),
+  -- DECLARED (state_write_waivers.txt): EDGAR's MP topped up to his maximum
+  -- at the door, as a Tent would.  The river deals its fights with no field
+  -- menu between them, so his pool is whatever they left (the v0.55 RC
+  -- replay's fixture: 1 MP, and AutoCrossbow, the party's Ranged key, could
+  -- not be paid: "[boost] slot 0 want 0 -> 0 on $AA -- 1 MP of 1 cannot pay
+  -- even the unboosted 4"; the party fell before the break).  A precondition
+  -- of the property under test (the break, then TERRA's Fire), not play.
+  H.call(function()
+    local a = 0x1600 + 37 * EDGAR + 0x0D          -- his record's current MP, then max MP
+    local mp0, mx = H.readWord(a), H.readWord(a + 2)
+    H.assertEq(mx >= 4, true, "EDGAR's MP maximum pays an AutoCrossbow (4)")
+    if mp0 < mx then H.writeWord(a, mx) end
+    H.log(string.format("[ultros1] EDGAR's MP at the door %d of %d: topped up to %d (declared)", mp0, mx, mx))
+  end),
   -- the fixture is the dialog before his battle, waiting on a press: page it
   -- (A, edge-tapped, only while a dialog waits) until the battle loads.  How
   -- long that press waits is what a seed shift varies, so the fight is drawn

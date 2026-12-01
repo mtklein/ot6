@@ -61,7 +61,7 @@ local function branch(name, kHp)
         H.writeByte(0x3EE5 + eT, H.readByte(0x3EE5 + eT) | 0x02)
         H.assertEq((H.readByte(0x3EE5 + eK) & 0x02) == 0 and hp * 8 > maxK, true,
           name .. ": K is not near fatal")
-        obs = { opp = 0, cover = 0, at = nil }
+        obs = { opp = 0, cover = 0, at = nil, above = name == "above half" }
         res[name].tries = res[name].tries + 1
         H.log(string.format("[knight] %s, encounter %d try %d: %s at %d of %d HP, %s at 1 of %d and near fatal; "
           .. "%d idle frames", name, encounters, k, NAMES[K], hp, maxK, NAMES[T], maxT, (k - 1) * IDLE))
@@ -122,8 +122,36 @@ H.run({ maxFrames = 900000 }, {
     local gate, commit = H.sym("Ot6KnightGate"), H.sym("Ot6CoverBP")
     emu.addMemoryCallback(function()
       if obs and (emu.getState()["cpu.x"] & 0xFF) == eK then
-        obs.opp = obs.opp + 1
-        obs.at = obs.at or H.frame
+        -- an opportunity is a gate question about K that vanilla's CheckCoverTarget would then take: K present,
+        -- controlling nothing, not seized, and none of its refusing statuses ($3EE4 & $A0D2: Zombie, Clear,
+        -- Petrify, Death, Muddle, Sleep; $3EF8 & $3210: Stop, Freeze, Hide, ...).  A K the draw has put to sleep
+        -- or muddled cannot cover whatever the gate says (the v0.55 RC replay: LOCKE, asked about at full HP,
+        -- covered nothing, build/attempts/wt/v055-rc/repairs/)
+        local able = (H.readWord(0x3AA0 + eK) & 1) == 1 and (H.readWord(0x32B8 + eK) & 0x8000) ~= 0
+          and (H.readWord(0x3358 + eK) & 0x8000) ~= 0 and (H.readWord(0x3EE4 + eK) & 0xA0D2) == 0
+          and (H.readWord(0x3EF8 + eK) & 0x3210) == 0
+        -- and K still stands on the branch's side of half its max HP when T is attacked: an earlier hit of the
+        -- same turn can take K below half (the v0.55 RC replay: LOCKE staged at 619 of 619 was at 300 when the gate
+        -- was asked, and the gate rightly refused him)
+        local hp, mx = H.readWord(0x3BF4 + eK), H.readWord(0x3C1C + eK)
+        local side = (hp * 2 >= mx) == obs.above and (H.readWord(0x3EE4 + eK) & 0x0200) == 0
+        if able and not side then
+          obs.off = (obs.off or 0) + 1
+          if obs.off <= 3 then
+            H.log(string.format("[knight] f%d the gate asked about K at %d of %d HP: not the %s branch's side of half, "
+              .. "not an opportunity", H.frame, hp, mx, obs.above and "above" or "below"))
+          end
+        elseif able then
+          obs.opp = obs.opp + 1
+          obs.at = obs.at or H.frame
+        else
+          obs.unable = (obs.unable or 0) + 1
+          if obs.unable <= 3 then
+            H.log(string.format("[knight] f%d the gate asked about K, who cannot cover now (status $%04X $%04X, "
+              .. "control $%04X, seize $%04X): not an opportunity", H.frame, H.readWord(0x3EE4 + eK),
+              H.readWord(0x3EF8 + eK), H.readWord(0x32B8 + eK), H.readWord(0x3358 + eK)))
+          end
+        end
       end
     end, emu.callbackType.exec, gate, gate)
     emu.addMemoryCallback(function()

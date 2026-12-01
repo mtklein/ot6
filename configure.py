@@ -1145,8 +1145,21 @@ for tag, t, mutant, want in (
         ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
         # #573 point 3: the flashback's soldiers held to no HUD at all on the
         # screen watch (battle_flashmark runs it), a gauge or a mark brought back
-        ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "which has no gauge"),
-        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "which has no gauge")):
+        # (the lead: the screen watch's first violation, named in its FAIL
+        # line; the mark: the suite's own staged-mark assertion fires first)
+        ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "has no gauge, but its line"),
+        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "no mark is staged for a soldier"),
+        # #573 round three: the price on the cursor's move (battle_mantrarefuse
+        # walks SABIN's Blitz list) on kitlag; the Dance list's price and
+        # layout (battle_densekits, MOG's list) on danceneeded and dancegap.
+        # They Continue captures, so they sit in this loop, which passes the
+        # suite's TEST_ENV (the v0.55 replay: without it they ran nothing)
+        ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
+        ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
+        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3"),
+        # v0.55 review: the storm dragon's recovered count drawn within 60
+        # frames the HUD is drawn (battle_stormdrgn's window) on noupload
+        ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1204,16 +1217,7 @@ for tag, t, mutant, want in (
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
-        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
-        # #573 round three: the price on the cursor's move (battle_mantrarefuse
-        # walks SABIN's Blitz list) on kitlag; the Dance list's price and
-        # layout (battle_densekits, MOG's list) on danceneeded and dancegap
-        ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
-        ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
-        ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3"),
-        # v0.55 review: the storm dragon's recovered count drawn within 60
-        # frames the HUD is drawn (battle_stormdrgn's window) on noupload
-        ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count")):
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

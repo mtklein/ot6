@@ -232,13 +232,13 @@ H.run({ maxFrames = 60000 }, {
     H.log("[edgar] tool ids = { " .. table.concat(list, " ") .. " }")
     assert(idx, "AutoCrossbow in the tools list")
     H.log(string.format("[edgar] AutoCrossbow at tools index %d", idx))
-    H.vars.xbowRow, H.vars.xbowRight = math.floor(idx / 2), (idx % 2) == 1
+    H.vars.xbowRow, H.vars.xbowRight = idx, false   -- one entry per row since #573: Down idx times
     H.screenshot("naturalmp_tools_open")
   end),
   H.cond(function() return H.vars.xbowRight end, { tap("right", 16) }, {}),
   (function()
     local steps = {}
-    for _ = 1, 3 do
+    for _ = 1, 7 do
       steps[#steps + 1] = H.cond(function()
         if (H.vars.xbowSteps or 0) < H.vars.xbowRow then
           H.vars.xbowSteps = (H.vars.xbowSteps or 0) + 1

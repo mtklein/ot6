@@ -219,9 +219,8 @@ local function decide()
     local press = mode:sub(1, 7) == "confirm"
     if st == ST_CMD then btn = toCmd(act, CMD_STEAL)
     elseif st == ST_THIEF then
-      local curRow = H.readByte(KROW + act)
-      if H.readByte(KCOL + act) ~= 0 then btn = "left"
-      elseif curRow < row then btn = "down"
+      local curRow = H.kitEntry(act)        -- one column since #573: scroll + row
+      if curRow < row then btn = "down"
       elseif curRow > row then btn = "up"
       elseif press then btn = "a"
       else btn = nil end                    -- parked: hold for the reads
@@ -254,7 +253,7 @@ end
 local function parkedOnBestow()
   return H.battleLoadStarted() and H.readByte(MENU) ~= 0
      and (H.readByte(ACTOR) & 3) == locke and H.readByte(MSTATE) == ST_THIEF
-     and H.readByte(KROW + locke) == BESTOW_ROW and H.readByte(KCOL + locke) == 0
+     and H.kitEntry(locke) == BESTOW_ROW
 end
 
 -- ------------------------------------------------- the refusal assertion --
@@ -292,7 +291,7 @@ local function assertRefused()
     .. "choosing", label))
   H.assertEq(H.readByte(ACTOR) & 3, locke, string.format(
     "%s: ...and it is still LOCKE's window", label))
-  H.assertEq(H.readByte(KROW + locke), BESTOW_ROW, string.format(
+  H.assertEq(H.kitEntry(locke), BESTOW_ROW, string.format(
     "%s: the cursor is still on the refused row", label))
   H.assertEq(H.readByte(CLOSEFLAG), 0, string.format(
     "%s: the window was never told to close ($7bcb)", label))
@@ -419,7 +418,7 @@ H.run({ maxFrames = 90000 }, {
   H.waitFrames(30),
   H.call(function()
     H.assertEq(H.readByte(KITMODE), 0x03, "the thief submenu is up (w7e6168 == 3)")
-    H.assertEq(H.readByte(ILIST + BESTOW_ROW * 6), ID_BESTOW,
+    H.assertEq(H.readByte(ILIST + BESTOW_ROW * 3), ID_BESTOW,   -- one entry per row since #573
       "row 2 is the Bestow id")
     local aS, aB = attrOf(NM.Steal), attrOf(NM.Bestow)
     H.log(string.format("[bestow-0bp] bank=%d mp=%d -> attr Steal=%s Bestow=%s",
