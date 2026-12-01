@@ -6143,10 +6143,12 @@ DrawDmgNumSprites:
         sbc     $40
         sta     $36
         shorta0
-        lda     $38         ; $38 = y position
-        sec
-        sbc     $3c
-        sta     $38
+@masslift:                  ; (mutant_rom.py's seam: the mass numeral's lift)
+        jsl     Ot6NumLift_ext  ; ot6 (v0.55 RC): a hit on five or more
+        nop                     ;   targets draws here, not in _c12cc2; the
+        nop                     ;   same lift ($3a is 4+ for a monster, from
+        nop                     ;   _c12bfc) (was lda $38 / sec / sbc $3c /
+                                ;   sta $38)
         lda     $71         ; next available sprite
         longa
         asl2
@@ -10857,12 +10859,12 @@ DrawToolsListText:
         sta     w7e5755+11       ; set 2nd item id
         lda     w7e6168         ; ot6: blitz mode? both rows hand off to bank F0.
         bne     @blitz          ;   blitz swaps both names to AttackName ($0f) and
-        jsl     Ot6ToolRowDecorate ; real tools: stamp each MP cost (leading, before
-        bra     @tfr               ;   the name).  the logic lives in the battle
-@blitz: jsl     Ot6BlitzRowDecorate ; object, so C1 pays one jsl either way
-@tfr:   jsl     Ot6KitRowDraw   ; ot6 #573: the row drawn, then its price laid at
-        nop2                    ;   columns 27-28 whatever its name's width (was
-                                ;   `jsr InitListTextTfr / jsr DrawListText`)
+        jsl     Ot6ToolRowDecorate ; real tools: the row's grey, its price kept
+        bra     @tfr               ;   for the side window (no price drawn).
+@blitz: jsl     Ot6BlitzRowDecorate ;   the logic lives in the battle object,
+                                ;   so C1 pays one jsl either way
+@tfr:   jsl     Ot6KitRowDraw   ; ot6 #573: the row drawn (was `jsr
+        nop2                    ;   InitListTextTfr / jsr DrawListText`)
         ply
         rts
 
@@ -49263,6 +49265,7 @@ Ot6WhelkIntro:
         .byte   $0e,$03,$20,$aa,$9e,$0f,$01,$0b         ; WEDGE: Alright already!
         .byte   $10,$ff                                 ; close the window; end
 .assert BattleEventScript::_5 = Ot6WhelkIntro, error, "battle event 5 must point at Ot6WhelkIntro"
+.assert BattleNMI = $c10ba7, error, "the battle NMI entry is pinned at $C10BA7"
 
 ; ------------------------------------------------------------------------------
 
@@ -49344,12 +49347,15 @@ ItemJumpThrowAnim:
 ; is modal inside a gfx command), so "ticked by WaitFrame" meant "most
 ; of an interactive battle" rather than "animating".
 ;
-; discipline: no btlgfx_code size change (battle-NMI code addresses
-; $C10BA7/$C10C17/$C10C1B/$C10CA4 are pinned, and the
-; bank sits $23 bytes short of full), so the wrapper lives in the pinned
-; ot6_c1 tail segment (ld65 raises an overlap error if btlgfx_code ever
-; grows into it) and the flag writes happen in bank F0 (the $57ba-$57bf
-; strip keeps its bank-F0-only writer invariant).
+; discipline: the wrapper lives in the pinned ot6_c1 tail segment, not in
+; btlgfx_code (the bank is nearly full), and the flag writes happen in bank
+; F0 (the $57ba-$57bf strip keeps its bank-F0-only writer invariant).  What
+; is guaranteed of C1's layout is only this: ld65 raises an overlap error if
+; btlgfx_code grows into the ot6_c1 tail, and the battle NMI's entry is
+; asserted at $C10BA7 (below).  btlgfx_code is NOT vanilla byte for byte:
+; OT6's splices move labels inside it (from $C10D7D on, by up to a few
+; dozen bytes either way), so nothing outside the bank may hardcode a C1
+; address past the NMI; it imports the symbol.
 ; dispatch is `jmp (BtlGfxTbl,x)` from ExecBtlGfx_ext, so the wrapper
 ; owns the frame: jsl into the real BtlGfx_04 (its rtl lands back here),
 ; then clear the flag and rtl to ExecBtlGfx's caller.  BtlGfx_04 reads

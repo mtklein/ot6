@@ -290,8 +290,13 @@ Ot6ThiefBanner:
 
 ; [ the thief list's cursor kept on a listed row ]
 ; n = the listed entries (Ot6ThiefListOpen packs them, so any $ff is past the
-; last), one per row (#573).  The entry under the cursor is scroll + row; one
-; past the last moves back to the last.  in: a8/i16, db = $7e, y = the slot.
+; last), one per row (#573), four rows shown.  The entry under the cursor is
+; scroll + row; one past the last moves back to the last.  And the scroll is
+; held to n - 4 at most (0 for a list of four or fewer): a list that shrank
+; between opens (another kit's longer list left the shared scroll, or a row
+; was taken back) would otherwise open scrolled past its end, its last rows
+; blank.  The cursor stays on its entry (or the last) as the scroll comes
+; back.  in: a8/i16, db = $7e, y = the slot.
 ; Preserves a, x, y and P.  (Relm's and the Rune Knight's lists share it.)
 .proc Ot6ThiefClamp
         .a8
@@ -320,17 +325,23 @@ Ot6ThiefBanner:
         clc
         adc     $8967,y         ; the entry under the cursor
         cmp     1,s
-        bcc     @fine
-        beq     @fine
-        lda     1,s
+        bcc     :+
+        lda     1,s             ; past the last: the last
+:       pha                     ; 1,s entry, 2,s last
+        lda     2,s
         sec
-        sbc     $895f,y
-        bcs     :+              ; the last is on the window
-        lda     1,s             ; (above it: put it at the top)
-        sta     $895f,y
-        lda     #0
-:       sta     $8967,y
-@fine:  pla
+        sbc     #3              ; the furthest scroll: last - 3 (n - 4)
+        bcs     :+
+        lda     #0              ; four or fewer: no scroll
+:       cmp     $895f,y
+        bcs     :+              ; the scroll is within it
+@clampscroll:                   ; (mutant_rom.py's seam: the scroll held)
+        sta     $895f,y         ; scrolled past the end: pulled back
+:       pla                     ; the entry
+        sec
+        sbc     $895f,y         ; its row at this scroll (0-3)
+        sta     $8967,y
+        pla                     ; drop last
 @done:  lda     #0
         sta     $8963,y         ; one column
         plx

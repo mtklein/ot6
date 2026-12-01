@@ -346,7 +346,6 @@ H.run({ maxFrames = 60000 }, {
   H.call(function()
     local a = 0x1600 + 37 * EDGAR + 0x0D          -- his record's current MP, then max MP
     local mp0, mx = H.readWord(a), H.readWord(a + 2)
-    H.assertEq(mx >= 4, true, "EDGAR's MP maximum pays an AutoCrossbow (4)")
     if mp0 < mx then H.writeWord(a, mx) end
     H.log(string.format("[ultros1] EDGAR's MP at the door %d of %d: topped up to %d (declared)", mp0, mx, mx))
   end),

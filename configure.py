@@ -994,6 +994,10 @@ MUTANTS = {
     # blank word 0 (its pip stays in the band twin, A4)
     "hudscroll": ("@flushscroll=eaeaeaeaeaea", None, None),
     "numline": ("@numline=80", None, None),
+    # v0.55 RC review: the mass-numeral path (a hit on five or more targets,
+    # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
+    # $38): those numerals land on the shield lines
+    "masslift": ("@masslift=a53838e53c8538", None, None),
     "hudclamp": ("@clamp+1=ff", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
@@ -1020,6 +1024,14 @@ MUTANTS = {
     # `lda #$03` operand): the names in the cursor's columns
     "danceneeded": ("Ot6DanceNeedSet=60", None, None),
     "dancegap": ("Ot6DanceRowBuild+20=01", None, None),
+    # v0.55 RC review: R in the Dance list priced vanilla's two-column cell
+    # (row * 2 + scroll: `lda $893b,y / asl / adc $8937,y`) instead of the
+    # entry (scroll + row): a scrolled cursor prices an empty cell or another
+    "danceraise": ("@raisedance=b93b890a793789", None, None),
+    # v0.55 RC review: Ot6ThiefClamp moves the cursor but not the scroll
+    # (the pull-back's store made three nops): a list that shrank under a
+    # scrolled window opens past its end, a blank row in it
+    "thiefscroll": ("@clampscroll=eaeaea", None, None),
     # #573 round three: a monster line's cells blanked in place again at the
     # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
     # shadow line and the lead cell), so a flush that lands inside the
@@ -1146,9 +1158,11 @@ for tag, t, mutant, want in (
         # #573 point 3: the flashback's soldiers held to no HUD at all on the
         # screen watch (battle_flashmark runs it), a gauge or a mark brought back
         # (the lead: the screen watch's first violation, named in its FAIL
-        # line; the mark: the suite's own staged-mark assertion fires first)
+        # line; the mark: the watch's mark rule, "a mark ... is staged for
+        # monster k ... which has no gauge", logged on the frame the suite's
+        # own staged-mark assertion also fires)
         ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "has no gauge, but its line"),
-        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "no mark is staged for a soldier"),
+        ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "is staged for monster"),
         # #573 round three: the price on the cursor's move (battle_mantrarefuse
         # walks SABIN's Blitz list) on kitlag; the Dance list's price and
         # layout (battle_densekits, MOG's list) on danceneeded and dancegap.
@@ -1157,6 +1171,8 @@ for tag, t, mutant, want in (
         ("mantrarefuse_kitlag", "battle_mantrarefuse", "kitlag", "the kit window's layout"),
         ("densekits_danceneeded", "battle_densekits", "danceneeded", "dance: the side window says"),
         ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3"),
+        ("densekits_danceraise", "battle_densekits", "danceraise", "RULE dance-raise"),
+        ("densekits_thiefscroll", "battle_densekits", "thiefscroll", "RULE thief-scroll"),
         # v0.55 review: the storm dragon's recovered count drawn within 60
         # frames the HUD is drawn (battle_stormdrgn's window) on noupload
         ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count")):
@@ -1211,6 +1227,9 @@ for mutant in ("hudscroll", "pipgone", "hudstage"):
 # (359 frames).  The legs boot their graph fixtures; nothing is published.
 for tag, t, mutant, want in (
         ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
+        # v0.55 RC review: a hit on five or more targets (EDGAR's volley on
+        # five Rhobites, the formation staged) on masslift: its numerals on the lines
+        ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's

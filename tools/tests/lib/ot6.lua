@@ -5104,6 +5104,19 @@ end
 -- flash or a fade is not seen (and not judged) on those frames.
 -- Returns a list of violation strings (empty: the frame is clean) and a
 -- summary { lines = n live, shown = n found on screen }.
+-- What it anchors on, and so cannot see: every line is taken from OT6_SHADOW
+-- (M.HUD_SHADOW, the builder's record of where each slot's line was last
+-- written in the map).  The glyphs searched for are the lead words of the
+-- lines the shadow names, the whole/hidden and edge tests read the six map
+-- cells at the shadow's place, a numeral or a hide is matched to the lead
+-- found nearest the shadow's cell, and a slot whose shadow is 0 is "line-off"
+-- and not looked for.  So a line the map holds where the shadow does not
+-- say (a stale line left after its shadow was cleared, or one written
+-- elsewhere) is judged only if its lead word is also some live line's lead,
+-- and only by the box rule; a cell that is not a lead (a count or a
+-- weakness glyph) is never searched for alone; and nothing under a
+-- colour-math tint, a fade, a window mask or a sprite over the lead is seen
+-- (those frames are counted as hides, by reason, not judged).
 M.HUD_SHADOW, M.HUD_LEADS = 0xECF1, 0xEE2C
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
@@ -5317,6 +5330,60 @@ function M.hudScreenCheck(buf, width)
   -- The first version compared OAM y with the map row (120+8 > 128 false)
   -- and passed the "369" whose last row lay on the line's first.
   local oam = emu.memType.snesSpriteRam
+  -- the found lead of monster k's line (the one nearest its map cell, within
+  -- a cell), or nil
+  local function leadOf(k)
+    local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+    local at, bestd = nil, 99
+    if cur ~= 0 then
+      local mx, my = ((cur - 1) & 31) * 8, (((cur - base) >> 5) & 31) * 8
+      for _, f in ipairs(sum.leadsFound or {}) do
+        local d = math.max(math.abs(f[1] - mx), math.abs(f[2] - my))
+        if d <= 8 and d < bestd then at, bestd = f, d end
+      end
+    end
+    return at
+  end
+  -- the mass numerals (v0.55 RC review): a hit on five or more targets
+  -- draws its numerals in DrawDmgNumSprites, not _c12cc2's threads: with
+  -- w7e7b3e set, target 4 + k's numeral is enabled in w7e7b3f + 4 + k and
+  -- drawn as two 16x16 sprites, tiles T and T + 2 (T = _c2e398's byte for
+  -- the target: $80-$8C, $A0, $A4 for the six monsters), name table 0,
+  -- attribute $38 or $3A (palette 4 or 5, no monster mask).  The same rule:
+  -- no such sprite's digits (its rows 0-7) on its own monster's line.
+  if M.readByte(0x7b3e) ~= 0 then
+    local tbl = M.sym("_c2e398") & 0x3FFFFF
+    for tg = 4, 9 do
+      if (M.readByte(0x7b3f + tg) & 0x7F) ~= 0 then
+        local k = tg - 4
+        sum.massNumeral = (sum.massNumeral or 0) + 1
+        local at = leadOf(k)
+        local T = M.readRomByte(tbl + tg)
+        if at then
+          local lx0, ltop = at[1], at[2]
+          for i = 0, 127 do
+            local attr = emu.read(i * 4 + 3, oam)
+            local sy = emu.read(i * 4 + 1, oam)
+            local tile = emu.read(i * 4 + 2, oam)
+            local pal = (attr >> 1) & 7
+            if sy < 224 and (attr & 1) == 0 and (pal == 4 or pal == 5) and (tile == T or tile == T + 2) then
+              local hi = emu.read(512 + (i >> 2), oam)
+              local sx = emu.read(i * 4, oam) + (((hi >> ((i & 3) * 2)) & 1) == 1 and -256 or 0)
+              sum.massSeen = sum.massSeen or {}
+              sum.massSeen[k] = true
+              local dy0 = sy + M.HUD_SPRITE_DY
+              if sx + 16 > lx0 and sx < lx0 + 48 and dy0 + 8 > ltop and dy0 < ltop + 8 then
+                bad[#bad + 1] = string.format("a mass damage numeral's sprite (tile $%02X) at OAM (%d,%d) (digits on "
+                  .. "buffer rows %d-%d) lies on line %d's cells (buffer x %d-%d, y %d-%d)", tile, sx, sy, dy0, dy0 + 7,
+                  k, lx0, lx0 + 47, ltop, ltop + 7)
+                break
+              end
+            end
+          end
+        end
+      end
+    end
+  end
   for t = 0, 3 do
     local tg = M.readByte(0x631e + t)
     if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
@@ -5467,6 +5534,13 @@ function M.hudScreenWatch()
     if sum.scrolled then S.scrolled = S.scrolled + 1 end
     if sum.numeral then S.numerals = (S.numerals or 0) + 1 end
     if sum.numSeen then S.numDrawn = (S.numDrawn or 0) + 1 end   -- a monster's numeral on the screen by its line
+    if sum.massNumeral then S.massFrames = (S.massFrames or 0) + 1 end   -- a hit on 5+ targets' numerals up
+    if sum.massSeen then
+      local n = 0
+      for _ in pairs(sum.massSeen) do n = n + 1 end
+      S.massDrawn = (S.massDrawn or 0) + 1
+      S.massMost = math.max(S.massMost or 0, n)      -- the most monsters with one drawn by its line at once
+    end
     S.nogauge = (S.nogauge or 0) + (sum.nogauge or 0)
     S.hides = S.hides or {}
     for k = 0, 5 do
@@ -5481,12 +5555,25 @@ function M.hudScreenWatch()
         if r then
           h[r] = h[r] or { eps = 0, frames = 0 }
           h[r].eps = h[r].eps + 1
+          S.hidesAll = S.hidesAll or {}
+          S.hidesAll[r] = S.hidesAll[r] or { eps = 0, frames = 0, single = 0 }
+          S.hidesAll[r].eps = S.hidesAll[r].eps + 1
           S.epsAll = (S.epsAll or 0) + 1
           if S.epsAll <= (OT6_HUDHIDE_MAX or 400) then print(string.format("[hudhide] f%d slot %d %s", M.frame, k, r)) end
         end
         h["cur" .. k] = r
       end
-      if r then h[r].frames = h[r].frames + 1 end
+      if r then
+        h[r].frames = h[r].frames + 1
+        S.hidesAll[r].frames = S.hidesAll[r].frames + 1
+      end
+    end
+    -- a line hidden while it is the only one hidden this frame (a single
+    -- line's hide, whatever the others do): counted per reason for the run
+    do
+      local only, n1 = nil, 0
+      for k = 0, 5 do if sum.hidden[k] then n1 = n1 + 1; only = sum.hidden[k] end end
+      if n1 == 1 then S.hidesAll[only].single = S.hidesAll[only].single + 1 end
     end
     -- A7: some living, shown monsters' lines hidden while others show (the
     -- rule hides them all at once; one goes alone only with its monster)
@@ -5553,6 +5640,16 @@ end
 -- row in Lore's window, the entry scroll ($8937) + row ($893B).
 -- Returns a list of violation strings and the counts { lines, named }.
 M.KIT_LINES = { 0x7C20, 0x7C60, 0x7CA0, 0x7CE0, 0x7D20 }
+-- the side window's price as the screen shows it (map word $6AF7, seven
+-- words: a digit is a low byte $08-$11), or nil when the line holds none
+function M.kitSideNeed()
+  local vr, cur = emu.memType.snesVideoRam, nil
+  for i = 0, 6 do
+    local lo = emu.readWord((0x6AF7 + i) * 2, vr) & 0xFF
+    if lo >= 0x08 and lo <= 0x11 then cur = (cur or 0) * 10 + (lo - 0x08) elseif cur then break end
+  end
+  return cur
+end
 function M.kitListCheck()
   local vr = emu.memType.snesVideoRam
   local bad, sum = {}, { lines = 0, named = 0 }
@@ -5578,11 +5675,69 @@ function M.kitListCheck()
   end
   local a = M.readByte(0x62CA) & 3
   local dance = M.readByte(0x7BC2) == 0x21
+  -- no blank row while entries lie below: the scroll is at most n - 4 (the
+  -- window shows four rows; v0.55 RC review, a list that shrank between
+  -- opens opened scrolled past its end)
+  do
+    local n = 0
+    for i = 0, 7 do
+      local v = dance and M.readByte(0x267E + i) or M.readByte(0x4005 + i * 3)
+      if v ~= 0xFF then n = n + 1 end
+    end
+    local scroll = dance and M.readByte(0x8937 + a) or M.readByte(0x895F + a)
+    if n > 0 and scroll > math.max(0, n - 4) then
+      bad[#bad + 1] = string.format("the list (%d entries) is scrolled to %d, past its end (%d): a blank row shows",
+        n, scroll, math.max(0, n - 4))
+    end
+  end
   local mode = dance and 0xDA or M.readByte(0x6168)
   local e = dance and M.danceEntry(a) or M.kitEntry(a)
   local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
   local need = M.readByte(0x6178)
   sum.need, sum.id = need, id
+  -- the side window as VRAM has it (v0.55 RC review: the price was read only
+  -- from w7e6178): _c2ab8a uploads w7e5d15's two lines each frame, the
+  -- caster's MP "cur/max" at map word $6AB7 and the price at $6AF7 (seven
+  -- words each); the label under them ("Needed") is the window's own text at
+  -- $6B37.  A digit is the word's low byte $08-$11 (0-9); a blank is $FF.
+  local function sideLine(w0)
+    local nums, cur, words = {}, nil, {}
+    for i = 0, 6 do
+      local w = emu.readWord((w0 + i) * 2, vr)
+      words[#words + 1] = string.format("%04X", w)
+      local lo = w & 0xFF
+      if lo >= 0x08 and lo <= 0x11 then cur = (cur or 0) * 10 + (lo - 0x08)
+      elseif cur then nums[#nums + 1] = cur; cur = nil end
+    end
+    if cur then nums[#nums + 1] = cur end
+    return nums, table.concat(words, " ")
+  end
+  local mpLine, mpWords = sideLine(0x6AB7)
+  local needLine, needWords = sideLine(0x6AF7)
+  local _, labelWords = sideLine(0x6B37)
+  sum.side = { mp = mpLine, need = needLine, words = mpWords .. " | " .. needWords .. " | " .. labelWords }
+  local a0 = M.readByte(0x62CA) & 3
+  local mpNow, mpMax = M.readWord(0x3C08 + a0 * 2), M.readWord(0x3C30 + a0 * 2)
+  -- (the nmi formats and uploads the line from what the frame before left,
+  -- so the screen may show the previous frame's numbers)
+  local prev = M.kitSidePrev or {}
+  M.kitSidePrev = { mp = mpNow, max = mpMax, need = need }
+  local function mpIs(c, m) return #mpLine == 2 and mpLine[1] == c and mpLine[2] == m end
+  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))) then
+    bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
+      .. "%d/%d", table.concat(mpLine, "/"), mpWords, mpNow, mpMax)
+  end
+  -- "Needed" in the window font: a blank, then N e e d e d ($16 $17 $17 $18
+  -- $17 $18, palette 2; read off the screen, battle_walletmp f1061)
+  if labelWords ~= "00FF 0216 0217 0217 0218 0217 0218" then
+    bad[#bad + 1] = string.format("the side window's label line reads %s on the screen, not \"Needed\" "
+      .. "(00FF 0216 0217 0217 0218 0217 0218)", labelWords)
+  end
+  -- and the price line's unit: words 4-5 "MP" ($19 $1A) after the number
+  if not needWords:find("0219 021A", 1, true) then
+    bad[#bad + 1] = string.format("the side window's price line reads %s on the screen, without its \"MP\"",
+      needWords)
+  end
   local boost = M.readByte(0x3E9D + a * 2)
   -- the number is set in the menu update on the frame the cursor moves (as
   -- vanilla's Lore sets it), so a cursor move is judged on its own frame;
@@ -5596,6 +5751,7 @@ function M.kitListCheck()
     local base = M.readRomByte((M.sym("Ot6DanceCost") & 0x3FFFFF) + 1)
     local want = M.boostPrice(base, boost)
     sum.checkedNeed = true
+    sum.want = want
     if need ~= want then
       bad[#bad + 1] = string.format("the side window says %d MP Needed for dance entry %d ($%02X), whose price is %d "
         .. "(base %d, boost %d)", need, e, id, want, base, boost)
@@ -5607,6 +5763,7 @@ function M.kitListCheck()
       -- row whose boost buys nothing (Mantra), the flat one
       local want = boost == 0 and base or M.toolPrice(a, base, boost, id)
       sum.checkedNeed = true
+      sum.want = (need == base and boost > 0) and base or want
       if need ~= want and not (boost > 0 and need == base) then
         bad[#bad + 1] = string.format("the side window says %d MP Needed for entry %d ($%02X), whose price is %d "
           .. "(base %d, boost %d)", need, e, id, want, base, boost)
@@ -5615,6 +5772,17 @@ function M.kitListCheck()
   elseif settled and id == 0xFF and need ~= 0 then
     bad[#bad + 1] = string.format("the side window says %d MP Needed on an empty row (entry %d)", need, e)
   end
+  -- what the player sees: the price line on the screen is the highlighted
+  -- entry's price (the one the arms above computed; 0, a blank, on an empty
+  -- row), once settled; the frame before's price is accepted for the nmi's
+  -- one-frame lag
+  local function needIs(v) return (#needLine == 1 and needLine[1] == v) or (v == 0 and #needLine == 0) end
+  local shown = sum.want or (id == 0xFF and 0) or nil
+  if settled and shown ~= nil and not (needIs(shown) or (prev.want and needIs(prev.want))) then
+    bad[#bad + 1] = string.format("the side window shows %s MP Needed on the screen (words %s); the highlighted "
+      .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", needWords, shown)
+  end
+  M.kitSidePrev.want = shown
   return bad, sum
 end
 -- Check every frame the kit window or the Dance list rests open (menu state
@@ -5634,6 +5802,10 @@ function M.kitListWatch()
     since = since or M.frame
     if M.frame - since < 8 then return end
     local bad, sum = M.kitListCheck()
+    if K.frames == 0 and sum.side then
+      M.log(string.format("[kitlist] f%d the side window on the screen: MP %s, price %s (words %s)", M.frame,
+        table.concat(sum.side.mp, "/"), table.concat(sum.side.need, ","), sum.side.words))
+    end
     K.frames = K.frames + 1
     K.lines = math.max(K.lines, sum.lines); K.named = math.max(K.named or 0, sum.named)
     if sum.checkedNeed then K.needs = (K.needs or 0) + 1 end
@@ -27379,6 +27551,18 @@ function M.run(opts, steps)
           .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
           .. "(%d with its digits drawn by a shown line)",
           S.frames, S.bad, S.first and (" (first f" .. S.first .. ")") or "", S.scrolled, S.numerals or 0, S.numDrawn or 0))
+        if (S.massFrames or 0) > 0 then
+          M.log(string.format("[hudscreen] run total: %d frames with a hit on five or more targets' numerals up "
+            .. "(%d with one drawn by its monster's shown line; at most %d monsters at once)", S.massFrames,
+            S.massDrawn or 0, S.massMost or 0))
+        end
+        local hp = {}
+        for _, r in ipairs(M.sortedKeys(S.hidesAll or {})) do
+          local h = S.hidesAll[r]
+          hp[#hp + 1] = string.format("%s %d frames/%d hides (%d frames a single line's)", r, h.frames, h.eps, h.single)
+        end
+        M.log("[hudscreen] run total: lines hidden from a shown monster: " .. (#hp > 0 and table.concat(hp, ", ")
+          or "never"))
         local al, an = {}, 0
         for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
         M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "

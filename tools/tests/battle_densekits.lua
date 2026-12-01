@@ -28,7 +28,13 @@
 --   * the window's open moves a remembered cursor that points past a
 --     shorter list onto its last entry before the window's first frame
 --     (the open clamp; see the two synthetic arms);
---   * A on the Dance list's last cell stages that dance ($7A85) or buzzes.
+--   * A on the Dance list's last cell stages that dance ($7A85) or buzzes;
+--   * RULE thief-scroll: a list that shrank under a scrolled window opens
+--     scrolled no further than its end (no blank row; mutant thiefscroll);
+--   * RULE dance-raise: R in the seven-dance list is priced for the dance
+--     under the cursor (refused one MP short of its raised price, taken at
+--     the price) on the third, the last and the sixth with the list
+--     scrolled (mutant danceraise: vanilla's row * 2 + column cell).
 -- Two SYNTHETIC arms (declared writes, state_write_waivers.txt): the story
 -- never takes a row back, so LOCKE's list cannot lose a middle row or shrink
 -- under his cursor in play.  With the thief list closed and its cursor on
@@ -324,9 +330,11 @@ local function thiefArm(slot)
   H.writeByte(a, H.readByte(a) & ~(1 << (MUG_SW & 7)) & 0xFF)
   local want2, n2 = expectedThief()
   H.assertEq(n2, n - 1, "Mug's switch cleared: one row fewer")
-  local firstCol, firstRow
+  local firstCol, firstRow, firstScroll
+  local keepScroll = H.readByte(0x895F + slot)
   openWindow(k, slot, "thief, Mug cleared", function()
     firstCol, firstRow = cursor(k, slot)
+    firstScroll = H.readByte(0x895F + slot)
   end)
   checkCells(thiefCells(), want2, "thief, Mug cleared")
   H.screenshot("battle_densekits_thief_mugless")
@@ -337,6 +345,14 @@ local function thiefArm(slot)
     "the remembered cursor points past the shorter list (the open clamp's precondition)")
   H.assertEq(k.index(firstCol, firstRow), lastCell, string.format("the reopened list's first frame has the cursor on "
     .. "its last row (cell %d), not the remembered col %d row %d", lastCell, keepCol, keepRow))
+  -- the list shrank under a scrolled window (LOCKE's five rows scroll once to
+  -- show the last; four need none): the open pulls the scroll back, so no
+  -- row of the window is blank (v0.55 RC review: Ot6ThiefClamp moved the
+  -- cursor only)
+  H.log(string.format("[densekits] thief reopened: scroll %d when closed, %d on the first frame (%d rows listed)",
+    keepScroll, firstScroll, n2))
+  H.assertEq(firstScroll, math.max(0, n2 - 4), string.format("RULE thief-scroll: the shrunk list (%d rows) opens "
+    .. "scrolled no further than its end (scroll %d), no blank row", n2, math.max(0, n2 - 4)))
   walkMoves(k, slot, want2, n2, "thief, Mug cleared")
   closeWindow(k)
 end
@@ -412,10 +428,65 @@ local function danceArm(slot)
     b0, b1, H.readByte(0x6178)))
   H.assertEq(b1, b0 + 1, "dance: R in the Dance list raises a boost")
   H.assertEq(H.readByte(0x6178), H.boostPrice(base, b1), "dance: the side window says the boosted price after R")
+  H.assertEq(H.kitSideNeed(), H.boostPrice(base, b1), "dance: the screen's side window shows the boosted price after R")
   press("l")
   idle(12)
   H.assertEq(H.readByte(0x6178), H.boostPrice(base, b0), "dance: L takes it back, and the side window's price")
+  H.assertEq(H.kitSideNeed(), H.boostPrice(base, b0), "dance: L takes it back, and the screen's side window's price")
   H.log(string.format("[densekits] dance, seven listed: down to entry 6 (scroll %d) and back up to 0", maxScroll))
+  -- RULE dance-raise (v0.55 RC review): R prices the dance under the
+  -- cursor, the entry scroll + row (Ot6RaiseUnpaid's @ldance), not vanilla's
+  -- two-column cell row * 2 + scroll.  On the third dance (scroll 0), the
+  -- last (scroll 3, row 3: the old cell 9, past the list) and the sixth
+  -- with the list scrolled to its end (scroll 3, row 2: the old cell 7, the
+  -- empty one), R is tried twice.  SYNTHETIC: MOG's battle MP ($3C08) is
+  -- written to the raised price less one (R refused: the pool cannot pay it)
+  -- and then to the price itself (R raises), and put back after.
+  -- (the side window's MP line is the party window's text, which a write to
+  -- $3C08 does not redraw: the screen check's MP line is waived while the
+  -- written pool stands)
+  local function setMp(v)
+    H.writeByte(0x3C08 + slot * 2, v & 0xFF)
+    H.writeByte(0x3C09 + slot * 2, (v >> 8) & 0xFF)
+    H.kitList.mpWaive = true
+  end
+  local mp0 = H.readWord(0x3C08 + slot * 2)
+  local function raiseAt(e)
+    for _ = 1, 12 do
+      local step = H.danceStep(slot, e)
+      if not step then break end
+      press(step)
+    end
+    H.assertEq(H.danceEntry(slot), e, string.format("dance-raise: the cursor reaches entry %d", e))
+    local pb = H.readByte(0x3E9D + slot * 2)
+    local price = H.boostPrice(base, pb + 1)
+    local tag = string.format("entry %d (scroll %d, row %d; dance %d)", e, H.readByte(DCOL + slot),
+      H.readByte(DROW + slot), H.readByte(DLIST + e))
+    setMp(price - 1)
+    press("r")
+    idle(12)
+    local refused = H.readByte(0x3E9D + slot * 2)
+    H.log(string.format("[densekits] dance-raise: %s, MP %d, pending %d, R -> pending %d (raised price %d)", tag,
+      price - 1, pb, refused, price))
+    H.assertEq(refused, pb, string.format("RULE dance-raise: on %s R is refused with %d MP, one short of the "
+      .. "dance's raised price %d", tag, price - 1, price))
+    setMp(price)
+    press("r")
+    idle(12)
+    local raised = H.readByte(0x3E9D + slot * 2)
+    H.log(string.format("[densekits] dance-raise: %s, MP %d, R -> pending %d, the side window says %d MP Needed",
+      tag, price, raised, H.readByte(0x6178)))
+    H.assertEq(raised, pb + 1, string.format("RULE dance-raise: on %s R raises with exactly the raised price "
+      .. "(%d MP)", tag, price))
+    press("l")
+    idle(12)
+    H.assertEq(H.readByte(0x3E9D + slot * 2), pb, "dance-raise: L takes the raise back")
+    setMp(mp0)
+    H.kitList.mpWaive = false
+  end
+  raiseAt(2)
+  raiseAt(6)
+  raiseAt(5)
   closeWindow(k)
   for i = 0, 7 do H.writeByte(DLIST + i, keep[i + 1]) end
   H.writeByte(DCOL + slot, 0)
