@@ -624,7 +624,7 @@ World of Balance:
 | GhostTrain | the Phantom Train itself, fought from the tracks in front of it | "Whistle blows!" | two turns ahead |
 | Rizopas | the fish at the bottom of Baren Falls, after Sabin and Cyan jump | "Waters swell!" | |
 | Kefka | at Narshe, when you defend the frozen Esper | "Frost creeps!" | |
-| Dadaluma | the fighter at the top of Zozo, before you find Terra | "He crouches!" | after you cast three spells at him |
+| Dadaluma | the fighter at the top of Zozo, before you find Terra | "He crouches!" | after you cast two spells at him |
 | Ultros | on the opera stage | "Imp! Pal! Buddy!" | |
 | Ifrit and Shiva | the two Espers in Vector's Magitek factory | "It inhales!" | |
 | Number 024 | the guard before the room of Espers in tubes, in Vector's Magitek factory | "Its wall glows!" | its elemental wall stays up until the spell |

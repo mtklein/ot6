@@ -56,7 +56,7 @@ SUITES = {
     "gau": ("menu_ragepage", "rage_page_player_path"),
     "setzer": ("battle_cointoss", "cointoss_table_1"),
     "shadow": ("battle_assassinate", "assassinate_kill"),
-    "mastersmark": ("battle_mastersmark", "mastersmark_banner_1"),
+    "mastersmark": ("battle_mastersmark", "mastersmark_after_1"),
     "cover": ("@boss_shots", "boss_rev1_late"),
     "celes": ("@battle_shots", "celes_runic_6"),
     "mog": ("battle_densekits", "battle_densekits_dance"),
