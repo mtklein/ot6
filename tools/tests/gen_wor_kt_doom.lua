@@ -4,8 +4,8 @@
 --   party 2: back through the chamber and its south door to 337 (8,6), which opens the cell doors to the west and
 --            east lanes ($00D0), and stays there;
 --   party 3: down the west column to 337's west cell, through its door into 355's west lane, 291's west room and
---            back into 355 below Doom; its bench levels on that floor (T.trainLap: the tower's own encounters, the
---            owner's direction); dressed against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game
+--            back into 355 below Doom; its bench levels in 337's west cell on the way (T.trainLap: the tower's own
+--            encounters, the owner's direction; the Movers fought, the Steroidite run from); dressed against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game
 --            over when lost: the runner retries from the save), and Save on the save point he guarded (355 (64,11)):
 --            the `wor-kt-doom-v1` battery.  The ladder above it leads to 411's left plate: party 3's place at the
 --            convergence.
@@ -24,7 +24,7 @@ local FIGHT = {}
 local MACHINES = { [0x0FD] = true, [0x0D9] = true, [0x0EA] = true, [0x0ED] = true, [0x0F6] = true, [0x105] = true,
   [0x0FC] = true, [0x0A1] = true }
 local BOLT = 0x02
-local INNOC = 0x0F6
+local STEROIDITE = 0x016
 FIGHT.nuke = function()
   if H.formationHas(MACHINES) then return { BOLT } end
   return nil
@@ -75,38 +75,39 @@ H.run({ maxFrames = 3000000 }, {
   -- @@stage lane
   H.switchParty(3),
   door(35, 18, 337, "party 3: the west column (35,18) -> 337's west cell (4,6)"),
-  door(2, 5, 355, "party 3: the west cell's door (2,5) -> 355 (31,17)"),
-  door(31, 8, 291, "party 3: 355 (31,8) -> 291 (6,15)"),
-  door(6, 9, 355, "party 3: 291 (6,9) -> 355 (64,19)"),
-  -- The lap runs from the three Innocs (formation 400: Muddle and Mega Volt).  The bench won them twice and lost the
-  -- third on the v0.55 RC final round's replay, at every retry ("the last battle up (f313500) was formation 00F6
-  -- 00F6 00F6 ...", Cyan Muddled, Shadow, Sabin and Gogo down, no Innoc hurt; route-wor-kefka-tower.md's hall5:
-  -- "three Innocs muddled party 2").  A player runs from a random the party cannot reliably win (gen_wor_kt_guardian's
-  -- two Doom Dragons, the Brachosaur's precedent).  T.trainLap builds its navTo when it is called, so navTo is
-  -- wrapped for that call only, to hand it this leg's fleeSpecies.
+  -- The bench trains in 337's west cell, not below Doom.  355's pool is formations 399 (a Scullion, 27,000 HP,
+  -- Condemned) and 400 (three Innocs, Muddle) only; on the v0.55 RC final round's replay the bench lost the third
+  -- Innoc fight at every retry ("formation 00F6 00F6 00F6 ...", Cyan Muddled, the rest down, no Innoc hurt), and,
+  -- running from the Innocs, lost a Scullion fight at every retry (Condemned and its blows: 93 deaths over the three
+  -- attempts, fix/replay/gate-replay3.log).  337's pool is formations 429 (three Movers, 120 HP each, 4,500 Exp.) and
+  -- 430 (a Steroidite, 25,000 HP): the lap fights the Movers and runs from the Steroidite, as a player farms the safe
+  -- pack and runs from the one the party cannot reliably win (gen_wor_kt_guardian's two Doom Dragons).  The Movers
+  -- pay less a fight, so the lap's cap is 150 battles.  T.trainLap builds its navTo when it is called, so navTo is
+  -- wrapped for that call only, to hand it this leg's fleeSpecies (and a run cap of 3600 frames: a slow escape's
+  -- counters climb ~8 per 600 frames, "flee: held 1203 of 1800 frames -- running=1 difficulty=18").
   (function()
     local nav0 = H.navTo
     H.navTo = function(x, y, o)
       o = o or {}
       o.fleeSpecies = o.fleeSpecies or function()
-        local n = 0
-        for sl = 0, 5 do if H.readWord(0x57C0 + sl * 2) == INNOC then n = n + 1 end end
-        if n >= 2 then
-          H.log(string.format("[run] %d Innocs below Doom: running", n))
-          return { INNOC }
+        for sl = 0, 5 do
+          if H.readWord(0x57C0 + sl * 2) == STEROIDITE then
+            H.log("[run] a Steroidite in 337: running")
+            return { STEROIDITE }
+          end
         end
         return {}
       end
-      -- formation 400 runs slowly: its escape difficulty is 18 and the counters climb ~8 per 600 frames ("flee:
-      -- held 1203 of 1800 frames -- running=1 difficulty=18 counters=16,17,17,16"), so navTo's 1800-frame cap gave
-      -- up just short of the release on the first try of this repair (fix/replay/gate-replay2.log)
       o.fleeCap = o.fleeCap or 3600
       return nav0(x, y, o)
     end
-    local step = T.trainLap("party 3 below Doom", TRAIN_LEVEL)
+    local step = T.trainLap("party 3 in 337's west cell", TRAIN_LEVEL, { cap = 150 })
     H.navTo = nav0
     return step
   end)(),
+  door(2, 5, 355, "party 3: the west cell's door (2,5) -> 355 (31,17)"),
+  door(31, 8, 291, "party 3: 355 (31,8) -> 291 (6,15)"),
+  door(6, 9, 355, "party 3: 291 (6,9) -> 355 (64,19)"),
 
   -- @@stage doom
   -- dressed against his ice (Ice 3, N. Cross, Absolute 0; ai_script.asm _295), as a player who knows him does: the
