@@ -50,8 +50,8 @@ local function cmdRowOf(slot, cmd)
 end
 
 -- the menu, 4 frames on and 4 off: EDGAR to Tools, his tool, its (all-enemy)
--- target; everyone else Defends (Left on the command window, then A)
-local mf, seen = 0, nil
+-- target; everyone else Defends (Right on the command window, then A)
+local mf, seen, defStep = 0, nil, {}
 local function drive()
   if H.readByte(MENU) == 0 then mf = 0; return {} end
   mf = mf + 1
@@ -65,9 +65,13 @@ local function drive()
     H.log(string.format("[massnum] f%d menu: slot %d in state $%02X", H.frame, act, st))
   end
   if act ~= edgar or fired then
-    -- the others Defend: Left opens the Defend/Row choice ($10), A takes it
-    if st == ST_CMD then return { left = true } end
-    if st == 0x10 then return { a = true } end
+    -- the others Defend (battle_danceboost's bystander): Right turns Fight
+    -- into Def., A takes it (state $27 on the way)
+    if st == ST_CMD then
+      defStep[act] = not defStep[act]
+      return defStep[act] and { right = true } or { a = true }
+    end
+    if st == 0x27 then return { a = true } end
     return { b = true }
   end
   if st == ST_CMD then
@@ -139,16 +143,22 @@ H.run({ maxFrames = 60000 }, {
   H.driveUntil(function()
     -- the volley's numerals have come and gone
     local S = H.hudScreen
-    return fired and H.readByte(0x7b3e) == 0
+    -- (w7e7b3e, the mass mode, outlives the volley: each target's enable
+    -- byte w7e7b3f + t is what goes back to 0 after 64 frames)
+    if not fired then return false end
+    for t = 0, 9 do if (H.readByte(0x7b3f + t) & 0x7F) ~= 0 then return false end end
+    return true
   end, 20000, {
     H.call(function()
-      if H.readByte(0x7b3e) ~= 0 and not fired then
+      local anyMass = false
+      for t = 4, 9 do if (H.readByte(0x7b3f + t) & 0x7F) ~= 0 then anyMass = true end end
+      if H.readByte(0x7b3e) ~= 0 and anyMass and not fired then
         fired = true
         H.log(string.format("[massnum] f%d the mass numerals are up (w7e7b3e)", H.frame))
       end
       H.setPad(drive())
       local S = H.hudScreen
-      if not shot and (S.massFrames or 0) >= 20 then
+      if not shot and (S.massFrames or 0) >= 50 then   -- the numerals at rest
         shot = true
         H.screenshot("battle_massnum")
       end

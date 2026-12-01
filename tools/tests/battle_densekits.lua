@@ -482,7 +482,7 @@ local function danceArm(slot)
     idle(12)
     H.assertEq(H.readByte(0x3E9D + slot * 2), pb, "dance-raise: L takes the raise back")
     setMp(mp0)
-    H.kitList.mpWaive = false
+    H.kitList.mpWaive = "settle"       -- until the screen's MP line shows the pool again
   end
   raiseAt(2)
   raiseAt(6)

@@ -5718,12 +5718,18 @@ function M.kitListCheck()
   sum.side = { mp = mpLine, need = needLine, words = mpWords .. " | " .. needWords .. " | " .. labelWords }
   local a0 = M.readByte(0x62CA) & 3
   local mpNow, mpMax = M.readWord(0x3C08 + a0 * 2), M.readWord(0x3C30 + a0 * 2)
-  -- (the nmi formats and uploads the line from what the frame before left,
-  -- so the screen may show the previous frame's numbers)
+  -- (the nmi formats the line from what the frame before left and uploads
+  -- it a frame later, so the screen may show the two previous frames' numbers)
   local prev = M.kitSidePrev or {}
+  M.kitSidePrev2 = prev
   M.kitSidePrev = { mp = mpNow, max = mpMax, need = need }
   local function mpIs(c, m) return #mpLine == 2 and mpLine[1] == c and mpLine[2] == m end
-  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))) then
+  -- (a suite's declared write to the battle MP waives the line while it
+  -- stands, and after it until the party window's text has caught up:
+  -- mpWaive "settle" clears itself on the first frame the line agrees)
+  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) then M.kitList.mpWaive = nil end
+  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
+      or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
       .. "%d/%d", table.concat(mpLine, "/"), mpWords, mpNow, mpMax)
   end
@@ -5778,11 +5784,21 @@ function M.kitListCheck()
   -- one-frame lag
   local function needIs(v) return (#needLine == 1 and needLine[1] == v) or (v == 0 and #needLine == 0) end
   local shown = sum.want or (id == 0xFF and 0) or nil
-  if settled and shown ~= nil and not (needIs(shown) or (prev.want and needIs(prev.want))) then
+  -- (the nmi formats the line from w7e6178 on one frame and uploads it on
+  -- the next, vanilla's Lore pipeline: a cursor move shows on the screen two
+  -- frames after the number moves, measured on battle_mantrarefuse's walk)
+  -- The watch skips the frames a list is not resting open, so the price
+  -- before this one is kept with the frame it was replaced on: the screen
+  -- may show it for three frames after that.
+  if shown ~= nil and shown ~= M.kitWantNow then
+    M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, shown, M.frame
+  end
+  local lagOk = M.kitWantPrior ~= nil and needIs(M.kitWantPrior) and M.frame - (M.kitWantSince or 0) <= 3
+  if settled and shown ~= nil and not (needIs(shown) or lagOk) then
     bad[#bad + 1] = string.format("the side window shows %s MP Needed on the screen (words %s); the highlighted "
       .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", needWords, shown)
   end
-  M.kitSidePrev.want = shown
+
   return bad, sum
 end
 -- Check every frame the kit window or the Dance list rests open (menu state
