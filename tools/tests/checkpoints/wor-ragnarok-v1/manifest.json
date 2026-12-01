@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "f5e36ccd0759308b89d4f82f1922c5f1da2e0674c6dc382ca1ed7e7752d35d7a",
+  "sha256": "6c2fa0294f9c9fbbf53a071a693508daef2d1b0b3c6ca4d4a0b43761fb0c5be1",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "f5e36ccd0759308b89d4f82f1922c5f1da2e0674c6dc382ca1ed7e7752d35d7a",
-    "generator_sig": "5a35fadb0b5c26e4785a18e22f97b495bd7f4fef69b5785b37be8e3a0ca84e11 gen_wor_ragnarok build/checkpoints/wor-locke-v1/manifest.json build/checkpoints/wor-locke-v1/wor-locke.sram",
+    "payload_sha256": "6c2fa0294f9c9fbbf53a071a693508daef2d1b0b3c6ca4d4a0b43761fb0c5be1",
+    "generator_sig": "a812ea50fbf3841a5ee615411160d63a2b30ceb05d05cc16cf002a7eac7cf29f gen_wor_ragnarok build/checkpoints/wor-locke-v1/manifest.json build/checkpoints/wor-locke-v1/wor-locke.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-locke-v1/manifest.json",
-        "sha256": "a3d25b01dffed9119bf5e76d62a204af7445bf07314e055d59ed2541fc6bb92a"
+        "sha256": "b67fac21d65716f1a59b74bcec7b7b0ce3a0cab3be38b9835a98d75e07a04c3d"
       }
     ]
   }

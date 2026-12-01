@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "d54dfbc880afeafbb861da32d1346296afefcf5a161c3339a4b2d1af9cff6d9d",
+  "sha256": "99125da9183c5d681962234be08a32dcefb6ce550dd070f7b9a61241d89e4309",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "d54dfbc880afeafbb861da32d1346296afefcf5a161c3339a4b2d1af9cff6d9d",
-    "generator_sig": "f51c9534a4809e2cd19e9a14bfceba863277e37bd210152016edce72c1ace0bf gen_water_rondo build/checkpoints/narshe-mission-v1/manifest.json build/checkpoints/narshe-mission-v1/narshe-mission.sram",
+    "payload_sha256": "99125da9183c5d681962234be08a32dcefb6ce550dd070f7b9a61241d89e4309",
+    "generator_sig": "6752b62332fe314aa33088fffae523f06111ccb0c998147a408a603b7bba0258 gen_water_rondo build/checkpoints/narshe-mission-v1/manifest.json build/checkpoints/narshe-mission-v1/narshe-mission.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/narshe-mission-v1/manifest.json",
-        "sha256": "7756db5831dff540f08f8b9feab2d9067d0bb9b3ebcef23b663466c536410a82"
+        "sha256": "901eabe83ff25be564b170872e2306162b1928c0e4f116168c86bfa0202aa614"
       }
     ]
   }

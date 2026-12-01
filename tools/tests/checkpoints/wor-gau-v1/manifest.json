@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "a8b561b946b4bdc8ba7ef9d353fea3fd91ed75db8fc815cd29ae4996025b636c",
+  "sha256": "7d963c11118c1fd24d3cfb1f00a8db746383fbba19d6217b4cc2dd6e491edc89",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "a8b561b946b4bdc8ba7ef9d353fea3fd91ed75db8fc815cd29ae4996025b636c",
-    "generator_sig": "9680202ac1dcfa34ab75f1ad092df8c97398ecbb517d0d7f1238b12938052f19 gen_wor_gau build/checkpoints/wor-veldt-cave-v1/manifest.json build/checkpoints/wor-veldt-cave-v1/wor-veldt-cave.sram",
+    "payload_sha256": "7d963c11118c1fd24d3cfb1f00a8db746383fbba19d6217b4cc2dd6e491edc89",
+    "generator_sig": "613f0ac86d5f61c3e304c516c1b8b3d03bfdc4fefccf9ba28672a22a09f4d420 gen_wor_gau build/checkpoints/wor-veldt-cave-v1/manifest.json build/checkpoints/wor-veldt-cave-v1/wor-veldt-cave.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-veldt-cave-v1/manifest.json",
-        "sha256": "f512a1c9a703ec77dae678ce7b2d9d349aa4b8bbf4fe77b79f5cca0ee90538b6"
+        "sha256": "2d74df2ef99b42f21a312d35ea228e9c1227c45ddaa3459589fbe1c9d1644478"
       }
     ]
   }

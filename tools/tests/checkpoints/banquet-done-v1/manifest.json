@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "9222c57960bbeaf574082abeb7072879b8a24f697e323988d12c2552e26a2c37",
+  "sha256": "d293e332a63aa1a9541d45b4d3300ff1da2dd15c60f427be86ec9bae4bf11300",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "9222c57960bbeaf574082abeb7072879b8a24f697e323988d12c2552e26a2c37",
-    "generator_sig": "9d4ab291e47fa221aab69e80afa965a8ce7faa76b0dd23ac348338d8e24e7092 gen_banquet_done build/checkpoints/vector-crash-v1/manifest.json build/checkpoints/vector-crash-v1/vector-crash.sram",
+    "payload_sha256": "d293e332a63aa1a9541d45b4d3300ff1da2dd15c60f427be86ec9bae4bf11300",
+    "generator_sig": "1e05782da76f4d5e2a3b1a0e71cb738df71d97463ca9d87bc697835b1e85f551 gen_banquet_done build/checkpoints/vector-crash-v1/manifest.json build/checkpoints/vector-crash-v1/vector-crash.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/vector-crash-v1/manifest.json",
-        "sha256": "7759868fe18bc637ec7ca5e1c205a1fc5e84f5dca81225ce82fd67056321da54"
+        "sha256": "cca2f54ad13d5299c0a90a504d0e4480ade869e0c93b3daec8c7a069f11d8c8f"
       }
     ]
   }
