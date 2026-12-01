@@ -748,6 +748,20 @@ line's logs (`tools/tests` legs' `[key]`, `[death]` and care `fenix=` lines;
   out first: 6 deaths in its 10 meetings at 62a8b621, 11 in 13 at
   3eb65922, a Fenix Down each. The Innocs, the lane's other formation, cost
   party 1 nothing.
+- **Party 3 without a Spear (v0.55 RC).** Party 3's 2,650-3,240 ticks rested
+  on SABIN's Imp Halberds, its one Spear. On the RC's draw the bag held none
+  (SABIN in Tiger Fangs and a Dragon Claw, CYAN one-handed with an empty
+  relic slot, SABIN L40), the Scullion stood unbroken for 5,000-15,000 ticks
+  and its Condemned outlasted the bench: the as-shipped leg wiped at every
+  retry and in 3 of 3 lab runs (`build/attempts/wt/v055-rc/doom/lab/`,
+  arm A). The lap now keys the machines with the kits the bench holds: GOGO's
+  Aqua Rake (water) and SHADOW's stars and skeans thrown as Ranged hits
+  (`opts.throwKeys`), the relics dressed against the Condemned's Wound. From
+  the same capture: 9 of 10 seed shifts pass in one attempt, Doom beaten in
+  all 9, but 7-23 deaths on the lap and 10-18 Fenix Downs at the save (arm
+  G). SABIN, 15 levels behind, is most of the deaths; nobody in party 3 can
+  wear the bag's Memento Ring but SHADOW. The Kohlingen stop buys 45 Fenix
+  Downs for the tower (`gen_wor_kt_factory`), not 35.
 
 Labbed from the line's `wor-kt-atma-v1` capture (62a8b621), the Guardian
 leg at shifts 0-15, one attempt a run (`b1/g*`, `gtally.txt`,

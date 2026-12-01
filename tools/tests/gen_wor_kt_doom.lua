@@ -5,7 +5,8 @@
 --            east lanes ($00D0), and stays there;
 --   party 3: down the west column to 337's west cell, through its door into 355's west lane, 291's west room and
 --            back into 355 below Doom; its bench levels on that floor (T.trainLap: the tower's own encounters, the
---            owner's direction; it runs from the Innocs and trains to L44); dressed against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game
+--            owner's direction), its relics dressed for the lap's Condemned and its kits keyed to the machines there
+--            (GOGO's Aqua Rake, SHADOW's Ranged throws); dressed against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game
 --            over when lost: the runner retries from the save), and Save on the save point he guarded (355 (64,11)):
 --            the `wor-kt-doom-v1` battery.  The ladder above it leads to 411's left plate: party 3's place at the
 --            convergence.
@@ -20,12 +21,19 @@ local ICE_ELEMENT = 0x02
 -- won 10 of 16 (b0); trained to L46, 13 of 14 (a2 t46); trained and dressed against his ice, 9 of 9, 8 distinct
 -- keys (a2 td))
 local TRAIN_LEVEL = KT_TRAIN or 46
-local LAP_LEVEL = KT_TRAIN or 44   -- v0.55 RC: the lap's own target (the Scullion's risk; see the lap)
 local FIGHT = {}
 local MACHINES = { [0x0FD] = true, [0x0D9] = true, [0x0EA] = true, [0x0ED] = true, [0x0F6] = true, [0x105] = true,
   [0x0FC] = true, [0x0A1] = true }
 local BOLT = 0x02
-local INNOC = 0x0F6
+-- 355's pool is machines (formation 399, the Scullion: 27,000 HP, four shields of Ranged and Spear, weak bolt and
+-- water, its Special a Condemned; 400, three Innocs), and on a draw that leaves the bench no Spear (SABIN's Imp Halberds
+-- were the key on the play before v0.55's RC) its Fights key nothing: the Scullion stood unbroken 5,000-15,000 ticks and
+-- the Condemned count killed through the lap (build/attempts/wt/v055-rc/doom/).  A player uses the keys the kits hold:
+-- GOGO's Lore (Aqua Rake: water, every body; the free row, so it is in his list whenever it is known) and SHADOW's
+-- stars and skeans (a thrown one is a Ranged hit whatever its element: opts.throwKeys)
+local AQUA_RAKE = 3
+FIGHT.nukeLore = { AQUA_RAKE }
+FIGHT.throwKeys = true
 FIGHT.nuke = function()
   if H.formationHas(MACHINES) then return { BOLT } end
   return nil
@@ -79,37 +87,15 @@ H.run({ maxFrames = 3000000 }, {
   door(2, 5, 355, "party 3: the west cell's door (2,5) -> 355 (31,17)"),
   door(31, 8, 291, "party 3: 355 (31,8) -> 291 (6,15)"),
   door(6, 9, 355, "party 3: 291 (6,9) -> 355 (64,19)"),
-  -- The lap runs from what the bench cannot reliably win.  355's pool is formations 399 (a Scullion, 27,000 HP,
-  -- Condemned) and 400 (three Innocs, Muddle).  On the v0.55 RC final round's replay the bench lost the third Innoc
-  -- fight at every retry ("formation 00F6 00F6 00F6 ...", Cyan Muddled, the rest down, no Innoc hurt), and running
-  -- from the Innocs, a Scullion fight at every retry, each once members had fallen to Condemned and its blows (93
-  -- deaths over the three attempts, fix/replay/gate-replay3.log).  So the lap runs from the Innocs, and trains to
-  -- LAP_LEVEL, short of TRAIN_LEVEL, so the bench meets fewer Scullions (a run from the Scullion once a member was
-  -- down left the battle hung, gate-replay5.log "battle-won-never-ended"; 337's west cell rolls no battles,
-  -- gate-replay4.log).
-  -- T.trainLap builds its navTo when it is called, so navTo is wrapped for that call only, to hand it this leg's
-  -- fleeSpecies (read at a battle's open and every 30 frames after) and a run cap of 3600 frames: a slow escape's
-  -- counters climb ~8 per 600 frames ("flee: held 1203 of 1800 frames -- running=1 difficulty=18").
-  (function()
-    local nav0 = H.navTo
-    H.navTo = function(x, y, o)
-      o = o or {}
-      o.fleeSpecies = o.fleeSpecies or function()
-        local innocs = 0
-        for sl = 0, 5 do if H.readWord(0x57C0 + sl * 2) == INNOC then innocs = innocs + 1 end end
-        if innocs >= 2 then
-          H.log(string.format("[run] %d Innocs below Doom: running", innocs))
-          return { INNOC }
-        end
-        return {}
-      end
-      o.fleeCap = o.fleeCap or 3600
-      return nav0(x, y, o)
-    end
-    local step = T.trainLap("party 3 below Doom", LAP_LEVEL)
-    H.navTo = nav0
-    return step
-  end)(),
+  -- the relics for the lap, as a player who knows the floor wears them: the Scullion's Special condemns, and the count
+  -- runs out in its Doom (spell $0D, Wound; the Memento Ring and the Safety Bit guard it, ItemProp +6 $C2), so the
+  -- relic rule dresses the bench against Wound (an empty slot filled, the death guard on whoever can wear it)
+  H.lazy(function()
+    local ms = {}
+    for _, ch in ipairs(H.partyRoster(H.activeParty())) do ms[#ms + 1] = { ch, NAMES[ch] } end
+    return H.dressRelics(ms, { threats = { s1 = 0x80 }, tag = "relics for the lap" })
+  end),
+  T.trainLap("party 3 below Doom", TRAIN_LEVEL),
 
   -- @@stage doom
   -- dressed against his ice (Ice 3, N. Cross, Absolute 0; ai_script.asm _295), as a player who knows him does: the

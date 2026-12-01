@@ -17462,6 +17462,32 @@ function Driver:makePlanRules(actor)
         end
       end
     end
+    -- opts.throwKeys: a thrown skean or star is a Ranged hit whatever its element (Ot6SkillClassTbl $51-$53,
+    -- Ot6WeapClassTbl $41-$43), so where no skean's element answers and a standing body, shielded and unbroken,
+    -- shows Ranged among its revealed classes (the HUD's cells, hitChips: the keyed line's reading), SHADOW throws
+    -- the one the battle bag holds most of at it.  v0.55 RC, gen_wor_kt_doom's lap: the Scullion (four shields,
+    -- Ranged and Spear) took 5,000-15,000 ticks to kill with no Spear on the bench, its Condemned outlasting
+    -- them, while SHADOW Fought keyless with seven Shuriken and nine Fire Skeans in the bag
+    -- (build/attempts/wt/v055-rc/doom/).
+    if self.opts.throwKeys then
+      local pick, have, at = nil, 0, nil
+      for s = 0, 5 do
+        if monAlive(s) and M.readByte(BATTLE.SH_CUR + s * 2) > 0 and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0 then
+          for _, item in ipairs({ 0x41, 0x42, 0x43, 0xAB, 0xAC, 0xAD }) do
+            local i = self:battInvIdx(item)
+            local cls = item >= 0xAB and M.skillClass(0x51 + item - 0xAB) or M.weaponClass(item)
+            if i ~= nil and hitChips(s, cls, 0) > 0 and M.readByte(BATTLE.BATTINV + i * 5 + 3) > have then
+              pick, have, at = item, M.readByte(BATTLE.BATTINV + i * 5 + 3), s
+            end
+          end
+        end
+      end
+      if pick ~= nil then
+        M.log(string.format("[%s] SHADOW throws $%02X (%d in the bag) at slot %d: a Ranged chip (throwKeys)",
+          self.tag or "fight", pick, have, at))
+        return { kind = "throw", item = pick, row = cmdRow(actor, BATTLE.CMD_THROW), boostLeft = boost }
+      end
+    end
   end
   -- SHADOW's trap (#546, kit-shadow-pin.md section 6): Driver:shadowLine
   if id == 3 then
