@@ -356,8 +356,8 @@ local function pulse()
         snap(M.plan.name .. " window")
       end
     end
-    local row, col = entry // 2, entry % 2
-    local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+    local row, col = entry, 0   -- one column since #573
+    local cr, cc = H.kitEntry(a), 0
     if cr ~= row then return (ph < 5) and { (cr < row) and "down" or "up" } or {} end
     if cc ~= col then return (ph < 5) and { (cc < col) and "right" or "left" } or {} end
     return (ph < 5) and { "a" } or {}

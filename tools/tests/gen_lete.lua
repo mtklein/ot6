@@ -14,6 +14,9 @@
 -- to LoseBattle (game over), not a retry, so battles are fought rather
 -- than fled or blind-cleared.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local DOOR = "build/states/banon_joined.mss.lua"
 
 local function map() return H.mapId() & 0x1ff end

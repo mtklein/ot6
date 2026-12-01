@@ -200,8 +200,7 @@ local function danceCursorToKnown(what)
     local a = H.readByte(ACTOR)
     return H.readByte(MSTATE) == ST_DANCE
        and danceCell(danceId) ~= nil
-       and H.readByte(0x8937 + a) == danceCell(danceId) % 2
-       and H.readByte(0x893B + a) == danceCell(danceId) // 2
+       and H.danceEntry(a) == danceCell(danceId)   -- one column since #573: scroll + row
   end, 900, {
     H.call(function()
       ph = ph + 1
@@ -210,11 +209,8 @@ local function danceCursorToKnown(what)
       if H.readByte(MSTATE) ~= ST_DANCE then H.setPad({}) return end
       local cell = danceCell(danceId)
       assert(cell, string.format("the Dance list holds dance %d", danceId))
-      local row, col = cell // 2, cell % 2
-      local cr, cc = H.readByte(0x893B + a), H.readByte(0x8937 + a)
-      if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
-      elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
-      else H.setPad({}) end
+      local step = H.danceStep(a, cell)   -- one column since #573
+      H.setPad(step and edge and { [step] = true } or {})
     end),
     H.waitFrames(1),
   }, what)
@@ -449,4 +445,5 @@ body[#body + 1] = H.call(function()
     .. "later step ended with nothing pending, so it spent none")
 end)
 
+H.kitListWatch()     -- #573: the Dance list in Lore's look, the side window's boosted price
 H.run({ maxFrames = 400000 }, body)

@@ -76,8 +76,8 @@ local H = dofile("tools/tests/lib/ot6.lua")
 local CLASSES = {
   { bit = 0x01, name = "sword",  msg = 0x45, text = "Weak against swords",  glyph = 0xD9 },
   { bit = 0x02, name = "dagger", msg = 0x46, text = "Weak against daggers", glyph = 0xD8 },
-  { bit = 0x04, name = "blunt",  msg = 0x47, text = "Weak against blunt attacks", glyph = 0xDC },
-  { bit = 0x08, name = "ranged", msg = 0x48, text = "Weak against ranged attacks", glyph = 0xDE },
+  { bit = 0x04, name = "blunt",  msg = 0x47, text = "Weak against blunt weapons", glyph = 0xDC },
+  { bit = 0x08, name = "ranged", msg = 0x48, text = "Weak against ranged weapons", glyph = 0xDE },
   { bit = 0x10, name = "katana", msg = 0x4A, text = "Weak against katanas", glyph = 0xDB },
   { bit = 0x20, name = "spear",  msg = 0x4B, text = "Weak against spears",  glyph = 0xDA },
 }
@@ -107,6 +107,7 @@ assert(P_MSG < P_MSG_END and P_MSG_END - P_MSG < 0x40, "Ot6RevealCommit follows 
 
 local function species(s) return H.readWord(SPECIES + s * 2) end
 local function shields(s) return H.readByte(SH_CUR + s * 2) end
+local function shieldMax(s) return H.readByte(SH_CUR + 1 + s * 2) end   -- OT6_SHIELD_MAX, the gauge's full count
 local function row(s) return H.readByte(ROW + s * 2) end
 local function rev(s) return H.readByte(REV + s * 2) end
 local function mhp(s) return H.readWord(0x3BFC + s * 2) end
@@ -156,15 +157,21 @@ local function hudText(t)
   for i = 1, 4 do p[i] = string.format("%04X", t[i]) end
   return table.concat(p, " ")
 end
--- which weakness cell a class takes on a body: its elements first, then its
--- classes in bit order (ot6_hud.asm @slots); 1..4, or more when the line has
--- no cell left for it.  A body every class breaks has one cell for them all,
--- the any-weapon mark (ot6_hud.asm @cls).
+-- which weakness cell a class takes on a body: the one order (#571, ot6_hud.asm @slots), the types first in
+-- Octopath's order -- Sword, Spear, Dagger, Katana, Ranged, Blunt -- then the elements; 1..4, or more when the
+-- line has no cell left for it.  A body every class breaks has one cell for them all, the any-weapon mark,
+-- at the first type's place.
 local ALL, ANYWEAPON = 0x3F, 0xDF
+local ORDER = { 0x01, 0x20, 0x02, 0x10, 0x08, 0x04 }
 local function everyClass(s) return (row(s) & ALL) == ALL end
 local function hudCellOf(s, bit)
-  if everyClass(s) then return bits(weakElems(s)) + 1 end
-  return bits(weakElems(s)) + bits(row(s) & (bit - 1)) + 1
+  if everyClass(s) then return 1 end
+  local before = 0
+  for _, b in ipairs(ORDER) do
+    if b == bit then break end
+    before = before | b
+  end
+  return bits(row(s) & before) + 1
 end
 
 -- ---- what one attack did, read at the ROM's own stores ----------------------
@@ -365,8 +372,12 @@ local function branch(cls, side)
         plan[1].slot = nil
       end
       r = { class = cls, side = side, actor = e, slot = s, sp = sp, passes = {}, chips = {}, otherShield = {},
-        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {} }
-      for q = 0, 5 do r.rev0[q], r.shAll0[q], r.codex0[q] = rev(q), shields(q), codex(species(q)) end
+        loaded = {}, shown = {}, mark = 0, sh0 = shields(s), codex0 = {}, rev0 = {}, shAll0 = {}, brk0 = {} }
+      for q = 0, 5 do
+        r.rev0[q], r.shAll0[q], r.codex0[q], r.brk0[q] = rev(q), shields(q), codex(species(q)), broken(q)
+        r.here0 = r.here0 or {}
+        r.here0[q] = (H.readByte(0x3AA8 + q * 2) & 1) == 1 and H.readWord(0x3BFC + q * 2) > 0
+      end
       r.cmd = plan[1].cmd
       rec = r
     end),
@@ -478,7 +489,18 @@ local function branch(cls, side)
     else
       H.assertEq(r.chips[s] or 0, 0, name .. ": Ot6ClassChip took nothing")
       for q = 0, 5 do
-        H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        -- a body Broken as the record opened may recover inside it (its shields refill, Ot6Tick), and one
+        -- that was not standing may join with its full gauge (Ot6Arrive): no chip (#571's replay
+        -- dealt both draws)
+        if not (r.brk0[q] and not broken(q)) and r.here0[q] then
+          H.assertEq(shields(q), r.shAll0[q], string.format("%s: slot %d's shields did not move", name, q))
+        elseif shields(q) ~= r.shAll0[q] then
+          -- its gauge moved only by refilling: whole, never chipped
+          H.log(string.format("[six] %s: slot %d was Broken or not standing as the record opened (%d -> %d "
+            .. "shields of %d)", name, q, r.shAll0[q], shields(q), shieldMax(q)))
+          H.assertEq(shields(q), shieldMax(q), string.format("%s: slot %d, Broken or not standing as the record "
+            .. "opened, has its full gauge (a refill, no chip)", name, q))
+        end
         H.assertEq(rev(q), r.rev0[q], string.format("%s: slot %d's revealed byte did not change", name, q))
         H.assertEq(codex(species(q)), r.codex0[q], string.format("%s: slot %d's species' codex did not change", name, q))
       end
@@ -580,6 +602,17 @@ local function vargas(tag, prep, names)
     H.call(function()
       H.assertEq(vargasAlone() and H.battleLoadStarted(), true, tag .. ": both Ipoohs are down and VARGAS stands alone")
     end),
+    -- and their bodies gone from the field: an Ipooh at 0 HP still holds its $3A75 bit through its death, and the
+    -- snapshot taken then opened a target select on it that the cursor walk could not leave for VARGAS ("the
+    -- target select never reached monster 0 (8 presses)", #571's replay, alive $05 with slot 2 dying,
+    -- build/attempts/wt/v054-octopath/takeover/battle_sixchip-red1.log)
+    H.waitUntil(function()
+      local m = H.readByte(0x3A75)
+      for s = 0, 5 do
+        if (m >> s) & 1 == 1 and species(s) ~= VARGAS then return false end
+      end
+      return true
+    end, 900, tag .. ": the Ipoohs' bodies gone ($3A75 holds VARGAS alone)", 1),
     H.waitFrames(90),
     H.call(function()
       H.log(string.format("[six] %s, the Ipoohs down: %s", tag, formationText()))

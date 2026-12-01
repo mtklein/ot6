@@ -196,6 +196,12 @@ H.run({ maxFrames = 12000 }, {
       local n = (H.vars.mn or 0) + 1
       H.vars.mn = n
       H.setPad(n % 60 < 4 and { "a" } or {})
+      -- a picture of the window before each tap, while a dialogue is up: the
+      -- exchange's boxes, Vicks's "Boost with R" among them (#574)
+      if n % 60 == 58 and H.readByte(0x64d5) ~= 0 then
+        H.vars.box = (H.vars.box or 0) + 1
+        H.screenshot(string.format("dlgmenu_box%02d", H.vars.box))
+      end
       shieldGuard()
     end),
   }, "first menu opens"),

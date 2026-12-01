@@ -1,13 +1,16 @@
 -- @suite savestate=vargas_won slow
--- battle_walletmp.lua -- the costed submenus carry a wallet: the actor's
--- current MP painted at the top of the open list window, beside the
--- per-row costs those windows already show.
+-- battle_walletmp.lua -- the costed kit lists' layout (#573): Lore's
+-- window, one column of names, the caster's MP and the highlighted entry's
+-- price in the side window, no MP readout over the list.
+-- (It was the readout's suite: until #573 the actor's current MP was painted
+-- on the list window's top border, over the first row.)
 --
--- Asserts: SABIN's open Blitz list paints his current MP; after his real
--- Pummel resolves, his reopened Blitz window in the same battle shows the
--- charge deducted; EDGAR's Tools window paints his own pool, at a moment
--- when it differs from SABIN's; the vanilla Magic list carries no wallet
--- cells.
+-- Asserts, with H.kitListCheck on every frame the kit window rests open
+-- (H.kitListWatch) and at each window below: SABIN's open Blitz list; after
+-- his real Pummel resolves, his reopened Blitz window in the same battle, the
+-- charge measured from the write that paid it; EDGAR's Tools window, at a
+-- moment his pool differs from SABIN's; the vanilla Magic list carries no
+-- readout cells.
 --
 -- The fight is whatever the ledge deals.  The Pummel's charge is found by
 -- what made it -- the write to SABIN's MP cell under his own Blitz command
@@ -107,14 +110,26 @@ local function expect(v)
 end
 
 local function assertWallet(tag, v)
-  local w, e = walletWords(), expect(v)
+  -- #573: the kit lists take Lore's look: the caster's MP and the
+  -- highlighted entry's price in vanilla's side window, so the readout that
+  -- stood on the window's top border over the first row is gone.  So: no
+  -- readout glyph in its old cells, and H.kitListCheck holds (the names in
+  -- the list window's columns, no price on a row, the side window's number
+  -- the highlighted entry's price).
+  local w = walletWords()
   local got = {}
   for i = 1, 5 do got[i] = string.format("%04x", w[i]) end
-  H.log(string.format("%s: wallet vram = %s (MP=%d)", tag, table.concat(got, " "), v))
+  H.log(string.format("%s: readout cells = %s (MP=%d)", tag, table.concat(got, " "), v))
   for i = 1, 5 do
-    H.assertEq(w[i] & 0xFF, e[i], string.format("%s: wallet cell %d glyph", tag, i))
-    H.assertEq(w[i] >> 8, 0x21, string.format("%s: wallet cell %d white", tag, i))
+    H.assertEq(w[i] & 0xFF, BLANK, string.format("%s: no MP readout over the list (cell %d)", tag, i))
   end
+  local bad, sum = H.kitListCheck()
+  for _, b in ipairs(bad) do H.log(string.format("[kitlist] %s: %s", tag, b)) end
+  H.log(string.format("%s: kit window %d lines, %d named, side window %d MP Needed for $%02X, %d layout violations",
+    tag, sum.lines, sum.named, sum.need, sum.id, #bad))
+  H.assertEq(#bad, 0, tag .. ": the kit window's layout (the [kitlist] lines above)")
+  H.assertEq(sum.named >= 1, true, tag .. ": a named row is drawn (the check's control)")
+  H.assertEq(sum.checkedNeed == true, true, tag .. ": the side window's price was checked (the check's control)")
 end
 
 -- ------------------------------------------------------------------------
@@ -189,8 +204,8 @@ local function pulse()
   local st = H.readByte(MSTATE)
   if st ~= mode.state then holdBlank = 0 end
   if st == mode.state and mode.hold then
-    local w = walletWords()
-    if (w[1] & 0xFF) == GLYPH_M and (w[2] & 0xFF) == GLYPH_P then
+    local _, sum = H.kitListCheck()
+    if sum.named >= 1 then                            -- the rows are drawn: hold
       holdBlank = 0
       H.setPad({})
       return
@@ -217,8 +232,8 @@ local function pulse()
       if H.readByte(ITEMLIST + i * 3) == mode.cast then entry = i end
     end
     if entry == nil then H.setPad({}) return end
-    local row, col = entry // 2, entry % 2
-    local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+    local row, col = entry, 0   -- one column since #573
+    local cr, cc = H.kitEntry(a), 0
     if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
     elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
     else H.setPad(edge and { a = true } or {}) end
@@ -244,14 +259,16 @@ local function reachWindow(m, what)
 end
 
 local function settleWallet(tag)
+  local since = nil
   return H.driveUntil(function()
     if not (H.battleLoadStarted() and H.readByte(MENU) ~= 0
             and H.readByte(ACTOR) == slotOf[mode.char]
-            and H.readByte(MSTATE) == mode.state) then return false end
-    local w = walletWords()
-    return (w[1] & 0xFF) == GLYPH_M and (w[2] & 0xFF) == GLYPH_P
+            and H.readByte(MSTATE) == mode.state) then since = nil; return false end
+    since = since or H.frame
+    local _, sum = H.kitListCheck()
+    return sum.named >= 1 and H.frame - since >= 12    -- the rows drawn
   end, 30000, { H.call(pulse), H.waitFrames(1) },
-    tag .. ": the wallet header paints")
+    tag .. ": the list's rows draw")
 end
 
 local sabinPre = nil
@@ -398,6 +415,7 @@ local function edgarAttempt(k)
   })
 end
 
+H.kitListWatch()
 H.run({ maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),

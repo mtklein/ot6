@@ -2,8 +2,9 @@
 ; Battle command submenus: list builders and per-row draw shims
 ;
 ; Everything OT6 adds to the in-battle command windows: Blitz-as-a-menu, the
-; priced/greyed row decorators for Blitz, Tools and Dance, the greyed rows of
-; the Rage window, and Cyan's SwdTech submenu (open, window fill, confirm).
+; greyed row decorators for Blitz, Tools and Dance (each keeps its row's
+; price for the side window's "MP Needed"; no row draws a price), the greyed
+; rows of the Rage window, and Cyan's SwdTech submenu (open, window fill, confirm).
 ; All of it is called from btlgfx bank $C1/$C3 shims. The Steal submenu is
 ; the same shape but lives with its kit, in ot6_thief.asm.
 ; ------------------------------------------------------------------------------
@@ -48,7 +49,7 @@
         sta     $4005,x         ; wItemList::Index
         jsl     Ot6PendBlitzPrice ; A(id) -> A(cost), x2.5 per pending boost
                                 ;   (#219; flat for Mantra), the same number
-                                ;   Ot6KitRowCost draws and the cmd-$0a
+                                ;   Ot6KitRowCost prices and the cmd-$0a
                                 ;   charge takes; preserves X and Y
         sta     $4006,x         ; wItemList::Qty = MP cost
         inx
@@ -58,12 +59,12 @@
 @next:  iny
         cpy     #$0008
         bne     @bit
-        ; --- $ff-terminate through the 8-cell (4x2) window ---
+        ; --- $ff-terminate through the 8 rows ---
         lda     #$ff
 @pad:   cpx     #$0018          ; 8 rows * 3 bytes
         bcs     @padded
         sta     $4005,x
-        stz     $4006,x         ; Qty=0: an empty cell's cost draws as two blanks
+        stz     $4006,x         ; Qty=0: an empty cell has no price
         inx
         inx
         inx
@@ -94,215 +95,255 @@
 
 ; ------------------------------------------------------------------------------
 
-; [ draw one Blitz menu row: the names and their MP cost ]
+; [ the kit window's rows: one entry per row, in Lore's look ]
 ;
-; DrawToolsListText (btlgfx, bank C1) jsl's here for a blitz-mode row, in
-; place of the two inline "$0e item-name -> $0f attack-name" stores vanilla
-; does. Moving that swap into bank F0 leaves room to also stamp an MP cost
-; after each name without growing the full C1 bank: C1 pays a single 4-byte
-; jsl (net -4 bytes there), and the logic lives here.
+; #573 (owner, 2026-11-30: "doing it like lore will be fine").  The tools
+; shell (Tools, Blitz, SwdTech, the thief's list, Setzer's table, Relm's
+; lists, the Rune Knight's) draws one entry per row in Lore's window: three
+; blanks (the cursor's place, Lore's x=8), then the icon and name.  No row
+; draws a price: the highlighted entry's price is the side window's "nn MP
+; Needed" (w7e6178, Ot6KitNeeded), as Lore's is.  One font command colours
+; the row, so a row the caster cannot afford greys as a unit, as a spell
+; does in Magic.  The price behind the grey and the side window is the live
+; one (the pending boost included), re-derived per draw: a boost pressed
+; with the window up re-stages the rows (Ot6Boost -> OT6_RESTAGE), never the
+; open.
 ;
-; the line buffer w7e5755 already holds the copied Tools template plus the two
-; row ids (the caller wrote Index,y -> +5 and Index+3,y -> +11 before the jsl);
-; w7e6168 is the blitz flag the caller just tested. entry from a jsl: db=$7e
-; (the caller draws through it), a8, Y = drawn-row * 6, so Qty,y is the left
-; cell's cost and Qty+3,y the right cell's. clobbers A only (the caller reloads
-; it in InitListTextTfr and never re-uses this derived Y).
-;
-; w7e5755 = $5755 near; the numeric literals below are its +4..+15.
+; DrawToolsListText (btlgfx, bank C1) jsl's here with y = the entry's
+; wItemList offset (row * 3: one entry per row since #573) after copying its
+; template; the row is rebuilt whole here:
+;   +0 $05,$03   three blanks         +6 $00      end
+;   +2 $04,font  white $21 / grey $25 +7 cost     the price, kept, not drawn
+;   +4 name,id   $0e item / $0f attack
+; The price at +7 is past the row's end: Ot6KitPriceKeep keeps it by entry
+; (OT6_LISTPRICE) for the side window, and the row draws without it.
+; entry from a jsl: db=$7e, a8, i16.  clobbers A only.
+
+; Blitz, SwdTech and every other kit: the name is the attack's ($0f, ten
+; columns), the price Ot6KitRowCost's, and the grey Ot6AbilityGrey's with
+; Ot6BushidoRowGrey's second reasons (BP, the purse, a gate).
 .proc Ot6BlitzRowDecorate
         php
-        sep     #$20            ; 8-bit A for the byte stores
+        sep     #$20
         .a8
         .i16
-        lda     #$0f            ; left cell: render from AttackName, not ItemName
-        sta     $5759           ; w7e5755+4: name command, column 1
-        ; the name is a fixed 10-wide field; stamp a 2-digit MP cost right after
-        ; it, a gap space, then column 2's name and its own cost. ListText cmd
-        ; $02 draws two digits with a blank tens-place, so a 0 cost (a padded
-        ; empty cell, Qty pre-zeroed) renders as two blanks, leaving a gap.
-        ; The $04,$21 font at +2/+3 (carried in from the copied template) colors
-        ; the column-1 name and its trailing cost together; grey that byte when
-        ; the caster cannot afford the row, the twin of magic greying spell+MP
-        ; as one.
-        ; The price is re-derived here, per draw, rather than read out of the
-        ; Qty cell the list-open stamped: a boost pressed with the window
-        ; already up re-stages these rows (Ot6Boost -> OT6_RESTAGE ->
-        ; Ot6RestageGate_ext) but never re-runs the open, so a stamped price
-        ; would go stale against the charge the moment the player pressed R.
-        ; Ot6KitRowCost is the same leaf the open stamps through, so the two
-        ; agree at 0 BP and the drawn one is the live answer.
-        lda     $4005,y         ; wItemList::Index,y   (column-1 row id)
-        jsl     Ot6KitRowCost   ; -> this row's price, pending boost included
-        pha                     ; park column-1 cost
+        lda     #$0f            ; attack name, ten columns: 4..13
+        sta     $5759
+        lda     $4005,y         ; this entry's id
+        sta     $575a
+        jsl     Ot6KitRowCost   ; -> its price, the pending boost included
+        sta     $575c           ; +7: the price, kept for the side window
         jsl     Ot6AbilityGrey  ; -> $04 grey / $00 white; preserves X and Y
-        jsl     Ot6BushidoRowGrey ; bushido (w7e6168=2): also grey a row whose boost
-                                ;   exceeds current bp; blitz passes A through
-        ora     $5758           ; +3   column-1 font palette: $21 -> $21/$25
-        sta     $5758
-        lda     #$02
-        sta     $575b           ; +6   number command      (column-1 cost)
-        pla
-        sta     $575c           ; +7                       (column-1 cost value)
-        lda     #$ff
-        sta     $575d           ; +8   space between the columns
-        lda     #$04
-        sta     $575e           ; +9   set-font command
-        lda     $4008,y         ; wItemList::Index+3,y (column-2 row id)
-        jsl     Ot6KitRowCost
-        pha                     ; park column-2 cost
-        jsl     Ot6AbilityGrey  ;   grey column 2's font the same way;
-        iny                     ;   the BP reason too, at the right cell
-        iny                     ;   (Y + 3: the thief list's right column
-        iny                     ;   holds Master's Mark)
-        jsl     Ot6BushidoRowGrey
-        dey
-        dey
-        dey
-        ora     #$21            ; +10  +9/+10 colors column-2's name AND cost
-        sta     $575f
-        lda     #$0f
-        sta     $5760           ; +11  name command         (column 2)
-        lda     $4008,y         ; wItemList::Index+3,y     (column-2 id, moved)
-        sta     $5761           ; +12
-        lda     #$02
-        sta     $5762           ; +13  number command       (column-2 cost)
-        pla
-        sta     $5763           ; +14                       (column-2 cost value)
-        stz     $5764           ; +15  terminator
-        plp
-        rtl
+        jsl     Ot6BushidoRowGrey ; the kit's own second reasons (y = the entry)
+        bra     Ot6KitRowFrame
 .endproc
 
-; ------------------------------------------------------------------------------
-
-; [ draw one Tools menu row: a leading 2-digit price per name, greyed if
-;   the caster cannot afford it ]
-;
-; DrawToolsListText (btlgfx, bank C1) jsl's here for a real tools row (the
-; not-blitz arm), the twin of the Ot6BlitzRowDecorate call one branch over.
-; Unlike Blitz, the vanilla tools row already draws correctly, so this shim
-; only stamps each tool's MP cost and greys the pair (name + price) the caster
-; cannot pay for, through Ot6AbilityGrey, the same $21->$25 magic uses.
-;
-; Layout and fit finding: the tools window is two columns of 13-wide item
-; names (AutoCrossbow, NoiseBlaster, ...), and those already fill the row
-; edge to edge, so a Blitz-style cost after each name overflows the 32-tile
-; screen.  A true single column would fit a
-; trailing cost but needs the tools window to scroll (it is a fixed 4x2 grid
-; whose max-scroll is hardwired to zero), which means re-cutting the shared
-; item/throw cursor + draw state machine, more work than a cost label warrants.
-; So the cost goes in the row's leading pair instead, and each column is laid
-; out [font][cost][name] so its one font command colors the price and the name
-; as a unit, which is what greying needs.  The template's "$05,$02
-; draw-two-spaces" ahead of name 1 (buffer +0/+1) and its "$ff $ff" gap ahead of
-; name 2 (+6/+7) become the two font commands; the two costs move to +2/+3 and
-; +8/+9 (the old font slots).  A $04 font command draws nothing, so the price
-; still lands on the same two tiles immediately left of its name: same 31-tile
-; width, all 8 tools, no re-layout.
-;
-; entry from a jsl: db=$7e, a8 on return, i16 (Ot6CostFor / Ot6AbilityGrey need
-; it), Y unused here (the ids sit at fixed buffer offsets).  w7e5755 = $5755;
-; the literals below are its +5 (id 1) and +11 (id 2), with font/cost stamped at
-; +0..+3 and +6..+9.  cmd $02 renders a 0 as two blanks, so an empty ($ff) cell
-; (Ot6CostFor returns 0 for an unpriced id) draws the same gap the
-; vanilla spaces did, and Ot6AbilityGrey leaves a 0-cost cell white.
+; Tools: the name is the item's ($0e, thirteen columns), the price
+; Ot6PendToolPrice's (x2.5 per pending boost, Overclock's double).
 .proc Ot6ToolRowDecorate
         php
         sep     #$20
         .a8
         .i16
-        ; Reorder each column to [font][cost][name] so one font command colors a
-        ; tool's price and its name.  The just-landed price display put the cost
-        ; tile before the column's font command, so greying the font (to match
-        ; magic) could not reach the number; moving the font ahead of the cost
-        ; fixes it at no cost in width, because a $04 font command draws nothing,
-        ; so the price still sits on the same two tiles immediately left of its
-        ; name.  Column 1: font -> +0/+1 (was the $05,$02 draw-spaces), cost ->
-        ; +2/+3 (was the $04,$21 font).  Column 2: font -> +6/+7 (was the $ff,$ff
-        ; column gap), cost -> +8/+9 (was the second $04,$21 font).  The name
-        ; commands (+4,+10) and their ids (+5,+11, DrawToolsListText's) stay put.
-        lda     $575a           ; +5 = column-1 tool id (DrawToolsListText wrote it)
-        jsl     Ot6PendToolPrice ;  id -> MP cost (0 if $ff/unpriced), x2.5 per
-                                ;   pending boost (#219), twice when Edgar's
-                                ;   Overclock fires it (ot6_overclock.asm)
-        pha                     ; park column-1 cost
-        jsl     Ot6AbilityGrey  ;   cost -> $04 grey / $00 white; preserves X,Y
-        ora     #$21            ; +1: font palette, $21 white or $25 grey
-        sta     $5756
-        lda     #$04
-        sta     $5755           ; +0: font command (colors column-1 cost + name)
-        lda     #$02
-        sta     $5757           ; +2: number command (column-1 cost)
-        pla
-        sta     $5758           ; +3: column-1 cost value
-        lda     $5760           ; +11 = column-2 tool id
-        jsl     Ot6PendToolPrice
-        pha                     ; park column-2 cost
-        jsl     Ot6AbilityGrey
-        ora     #$21            ; +7: font palette, $21 white or $25 grey
-        sta     $575c
-        lda     #$04
-        sta     $575b           ; +6: font command (colors column-2 cost + name)
-        lda     #$02
-        sta     $575d           ; +8: number command (column-2 cost)
-        pla
-        sta     $575e           ; +9: column-2 cost value
-        plp
-        rtl
+        lda     #$0e            ; item name, thirteen columns: 4..16
+        sta     $5759
+        lda     $4005,y         ; this entry's id
+        sta     $575a
+        jsl     Ot6PendToolPrice ; id -> MP cost (0 if $ff/unpriced)
+        sta     $575c           ; +7: the price, kept for the side window
+        jsl     Ot6AbilityGrey  ; -> $04 grey / $00 white
+        .assert * = Ot6KitRowFrame, error, "falls into Ot6KitRowFrame"
 .endproc
 
-; ------------------------------------------------------------------------------
-
-; [ draw one Dance menu row: a leading 2-digit price per name, greyed if
-;   the caster cannot afford it ]
-;
-; DrawDanceListText (btlgfx, bank C1) jsl's here after copying the template
-; and storing the two row ids, the same shape as Ot6ToolRowDecorate, on the
-; dance window.  Dance's price is flat (Ot6DanceCost, the same authority the
-; charge reads), so both columns stamp the same number; an empty ($ff) cell
-; draws a 0, which cmd $02 renders as two blanks.  Each column re-lays to
-; [font][cost][name] so one font command colors price and name as a unit,
-; the tools transform verbatim: column 1's "$05,$04 draw-4-spaces" (+0/+1)
-; and its "$04,$21 font" (+2/+3) become [font][cost], column 2's "$05,$02
-; gap" (+6/+7) and font (+8/+9) likewise; the name commands (+4,+10) and ids
-; (+5,+11) stay put.  Row width 2+12+2+12 = 28 tiles, narrower than vanilla's
-; 30.
-;
-; entry from a jsl: db=$7e, a8 on return, i16 (Ot6AbilityGrey needs it).
-; w7e5755 = $5755 near; literals below are its offsets.  clobbers A only.
-.proc Ot6DanceRowDecorate
-        php
-        sep     #$20
+; the rest of the row, shared: a = the grey bit; the php is the caller's.
+.proc Ot6KitRowFrame
         .a8
         .i16
-        lda     $575a           ; +5 = column-1 dance id (caller wrote it)
-        jsl     Ot6DanceRowCost ;   id -> cost (0 for an $ff empty cell)
-        pha                     ; park column-1 cost
-        jsl     Ot6AbilityGrey  ;   cost -> $04 grey / $00 white
         ora     #$21
-        sta     $5756           ; +1: font palette (colors cost + name)
+        sta     $5758           ; +3: the font, name and price together
         lda     #$04
-        sta     $5755           ; +0: font command
-        lda     #$02
-        sta     $5757           ; +2: number command
-        pla
-        sta     $5758           ; +3: column-1 cost value
-        lda     $5760           ; +11 = column-2 dance id
-        jsl     Ot6DanceRowCost
-        pha                     ; park column-2 cost
-        jsl     Ot6AbilityGrey
-        ora     #$21
-        sta     $575c           ; +7: font palette
-        lda     #$04
-        sta     $575b           ; +6: font command
-        lda     #$02
-        sta     $575d           ; +8: number command
-        pla
-        sta     $575e           ; +9: column-2 cost value
+        sta     $5757           ; +2: font command
+        lda     #$05
+        sta     $5755           ; +0: blanks
+        lda     #$03
+        sta     $5756           ; +1: three (Lore's)
+        stz     $575b           ; +6: end (the price is laid after the draw)
+        jsr     Ot6KitPriceKeep ; the price, for the side window
         plp
         rtl
 .endproc
+
+; [ a kit row's price, kept for the side window ]
+; #573: the row's price ($575c, priced as the row is drawn: at the open, on a
+; scroll, and when a boost moves the prices, OT6_RESTAGE) is kept by entry
+; (y / 3) in OT6_LISTPRICE, 0 for an empty row; when the row is the
+; cursor's, w7e6178 takes it at once.  in: y = the entry's wItemList offset.
+; a8/i16, db=$7e.  preserves x and y.
+.proc Ot6KitPriceKeep
+        .a8
+        .i16
+        phx
+        tya                     ; y = entry * 3 (<= 21)
+        ldx     #$0000
+:       cmp     #$03
+        bcc     :+
+        sbc     #$03
+        inx
+        bra     :-
+:       lda     $4005,y
+        cmp     #$ff
+        beq     :+
+        lda     $575c
+        bra     :++
+:       lda     #$00            ; an empty row
+:       sta     f:$7e0000+OT6_LISTPRICE,x
+        phy
+        ldy     $62ca
+        jsl     Ot6KitNeeded    ; the cursor's row: the side window now
+        ply
+        plx
+        rts
+.endproc
+
+; [ the kit window's length: its entries, packed from the top ]
+; out: A = the entries before the first $ff (0-8).  a8/i16, db=$7e.
+; preserves x and y.
+.proc Ot6KitCount
+        .a8
+        .i16
+        phx
+        ldx     #$0000
+@n:     lda     $4005,x
+        cmp     #$ff
+        beq     @done
+        inx
+        inx
+        inx
+        cpx     #$0018          ; 8 entries * 3 bytes
+        bcc     @n
+@done:  txa                     ; 3 * n (<= 24)
+        ldx     #$0000
+@div:   cmp     #$03
+        bcc     :+
+        sbc     #$03
+        inx
+        bra     @div
+:       txa
+        plx
+        rts
+.endproc
+
+; [ the kit window's furthest scroll: entries - 4, or 0 ]
+; out: A.  a8/i16.  preserves x and y.
+.proc Ot6KitMaxScroll
+        .a8
+        .i16
+        jsr     Ot6KitCount
+        sec
+        sbc     #$04
+        bcs     :+
+        lda     #$00
+:       rts
+.endproc
+
+; [ tools select, down at the window's last row: scroll if rows lie below ]
+; UpdateMenuState_30's scroll-down arm (vanilla's max scroll was hardwired
+; to 0, the 4x2 grid's).  in: y = the slot.  out: Z clear and the scroll
+; advanced (the caller draws the new last row); Z set: the list's end, the
+; cursor stays (no wrap, as Item's list stops).  a8/i16, db=$7e.
+.proc Ot6KitScrollDown
+        .a8
+        .i16
+        jsr     Ot6KitMaxScroll
+        cmp     $895f,y
+        beq     @end
+        bcc     @end
+        lda     $895f,y
+        inc
+        sta     $895f,y         ; never 0 here: Z clear
+        rtl
+@end:   lda     #$00            ; Z set
+        rtl
+.endproc
+
+; [ tools select: the scroll bar, as the Item list draws it ]
+; UpdateMenuState_30 clears the bar sprite (w7e88ef) each frame; a list
+; longer than the window gets Item's bar back: _c1898f with $36 = the max
+; scroll and $2e = the step that spreads it over Item's 36 px of travel.
+; in: y = the slot.  a8/i16, db=$7e.  preserves y.
+.proc Ot6KitScrollBar
+        .a8
+        .i16
+        jsl     Ot6KitNeeded    ; the side window's price, this frame
+        phy
+        jsr     Ot6KitMaxScroll
+        beq     @none           ; fits the window: no bar
+        sta     $36
+        dec
+        asl
+        tax
+        longa
+        lda     f:Ot6KitBarStep,x
+        sta     $2e
+        shorta0
+        lda     $895f,y
+        phk                     ; jsr to the C1 local through Ot6C1Rtl (the
+        pea     :+ -1           ;   jsr_c1 thunk, ot6_hud.asm)
+        pea     .loword(Ot6C1Rtl)-1
+        jml     f:_c1898f
+:
+@none:  ply
+        rtl
+.endproc
+; [ the highlighted entry's price, for the side window ]
+; #573: the kit window uses Lore's window, whose side window shows the
+; caster's MP and w7e6178 as "nn MP Needed" (nmi_player_mp_set).  The entry
+; under the cursor (scroll + row) gives its kept price (OT6_LISTPRICE,
+; Ot6KitPriceKeep: priced when its row was drawn, the pending boost
+; included, so R and L move it once the rows are restaged), 0 on an empty
+; row.  It only reads: it runs in the menu update (UpdateMenuState_30 each
+; frame, through Ot6KitScrollBar; and a row's draw), on the frame the cursor
+; moves, as vanilla's Magic and Lore set w7e6178.  (Priced in the battle's
+; main loop instead, it trailed the cursor by 1-8 frames; priced in the menu
+; update, it met Ot6Boost's own pricing scratch: R on Pummel stopped raising
+; a boost.)
+; in: y = the slot.  a8/i16, db=$7e.  preserves x and y.
+.proc Ot6KitNeeded
+        .a8
+        .i16
+        phx
+        lda     $895f,y
+        clc
+        adc     $8967,y
+        and     #$07
+        pha                     ; [$01,s] the entry
+        asl
+        clc
+        adc     $01,s           ; entry * 3: its wItemList offset
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     $4005,x
+        cmp     #$ff
+        beq     @zero
+        pla
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:$7e0000+OT6_LISTPRICE,x
+        bra     @set
+@zero:  pla
+        lda     #$00
+@set:   sta     $6178
+        plx
+        rtl
+.endproc
+; 36 * 256 / max, max = 1..4
+Ot6KitBarStep:
+        .word   $2400, $1200, $0c00, $0900
+; ------------------------------------------------------------------------------
 
 ; [ a dance row's price: the flat Ot6DanceCost, 0 for an empty cell ]
 ; in: A = the row's dance id ($ff = empty).  out: A = cost.  preserves X,Y.
@@ -323,11 +364,9 @@
 ; [ grey both columns of a Rage menu row the caster cannot afford ]
 ;
 ; DrawRageListText (btlgfx, bank C1) jsl's here after copying the template
-; and storing the two row ids, where DrawDanceListText calls
-; Ot6DanceRowDecorate.  Rage's price is flat (Ot6RageCost: 8 at every boost
-; level, the chance-verb rule in docs/design/mp-economy.md), so a per-row
-; number would say the same thing on every row and the wallet already says
-; it; the template keeps vanilla's layout, no cost stamped.  What the window
+; and storing the two row ids.  Rage's price is flat (Ot6RageCost: 8 at
+; every boost level, the chance-verb rule in docs/design/mp-economy.md); the
+; template keeps vanilla's two-column layout and draws no price.  What the window
 ; lacked was magic's grey: until #225 a Gau under 8 MP could pick a beast and
 ; lose the turn to CalcAttackEffect's universal fizzle with no warning.  So
 ; the two font bytes (+3 for column 1, +9 for column 2: the RageListText
@@ -379,8 +418,9 @@
 ; tools to Ot6ToolRowDecorate instead.  The CONFIRM does: Ot6KitConfirmMP is
 ; one gate for all four lists and prices every one of them here.  Mode 0 needs
 ; no arm of its own -- it falls into the blitz arm, which is
-; Ot6CostFor + Ot6PendPrice, byte for byte what Ot6ToolRowDecorate draws
-; through, so the tool row the player sees greyed is the row this refuses.
+; Ot6CostFor + Ot6PendPrice, the same price Ot6ToolRowDecorate greys the
+; row and keeps for the side window by, so the tool row the player sees
+; greyed is the row this refuses.
 ;
 ; Who escalates, and why, is Ot6AbilityCost's ruling repeated rather than a
 ; second opinion.  One test: a row escalates exactly when Ot6BoostDmg
@@ -608,11 +648,11 @@
         shorta0
         jsl     Ot6BankGift     ; current bp, and a Portrait gift (#538)
         pha                     ; [S+1] park bp ($01,s)
-        tya                     ; A = drawn-row*6
+        tya                     ; A = the entry's offset, row*3 (#573)
         ldx     #$0000          ; row i accumulator
-@div:   cmp     #$06            ; i = (row*6) / 6
+@div:   cmp     #$03            ; i = (row*3) / 3
         bcc     @haver
-        sbc     #$06
+        sbc     #$03
         inx
         bra     @div
 @haver: txa                     ; A = i
@@ -702,8 +742,8 @@
 ;
 ; The rows are the boost window: row r (weakest at top) = boost r+1 = the tech
 ; Ot6BushidoTier returns for that boost (no 0x tier). Ot6BushidoWindow
-; enumerates the <=3 techs into wItemList's left column (cells r*2, so row r
-; reads at wItemList offset r*6, what _c18470 computes for column 0); the
+; enumerates the <=3 techs into wItemList, one per row (#573: entry r at
+; offset r*3, what _c18470 computes for row r); the
 ; right column and any unused rows are $ff (empty), so the window renders a
 ; single column of 3.
 ; Confirm (Ot6BushidoConfirm) maps the picked cell back to r, banks OT6_BOOST_REVEALED=r, and
@@ -715,9 +755,9 @@
 .proc Ot6BushidoListOpen
         .a8
         .i16
-        jsl     Ot6BushidoWindow    ; pack the <=4 window techs (left col) + $ff pad
-        ; stamp each cell's MP cost into wItemList::Qty (a $ff empty cell gets 0,
-        ; which cmd $02 renders as two blanks and Ot6AbilityGrey leaves white).
+        jsl     Ot6BushidoWindow    ; pack the <=4 window techs (one per row) + $ff pad
+        ; each cell's MP cost into wItemList::Qty (a $ff empty cell gets 0,
+        ; which Ot6AbilityGrey leaves white; no row draws its price).
         ldx     #$0000
 @cost:  lda     $4005,x             ; wItemList::Index
         cmp     #$ff
@@ -749,7 +789,7 @@
 ; [ enumerate the moving-window techs into wItemList ]
 ;
 ; writes attack id ($55 + tech[i]) for row i = 0..min(2,ceiling) into
-; wItemList::Index at cell i*2 (the left column of row i), and $ff-fills every
+; wItemList::Index at entry i (row i, #573), and $ff-fills every
 ; other cell through the 8-cell (4x2) window. row i is boost i+1, since the
 ; 0x tier is retired, so the window is three rows deep and row 3 always stays
 ; $ff (blank, and the C1 confirm refuses it). tech[i] shares Ot6BushidoTech's
@@ -794,7 +834,7 @@
         clc
         adc     #$55                ; A = attack id $55 + tech
         pha                         ; park id ($01,s; offset now $02,s, max $03,s)
-        lda     $02,s               ; A = write offset (r*6)
+        lda     $02,s               ; A = write offset (r*3)
         longa
         and     #$00ff
         tax                         ; X = write offset
@@ -802,7 +842,7 @@
         pla                         ; A = id (offset back at $01,s)
         cpx     #$0000
         beq     @put                ; row 0 has no row above it
-        cmp     $3fff,x             ; the row above's id (wItemList::Index - 6)
+        cmp     $4002,x             ; the row above's id (wItemList::Index - 3)
         bne     @put
         pha
         jsl     Ot6LoadoutIsAuto    ; carry set = AUTO (a manual loadout may
@@ -812,10 +852,10 @@
                                     ;   above (Cleave known beside one tech of
                                     ;   the run): the cell stays blank and
                                     ;   unselectable
-@put:   sta     $4005,x             ; wItemList::Index at row r's left cell
-        lda     $01,s               ; advance offset += 6 (one row)
+@put:   sta     $4005,x             ; wItemList::Index at row r
+        lda     $01,s               ; advance offset += 3 (one row, #573)
         clc
-        adc     #$06
+        adc     #$03
         sta     $01,s
         iny                         ; next row
         tya
@@ -851,12 +891,13 @@
 .proc Ot6BushidoConfirm
         .a8
         .i16
-        ; --- row i = cell offset / 6  (X in {0,6,12} -> i in {0,1,2}) ---
-        txa                         ; A = cell offset (low byte, <= 12)
+        ; --- row i = entry offset / 3  (X in {0,3,6} -> i in {0,1,2}; #573:
+        ; one entry per row) ---
+        txa                         ; A = entry offset (low byte, <= 6)
         ldx     #$0000              ; i accumulator
-@div:   cmp     #$06
+@div:   cmp     #$03
         bcc     @haver
-        sbc     #$06                ; C set by the cmp, so sbc is exact
+        sbc     #$03                ; C set by the cmp, so sbc is exact
         inx
         bra     @div
 @haver: txa                         ; A = i (i <= 2)

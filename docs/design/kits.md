@@ -56,8 +56,8 @@ Celes's tables below are the natural magic the ROM ships ("join" is
 level 1): `tools/check_spell_grants.py` fails the build when
 `NaturalMagic` differs from them (#305).
 
-Physical chip classes are **Sword / Dagger / Spear / Katana / Blunt /
-Ranged** (see weapon-classes.md; through v0.50 they were slashing,
+Physical chip classes are **Sword / Spear / Dagger / Katana / Ranged /
+Blunt** (see weapon-classes.md; through v0.50 they were slashing,
 piercing, bludgeoning and special ¤). The weapon sets Fight's
 class while abilities carry their own. Some attacks are
 **null-break**: they deal large damage but chip nothing, which is
@@ -147,7 +147,7 @@ three points, which only being hurt makes (`Ot6UmaroArm`).
 
 ## The constrained three
 
-### Edgar — Machinist (Spear; his tools Ranged, Spear and Sword)
+### Edgar — Machinist (Spear; his tools Sword, Spear and Ranged)
 
 The 8 Tools, verbatim ✦, learned by acquisition.
 
@@ -205,7 +205,7 @@ no single price; its cost is the **sum (Σ)** of the two it fires.
 - AutoCrossbow's Ranged clears waves: one chip per body across a
   whole side, and exactly one chip against a solo boss. Drill answers armored
   bosses (Spear, as his pike). Chain Saw is Sword, so Edgar alone spans
-  three physical classes through tools: Ranged, Spear and Sword.
+  three physical classes through tools: Sword, Spear and Ranged.
 
 ### Sabin — Monk (Blunt: fists, knuckles; claws buy Dagger)
 
@@ -750,8 +750,8 @@ letters, so its price keeps a gap); the banner prints "Master's Mark".
 
 - **Mug** is vanilla's Capture as a row (FF3-US prints the Thief Glove's
   verb as Capture): `Ot6MugCheck` sends the action to `Cmd_06`, so it is a
-  Fight swing with his weapon's class (Dagger with a dagger, Sword with a
-  sword) whose landing hits
+  Fight swing with his weapon's class (a Sword-type hit with a sword, a Dagger-type hit
+  with a dagger) whose landing hits
   each run Steal's effect, and the boost buys swings, two a point, as a
   Fight's does. The boost pays once: the steal on a Capture's or Mug's hit
   rolls vanilla's odds whatever is pending (`Ot6StealBoostLevel`,
@@ -859,7 +859,7 @@ The list (`ot6_rune.asm`; the Tools shell, as Locke's and Relm's):
 | # | Row | What it does | MP | Boost | Learned |
 |---|---|---|---|---|---|
 | 1 | Runic ✦ | the stance: absorbs the next spell as MP and **+1 BP** ✦; arms her blade with the spell's element | 0 | **turns** ✦ (1/2/3 of her own); at 3 BP **RunicBlade**, a fold | join |
-| 2+ | a blade row, drawn as the sword icon and the element (Fire, Ice, Bolt, Poison, Wind, Pearl, Earth, Water) | arms her blade with that element for the rest of the battle | the cheapest spell of it she holds | **the spell line's tier**, as in the Magic list: Fire, Fire 2, Fire 3 at each tier's MP (Poison to Bio); an element with no line refuses | one row per element she can cast now |
+| 2+ | a blade row, drawn as the sword icon and the element (Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water) | arms her blade with that element for the rest of the battle | the cheapest spell of it she holds | **the spell line's tier**, as in the Magic list: Fire, Fire 2, Fire 3 at each tier's MP (Poison to Bio); an element with no line refuses | one row per element she can cast now |
 | last | **Break** with the sword icon, Break Blade (divine) | her Break spell on the blade: for three of her turns every hit of her weapon takes a shield, whatever the body's keys | 99 | three points only | the Floating Continent (switch `$0266`, or `$00A4`) |
 
 Her eight slots: the command and her natural magic (vanilla's levels), with
@@ -1068,7 +1068,7 @@ the divine in the eighth:
     (`Ot6SwingPal_ext`, at `InitWeaponAnim`'s palette load): the Flame
     Sabre's, the Blizzard's, the ThunderBlade's and the Illumina's own
     palettes for fire, ice, bolt and pearl, and the nearest existing ones
-    for poison, wind, earth and water (no palette data added); a Break Blade
+    for wind, poison, earth and water (no palette data added); a Break Blade
     swing has its own, violet.  A swing at any other body keeps the weapon's
     colours, so the colour comes with the doubled number and the shield
     lost, and a red swing never lands on a body that shrugs fire off.  (An
@@ -1196,7 +1196,7 @@ for #319 (2026-10-02), each with its reason.
 |---|---|---|---|---|---|
 | 1 | Slot ✦ | free | the reel's attack | the rig's certainty (see Steal's ladder; `ot6_slot.asm`) | join |
 | 2 | Coin Toss | level × 30 gil a toss | Ranged, one per body a toss (every enemy) | another toss a point (1 + boost tosses, each its own gil, hit and chip) | join |
-| 3 | Hired Help | level × 50 gil a hire | a class the target is weak to (the first of Sword, Dagger, Blunt, Ranged, Katana, Spear in its row), one a hire | another hire a point (1 + boost hires, each its own fee, hit and chip) | join |
+| 3 | Hired Help | level × 50 gil a hire | a class the target is weak to (its row's lowest bit: Sword $01, Dagger $02, Blunt $04, Ranged $08, Katana $10, Spear $20), one a hire | another hire a point (1 + boost hires, each its own fee, hit and chip) | join |
 | 4 | **Jackpot** (divine) | 99 MP, at 3 BP | null-break | the divine itself: the full boost buys a throw of two rolls, each its own gamble and its own hit | his World of Ruin return (Kohlingen, switch `$00CA`) |
 
 **The table behind Slot.** Setzer's rows are FIGHT, SLOT, MAGIC, ITEM and
@@ -1239,8 +1239,9 @@ overwrites the damage). (Earlier the same day the boost doubled the coins,
 
 **Hired Help is a sellsword whose weapon fits the target.** One enemy; a
 hire costs level × 50 gil and lands twice its fee, and its break class is
-the first class in the target's weakness row, in the order Sword, Dagger,
-Blunt, Ranged, Katana, Spear; a target with none takes an unkeyed hit.
+the first class in the target's weakness row by bit (Sword $01, Dagger $02,
+Blunt $04, Ranged $08, Katana $10, Spear $20: the row's bits, not the one
+order the HUD draws); a target with none takes an unkeyed hit.
 *Reason: the merchant buys the key the party lacks; it is priced in the
 resource a WoR party has a lot of, but a player feels (1,550 gil a hire at
 L31).* Through v0.50 it was never special ¤ (Coin Toss's and the cards');

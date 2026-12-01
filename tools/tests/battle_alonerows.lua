@@ -112,7 +112,8 @@ local WHITE, GREY = 0x21, 0x25
 local CASES = {
   { party = 1, who = LOCKE, cmd = 0x05, row = 0x58, rows = { Steal = WHITE, Bestow = GREY } },
   { party = 2, who = RELM, cmd = 0x0D, row = 0xE9, rows = { Portrait = GREY, Tint = WHITE, Varnish = WHITE,
-    Gesture = GREY } },
+    Gesture = GREY }, peekRows = { 0xE9, 0xEE } },   -- (#573: one column, four rows shown; Gesture, the
+                                                     --   seventh, is read with the cursor on it)
 }
 local reads = {}
 local function onList(p, a)
@@ -132,11 +133,12 @@ local function onList(p, a)
 end
 local snap
 local function caseSteps(c)
-  local plan = {
-    { who = c.who, cmd = c.cmd, row = c.row, peek = true, boost = 0, case = c, shot = true },
-    { who = c.who, cmd = c.cmd, row = c.row, peek = true, boost = 1, case = c, shot = true },
-    { who = c.who, cmd = c.cmd, row = c.row, boost = 1, refused = "list", case = c },
-  }
+  local plan = {}
+  for _, row in ipairs(c.peekRows or { c.row }) do
+    plan[#plan + 1] = { who = c.who, cmd = c.cmd, row = row, peek = true, boost = 0, case = c, shot = row == c.row }
+    plan[#plan + 1] = { who = c.who, cmd = c.cmd, row = row, peek = true, boost = 1, case = c, shot = row == c.row }
+  end
+  plan[#plan + 1] = { who = c.who, cmd = c.cmd, row = c.row, boost = 1, refused = "list", case = c }
   return {
     H.call(function() H.setPad({}); snap.load = H.requestLoadState(snap.blob) end),
     H.waitFrames(2),
@@ -165,12 +167,23 @@ local function caseSteps(c)
     end),
     H.kitBattle(plan, { untilPlanDone = true, idle = "defend", maxFrames = 40000, onList = onList, care = false }),
     H.call(function()
-      local seen = {}
+      -- every row read on the screen at each pending (a row scrolled out of the
+      -- one-column list's four is read on another opening), and each read right
+      local seen, shown = {}, {}
       for _, r in ipairs(reads) do
         seen[r.pend] = true
         for name, want in pairs(c.rows) do
-          H.assertEq(r.got[name], want, string.format("%s alone at %d pending: %s is %s", NAMES[c.who], r.pend, name,
-            want == GREY and "grey (nobody it can take)" or "white"))
+          if r.got[name] ~= nil then
+            shown[name .. r.pend] = true
+            H.assertEq(r.got[name], want, string.format("%s alone at %d pending: %s is %s", NAMES[c.who], r.pend,
+              name, want == GREY and "grey (nobody it can take)" or "white"))
+          end
+        end
+      end
+      for name in pairs(c.rows) do
+        for pend = 0, 1 do
+          H.assertEq(shown[name .. pend] == true, true, string.format("%s alone at %d pending: %s was read on the "
+            .. "screen", NAMES[c.who], pend, name))
         end
       end
       H.assertEq(seen[0] == true and seen[1] == true, true,

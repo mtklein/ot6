@@ -209,7 +209,7 @@ Ot6FuseTbl:
         ; ---- end wt/v051-tg-wob2 ----
         ; ---- wt/v052-tg-wob2: World of Balance bosses 11-16 (bosses-wob.md) ----
         ; Dadaluma: "He crouches!", Jump; armed by his knife fan once the
-        ; party has used Magic on him three times (battle variable 2), monster
+        ; party has used Magic on him twice (battle variable 2 >= 2), monster
         ; switch 0; a break clears both
         ot6_fuse $0107, Ot6FuseDadaluma, Ot6FuseDadaluma, $fe, $ff, OT6_FUSE_VAR2
         ; the opera Ultros: "Imp! Pal! Buddy!" (vanilla's line), Imp Song; armed

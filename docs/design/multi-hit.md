@@ -7,8 +7,8 @@ strikes twice, Bum Rush four times and Drill twice, each at power divided by
 its hit count (§5, where the hook lives).
 
 > Weapon classes: v0.51 replaced the four classes this document was written
-> under (slash, pierce, bludgeon, special ¤) with six: Sword, Dagger, Spear,
-> Katana, Blunt, Ranged ([weapon-classes.md](weapon-classes.md)). Rows and keys
+> under (slash, pierce, bludgeon, special ¤) with six: Sword, Spear, Dagger,
+> Katana, Ranged, Blunt ([weapon-classes.md](weapon-classes.md)). Rows and keys
 > below are the present ones. Quoted logs, dated measurements and "before"
 > columns keep the words they were recorded in.
 

@@ -209,8 +209,7 @@ local function danceCursorToKnown(what)
     local a = H.readByte(ACTOR)
     return H.readByte(MSTATE) == ST_DANCE
        and danceCell(danceId) ~= nil
-       and H.readByte(0x8937 + a) == danceCell(danceId) % 2
-       and H.readByte(0x893B + a) == danceCell(danceId) // 2
+       and H.danceEntry(a) == danceCell(danceId)   -- one column since #573: scroll + row
   end, 900, {
     H.call(function()
       ph = ph + 1
@@ -219,16 +218,14 @@ local function danceCursorToKnown(what)
       if H.readByte(MSTATE) ~= ST_DANCE then H.setPad({}) return end
       local cell = danceCell(danceId)
       assert(cell, string.format("the Dance list holds dance %d", danceId))
-      local row, col = cell // 2, cell % 2
-      local cr, cc = H.readByte(0x893B + a), H.readByte(0x8937 + a)
-      if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
-      elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
-      else H.setPad({}) end
+      local step = H.danceStep(a, cell)   -- one column since #573
+      H.setPad(step and edge and { [step] = true } or {})
     end),
     H.waitFrames(1),
   }, what)
 end
 
+H.kitListWatch()     -- #573: the Dance list in Lore's look, the side window's price
 H.run({ maxFrames = 250000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -333,6 +330,7 @@ H.run({ maxFrames = 250000 }, {
       end
     end
     H.writeWord(0x3C08 + mogSlot * 2, DANCE_COST - 1)
+    H.kitList.mpWaive = true     -- the side window's MP line is the party window's text: not redrawn by the write
     H.log("[isolation arm] MOG's pool := 7 -- below the flat price")
   end),
   openDance("the poor dancer's list opens"),
@@ -344,10 +342,9 @@ H.run({ maxFrames = 250000 }, {
     H.assertEq(w ~= nil, true, "the learned dance's name is drawn in the list")
     H.assertEq(mapWord(w) >> 8, GREY,
       "the unaffordable row's name greys ($25 -- Ot6AbilityGrey)")
-    H.assertEq(mapWord(w - 1) & 0xFF, 0xb4 + DANCE_COST,
-      "the row leads with its cost (8) -- the #35 [font][cost][name] layout")
-    H.assertEq(mapWord(w - 1) >> 8, GREY,
-      "...and the cost greys with it (one font colors the pair)")
+    H.assertEq(w % 32, 3, "the name starts in column 3, Lore's (#573: one dance a row, no price on it)")
+    H.assertEq(mapWord(w - 1) & 0xFF, 0xFF, "no price before the name (#573: the price is the side window's)")
+    H.assertEq(H.readByte(0x6178), DANCE_COST, "the side window says 8 MP Needed for the highlighted dance")
     H.screenshot("dancemp_grey")
   end),
   -- ...and the confirm REFUSES it.  Since v0.19 the dance window carries the
@@ -417,6 +414,7 @@ H.run({ maxFrames = 250000 }, {
     -- back out of the list, then restore the real pool read at battle start;
     -- the arm's second write
     H.writeWord(0x3C08 + mogSlot * 2, mp0)
+    H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[isolation arm] MOG's pool restored to the real " .. mp0)
   end),
   H.driveUntil(function() return H.readByte(MSTATE) == ST_CMD end, 900, {
@@ -427,7 +425,7 @@ H.run({ maxFrames = 250000 }, {
     H.waitFrames(1),
   }, "back out of the refused list"),
 
-  -- ---- 1. the menu, at the real pool: white row, cost, wallet ----------
+  -- ---- 1. the menu, at the real pool: white row, the side window's price --
   mogMenu("mog's command window (input-driven phases)"),
   openDance("the dance list opens"),
   H.waitFrames(20),
@@ -436,18 +434,13 @@ H.run({ maxFrames = 250000 }, {
     local w = findInMap(danceNameSeq(danceId))
     H.assertEq(w ~= nil, true, "the learned dance's name is drawn in the list")
     H.assertEq(mapWord(w) >> 8, WHITE, "affordable at the real pool: white")
-    H.assertEq(mapWord(w - 1) & 0xFF, 0xb4 + DANCE_COST,
-      "the row leads with its cost (8), white -- the #35 pattern")
-    H.assertEq(mapWord(w - 2) & 0xFF, 0xFF,
-      "the tens place is blank, not '0' (one-digit price)")
-    -- the wallet paints MOG's real MP
-    H.assertEq(mapWord(WALLET) & 0xFF, 0x8C, "wallet 'M' on the dance window")
-    H.assertEq(mapWord(WALLET + 1) & 0xFF, 0x8F, "wallet 'P'")
-    H.assertEq(mapWord(WALLET + 3) & 0xFF,
-      (mp0 >= 10) and (0xb4 + math.floor(mp0 / 10) % 10) or 0xFF,
-      "wallet tens digit = the real pool's")
-    H.assertEq(mapWord(WALLET + 4) & 0xFF, 0xb4 + mp0 % 10,
-      "wallet ones digit = the real pool's")
+    H.assertEq(w % 32, 3, "the name starts in column 3, Lore's (#573: one dance a row)")
+    H.assertEq(mapWord(w - 1) & 0xFF, 0xFF, "no price before the name (#573: the price is the side window's)")
+    H.assertEq(H.readByte(0x6178), DANCE_COST, "the side window says 8 MP Needed for the highlighted dance")
+    -- #573: no "MP nn" over the list's first row (MOG's MP is the side
+    -- window's, vanilla's own)
+    H.assertEq(mapWord(WALLET) & 0xFF ~= 0x8C or mapWord(WALLET + 1) & 0xFF ~= 0x8F, true,
+      "no 'MP' readout on the list window's top edge")
     H.screenshot("dancemp_menu")
   end),
 

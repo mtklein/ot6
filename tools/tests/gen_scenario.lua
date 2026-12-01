@@ -135,6 +135,9 @@
 -- first, and the $BA/$D3 dialog state rides in the savestate), and the
 -- controllable frame is the same story beat by any useful definition.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local DOOR = "build/states/lete_river.mss.lua"
 
 local function map() return H.mapId() & 0x1ff end

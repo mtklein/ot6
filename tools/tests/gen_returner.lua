@@ -39,6 +39,9 @@
 --    it is walked rather than discovered by holding a direction.
 
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local WON = "build/states/vargas_won.mss.lua"
 
 -- map compares stay masked: loaders leave flag bits in $1F64's high byte

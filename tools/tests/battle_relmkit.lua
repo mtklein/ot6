@@ -190,7 +190,7 @@ local function judge()
     local want, n = {}, 0
     for _, r in ipairs(ROWS) do if knows(r) then want[#want + 1] = r end end
     for i, r in ipairs(want) do
-      local cell = ((i - 1) % 4) * 2 + (i - 1) // 4
+      local cell = i - 1                 -- one entry per row since #573
       local c = seen.cells[cell]
       H.log(string.format("[relmkit] cell %d: $%02X at %d MP (row $%02X expected at %d)", cell, c.id, c.qty, r[1],
         r.mp or 0))
@@ -200,7 +200,7 @@ local function judge()
     end
     for cell = 0, 7 do
       local used = false
-      for i = 1, n do if ((i - 1) % 4) * 2 + (i - 1) // 4 == cell then used = true end end
+      for i = 1, n do if i - 1 == cell then used = true end end
       if not used then H.assertEq(seen.cells[cell].id, 0xFF, string.format("cell %d is empty", cell)) end
     end
     local p = plan[1]
@@ -250,6 +250,7 @@ local function judge()
   return true
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 1500000 }, {
   H.bootCheckpoint("ultros-won-v1"),
   (function() local ph = 0

@@ -40,24 +40,30 @@ touches vanilla behavior where a pillar requires it.
 | Terra | Mage | Sword, Katana (a curved sword) | Fire | 8 spells; divine: Trance (Morph at a full boost); Ultima is Fire's fourth fold |
 | Locke | Thief | Dagger | — | Steal, Filch, Bestow, Mug, Trickshot, Dismantle, Appraise; divine: Master's Mark |
 | Edgar | Machinist | Spear (Ranged: the AutoCrossbow; Sword: the Chain Saw) | — | seven Tools, learned by acquisition; divine: Overclock. Air Anchor is a findable extra |
-| Sabin | Monk | Blunt (fists, knuckles), Dagger (claws) | Fire/Holy/Wind | the 8 Blitzes, selected from a menu |
+| Sabin | Monk | Blunt (fists, knuckles), Dagger (claws) | Fire/Wind/Holy | the 8 Blitzes, selected from a menu |
 | Cyan | Samurai | Katana | Wind | the 8 SwdTech, priced in BP (see below) |
 | Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, x2, x3 or x4 by the tier; divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
 | Gau | Beast Tamer | Dagger (his fangs) | varies by rage | Rage learned without limit on the Veldt, 8 equipped (see below); no divine (a varied set needs none; owner, 2026-11-15) |
 | Setzer | Gambler/Merchant | Ranged (cards, dice, darts) | — | Slot from the start (signature), with Coin Toss and Hired Help (paid in gil) behind it; divine: Jackpot, a Fixed-Dice triple, never Slot itself (kits.md) |
 | Strago | Scholar | Blunt (rod) | varies by lore | Lores (five equipped), Aqua Rake as the free row; **Analyze** (Scan: reveals every weakness of a species), always his, 3 MP; divine: Study, his Scan at a full boost, which learns every lore the monsters present could cast; Bserk, learned by watching a monster inflict Berserk (kits.md) |
 | Relm | Painter | Blunt (brush) | — | Sketch (signature) with the party's buffs behind it, a list like Locke's: Portrait (a free boost point), Tint (an ally's weapon carries the colour she picks), Varnish (the next enemy hit misses), Still Life (a break lasts twice as long), Underpainting (the next weakness hit takes two shields), Gesture (an ally's turn now); divine: Masterpiece (every other ally's free point). Built ([kit-relm.md](design/kit-relm.md), #538) |
-| Shadow | Assassin | Dagger (ninja blade), Ranged (Throw) | Fire/Water/Lightning (the skeans) | Throw (signature) over the eight throwing items, learned by acquisition as Edgar's Tools are: three stars, three skeans (Ranged and an element), the smoke (Image) and the exit (Vanish), whose boost buys reach (kits.md "Shadow"); divine: Assassinate, at a full 3-BP boost (kits.md "Divines"): the hit of his that breaks an enemy kills it outright, as does a hit on one already Broken; a boss is only Broken. Every throw hobbles (Slows) an enemy and pins (Stops, 8 ticks) a Slowed one ([kit-shadow-pin.md](design/kit-shadow-pin.md), #546) |
+| Shadow | Assassin | Dagger (ninja blade), Ranged (Throw) | Fire/Lightning/Water (the skeans) | Throw (signature) over the eight throwing items, learned by acquisition as Edgar's Tools are: three stars, three skeans (Ranged and an element), the smoke (Image) and the exit (Vanish), whose boost buys reach (kits.md "Shadow"); divine: Assassinate, at a full 3-BP boost (kits.md "Divines"): the hit of his that breaks an enemy kills it outright, as does a hit on one already Broken; a boss is only Broken. Every throw hobbles (Slows) an enemy and pins (Stops, 8 ticks) a Slowed one ([kit-shadow-pin.md](design/kit-shadow-pin.md), #546) |
 | Mog | Dancer | Spear | varies by dance | the 8 Dances, verbatim; no divine for now (kits.md "Divines") |
 | Umaro | Berserker | Blunt (club, fists) | Ice | takes no orders; four arms (Fight, Charge, Throw, Storm); divine: Storm, ice on every enemy, on a dump of all three points (kits.md "Umaro") |
 | Gogo | Mime | Blunt (rod) | — | bonus character; has access to every job and masters none |
 
-**Break classes (6),** after Octopath's six: Sword (the straight swords),
-Dagger (daggers, ninja blades, claws, Gau's fangs), Spear (spears and
-lances), Katana (katanas, the five curved swords), Blunt (fists, knuckles, rods, brushes, flails,
-clubs) and Ranged (what is thrown or shot: stars, skeans, darts, cards,
-dice, coins, boomerangs, the AutoCrossbow), `OT6_SWORD` .. `OT6_SPEAR` in
-`ot6_class.asm`; `Ot6WeapClassTbl` gives every weapon one. The column
+**Break classes (6),** after Octopath's six, in Octopath's order: Sword (the
+straight swords), Spear (spears and lances; Octopath's polearm), Dagger
+(daggers, ninja blades, claws, Gau's fangs), Katana (katanas, the five curved
+swords; Octopath's axe), Ranged (what is thrown or shot: stars, skeans,
+darts, cards, dice, coins, boomerangs, the AutoCrossbow; Octopath's bow) and
+Blunt (fists, knuckles, rods, brushes, flails, clubs; Octopath's staff),
+`OT6_SWORD` ($01) .. `OT6_SPEAR` ($20) in `ot6_class.asm` (the bits are
+v0.51's, which saves keep); `Ot6WeapClassTbl` gives
+every weapon one. Each type's icon is FF6's own item-type icon nearest
+Octopath's (#571): the sword, the lance, the dagger, the katana (mirrored,
+so it leans the other way from the sword; owner, 2026-11-30), the shuriken
+and the rod. The column
 above is the class each character really holds (signature weapon or
 command); [weapon-classes.md](design/weapon-classes.md) has every class
 each can equip into. Through v0.50 there were four (slash, pierce,
@@ -70,9 +76,27 @@ player can field there, or by one the story forces into the party. A
 holder is who really wields the class, not who could equip into it ("it's
 pretty rare anyone will want to be wielding a dagger"). Letting the
 Dragoon Boots' wearer equip a spear is planned on another branch (#567).
-**Elements (8):** FF6's native fire, ice, lightning, wind, earth, water,
-holy, poison. That is two more than Octopath's six, which makes the weakness
-matrix larger.
+**Elements (8):** FF6's native fire, ice, lightning, wind, holy, poison,
+earth, water. That is two more than Octopath's six, which makes the weakness
+matrix larger. Pearl (holy) stands for Octopath's light and poison for its
+dark; earth and water have no counterpart.
+
+**One weakness order** (#571): wherever a row of weaknesses or the six types
+is shown, in Octopath's fixed order, the weapons first: Sword, Spear, Dagger,
+Katana, Ranged, Blunt, Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water.
+One draw-order table holds it (`Ot6WeakOrderTbl`, `ot6_icons.asm`; the bits
+are not renumbered), the battle HUD's cells walk it, and
+`tools/check_weak_order.py` holds the docs, the booklet and the school's
+advisor to it. The same trial (#571) also tried Octopath's damage numbers
+(×1.3 on an unbroken weakness, ×2 flat once Broken, no ×0.5 while shielded):
+over the line's 166 legs the party won 81.9% of its battles with no break
+seen, against v0.53's 58.0% (0.24 breaks a battle against 0.55), enemy HP
+×1.5 brought that back only to 64.1% (v0.53 55.5% on the same 122 legs)
+with 71 deaths in battle against 47, and enemy HP ×2 could not clear the
+opening (`figaro_intro`). The owner kept v0.53's numbers ("seems to me we
+should stick with the v0.53 balance we've been using all along",
+2026-11-30; the evidence is `build/attempts/wt/v054-octopath/`,
+`analysis/final2-stats.txt` and `hp/table.txt`).
 
 ## Break system
 
@@ -197,9 +221,10 @@ Octopath; kits.md "Strago").
 count and revealed-weakness icons are how an Octopath battle reads to the
 player. Under each monster, one line on the battlefield's text layer: the
 shield gauge, a shield emblem and the count in the battle font's own
-numerals, both plain white, and then the weaknesses, a grey '?' for each
-unrevealed one and its element or weapon-class icon once revealed (the
-battle font already holds the weapon glyphs, from item names). The gauge
+numerals, both plain white, and then the weaknesses in the one weakness
+order (above; up to four), a grey '?' for each unrevealed one and its
+element or weapon-class icon once revealed (the battle font already holds
+the weapon glyphs, from item names). The gauge
 takes no element's hue, so a count does not read as one of the keys: #397
 drew it gold on navy, the lightning and holy icons' yellow, and a revealed
 bolt beside the count read as a smear of it (owner, 2026-11-14). White is
@@ -221,6 +246,20 @@ screen; while a centred name is up, the layer's scroll is split so only the
 box's two text rows (scanlines 16-31) take the centred scroll and the line
 stays under its monster (#570, `ot6_namebox.asm`: hdma #2's tables $05 and
 $11 give way to split copies while `OT6_BOXOFS` is set).
+A line is under its monster or hidden, on every frame (#573): every line
+hides at once, and comes back at once, while an entry or exit effect, a
+battle dialogue or its font re-lay, or an animation that owns the text layer
+(16x16 tiles, or the field's scroll moved off its resting place, as a
+Cirpius's attack does) is on the screen, or for the two or three frames
+vanilla takes the text layer off the battlefield while it draws an attack's
+name box (its clear keeps the layer on: `btlgfx_main.asm` GfxCmd_01,
+GfxCmd_11 and `_c19917` write $16, not $12); a single line goes on its own
+only with its monster. A line is held to the screen's columns 2-27 (column
+1's cell would sit under the battle screen's masked left edge), so a monster
+at an edge keeps all six cells; a damage numeral on a monster rests just
+above that monster's line (`Ot6NumLift_ext`) rather than on it. The
+opening's legs hold every battle frame to this on the screen itself
+(`H.hudScreenWatch`, tools/tests/README.md).
 
 **Sources of chip by character.** This is what makes party composition a
 puzzle: weapon attacks chip by weapon class; spells chip by element; each

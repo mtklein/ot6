@@ -228,8 +228,7 @@ local function danceCursorTo(what)   -- onto offId, read when it runs
     local a = H.readByte(ACTOR)
     return H.readByte(MSTATE) == ST_DANCE
        and danceCell(id) ~= nil
-       and H.readByte(0x8937 + a) == danceCell(id) % 2
-       and H.readByte(0x893B + a) == danceCell(id) // 2
+       and H.danceEntry(a) == danceCell(id)   -- one column since #573: scroll + row
   end, 900, {
     H.call(function()
       ph = ph + 1
@@ -239,11 +238,8 @@ local function danceCursorTo(what)   -- onto offId, read when it runs
       local id = offId
       local cell = danceCell(id)
       assert(cell, string.format("the Dance list holds dance %d", id))
-      local row, col = cell // 2, cell % 2
-      local cr, cc = H.readByte(0x893B + a), H.readByte(0x8937 + a)
-      if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
-      elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
-      else H.setPad({}) end
+      local step = H.danceStep(a, cell)   -- one column since #573
+      H.setPad(step and edge and { [step] = true } or {})
     end),
     H.waitFrames(1),
   }, what)

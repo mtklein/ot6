@@ -14,13 +14,13 @@
 --      (Ot6ShowFlush), not when the status is computed.  Then a direct Slow at a free monster is judged the same
 --      way.  (A throw is never reflected: CalcItemEffect and the item-spell path set $11a3's "ignore reflect",
 --      so the bounce's hook carries only the hold, never the throw rule.)
---   E. the mark cell's edge rule.  A line anchored in column 0 or 1 has no mark cell: the cell two before the
---      anchor would be the row above's last columns.  No formation the game deals puts a line there
---      (tools/check_hud_columns.py), so the line is put there: the declared writes move a marked monster's x
---      (w7e80c3, the screen x the HUD anchors to) so its line anchors in column 1 and then column 0, and the
---      row above's last two cells must never show the mark.
+--   E. (retired in v0.55) the mark cell's edge rule for a line anchored in column 0 or 1, whose mark cell would
+--      be the row above's last columns.  Since #573 (A6) the edge clamp (Ot6BgHudLine's @clamp) holds every
+--      anchor in columns 2..27, so the mark cell is always the line's own row's (battle_hudedge, with the
+--      hudclamp and hudclampmin mutants, holds the clamp).  The v0.55 RC replay found E's declared x writes
+--      leaving the line at column 9, the clamp and the HUD's own anchor in charge.
 -- Mutants (build/attempts/wt/v048-shadow-fu/suites/mut.py): reflect_nopin (the jsl Ot6Pin in CalcReflectDmg
--- gone) is red at R; mark_no_edge (@mark's column test gone) is red at E.
+-- gone) is red at R; mark_no_edge (@mark's column test gone) was red at E (retired).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -143,15 +143,6 @@ local function plan()
   return p
 end
 
-local function writeX(l, x)
-  -- the declared write (E): the monster's screen x, low byte (the HUD reads it 8-bit)
-  H.writeByte(0x80C3 + 2 * l, x & 0xFF)
-end
-local edge = {}
--- the line's x is held where E puts it, every frame (an animation's position restore would put it back)
-emu.addEventCallback(function()
-  if edge.x ~= nil then writeX(edge.l, edge.x) end
-end, emu.eventType.endFrame)
 
 H.NAV_REFIRE_HOLD = true
 H.careThreshold = 1.0
@@ -275,76 +266,7 @@ H.run({ maxFrames = 900000, retries = 4 }, {
       if ev.bounce and not shots.bounce then shots.bounce = true end
     end
   end),
-  -- E: a marked line moved to column 1, then column 0
-  H.kitBattle({ { who = SHADOW, cmd = 0x02, spell = SPELL_SLOW, boost = 0, slotFn = freeMonster } },
-    { maxFrames = 8000, untilPlanDone = true, idle = "defend", cureAllies = true,
-      planDone = function()
-        for l = 0, 5 do if vramMark(l) ~= nil and vramMark(l) ~= 0 then return true end end
-        return false
-      end }),
   H.call(function()
-    for l = 0, 5 do
-      if edge.l == nil and (H.readByte(0x3A75) >> l) & 1 == 1 and vramMark(l) ~= nil and vramMark(l) ~= 0 then
-        edge.l, edge.m = l, vramMark(l)
-      end
-    end
-    H.assertEq(edge.l ~= nil, true, "a monster's line shows a mark (the control: its cell is two before the anchor)")
-    edge.w = H.readByte(0x812F + 2 * edge.l)
-    H.log(string.format("[edges] slot %d shows mark %d at column %d; width %d", edge.l, edge.m, anchorOf(edge.l) & 0x1F,
-      edge.w))
-    H.screenshot("shadowpin_edges_mark")
-    edge.x = 20 - edge.w * 4              -- the centre at x 20: the anchor in column 1
-  end),
-  H.waitUntil(function() return anchorOf(edge.l) & 0x1F == 1 end, 3000, "the line anchored in column 1", 1),
-  H.waitFrames(10),
-  H.call(function()
-    local a = anchorOf(edge.l)
-    H.assertEq(a & 0x1F, 1, "the line anchors in column 1")
-    H.screenshot("shadowpin_edges_col1")
-    edge.a1 = a
-  end),
-  H.lazy(function()
-    -- every frame for a second: the row above's last cell (anchor - 2) never shows a mark, and the lead cell
-    -- (column 0) is the line's own
-    local n = 0
-    return H.driveUntil(function() n = n + 1; return n > 60 end, 120, {
-      H.call(function()
-        local w = vramWord(edge.a1 - 2)
-        if wordMark(w) ~= 0 then
-          error(string.format("f%d: the row above's last cell ($%04X) shows the mark ($%04X) of a line anchored in "
-            .. "column 1", H.frame, edge.a1 - 2, w))
-        end
-      end),
-    }, "column 1 watched")
-  end),
-  H.call(function()
-    edge.x = 12 - edge.w * 4              -- the centre at x 12: the anchor in column 0
-  end),
-  H.waitUntil(function() return anchorOf(edge.l) & 0x1F == 0 end, 3000, "the line anchored in column 0", 1),
-  H.waitFrames(10),
-  H.call(function()
-    local a = anchorOf(edge.l)
-    H.assertEq(a & 0x1F, 0, "the line anchors in column 0")
-    H.screenshot("shadowpin_edges_col0")
-    edge.a0 = a
-  end),
-  H.lazy(function()
-    local n = 0
-    return H.driveUntil(function() n = n + 1; return n > 60 end, 120, {
-      H.call(function()
-        for _, c in ipairs({ edge.a0 - 1, edge.a0 - 2 }) do
-          local w = vramWord(c)
-          if wordMark(w) ~= 0 then
-            error(string.format("f%d: the row above's cell $%04X shows the mark ($%04X) of a line anchored in "
-              .. "column 0", H.frame, c, w))
-          end
-        end
-      end),
-    }, "column 0 watched")
-  end),
-  H.call(function()
-    edge.x = nil
-    H.log("[edges] PASS: a reflected Slow holds its mark as a direct one does; a line at column 0 or 1 draws no "
-      .. "mark into the row above")
+    H.log("[edges] PASS: a reflected Slow holds its mark as a direct one does")
   end),
 })

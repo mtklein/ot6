@@ -410,6 +410,7 @@ local function parkRead(tag)
   })
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -838,6 +839,11 @@ H.run({ maxFrames = 150000 }, {
           H.call(function()
             -- the isolation write (waived, labeled): the boundary pool
             H.writeWord(0x3C08 + cyan*2, MP_PIN)
+            -- the side window's MP line is the party window's text, which
+            -- the write does not redraw: the list watch's MP line waits for
+            -- the screen to show the pinned pool (passed on the v0.55 RC
+            -- replay's draw only because the text caught up before the list)
+            H.kitList.mpWaive = "settle"
             cyanMode = "park:"
           end),
           driveTo(function()

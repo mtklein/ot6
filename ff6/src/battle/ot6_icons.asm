@@ -655,20 +655,102 @@ Ot6ElemPalTbl:
         rtl
 .endproc
 
+; [ the weakness draw order (#571): one table for every row ]
+; Octopath shows weaknesses in one fixed order, the weapons on the left and
+; the elements on the right: sword, polearm, dagger, axe, bow, staff, fire,
+; ice, lightning, wind, light, dark.  OT6's fourteen keys take it with the
+; katana as the axe, Ranged as the bow, Blunt as the staff, pearl as light
+; and poison as dark, and FF6's earth and water last (owner, #571).  A key
+; is 0-7 for an element (its bit index: fire $01 .. water $80) and 8-13 for
+; a weapon type (8 + its bit index: Sword $01 .. Spear $20).  The bits stay
+; as they were (saves keep their codex bits); this is draw order only.  The
+; battle HUD's cells walk it (Ot6BgHudLine), and tools/check_weak_order.py
+; holds every other surface that lists a row or the six types (the docs,
+; the booklet, the school's advisor) to the same order.
+OT6_WEAK_KEYS = 14
+Ot6WeakOrderTbl:
+        .byte   8               ; Sword
+        .byte   13              ; Spear
+        .byte   9               ; Dagger
+        .byte   12              ; Katana
+        .byte   11              ; Ranged
+        .byte   10              ; Blunt
+        .byte   0               ; Fire
+        .byte   1               ; Ice
+        .byte   2               ; Bolt
+        .byte   4               ; Wind
+        .byte   5               ; Pearl
+        .byte   3               ; Poison
+        .byte   6               ; Earth
+        .byte   7               ; Water
+.assert * - Ot6WeakOrderTbl = OT6_WEAK_KEYS, error, "the draw order names every key once"
+
+; [ Scan's "weak against" messages (#571) ]
+; jsl from Scan's message tail (battle_main.asm, in place of vanilla's loop
+; over the element bits): one message a weak element left in $ee (weak,
+; less halved, absorbed and nulled), message $15 + the element's bit index,
+; walked in the one order (Ot6WeakOrderTbl's element keys), so the reading
+; Scan prints names the weaknesses as the HUD row draws them.  Any widths;
+; db = $7e.  Preserves x/y; clobbers a.  x/y go on the stack at i16 (the
+; rep before the pushes): Scan's tail calls this at i8, and a push at i8
+; pulled back at i16 left the rtl two bytes off (every Scan hung the fight).
+.proc Ot6ScanWeakMsgs
+        php
+        rep     #$10            ; i16 first: the pushes and the pulls one
+        .i16                    ;   width (an i8 caller's high bytes are 0)
+        phx
+        phy
+        sep     #$20
+        .a8
+        ldy     #$0000          ; the draw-order position
+@ord:   tyx
+        tdc                     ; b = 0: the `tax` below moves the whole c
+        lda     f:Ot6WeakOrderTbl,x
+        cmp     #$08
+        bcs     @next           ; a weapon type: Scan reads elements
+        tax
+        lda     f:Ot6KeyBitTbl,x
+        bit     $ee
+        beq     @next
+        txa
+        clc
+        adc     #$15            ; "weak against <element>"
+        sta     $2d6f
+        phy
+        lda     #$04            ; battle graphics $04 (execute battle script)
+        jsl     ExecBtlGfx_ext
+        ply
+@next:  iny
+        cpy     #OT6_WEAK_KEYS
+        bcc     @ord
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; a key (Ot6WeakOrderTbl's) -> its bit on its axis
+Ot6KeyBitTbl:
+        .byte   $01,$02,$04,$08,$10,$20,$40,$80         ; the eight elements
+        .byte   $01,$02,$04,$08,$10,$20                 ; the six types
+
 ; class bit index (sword 0 .. spear 5) -> small font glyph. these six
 ; cells are in the small font itself (they are the item icons the
 ; weapons' names wear), so unlike the element icons they need no
 ; upload: every battle text system and the bg3 field map index the same
-; $5800 font tiles.  each blade is on its own axis (font.py's header).
+; $5800 font tiles.  Since #571 each is FF6's own item-type icon, the one
+; nearest Octopath's (owner: "use the preexisting game weapon type icon
+; that most closely resembles the octopath one"); v0.51-v0.53 redrew the
+; dagger, blunt and spear cells and mirrored the katana's; the katana stays
+; mirrored (owner, 2026-11-30), leaning the other way from the sword.
 Ot6ClassGlyphTbl:
-        .byte   $d9             ; sword: the sword icon
-        .byte   $d8             ; dagger: the dirk cell, redrawn level
-        .byte   $dc             ; blunt: the staff cell, redrawn a mallet
-        .byte   $de             ; ranged: the thrown star
-        .byte   $db             ; katana: the katana icon, mirrored in
-                                ;   the font so it reads apart from the
-                                ;   sword (tools/six_classes/font.py)
-        .byte   $da             ; spear: the spear cell, redrawn upright
+        .byte   $d9             ; sword: the sword icon (Octopath's sword)
+        .byte   $d8             ; dagger: the dagger icon (dagger)
+        .byte   $dc             ; blunt: the rod icon (staff)
+        .byte   $de             ; ranged: the shuriken (bow; owner: "let's
+                                ;   stick with shuriken")
+        .byte   $db             ; katana: the katana icon, mirrored (axe)
+        .byte   $da             ; spear: the lance icon (polearm)
 
 ; 8x8 2bpp element icons, element-bit order (fire $01 ... water $80)
 Ot6FontIcons:

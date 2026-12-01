@@ -6143,10 +6143,12 @@ DrawDmgNumSprites:
         sbc     $40
         sta     $36
         shorta0
-        lda     $38         ; $38 = y position
-        sec
-        sbc     $3c
-        sta     $38
+@masslift:                  ; (mutant_rom.py's seam: the mass numeral's lift)
+        jsl     Ot6NumLift_ext  ; ot6 (v0.55 RC): a hit on five or more
+        nop                     ;   targets draws here, not in _c12cc2; the
+        nop                     ;   same lift ($3a is 4+ for a monster, from
+        nop                     ;   _c12bfc) (was lda $38 / sec / sbc $3c /
+                                ;   sta $38)
         lda     $71         ; next available sprite
         longa
         asl2
@@ -6345,10 +6347,10 @@ _c12cc2:
         sbc     $40
         sta     $36
         shorta0
-        lda     $38         ; +$38 = y position
-        sec
-        sbc     $3c
-        sta     $38
+        jsl     Ot6NumLift_ext  ; ot6 #573: y less the bounce, and a monster's
+        nop                     ;   numeral above its shield line
+        nop                     ;   (was lda $38 / sec / sbc $3c / sta $38)
+        nop
         lda     $3a         ; target
         cmp     #$04
         bcc     @2d0e       ; branch if a character
@@ -10838,11 +10840,11 @@ ToolsListText:
 DrawToolsListText:
 @4bf7:  phy
         longa
-        asl
-        sta     $40
-        asl
+        sta     $40             ; ot6 #573: one entry per row (was `asl` first:
+        asl                     ;   two per row, y = row * 6); y = row * 3
         clc
         adc     $40
+        nop
         tay
         shorta0
         tax
@@ -10857,11 +10859,12 @@ DrawToolsListText:
         sta     w7e5755+11       ; set 2nd item id
         lda     w7e6168         ; ot6: blitz mode? both rows hand off to bank F0.
         bne     @blitz          ;   blitz swaps both names to AttackName ($0f) and
-        jsl     Ot6ToolRowDecorate ; real tools: stamp each MP cost (leading, before
-        bra     @tfr               ;   the name).  the logic lives in the battle
-@blitz: jsl     Ot6BlitzRowDecorate ; object, so C1 pays one jsl either way
-@tfr:   jsr     InitListTextTfr
-        jsr     DrawListText
+        jsl     Ot6ToolRowDecorate ; real tools: the row's grey, its price kept
+        bra     @tfr               ;   for the side window (no price drawn).
+@blitz: jsl     Ot6BlitzRowDecorate ;   the logic lives in the battle object,
+                                ;   so C1 pays one jsl either way
+@tfr:   jsl     Ot6KitRowDraw   ; ot6 #573: the row drawn (was `jsr
+        nop2                    ;   InitListTextTfr / jsr DrawListText`)
         ply
         rts
 
@@ -11123,24 +11126,15 @@ DrawRageListText:
 
 DrawDanceListText:
 @4d08:  phy
-        asl
-        tay
-        clr_ax
-@4d0d:  lda     f:DanceListText,x
-        sta     w7e5755,x
-        inx
-        cpx     #$000d
-        bne     @4d0d
-        lda     $267e,y
-        sta     w7e5755+5
-        lda     $267f,y
-        sta     w7e5755+11
-        jsl     Ot6DanceRowDecorate     ; ot6: leading MP cost + grey per
-                                        ;   column
+        jsl     Ot6DanceRowBuild        ; ot6 #573: one dance per row, Lore's
+                                        ;   (a = the entry; was two cells a
+                                        ;   row from DanceListText, each with
+                                        ;   a leading price)
         jsr     InitListTextTfr
         jsr     DrawListText
         ply
         rts
+        .res    25, $ea                 ; (the old body's bytes)
 
 ; ------------------------------------------------------------------------------
 
@@ -12819,7 +12813,7 @@ CloseCmdWindow:
 UpdateMenuState_2f:
 CloseToolsWindow:
 @5697:  stz     w7e6168     ; ot6: every tools/blitz close leaves blitz mode
-        lda     #$21
+        lda     #$12        ; ot6 #573: close Lore's window (was $21, Tools')
         sta     w7e7bf0
         clr_a
         jmp     _c15a2c
@@ -12929,7 +12923,7 @@ CloseRageWindow:
 
 UpdateMenuState_20:
 CloseDanceWindow:
-@570d:  lda     #$16
+@570d:  lda     #$12            ; ot6 #573: close Lore's window (was $16)
         sta     w7e7bf0
         clr_a
         jmp     _c15a2c
@@ -13233,9 +13227,9 @@ MakeToolsList_04:
         jsr     _c15729
         bcc     @58ec
         stz     w7e7b9e
-        lda     #$20
-        sta     w7e7bf0
-        lda     #$0f
+        lda     #$11            ; ot6 #573: Lore's window, the list narrowed to
+        sta     w7e7bf0         ;   Magic's look with its side window (was $20,
+        lda     #$0f            ;   the full-width Tools window)
         jmp     _c15a2c
 @58ec:  rts
 
@@ -13321,15 +13315,15 @@ OpenDanceWindow:
         lda     w7e7ba5
         bmi     @596d
         jsr     _c15a17
-        stz     w7e7ba6
-        lda     #$80
-        sta     w7e7ba5
+        jsl     Ot6DanceOpenTop ; ot6 #573: the rows drawn from the list's
+        nop4                    ;   scroll (was `stz w7e7ba6`: row 0), and
+                                ;   w7e7ba5 = $80
 @596d:  lda     w7e7ba6
         jsr     DrawDanceListText
         jsr     _c15729
         bcc     @5982
-        lda     #$15
-        sta     w7e7bf0
+        lda     #$11            ; ot6 #573: Lore's window with its side window
+        sta     w7e7bf0         ;   (was $15, the full-width list's)
         lda     #$0a
         jmp     _c15a2c
 @5982:  rts
@@ -20241,9 +20235,8 @@ get_machine_poi:
         lda     w7e895f,y       ; scroll position
         clc
         adc     w7e8967,y       ; y position
-        asl
-        clc
-        adc     w7e8963,y       ; x position
+        nop5                    ; ot6 #573: one column, the entry is scroll + row
+                                ;   (was `asl / clc / adc w7e8963,y`)
         longa
         sta     $40           ; multiply by 3
         asl
@@ -20448,6 +20441,48 @@ _85a9:  lda     #$03
 ; [ update menu state $21: dance ]
 
 UpdateMenuState_21:
+.if LANG_EN
+; ot6 #573 (owner: "doing it like lore will be fine"): one dance per row in
+; Lore's window, the side window's "MP Needed" the highlighted dance's
+; price.  w7e8937 (vanilla's column) is the list's scroll, w7e893b the row:
+; the entry is scroll + row, and Down at the last row scrolls while dances
+; lie below (Ot6DanceMove, ot6_dense.asm), as the kit window's list does.
+@85b4:  stz     w7e88e3
+        stz     w7e88ef         ; the scroll bar, redrawn below
+        lda     w7e7bcb
+        beq     @85c2
+        lda     #$20
+        sta     w7e7bc2
+        rts
+@85c2:  ldy     w7e62ca
+        jsl     Ot6DanceCursorIn ; $36 = 0, $37 = the row, $39 = 0: one column
+        jsr     GetCursorInput
+        jsl     Ot6DanceMove    ; scroll at an end, else store; clamped
+        lda     $09
+        bpl     @85f0
+        inc     $96
+        jsr     CloseDanceWindow
+        rts
+@85f0:  lda     $04
+        bpl     @860b
+        jsl     Ot6DanceEntryX  ; x = scroll + row (was _c1849e: row*2 + col)
+        lda     $267e,x
+        bmi     @8609
+        ; ot6: the dance window's confirm refusal (a price the pool cannot
+        ; pay), vanilla's own "not available" buzz at @8609.  X is kept.
+        jsl     Ot6DanceConfirmMP
+        bcc     @8609
+        lda     $267e,x
+        inc     $96
+        sta     w7e7a85
+        lda     #$02                    ; self-target
+        sta     w7e7a84
+        jmp     _c17795
+@8609:  inc     $95
+@860b:  jsl     Ot6DanceCursorOut ; the cursor (Lore's x), the scroll bar and
+        rts                     ;   the side window's price
+        .res    30, $ea         ; (vanilla's two-column body's bytes)
+.else
 @85b4:  stz     w7e88e3
         lda     w7e7bcb
         beq     @85c2
@@ -20465,15 +20500,10 @@ UpdateMenuState_21:
         jsr     GetCursorInput
         lda     $3c
         bne     @85e6
-.if LANG_EN
-        jsl     Ot6DenseDanceStore   ; ot6: store the cursor, then keep it on
-        nop6                    ;   a listed dance (ot6_dense.asm)
-.else
         lda     $36
         sta     w7e8937,y
         lda     $37
         sta     w7e893b,y
-.endif
 @85e6:  lda     $09
         bpl     @85f0
         inc     $96
@@ -20508,6 +20538,7 @@ UpdateMenuState_21:
         sta     w7e88e3+2
         inc     w7e88e3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -20736,18 +20767,29 @@ UpdateMenuState_30:
         sta     $37
         lda     w7e895f,y
         sta     $38
+.if LANG_EN
+        lda     #$00
+        sta     $39         ; ot6 #573: 1 column (was 2)
+.else
         lda     #$01
         sta     $39         ; 2 columns
+.endif
         jsr     GetCursorInput
         lda     $3c
         beq     @87eb
         bmi     @87dd
 
 ; scroll down
+.if LANG_EN
+        jsl     Ot6KitScrollDown ; ot6 #573: down while the list has rows below
+        beq     @87f5           ;   (was `lda / beq` max scroll zero, `inc / sta`)
+        nop3
+.else
         lda     w7e895f,y
         beq     @87f5       ; max scroll position is zero
         inc
         sta     w7e895f,y
+.endif
         inc     $94         ; play cursor sound effect
         jsr     ScrollToolsListDown
         bra     @87eb
@@ -20839,9 +20881,15 @@ UpdateMenuState_30:
         inc     $96
         jsr     CloseToolsWindow
         rts
+.if LANG_EN
+@8822:  jsl     Ot6KitScrollBar ; ot6 #573: the list's scroll bar, as Item's
+        lda     #$08            ;   one column's cursor x, Lore's (was the
+        nop2                    ;   column's from ToolsCursorXPosTbl)
+.else
 @8822:  lda     w7e8963,y
         tax
         lda     f:ToolsCursorXPosTbl,x
+.endif
         sta     w7e88e3+1
         lda     w7e8967,y
         tax
@@ -22934,7 +22982,7 @@ GfxCmd_11:
         sta     w7e898d
         lda     #$20
         jsr     WaitA       ; wait 32 frames
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
         jsr     WaitFrame
@@ -22997,7 +23045,7 @@ GfxCmd_01:
         lda     #$17
         sta     w7e898d
         jsr     _c198a7
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
         jsr     WaitFrame
@@ -23195,7 +23243,7 @@ anim_window_rset:
         beq     @994a
         lda     w7e898d
         pha
-        lda     #$12
+        lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c1994c
         jsr     _c1999c
@@ -49198,6 +49246,27 @@ BattleEventScriptPtrs:
 BattleEventScript:
         .incbin "battle_event_script.dat"
 
+; ot6 (#574, owner 2026-11-30): battle event 5, the Whelk's opening exchange
+; between Vicks and Wedge, with one box added after "don't attack the
+; shell!": Vicks tells the player to boost with R (battle
+; dialogue $4f, an entry vanilla leaves empty).  The vanilla script is 51
+; bytes at BattleEventScript + $0635 inside the .dat; it is copied here whole
+; because its animation pointers are absolute ($9eaa, $9ebf, $9ed3 point
+; into the .dat just after it), so nothing in the .dat may move.  The new
+; box replays the animation Vicks's line before it uses.  The event's
+; pointer (include/btlgfx/battle_event_script.inc, _5) names this copy.
+Ot6WhelkIntro:
+        .byte   $0e,$03,$21,$aa,$9e,$0f,$11,$01,$06     ; VICKS: Hold it! (opens the window)
+        .byte   $0e,$03,$20,$d3,$9e,$0f,$01,$07         ; WEDGE: What about it?!
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$08         ; VICKS: Do you recall...
+        .byte   $0e,$03,$20,$bf,$9e,$0f,$01,$09         ; WEDGE: ...and stores the energy
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$0a         ; VICKS: ...don't attack the shell!
+        .byte   $0e,$03,$21,$bf,$9e,$0f,$01,$4f         ; ot6: VICKS: Go for the head! Boost...
+        .byte   $0e,$03,$20,$aa,$9e,$0f,$01,$0b         ; WEDGE: Alright already!
+        .byte   $10,$ff                                 ; close the window; end
+.assert BattleEventScript::_5 = Ot6WhelkIntro, error, "battle event 5 must point at Ot6WhelkIntro"
+.assert BattleNMI = $c10ba7, error, "the battle NMI entry is pinned at $C10BA7"
+
 ; ------------------------------------------------------------------------------
 
 .segment "attack_anim_frames"
@@ -49278,12 +49347,15 @@ ItemJumpThrowAnim:
 ; is modal inside a gfx command), so "ticked by WaitFrame" meant "most
 ; of an interactive battle" rather than "animating".
 ;
-; discipline: no btlgfx_code size change (battle-NMI code addresses
-; $C10BA7/$C10C17/$C10C1B/$C10CA4 are pinned, and the
-; bank sits $23 bytes short of full), so the wrapper lives in the pinned
-; ot6_c1 tail segment (ld65 raises an overlap error if btlgfx_code ever
-; grows into it) and the flag writes happen in bank F0 (the $57ba-$57bf
-; strip keeps its bank-F0-only writer invariant).
+; discipline: the wrapper lives in the pinned ot6_c1 tail segment, not in
+; btlgfx_code (the bank is nearly full), and the flag writes happen in bank
+; F0 (the $57ba-$57bf strip keeps its bank-F0-only writer invariant).  What
+; is guaranteed of C1's layout is only this: ld65 raises an overlap error if
+; btlgfx_code grows into the ot6_c1 tail, and the battle NMI's entry is
+; asserted at $C10BA7 (below).  btlgfx_code is NOT vanilla byte for byte:
+; OT6's splices move labels inside it (from $C10D7D on, by up to a few
+; dozen bytes either way), so nothing outside the bank may hardcode a C1
+; address past the NMI; it imports the symbol.
 ; dispatch is `jmp (BtlGfxTbl,x)` from ExecBtlGfx_ext, so the wrapper
 ; owns the frame: jsl into the real BtlGfx_04 (its rtl lands back here),
 ; then clear the flag and rtl to ExecBtlGfx's caller.  BtlGfx_04 reads

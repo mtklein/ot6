@@ -279,7 +279,7 @@ H.run({ maxFrames = 90000 }, {
         local edge = ph % 10 < 5
         local a = H.readByte(ACTOR)
         if H.readByte(MSTATE) ~= ST_TOOLS then H.setPad({}) return end
-        if H.readByte(CUR_ROW + a) > 0 then H.setPad(edge and { up = true } or {})
+        if H.readByte(CUR_ROW + a) > 0 or H.readByte(SCROLL + a) > 0 then H.setPad(edge and { up = true } or {})
         elseif H.readByte(CUR_COL + a) > 0 then H.setPad(edge and { left = true } or {})
         else H.setPad({}) end
       end),

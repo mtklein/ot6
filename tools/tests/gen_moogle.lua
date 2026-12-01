@@ -34,6 +34,9 @@
 --   $012F -> $1EA5 mask $80      $01CC -> $1EB9 mask $10
 --   $0003 -> $1E80 mask $08
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local ENTRY = "build/states/moogle_entry.mss.lua"
 
 local function collapseStarted()        -- $012E: set as the defense goes live

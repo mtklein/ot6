@@ -1669,9 +1669,9 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
 ;     special effect sets the heal after the multiplier);
 ;   * Edgar's Tools ($30 with $6168 = 0, the tools shell's real-tools mode):
 ;     Ot6ToolNoBoost on the tool under the cursor (#469: NoiseBlaster, Air
-;     Anchor is not: it hits), the shell's own row arithmetic (_c18470:
-;     scroll + cursor row,
-;     two columns, wItemList's three bytes a row at $4005);
+;     Anchor is not: it hits), the shell's own row arithmetic (scroll +
+;     cursor row, one column since #573, wItemList's three bytes a row at
+;     $4005);
 ;   * the MagiTek list ($2a): Ot6SpellNoBoost on the beam under the cursor
 ;     (#469: Confuser, X-fer), the attack id the confirm queues: the cursor
 ;     cell (_c18491: row * 2 + column) + $83.  A cell empty for this rider
@@ -1722,10 +1722,7 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
                                 ;   tool or a blitz
 :       lda     $895f,x         ; scroll
         clc
-        adc     $8967,x         ; + row
-        asl
-        clc
-        adc     $8963,x         ; + column: the list index
+        adc     $8967,x         ; + row: the list index (one column, #573)
         longa
         and     #$00ff
         pha
@@ -1950,10 +1947,11 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         tyx                     ; the caster again
         bra     @spell
 @ldance:
-        lda     $893b,y         ; _c1849e: row * 2 + column
-        asl
+@raisedance:                    ; (mutant_rom.py's seam: the entry's index)
+        lda     $8937,y         ; scroll
         clc
-        adc     $8937,y
+        adc     $893b,y         ; + row: the entry (Ot6DanceEntryX; one
+                                ;   column since the Dance rewrite, #573)
         longa
         and     #$00ff
         tax
@@ -1968,10 +1966,7 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         rts
 @lkit:  lda     $895f,y         ; scroll
         clc
-        adc     $8967,y         ; + row
-        asl
-        clc
-        adc     $8963,y         ; + column: the list index
+        adc     $8967,y         ; + row: the list index (one column, #573)
         longa
         and     #$00ff
         pha

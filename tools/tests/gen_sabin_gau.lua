@@ -768,10 +768,8 @@ local function worldWalkFight(tx, ty, budget, what, arriveOffWorld, opts)
         plan, planActor = nil, nil
         return { "b" }
       end
-      local wc, wr = want % 2, want // 2
-      local cc, cr = H.readByte(BLCOL + actor), H.readByte(BLROW + actor)
-      if cc ~= wc then return { wc > cc and "right" or "left" } end
-      if cr ~= wr then return { wr > cr and "down" or "up" } end
+      local step = H.kitStep(actor, want)
+      if step then return { step } end
       return { "a" }
     end
     if st == ST_TOOLS then return { "b" } end
@@ -1108,10 +1106,8 @@ local function grindStep()
         plan, planActor = nil, nil
         return { "b" }
       end
-      local wc, wr = want % 2, want // 2
-      local cc, cr = H.readByte(BLCOL + actor), H.readByte(BLROW + actor)
-      if cc ~= wc then return { wc > cc and "right" or "left" } end
-      if cr ~= wr then return { wr > cr and "down" or "up" } end
+      local step = H.kitStep(actor, want)
+      if step then return { step } end
       return { "a" }
     end
     if st == ST_TGT then

@@ -14,7 +14,7 @@ local NAMES = H.SPLIT_NAMES
 local POTION, FENIX, REMEDY, TINCTURE = 0xE9, 0xF0, 0xF5, 0xEB
 -- the bag the tower and Kefka are stocked for at Kohlingen, the last shop before them (gen_wor_kefka asserts its
 -- floor at Kefka's boot)
-local TOWER_FENIX, TOWER_POTIONS = 35, 99
+local TOWER_FENIX, TOWER_POTIONS = 45, 99
 -- the Barrier Rings party 1's lane wears against the Guardian (gen_wor_kt_guardian's WARDS: EDGAR and SETZER), bought
 -- at Thamasa's relic counter (shop 75), the last one before the tower.  The line held two from gen_wor_cyan on only
 -- by luck: the Harvesters' rare drop ($04E, MonsterItems: Barrier Ring), two of four kills in the v0.39 play
@@ -330,7 +330,10 @@ H.run({ maxFrames = 2400000 }, {
   -- #521: party 1's bench now trains by its landing (gen_wor_kt_guardian), not in 355's east lane, whose Scullion
   -- condemned a member in most battles, and past L.5 Doom's multiples of five; the tower's random battles still
   -- spend a few (the GtBehemoth's Meteor on 334, the Innocs' Muddle), and Kefka wants 10: stocked with 30 the line
-  -- spent 21 to the plates (6 of them at Doom, 15 on the way) and stopped at the floor with 9, so 35)
+  -- spent 21 to the plates (6 of them at Doom, 15 on the way) and stopped at the floor with 9, so 35.  v0.55 RC: on a
+  -- draw that leaves party 3 no Spear for the Scullion below Doom, its lap to L46 spent 9-18 Fenix Downs over eight
+  -- seed shifts and the Doom save held 7-16 (build/attempts/wt/v055-rc/doom/), short of Kefka's 10 after the plates'
+  -- legs, so 45)
   H.cond(function()
     return H.invCountOf(POTION) < TOWER_POTIONS or H.invCountOf(FENIX) < TOWER_FENIX
   end, { K.kohlingenStop("the top-up before Kefka's Tower", { fenix = TOWER_FENIX, potions = TOWER_POTIONS }) }, {}),

@@ -31,6 +31,9 @@
 -- gen_battle_state relies on (gen_battle_state.lua:6-10, README "Input
 -- injection").
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 
 -- goal-fight signature (verbatim, gen_whelk.lua:20-26): 0x0134 is the
 -- distinctive Whelk species word; both it and 0x0100 are spared from the

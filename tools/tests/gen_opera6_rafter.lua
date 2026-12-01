@@ -218,7 +218,13 @@ end
 -- rafterlab_batch_gen.sh (deleted in cdd9631f) substituted it
 -- (RAFTERLAB_DRIVER) to measure a candidate policy against the shipped one
 -- from the same catwalk snapshot.
-local RAT_DRIVER = { tactical = true, boost = false, cure = false, items = true, healPercent = 70, cadence = 12 }
+-- 2026-11-30 (wt/v055-order-icons' replay): boosted, at cadence 8.  That replay's catwalk drew the two-wave
+-- formation $071 for rat 0's fight (five bodies, then three more; the v0.53 line had drawn $071 too), and
+-- the unboosted driver at cadence 12 took 5,719..7,607 clock frames over it and never crossed in six attempts
+-- (build/attempts/wt/v055-order-icons/repairs/ultros2_entry-red1.log).  From the same fixture: boosted, the
+-- $071 took 5,506 and attempt 6 arrived with 1,218; boosted with a bank of 2, 3,889..4,525 and attempt 3 arrived
+-- with 1,845; boosted at cadence 8, 3,866 and attempt 1 arrived with 1,392 (lab_rafter_*.log there).
+local RAT_DRIVER = { tactical = true, boost = true, cure = false, items = true, healPercent = 70, cadence = 8 }
 local function crossRafters(tx, ty, maxF, hold, res, what)
   local hb, battN, wipeN, notBattN = 0, 0, 0, 0
   local held, lost = 0, nil

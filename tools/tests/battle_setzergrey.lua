@@ -67,6 +67,7 @@ local DEFENDS = 2
 local k, battles, took = 1, 0, {}
 local plan
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 200000 }, {
   H.bootCheckpoint("wor-tomb-v1"),
   -- SETZER has to take every turn the plan needs, and the room's bodies

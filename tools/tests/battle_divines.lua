@@ -160,7 +160,7 @@ end
 local rowsSeen = {}
 local function readRows()
   local t = {}
-  for r = 0, 2 do t[r] = H.readByte(ITEMLIST + r * 6) end
+  for r = 0, 2 do t[r] = H.readByte(ITEMLIST + r * 3) end
   return t
 end
 

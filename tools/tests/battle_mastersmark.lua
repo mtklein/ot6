@@ -97,6 +97,9 @@ end
 local function closed()
   if rec == nil or rec.ended == nil or H.frame <= rec.ended + 30 then return false end
   if rec.mp1 == nil then
+    -- the booklet's figure (tools/manual/shots.py "mastersmark"): the
+    -- action over, every enemy's line back with its weaknesses revealed
+    H.screenshot("mastersmark_after_" .. stage)
     local e = seat * 2
     rec.mp1, rec.bank1, rec.q1 = H.readWord(0x3C08 + e), H.readByte(0x3E9C + e), queueN()
     rec.after = {}

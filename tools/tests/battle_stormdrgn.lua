@@ -21,7 +21,9 @@
 --             staging) three breaks in a row: its max reads 12, 14, then 14 -- at its cap it stays.
 --   landed    (M.fuseLanded, lib/ot6.lua) nothing staged and nothing held: the route's own fight driver
 --             (gen_wor_storm's STORM_FIGHT under the tactical base) brings it from its full HP under the 15,360 line,
---             then the party Defends; the line comes and Cyclonic on its next turn, and lands: a member's HP falls.
+--             then the party Defends, its HP held at each member's maximum (DECLARED: the precondition that a
+--             member Cyclonic can hurt stands when a roll arms it); the line comes and Cyclonic on its next turn, and
+--             lands: a member's HP falls.
 --             The effect is logged member by member.
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
 --   out: the gauge, the row's classes for the breaking Fight, HP held -- its at 12,000, under the line -- and the
@@ -34,8 +36,9 @@
 --   outside   a break with no fuse lit: nothing is cancelled and the cells stand, and the fuse then lights and fires.
 --   and in every case: Cyclonic comes only announced (every Cyclonic has its line since the one before); the script
 --   names Cyclonic once (the fuse's); every roll of its arming block arms exactly when it is under the chance.
--- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (grows and landed write nothing).
+-- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there; and noupload
+-- (configure.py: the flush never uploads a slot's count tile), red at the HUD's 60 drawn frames.  A mechanism
+-- test, not play (grows writes nothing, landed holds the party's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row's classes and held HP through them; the cap case
 -- stages the gauge and classes for its breaking Fights; nothing else)
@@ -49,6 +52,7 @@ local LOW = 15360
 local BASE = { tactical = true, boost = true, items = true, healPercent = 55 }
 local STORM_FIGHT = { runic = true, bushido = true }
 local HAVE = 0x7E0000 | (H.sym("OT6_SHHAVE") & 0xFFFF)
+local SCRIPTBUSY = 0x7E0000 | (H.sym("OT6_SCRIPTBUSY") & 0xFFFF)
 
 local function slotOf()
   for s = 0, 5 do
@@ -99,12 +103,18 @@ local function watchAll()
     local r = rollsSeen[#rollsSeen]
     if r ~= nil and r.gen == gen and r.sw == 0 and H.readByte(0x3DAC + e) & 0x01 ~= 0 then r.armed = true end
     local ticks, mx = H.readByte(0x3E88 + e), H.readByte(0x3E39 + e)
-    -- the HUD's count tile for its slot: the frames from the recovery until the flush has uploaded the new count
+    -- the HUD's count tile for its slot: the frames from the recovery until the flush has uploaded the new count,
+    -- counted while the HUD is drawn (a battle script running or BG3 in 16x16 tiles veils every line and holds its
+    -- uploads: battle_hudanim16; #571's replay dealt a recovery under an animation that ran past 60 frames)
     local lr = recs[#recs]
-    if watching and lr ~= nil and lr.hudF == nil and H.frame - lr.f <= 60 and H.readByte(HAVE + lr.slot) == lr.count then
+    if lr ~= nil and lr.hudF == nil then
+      local veiled = H.readByte(SCRIPTBUSY) ~= 0 or (H.readByte(0x896F) & 0x40) ~= 0
+      if not veiled then lr.drawn = (lr.drawn or 0) + 1 end
+    end
+    if watching and lr ~= nil and lr.hudF == nil and (lr.drawn or 0) <= 60 and H.readByte(HAVE + lr.slot) == lr.count then
       lr.hudF = H.frame - lr.f
-      H.log(string.format("[storm] f%d the HUD's count tile for slot %d reads %d, %d frame(s) after the recovery",
-        H.frame, lr.slot, lr.count, lr.hudF))
+      H.log(string.format("[storm] f%d the HUD's count tile for slot %d reads %d, %d frame(s) after the recovery "
+        .. "(%d of them with the HUD drawn)", H.frame, lr.slot, lr.count, lr.hudF, lr.drawn or 0))
     end
     if watching and lastTicks ~= nil and lastTicks > 0 and ticks == 0 then
       recs[#recs + 1] = { f = H.frame, before = lastMax, after = mx, count = H.readByte(0x3E38 + e), slot = slotOf(),
@@ -116,15 +126,15 @@ local function watchAll()
     lastTicks, lastMax = ticks, mx
   end, emu.eventType.endFrame)
 end
--- the HUD's count tile for the dragon's slot drew each recovery's new count within 60 frames of it (the watcher's
+-- the HUD's count tile for the dragon's slot drew each recovery's new count within 60 drawn frames of it (the watcher's
 -- hudF); waits out the last recovery's 60 frames while the battle stands, then stops the watch.  A recovery the
 -- battle's end cut short of its 60 frames is logged and not judged.
 local function hudCheck(what)
   return H.seqStep({
     H.waitUntil(function()
       local r = recs[#recs]
-      return r == nil or r.hudF ~= nil or H.frame - r.f > 60 or not H.battleLoadStarted()
-    end, 120, what .. ": the last recovery's 60 frames", 1),
+      return r == nil or r.hudF ~= nil or (r.drawn or 0) > 60 or not H.battleLoadStarted()
+    end, 1200, what .. ": the last recovery's 60 drawn frames", 1),
     H.call(function()
       watching = false
       local e = ent()
@@ -141,7 +151,7 @@ local function hudCheck(what)
               e and H.readWord(0x3BF4 + e) or -1, e and H.readByte(0x3EE4 + e) or -1))
           end
           H.assertEq(r.hudF ~= nil, true, string.format("%s: recovery %d: the HUD's count tile for its slot drew the new "
-            .. "count (%d) within 60 frames", what, k, r.count))
+            .. "count (%d) within 60 frames the HUD was drawn", what, k, r.count))
         end
       end
     end),
@@ -282,6 +292,11 @@ H.run({ maxFrames = 140000 }, {
   H.call(function() gen = gen + 1 end),
   H.fuseLanded({
     tag = "storm", species = STORM, line = LINE, move = { cmd = 0x0C, atk = CYCLONIC }, turns = 1,
+    -- (DECLARED, the Ice Dragon's landed hold: on #571's replay, and again on wt/v055-order-icons' at v0.53's
+    -- numbers, the Defending party fell over the low rotations before a roll armed it, and Cyclonic then found
+    -- one member standing and moved nothing: "seat 1 char $00 a target: 2628 -> 2628 of 2628", three at 0,
+    -- build/attempts/wt/v055-order-icons/repairs/battle_stormdrgn-red1.log)
+    holdParty = true, write = WRITE,
     arm = function(pred, max, W)
       local F = nil
       return H.seqStep({

@@ -232,13 +232,13 @@ H.run({ maxFrames = 60000 }, {
     H.log("[edgar] tool ids = { " .. table.concat(list, " ") .. " }")
     assert(idx, "AutoCrossbow in the tools list")
     H.log(string.format("[edgar] AutoCrossbow at tools index %d", idx))
-    H.vars.xbowRow, H.vars.xbowRight = math.floor(idx / 2), (idx % 2) == 1
+    H.vars.xbowRow, H.vars.xbowRight = idx, false   -- one entry per row since #573: Down idx times
     H.screenshot("naturalmp_tools_open")
   end),
   H.cond(function() return H.vars.xbowRight end, { tap("right", 16) }, {}),
   (function()
     local steps = {}
-    for _ = 1, 3 do
+    for _ = 1, 7 do
       steps[#steps + 1] = H.cond(function()
         if (H.vars.xbowSteps or 0) < H.vars.xbowRow then
           H.vars.xbowSteps = (H.vars.xbowSteps or 0) + 1
@@ -257,7 +257,17 @@ H.run({ maxFrames = 60000 }, {
   -- end, not a frame count
   (function()
     local ph = 0
-    return H.driveUntil(function() return tool ~= nil and tool.done end, 20000, {
+    return H.driveUntil(function()
+      -- the action ends at the next command's queue write ($3a7c), or, when the
+      -- AutoCrossbow felled the whole pack (a draw #571's replay dealt), when
+      -- the last body is down and no command follows
+      if tool ~= nil and not tool.done and monsterHpSum() == 0 then
+        tool.done, tool.doneFrame = true, H.frame
+        tool.mp1, tool.hp1, tool.w1 = H.readWord(CURMP(slotOf[EDGAR])), monsterHpSum(), #poolWrites
+        H.log("[edgar] the AutoCrossbow felled the pack: its action is over")
+      end
+      return tool ~= nil and tool.done
+    end, 20000, {
       H.call(function()
         ph = ph + 1
         if H.readByte(MENU) ~= 0 and H.readByte(ACTOR) ~= slotOf[EDGAR] then

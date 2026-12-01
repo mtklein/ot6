@@ -11,6 +11,9 @@
 -- moogle_entry.mss there, calm, trigger unfired.
 
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: every battle frame of the opening's fights is held to the shield lines'
+-- screen invariant (lib/ot6.lua M.hudScreenCheck); a violation fails the leg.
+OT6_HUDSCREEN = true
 local STREETS = "build/states/narshe_streets.mss.lua"
 
 local function calm(n, extra)

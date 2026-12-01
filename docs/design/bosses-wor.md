@@ -594,7 +594,7 @@ By the body's role in its fight, not its level:
 6. **The Face's 8 was never chipped on the line** (8 at the open, 8 at
    its death, `raw_lines.md` "final tier 1"): the front four at the plate
    are two blades and two rods, and the rods' hits went elsewhere. Its
-   keys are blunt, ranged and fire (`ot6_hud.asm:3480-3482`).
+   keys are ranged, blunt and fire (`ot6_hud.asm:3480-3482`).
 7. **The White Dragon's row is one key** (blunt; `ot6_hud.asm:3006-3009`)
    with no vanilla weakness. In its own fight weapons are off and only the
    Break spell chips it: 21,014 ticks, never broken, lowest 3
@@ -723,7 +723,7 @@ today; the hostage rule would make it one.
 Party: CELES 33, SABIN, EDGAR, SETZER 32 (`wor_falcon.log:5098`, :5171).
 Formation 455, event group 85. A loss is a game over.
 
-**Built.** 10 shields; dagger, blunt, ranged (`ot6_hud.asm:2775-2780`);
+**Built.** 10 shields; dagger, ranged, blunt (`ot6_hud.asm:2775-2780`);
 weak fire, absorbs ice (vanilla). The count is owner-approved
 (route-wor-falcon.md section 14, :2472-2475). The telegraph is "proposed"
 and open: Absolute 0 (:786-788, :2483-2488).
@@ -852,7 +852,7 @@ note, not a defect (guidelines: a win is a win).
 Party: CELES 33, SABIN, EDGAR, SETZER 32 (`wor_terra.log:2869`, :4703).
 Battles 129 and 130, records `$16B` and `$16C`.
 
-**Built.** 4 and 5 shields, blunt and ranged
+**Built.** 4 and 5 shields, ranged and blunt
 (`ot6_hud.asm:2800-2810`); weak poison, absorbs bolt. Six and eight "never
 broke in 18 fights" each (route-wor-terra.md section 6). The first record
 `$16A`, TERRA alone against an invincible body, has no gauge (:2796-2799).
@@ -936,7 +936,7 @@ ticks, broken at 2,439; no deaths.
 Party: CELES, SABIN, TERRA 32 (morphed), SETZER (`wor_terra.log:6422`,
 :6537). Battle 131, record `$16D`.
 
-**Built.** 12 shields; sword, blunt, ranged
+**Built.** 12 shields; sword, ranged, blunt
 (`ot6_hud.asm:2811-2814`).
 
 **Script** (`ai_script.asm:7855-7868`): the same rotation; a Bolt 2 in
@@ -1046,7 +1046,7 @@ half the fight passed before the first break. Over draws at level 38-40:
 Party: CYAN, TERRA, CELES, MOG (`wor_narshe.log:22250`). Event group 132;
 it walks the cliff and fights on touch.
 
-**Built.** 6 shields; ranged, spear (`ot6_hud.asm:2926-2933`); weak
+**Built.** 6 shields; spear, ranged (`ot6_hud.asm:2926-2933`); weak
 fire, absorbs ice. Six "not the plan's ten".
 
 **Script** (`ai_script.asm:6922-6940`): a three-turn rotation with no
@@ -1121,7 +1121,7 @@ of 112 fights with the blades (13.4).
 Party: CYAN 38, TERRA 39, CELES 38, MOG 36 (`wor_tritoch.log:3808`,
 :3852). Battle 119, record `$144`; the two WoB records keep no gauge.
 
-**Built.** 10 shields; sword, katana, spear (`ot6_hud.asm:2919-2925`); weak
+**Built.** 10 shields; sword, spear, katana (`ot6_hud.asm:2919-2925`); weak
 fire, absorbs ice, nulls six elements; defence 254.
 
 **Script** (`ai_script.asm:6794-6819`): a rotation of Rasp, Ice 3 and Cold
@@ -1257,7 +1257,7 @@ Party: CYAN, TERRA, CELES, MOG (`wor_umaro_box.log:2510`), on a branch leg
 nothing boots (wor-coverage.md section 12). Formation 235, three Pugs,
 level 99.
 
-**Built.** 4 shields each; ranged, katana (`ot6_hud.asm:2912-2914`).
+**Built.** 4 shields each; katana, ranged (`ot6_hud.asm:2912-2914`).
 
 **Script** (`ai_script.asm:4217-4292`). Each Pug steps forward on its
 turn and strikes with Knife when it has stepped eight times; three Fights
@@ -1285,7 +1285,7 @@ Party: CYAN 40, TERRA 40, CELES 39, SABIN 37 (`wor_relm.log:3982`,
 :4105). Formation 456: the goddess `$11E` and, hidden behind her, the
 demon `$148`.
 
-**Built.** The goddess has no gauge, the demon 6 with katana and spear
+**Built.** The goddess has no gauge, the demon 6 with spear and katana
 (`ot6_hud.asm:2963-2969`); the demon is weak to fire and holy and absorbs
 bolt. So this is not a no-gauge fight: only its wrong body is. Why the
 goddess has none: hitting her draws Phantasm and she returns from her own
@@ -1562,7 +1562,7 @@ one class key and one caster's element: thin, and it shows.
 Party: CELES, RELM, GOGO, STRAGO (`wor_opera.log:7469`). Formation 463;
 met from the Falcon's deck, and its HP carries between meetings.
 
-**Built.** 8 shields; ranged, spear (`ot6_hud.asm:3053-3057`); weak
+**Built.** 8 shields; spear, ranged (`ot6_hud.asm:3053-3057`); weak
 fire and holy, absorbs ice and poison.
 
 **Script** (`ai_script.asm:5480-5500`). It opens with L5 Doom, and its
@@ -1610,7 +1610,7 @@ Party: TERRA 51, CELES 50, RELM 47, GAU 33 (`wor_gau.log:1817`, :2003).
 Event battle 82: formation 452, then formation 424.
 
 **Built.** Two rows, 6 shields each, dagger and blunt for the first,
-ranged and spear for the second:
+spear and ranged for the second:
 `ot6_hud.asm:3076-3081` for the first (`$119`, weak fire and poison,
 absorbs ice) and :3314-3317 for the second (`$07F`, weak fire and holy,
 absorbs poison). The second row sits under the Colosseum's heading, which
@@ -1648,7 +1648,7 @@ line is a fuse and not a caption. The first body gets none.
 
 **Break story.** On the first body TERRA's dagger and GAU's fangs are
 Daggers and RELM's brush is Blunt; no member holds the second body's
-Ranged or Spear, so its keys are fire (TERRA's) and holy. GAU's Were-Rat
+Spear or Ranged, so its keys are fire (TERRA's) and holy. GAU's Were-Rat
 poison, the first body's vanilla key (:3079), heals the second.
 
 **On the line.** Won in 6,737 ticks, no death; the first broken at 1,720
@@ -1747,8 +1747,8 @@ blade, a Sword, does not); STRAGO's Aqua Rake is the wind and water.
 Party: CELES 53, RELM 53, TERRA 54; three, since CYAN is the dream's
 (`wor_dream.log:9145`, :9233). Formation 460, event battle 90.
 
-**Built.** 4 shields each: Curley ranged and katana, Larry ranged and
-spear, Moe sword and blunt (`ot6_hud.asm:3252-3261`). Curley weak to ice and water, Larry to
+**Built.** 4 shields each: Curley katana and ranged, Larry spear and
+ranged, Moe sword and blunt (`ot6_hud.asm:3252-3261`). Curley weak to ice and water, Larry to
 fire, Moe to nothing; each absorbs another's element.
 
 **Script** (`ai_script.asm:5543-5692`). Three scripts with one shared
@@ -1791,7 +1791,7 @@ at 534 (`wor_dream.log:6493`, :9145). Over draws: 10 of 10, low point 97%
 Party: CELES 54, RELM 54, TERRA 55 (`wor_doma.log:6114`, :6398).
 Formation 462: Wrexsoul and two SoulSavers. Event battle 92.
 
-**Built.** Wrexsoul 6, blunt and katana; the SoulSavers 2, blunt
+**Built.** Wrexsoul 6, katana and blunt; the SoulSavers 2, blunt
 (`ot6_hud.asm:3262-3268`). All three weak to ice, absorbing fire and
 holy.
 
@@ -1838,7 +1838,7 @@ tick 9,302 with 3,535 of 23,066 HP (`:5686`). Over draws: 11 of 11
 Party: CELES 55, RELM 55, CYAN 44, TERRA 56 (`wor_ancient.log:11511`,
 :11552). Event group 137; it walks the queen's east room.
 
-**Built.** 6 shields; katana, spear (`ot6_hud.asm:3286-3288`); weak bolt,
+**Built.** 6 shields; spear, katana (`ot6_hud.asm:3286-3288`); weak bolt,
 absorbs water.
 
 **Script** (`ai_script.asm:7147-7218`). CleanSweep at the open and every
@@ -1882,7 +1882,7 @@ fight of the line: six actions. "Not a coin flip; no lab"
 Party: the same four (`wor_ancient_boxes.log:1379`), on a branch leg.
 Formation 465, event group 95.
 
-**Built.** 6 shields; katana, spear (`ot6_hud.asm:3296-3300`); weak
+**Built.** 6 shields; spear, katana (`ot6_hud.asm:3296-3300`); weak
 poison.
 
 **Script** (`ai_script.asm:5794-5838`). A clock with vanilla's own line,
@@ -1917,7 +1917,7 @@ before the statuses land.
 Party: the same four (`wor_ancient_boxes.log:4751`). Formation 483, event
 group 113.
 
-**Built.** 6 shields; ranged, katana (`ot6_hud.asm:3291-3295`); no
+**Built.** 6 shields; katana, ranged (`ot6_hud.asm:3291-3295`); no
 weakness of its own, absorbs water.
 
 **Script** (`ai_script.asm:6488-6542`). WallChange on a clock, and then
@@ -1959,7 +1959,7 @@ Levels at Guardian's save: TERRA 63, CELES 58, CYAN 55, SHADOW 56, RELM
 
 Party 3 (`wor_kt_inferno.log:2607`). Formation 484, event battle 114.
 
-**Built.** Inferno 6, ranged and spear; Striker 3, dagger and katana;
+**Built.** Inferno 6, spear and ranged; Striker 3, dagger and katana;
 Rough 3, katana and blunt (2026-11-24: party 3's points and SABIN's blows, battle_rejoin_inferno) (`ot6_hud.asm:3429-3438`). A triangle of
 elements: Inferno weak to bolt and drinking fire, Striker weak to fire
 and drinking ice, Rough weak to ice and drinking bolt.
@@ -2008,7 +2008,7 @@ with 11,113 of 30,800 HP; the arms' gauges never reached 0
 Party 2 (`wor_kt_atma.log:5252`). Formation 482, event battle 112;
 optional, with a save point behind him.
 
-**Built.** 10 shields; katana, spear (`ot6_hud.asm:3455-3458`); no
+**Built.** 10 shields; spear, katana (`ot6_hud.asm:3455-3458`); no
 weakness, absorbs five elements. "the atmaweapon's row, the rematch".
 
 **Script** (`ai_script.asm:8103-8154`). Vanilla's longest fuse, armed by
@@ -2064,7 +2064,7 @@ monster action. Over draws: 12 of 12, 0 deaths (section 6).
 
 Party 2 (`wor_kt_guardian.log:10446`). Event battle 135.
 
-**Built.** 6 shields; katana, spear (`ot6_hud.asm:3459-3462`); weak
+**Built.** 6 shields; spear, katana (`ot6_hud.asm:3459-3462`); weak
 water, absorbs bolt.
 
 **Script** (`ai_script.asm:7047-7118`). **The telegraph already exists in
@@ -2116,7 +2116,7 @@ Bolt 3 fired is not measured: the log names no monster action.
 
 Party 3 (`wor_kt_guardian.log:3979`). Event battle 136.
 
-**Built.** 6 shields; blunt, ranged (`ot6_hud.asm:3463-3466`); weak
+**Built.** 6 shields; ranged, blunt (`ot6_hud.asm:3463-3466`); weak
 fire and holy, absorbs poison.
 
 **Script** (`ai_script.asm:7123-7142`). A fixed bar of four beats, no
@@ -2158,7 +2158,7 @@ World of Ruin.
 Party 2 (`wor_kt_guardian.log:61064`). Battle 140, record `$112`; the
 WoB's `$111` keeps no gauge.
 
-**Built.** 10 shields; ranged, spear (`ot6_hud.asm:3439-3443`); weak
+**Built.** 10 shields; spear, ranged (`ot6_hud.asm:3439-3443`); weak
 bolt and water.
 
 **Script** (`ai_script.asm:3674-3788`). Four programs, each announced and
@@ -2210,7 +2210,7 @@ Bolt. STRAGO's Aqua Rake is its water.
 
 Party 3 (`wor_kt_doom.log:23003`). Formation 468, event battle 98.
 
-**Built.** 10 shields; ranged, katana (`ot6_hud.asm:3444-3447`); weak
+**Built.** 10 shields; katana, ranged (`ot6_hud.asm:3444-3447`); weak
 holy, absorbs ice and poison.
 
 **Script** (`ai_script.asm:5861-5913`). At half his HP, in the counter,
@@ -2264,7 +2264,7 @@ save: 9 of 9 once the bench is levelled and dressed against ice
 
 Party 1 (`wor_kt_goddess.log:2124`). Formation 469, event battle 99.
 
-**Built.** 8 shields; ranged, spear (`ot6_hud.asm:3448-3450`); no
+**Built.** 8 shields; spear, ranged (`ot6_hud.asm:3448-3450`); no
 weakness, absorbs bolt and holy.
 
 **Script** (`ai_script.asm:5918-5956`). Every Fight is answered with Love
@@ -2300,7 +2300,7 @@ draws: about 7 or 8 of 9 (route-wor-kefka-tower.md finding 6).
 Party 2 (`wor_kt_poltergeist.log:61829`). Formation 470, event battle
 100.
 
-**Built.** 8 shields; blunt, ranged (`ot6_hud.asm:3451-3454`); weak
+**Built.** 8 shields; ranged, blunt (`ot6_hud.asm:3451-3454`); weak
 poison, absorbs fire and wind.
 
 **Script** (`ai_script.asm:5961-6000`). A two-step kill ahead of the

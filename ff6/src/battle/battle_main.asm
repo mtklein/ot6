@@ -13864,17 +13864,9 @@ _ribra:
         ora     $3bcc,x     ; clear absorbed elements
         ora     $3bcd,x     ; clear immune elements
         trb     $ee
-        lda     #$01
-@514f:  bit     $ee
-        beq     @515a
-        pha
-        lda     #$04        ; battle graphics $04 (execute battle script)
-        jsr     ExecBtlGfx
-        pla
-@515a:  inc     $2d6f       ; next element
-        asl
-        bcc     @514f
-        rts
+        jsl     Ot6ScanWeakMsgs ; ot6 (#571): one "weak against" message
+        rts                     ;   a weak element, in the one order
+        .res    15, $ea         ; (same size: vanilla's bit-order loop)
 
 ; ------------------------------------------------------------------------------
 

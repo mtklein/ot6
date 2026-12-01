@@ -2507,6 +2507,29 @@ def main() -> int:
             return 1
     if os.environ.get("OT6_COVERAGE"):
         preamble.append("OT6_COVERAGE = true  -- lib/ot6.lua coverageFlush (#130)\n")
+    # #573's screen levers (lib/ot6.lua): OT6_SHOT_WINDOWS "a-b c-d ..." takes
+    # the live screenshot on every frame inside those frame windows (the
+    # dense replay of any leg); OT6_HUDSCREEN=1 runs M.hudScreenWatch (the
+    # shield lines' screen invariant) over every battle of the run, and
+    # OT6_HUDSCREEN_SHOTS=1 also screenshots its failing frames.
+    raw = os.environ.get("OT6_SHOT_WINDOWS")
+    if raw:
+        if not re.fullmatch(r"\s*\d+-\d+(\s+\d+-\d+)*\s*", raw):
+            print(f"error: OT6_SHOT_WINDOWS={raw!r} is not a list of a-b frame windows")
+            return 1
+        preamble.append("OT6_SHOT_WINDOWS = { %s }  -- dense screenshots (#573)\n"
+                        % ", ".join("{ %s, %s }" % tuple(w.split("-")) for w in raw.split()))
+    for var in ("OT6_HUDSCREEN", "OT6_HUDSCREEN_SHOTS"):
+        if os.environ.get(var) == "1":
+            preamble.append("%s = true  -- #573\n" % var)
+    # OT6_HUDHIDE_MAX=N: how many [hudhide] episodes the screen watch prints
+    # (400 by default), for a lab that reads every hide of a long leg
+    raw = os.environ.get("OT6_HUDHIDE_MAX")
+    if raw:
+        if not raw.isdigit():
+            print(f"error: OT6_HUDHIDE_MAX={raw!r} is not a number")
+            return 1
+        preamble.append("OT6_HUDHIDE_MAX = %s  -- #573\n" % raw)
     # Lab levers (lib/ot6.lua M.lever): OT6_LEVERS a comma list of rule
     # switches for an A/B arm (WORST_LIFT_OFF ...); never set by the graph.
     raw = os.environ.get("OT6_LEVERS")

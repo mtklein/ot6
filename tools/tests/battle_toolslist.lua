@@ -95,12 +95,43 @@ local function readCost(nameSeq)
   local w = findName(nameSeq)
   if not w then return nil end
   local vr = emu.memType.snesVideoRam
-  local units = emu.readWord((w - 2) * 2, vr) & 0xFF
-  local tens  = emu.readWord((w - 3) * 2, vr) & 0xFF
+  local base = w - (w & 31)              -- the name's line: its price ends in column 28 (#573)
+  local units = emu.readWord((base + 28) * 2, vr) & 0xFF
+  local tens  = emu.readWord((base + 27) * 2, vr) & 0xFF
   if units < 0xb4 or units > 0xbd then return nil end   -- not a digit: unexpected
   local n = units - 0xb4
   if tens >= 0xb4 and tens <= 0xbd then n = n + (tens - 0xb4) * 10 end
   return n
+end
+
+-- highlight tool `id` (its entry in the packed list, one per row since #573)
+-- and read the side window's price for it against the charge table
+local function costShown(id)
+  local ph, entry = 0, nil
+  return H.seqStep({
+    H.driveUntil(function()
+      if entry == nil then
+        for e = 0, 7 do if H.readByte(ITEMLIST + e * 3) == id then entry = e end end
+        assert(entry, string.format("%s is listed", NM[id].name))
+      end
+      return H.kitEntry(H.readByte(0x62CA) & 3) == entry
+    end, 900, {
+      H.call(function()
+        ph = ph + 1
+        local step = entry and H.kitStep(H.readByte(0x62CA) & 3, entry)
+        H.setPad(step and ph % 10 < 5 and { [step] = true } or {})
+      end),
+      H.waitFrames(1),
+    }, "the cursor on " .. NM[id].name),
+    H.call(function() H.setPad({}) end),
+    H.waitFrames(4),
+    H.call(function()
+      local want, got = costOf(id), H.readByte(0x6178)
+      H.assertEq(want > 0, true, NM[id].name .. " is priced in Ot6AbilityCostTbl")
+      H.log(string.format("  %-12s highlighted: the side window says %d MP Needed (table %d)", NM[id].name, got, want))
+      H.assertEq(got, want, string.format("%s's MP cost renders as %d", NM[id].name, want))
+    end),
+  })
 end
 
 -- wait for EDGAR's own menu, consuming other characters' turns with a real
@@ -243,20 +274,24 @@ H.run({ maxFrames = 60000 }, {
   end),
 
   -- 3. costs render, and are correct -----------------------------------------
-  -- read the two tiles left of each name and decode the stamped MP cost
-  -- against the charge table in the ROM.  With three entries the grid is
-  -- row-major over two columns, so this covers column 1 (entries 0, 2) and
-  -- column 2 (entry 1) in one render.
+  -- #573: the kit lists take Lore's look, so no row carries a price (no digit
+  -- on a name's line) and the side window shows the highlighted Tool's
+  -- ("nn MP Needed", w7e6178).  Each tool is highlighted in turn (the cursor
+  -- walked to its entry, Down/Up as a player steps) and the number read, and
+  -- checked against the charge table in the ROM.
   H.call(function()
     for _, id in ipairs({ BIOBLASTER, NOISEBLASTER, AUTOCROSSBOW }) do
-      local want = costOf(id)
-      H.assertEq(want > 0, true, NM[id].name .. " is priced in Ot6AbilityCostTbl")
-      local got = readCost(NM[id].g)
-      H.log(string.format("  %-12s stamped cost = %s (table %d)",
-        NM[id].name, tostring(got), want))
-      H.assertEq(got, want,
-        string.format("%s's MP cost renders as %d", NM[id].name, want))
+      local w = findName(NM[id].g)
+      local base, digits = w - (w & 31), 0
+      for c = 0, 31 do
+        local t = emu.readWord((base + c) * 2, emu.memType.snesVideoRam) & 0xFF
+        if t >= 0xb4 and t <= 0xbd then digits = digits + 1 end
+      end
+      H.assertEq(digits, 0, string.format("%s's line carries no price (the side window's)", NM[id].name))
     end
+  end),
+  costShown(BIOBLASTER), costShown(NOISEBLASTER), costShown(AUTOCROSSBOW),
+  H.call(function()
     H.log("PASSED: the real tools window lists exactly the bag's tools and "
       .. "prices each one from the charge authority")
   end),

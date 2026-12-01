@@ -6,18 +6,51 @@ the school's tutorial rooms only, and no story scenes or dialog
 elsewhere.
 
 Diff discipline: where an advisor's vanilla lesson is still true in OT6,
-the vanilla text is kept byte for byte. Nine dialog ids change (eight
-advisors rewritten, and $0274's Esper pages, which were vanilla and are
-false in OT6); $026F's first page names the Boost Point; everything
-else in the school is untouched.
+the vanilla text is kept byte for byte. Twelve dialog ids differ from
+vanilla (ten advisors rewritten, $0274's Esper pages, which were vanilla
+and are false in OT6, and $026F's Runic and Morph pages); everything else
+in the school is untouched.
+
+> **The v0.55 release audit (owner, 2026-11-30).** The school says
+> "enemy", never "monster" (shorter, and the word the guide and booklet
+> use), $025D's vanilla first page included. $0267, the basic shields
+> advisor, keeps its three shield and break pages; the yellow ! and the
+> slow and stop marks move to an advisor of their own, $0266 (the middle
+> room's pincer warning, "Damage is more severe when caught in a pincer
+> attack! Use care when running!", the least needed lesson in the room
+> where shields are taught). $0264 loses its page about bare fists,
+> Pummel and the AutoCrossbow (four pages). $026F's Runic line is the
+> owner's: "Late in the story, Runic with 3 points throws the spell
+> back.", on a page of its own, since it does not fit under the Runic
+> heading with the first sentence.
+
+> **The first-time-player rewrite (v0.55, #574; owner, 2026-11-30).** The
+> reader is playing for the first time and has never seen an earlier OT6;
+> a difference from FF6 is said as "Unlike in FF6, ..."; whoever acts is
+> the subject of the sentence; extra information is a cost. So: the door
+> advisor ($0257), whom every visitor must speak to, gives the basics in
+> four short boxes (a weakness hit removes a shield; a broken monster
+> cannot act and takes double damage; Boost Points, R and L) where he
+> said "what OT6 changes" and "Also new:"; the random-battle and level-up
+> facts moved to the hall advisor $0271; $0264 went from seven pages to
+> five (the item menu names every weapon's type, so the pages on what
+> counts as each type are cut to "Bare fists are
+> Blunt" and the skills line) and its codex page says "for every monster
+> of that kind"; $0267 gained the yellow ! and the slow and stop marks,
+> which no advisor explained; $026F's Runic page states the send-back's
+> condition ("Later in the story"); $0276 went from seven pages to four
+> (Shadow's and Setzer's pages are cut: the guide and the booklet have
+> them; Locke's Filch, which a first-hour player holds, is added); $0274's
+> OT6 pages carry the owner's Esper sentence. Sections below written
+> before this rewrite quote the text of their day.
 
 > Weapon classes: v0.51 replaced the four classes this document was
 > written under (slash, pierce, bludgeon, special ¤) with six: Sword,
-> Dagger, Spear, Katana, Blunt, Ranged
+> Spear, Dagger, Katana, Ranged, Blunt
 > ([weapon-classes.md](weapon-classes.md)). $0264 teaches the six
 > ("The six weapon types", below). Quoted logs and dated measurements
 > keep the words they were recorded in: slash is now Sword or Katana,
-> pierce Dagger, Spear or Ranged, bludgeon Blunt or Ranged, special
+> pierce Spear, Dagger or Ranged, bludgeon Ranged or Blunt, special
 > Ranged or Blunt.
 
 ## The vanilla school (inventory, from source)
@@ -67,27 +100,30 @@ is, what the screen shows and which button to press, in the words the
 game's own screens use (the shield and '?' cells under each monster, the
 dots after each name, the R and L Buttons, the Magic list, and the six
 weapon types by the names the item menu's type column shows: Sword,
-Dagger, Spear, Katana, Blunt, Ranged). The 2026-09-28 rewrite (#289)
+Spear, Dagger, Katana, Ranged, Blunt). The 2026-09-28 rewrite (#289)
 replaced the first version's lore voice ("Strike NOW!", "Greed loses",
 the deserter's riddle about the Empire's plates), which players could
 not follow.
 
 | Key mechanic (WoB) | Advisor | Room |
 |---|---|---|
-| Orientation; level-ups restore HP/MP; half as many random battles, double Exp./GP | $0257 greeter | outside the door, and the hall |
+| The basics: a weakness hit removes a shield; broken (cannot act, double damage); Boost Points, R and L | $0257 greeter | outside the door, and the hall |
+| Level-ups restore HP/MP; half as many random battles, double Exp./GP | $0271 | hall |
 | Shields, half damage while shielded, breaking (can't act, ×2 damage on the hits after the breaking one), recovery | $0267 | middle (106) |
-| Weaknesses: '?' cells, elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name and what counts as each, skills with a type of their own, the codex | $0264 | middle (106) |
+| The yellow ! (a boss's announced move, cancelled by a break); the slow and stop marks | $0266 | middle (106) |
+| Weaknesses: '?' cells, the codex (remembered for every enemy of that kind), elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name | $0264 | middle (106) |
 | Boost Points: 1 at the start, +1 a turn (shown at the next turn), cap 5; R adds (up to 3; arrows until the action starts), L takes back; no point on a boosted turn | $026D | left (105) |
 | What a boost buys: Fight's extra hits (free; twice as many with two weapons); ×2/×4/×8 damage on other skills, Dance included; MP ×2.5 a point, capped at 99 and never below the unboosted price; a status spell's reach, one more target a point at its MP again | $0270 | left (105) |
 | Stronger spells: Fire → Fire 2 → Fire 3 and the other families, at the cast spell's MP; the Magic list previews | $026E | left (105) |
-| Skills that changed: MP on Blitz/Tools/SwdTech/Steal/Dance/Rage; SwdTech rows; Steal/Slot/Rage odds (Steal and Rage certain at 3); Shadow's break kill | $0276 | left (105), far corner |
-| Runic earns a Boost Point | $026F page 1 | left (105) |
-| Espers: spells and the summon only while equipped; Magic Points from won battles, five ranks at 10/30/75/200/500, each rank's bonus kept for good; where to see it (the victory screen, the Esper's page under Skills) | $0274 pages 4-7 | hall (the magicite ghost) |
+| Skills that differ from FF6: MP on Blitz/Tools/SwdTech/Steal/Dance/Rage; Locke's TresHnt list and Filch; Steal/Slot/Rage odds (Steal certain at 3); SwdTech's three rows | $0276 | left (105), far corner |
+| Runic earns a Boost Point; its 3-point send-back comes later in the story | $026F page 1 | left (105) |
+| Espers: spells only while equipped; equipping changes no stat by itself; bonuses earned by winning battles with it equipped and kept for good; where to see them (the Esper's page under Skills) | $0274 pages 4-6 | hall (the magicite ghost) |
 | A practice fight | $025D page 2 | right (107), beside the monster chest |
 
 Not taught here (each is shown where it is used, or is a detail of one
-character's menu): Locke's Filch and Bestow (named in his Steal menu),
-the boosted Runic stance, the True Knight cover's Boost Point, the Rage,
+character's menu): Locke's Bestow (named in his TresHnt list), Shadow's
+slowing throws and break kill, Setzer's list (the guide and the booklet
+have them), the boosted Runic stance, the True Knight cover's Boost Point, the Rage,
 Lore and SwdTech loadout pages in the field menu, and allies the game
 steers spending their points when hurt. Sabin's Blitz list is taught at
 the Vargas fight, where the player first uses it (battle dialog $54-$56 and
@@ -112,31 +148,56 @@ second page points at a fight the player can take immediately.
 Conventions are vanilla's: ```` `` '' ```` for quoted terms, `_` = …,
 `{n}` hard line break, `{page}` next box (shown below as *(next box)*);
 the renderer word-wraps automatically (see constraints below). No page
-runs past four lines, measured in game (`tools/tests/school.lua`, below).
+runs past four lines, measured in game (`tools/tests/school.lua`, below;
+`tools/six_classes/dlg_fit.py` gives the same count without an emulator).
 
-**$0257 — greeter (spoken by the door advisor outside in both worlds, and by the hall greeter in the World of Balance):**
+**$0257 — greeter (spoken by the door advisor outside in both worlds, and by the hall greeter in the World of Balance): the basics in four short boxes:**
 
-> This is a classroom for beginners. Our advisors explain the basics, and what OT6 changes.
+> This is a classroom for beginners. Here are the basics. Our advisors inside explain the rest.
 >
 > *(next box)*
 >
-> Also new: a level-up fully restores HP and MP. Random battles come half as often, but give double Exp. and GP.
+> Hit an enemy with something it is weak to and it loses a shield.
+>
+> *(next box)*
+>
+> With no shields left it breaks: it can't act for a while, and it takes double damage.
+>
+> *(next box)*
+>
+> The dots after a name are Boost Points. Press R on a command to spend one and make it stronger. L undoes it.
+
+**$0271 — random battles and level-ups (hall; vanilla's line was "go get some experience"):**
+
+> Unlike in FF6, random battles come half as often and give double Exp. and GP. A level-up restores all your HP and MP.
 
 **$0267 — shields and breaking (middle room):**
 
-> Under each monster is a shield icon with a number: its shields. While it has shields, it takes half damage.
+> Under each enemy is a shield icon with a number: its shields. While it has shields, it takes half damage.
 >
 > *(next box)*
 >
-> A hit on a weakness removes a shield. At zero it breaks: it can't act for a while, and later hits do double damage.
+> Hit its weakness and it loses a shield. At zero it breaks: it can't act for a while, and your next hits do double damage.
 >
 > *(next box)*
 >
-> A broken monster's shield icon is drawn cracked. When it recovers, its shields come back.
+> A broken enemy's shield icon is drawn cracked. When it recovers, its shields come back.
 
-**$0264 — weaknesses: the ? marks, elements and weapon types, the codex (middle room):**
+**$0266 — the yellow ! and the slow and stop marks (middle room, the advisor at (60,28); vanilla's line was the pincer warning):**
+
+> A yellow ! before a boss's shield means it has announced its big move. Break the boss in time and you cancel the move.
+>
+> *(next box)*
+>
+> A small dagger before an enemy's shield means it is slowed. A blade pointing down means it is stopped.
+
+**$0264 — weaknesses: the ? marks, the codex, elements and weapon types (middle room):**
 
 > The ? marks next to the shield are weaknesses you haven't found yet. A weakness is an element or a weapon type.
+>
+> *(next box)*
+>
+> Hit a weakness and its ? turns into an icon. The game remembers it for every enemy of that kind.
 >
 > *(next box)*
 >
@@ -144,23 +205,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below).
 >
 > *(next box)*
 >
-> The six weapon types are Sword, Dagger, Spear, Katana, Blunt and Ranged. Fight uses your weapon's type.
->
-> *(next box)*
->
-> Blunt is rods, brushes, knuckles and bare fists. Ranged is anything shot or thrown: bolts, stars, cards, dice.
->
-> *(next box)*
->
-> Claws, ninja blades and fangs are Dagger. Curved swords, like the RegalCutlass, are Katana.
->
-> *(next box)*
->
-> Some skills carry their own type: Pummel is Blunt, the AutoCrossbow is Ranged, Trickshot is Dagger.
->
-> *(next box)*
->
-> Hit a weakness and its ? turns into an icon. The game remembers it for every later battle.
+> The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon's type.
 
 **$026D — Boost Points and the R/L Buttons (left room):**
 
@@ -168,71 +213,83 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below).
 >
 > *(next box)*
 >
-> Each character starts a battle with 1, and gains 1 after each of their turns, up to 5, shown at their next turn.
+> A character starts each battle with 1 and gains 1 after each turn, up to 5.
 >
 > *(next box)*
 >
-> While choosing a command, press the R Button to add a point: up to 3, if you have them. Arrows show how many.
+> While you choose a command, press the R Button to put a point on it: up to 3, if you have them. Arrows show how many.
 >
 > *(next box)*
 >
-> Press the L Button to take one back. The arrows stay until the action starts, which uses up the points and earns none.
+> Press the L Button to take one back. You spend the points when the action happens. A boosted turn gains no point.
 
-**$0270 — what a boost buys: Fight, damage skills, the MP price, status spells' reach (left room):**
+**$0270 — what a boost buys: Fight, damage skills, the MP price, status spells (left room):**
 
-> A boosted Fight hits once more for each point, twice more with two weapons, and costs no MP.
+> Boost Fight and you hit once more for each point, at no cost in MP.
 >
 > *(next box)*
 >
-> Boosting a Blitz, Tool, Dance, Lore, Esper or damage spell does 2x damage for 1 point, 4x for 2, and 8x for 3.
+> Boost a Blitz, Tool, Dance, Lore, Esper or damage spell and it does 2x damage for 1 point, 4x for 2, and 8x for 3.
 >
 > *(next box)*
 >
-> Those cost more MP when boosted: 2.5x per point, never over 99, and never less than unboosted.
+> You pay more MP for those: 2.5x for each point, never over 99.
 >
 > *(next box)*
 >
-> Boosting a status spell such as Sleep, Mute or Safe casts it on one more target per point, for its MP again per point.
+> Boost a status spell such as Sleep, Mute or Safe and you cast it on one more target per point, for its MP each time.
 
 **$026E — stronger spells from a boost (left room):**
 
-> Fire, Ice, Bolt, Poison, Cure, Life, Slow and Haste work differently: a boost turns them into stronger spells.
+> Boost Fire, Ice, Bolt, Poison, Cure, Life, Slow or Haste and you cast a stronger spell instead.
 >
 > *(next box)*
 >
-> Boost Fire by 1 point and it casts Fire 2. By 2 points, Fire 3. A 3rd point adds nothing.
+> With 1 point, Fire becomes Fire 2. With 2 points, Fire 3. A 3rd point adds nothing.
 >
 > *(next box)*
 >
-> You pay the MP of the spell that is cast. The Magic list shows its name and cost as you press the R Button.
+> You pay the MP of the spell you cast. The Magic list shows its name and cost as you press the R Button.
 
-**$0276 — skills that work differently (left room, far corner):**
+**$026F — Runic, Morph, Dance and Rage (left room; the third page is vanilla's):**
 
-> In OT6, Blitz, Tools, SwdTech, Steal, Dance and Rage cost MP. If you can't pay, the skill is greyed out.
+> ``Runic'' / Turns the next spell into MP and a Boost Point.
 >
 > *(next box)*
 >
-> Cyan's SwdTech: there is no charge gauge. It lists his three best skills, for 1, 2 and 3 Boost Points.
+> Late in the story, Runic with 3 points throws the spell back.
 >
 > *(next box)*
 >
-> Steal, Slot and Rage: each Boost Point improves the odds instead of adding damage.
+> ``Morph'' / Raises Attack and Magic. Each Boost Point adds time; with 3 it lasts the battle.
 >
 > *(next box)*
 >
-> With 3 points, Steal always works and gets the rare item, if any, and Rage always uses its special.
+> ``Dance'' and ``Rage'' / Once selected, will continue until the battle is over.
+
+**$0276 — skills that differ from FF6 (left room, far corner):**
+
+> Unlike in FF6, Blitz, Tools, SwdTech, Steal, Dance and Rage cost MP. A skill you can't pay for is greyed out.
 >
 > *(next box)*
 >
-> Shadow: with 3 points, his hit that breaks a monster, or hits a broken one, kills it. Most bosses just stay broken.
+> Locke's TresHnt command opens a list. Filch takes a shield from any enemy and gives Locke a Boost Point.
+>
+> *(next box)*
+>
+> Boost Steal, Slot or Rage and you improve the odds, not the damage. With 3 points Steal always works.
+>
+> *(next box)*
+>
+> Unlike in FF6, Cyan's SwdTech has no gauge to wait for. It lists three skills, for 1, 2 and 3 Boost Points.
 
 **$025D — the practice fight (right room, beside the monster chest):**
 
-> Ha! / Sometimes monsters lurk inside of treasure chests!
+> Ha! / Sometimes enemies lurk inside of treasure chests!
 >
 > *(next box)*
 >
-> The chest beside me has monsters in it. Open it to practice what you learned here.
+> The chest beside me has an enemy in it. Open it to practice what you learned here.
 
 **$0274 — Espers (the magicite ghost in the hall; first three pages vanilla):**
 
@@ -248,19 +305,15 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below).
 >
 > *(next box)*
 >
-> In OT6, whoever equips an Esper can cast its spells and summon it, but it never teaches them. Unequip it and both go.
+> Unlike in FF6, nobody learns an Esper's spells. You can cast them only while the Esper is equipped.
 >
 > *(next box)*
 >
-> Members standing at a victory earn Magic Points with their Esper; at 10, 30, 75, 200 and 500 they rank up with it.
+> Equipping an Esper doesn't change your stats by itself. You earn its bonuses by winning battles with it equipped.
 >
 > *(next box)*
 >
-> Each rank gives that character a bonus: a stat or an ability. It is kept for good, whatever Esper is equipped later.
->
-> *(next box)*
->
-> The victory screen shows the points and any new rank. Under Skills, an Esper's page shows its ranks and what each one gives.
+> Once earned, a bonus stays with that character for good. Under Skills, an Esper's page shows them.
 
 Every claim was checked against the code (2026-09-28):
 
@@ -329,6 +382,10 @@ Every claim was checked against the code (2026-09-28):
 
 ## The six weapon types (v0.51, #566)
 
+(v0.55, #574: of the four pages this section describes, two remain: the
+names of the six, and "Bare fists are Blunt" with the skills line. The
+rest is here as the record of what was checked.)
+
 $0264's third page said "swords and claws slash, spears and knives pierce,
 rods bludgeon": three of the four classes, and false once the six replaced
 them. Four pages replace it; the advisor's other three pages are unchanged,
@@ -337,7 +394,7 @@ so the dialog runs seven pages where it ran four.
 What the pages have to carry is the part a player cannot read off a weapon:
 the item menu shows every weapon's icon and type word, so the names of the
 six and the rule "Fight uses your weapon's type" are one page; the two
-classes that are not a kind of blade (Blunt, Ranged) get a page saying what
+classes that are not a kind of blade (Ranged, Blunt) get a page saying what
 counts; the places a guess goes wrong (claws are not Blunt, ninja blades
 are not Katana, Gau's bare hand is not Blunt, a curved sword is not Sword)
 get a page; and one page
@@ -383,7 +440,7 @@ screenshots every page it waits on) and one battle message of each type the
 practice fight can show ("Weak against daggers", and "Weak against fire").
 
 **The practice chest.** Its one Lobo has 27 HP and three shields, and takes
-Dagger, Spear and fire (opening.md). TERRA's and LOCKE's daggers and her
+Spear, Dagger and fire (opening.md). TERRA's and LOCKE's daggers and her
 Fire all turn a '?', which is the lesson the advisor points at; the Lobo
 dies before its third shield goes, so the chest does not show a break.
 opening.md proposes one shield.
@@ -404,12 +461,12 @@ unchanged: the same advisor, three more key presses.
 $0258 WoR greeter, $0259 spring, $025A/$06D4 save point, $025B pots,
 $025C curatives, $025E/$06D2 relics ($06D2 is shared with a WoR scene,
 so it is out of scope anyway), $025F buttons, $0260 equip arrows, $0261 Wait
-mode, $0262 run, $0263 ATB/pass, $0265 Row/Defense, $0266 pincer,
+mode, $0262 run, $0263 ATB/pass, $0265 Row/Defense,
 $0268 back row, $0269/$026A statuses, $026B undead, $026C Life 3/Regen,
-$0271 experience, $0272 near-fatal, $0273 the Esper prompt, $0274's
-first three pages, $0275 SwdTech names (the charge gauge is gone, and
-this line never mentioned it), $0277–$027D color demo, $03A5/$03A6
-chocobo (shared with stables), $025D's first page.
+$0272 near-fatal, $0273 the Esper prompt, $0274's
+first three pages, $0275 SwdTech names (this line never mentioned the
+charge gauge), $0277–$027D color demo, $03A5/$03A6
+chocobo (shared with stables).
 
 ## $026F names the Boost Point
 

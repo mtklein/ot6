@@ -12,9 +12,13 @@
 -- frames, so the VRAM read is not vacuous.  The other half, a Stopped body WITH a gauge still shows the knife, is
 -- battle_shadowpin's (its pinned cases, read from VRAM).
 -- Mutant (tools/build/mutant_rom.py; build/attempts/wt/v053-whelk-vanilla/mutants/): flash_mark (Ot6MarkStage+18=EAEA:
--- the new test's branch made two nops, the bug back) is red at "no mark is staged for a soldier".
+-- the new test's branch made two nops, the bug back) is red at the screen watch's mark rule ("is staged for
+-- monster"; configure.py flashmark_nogaugemark): the watch reads the same OT6_MARKCELL on the same frame.
 -- Nothing is written: a played fight, read only.
 local H = dofile("tools/tests/lib/ot6.lua")
+-- #573: the whole fight held to the HUD's screen watch, whose no-gauge rule says a soldier (species $0179, no
+-- gauge) shows no line, no mark and no gauge cell on any frame (mutants nogaugelead and nogaugemark, red)
+OT6_HUDSCREEN = true
 local STATE = "build/states/moogle_entry.mss.lua"
 
 local SOLDIER = 0x179
@@ -32,6 +36,7 @@ local function soldierSlots()
   end
   return t
 end
+local markSeen = nil
 emu.addEventCallback(function()
   if not watching then return end
   frames = frames + 1
@@ -40,16 +45,30 @@ emu.addEventCallback(function()
     local st3 = H.readByte(0x3EF8 + 8 + 2 * s)
     local cell = H.readByte(MARKCELL + s)
     if cell ~= 0 then
-      H.assertEq(cell, 0, string.format("f%d: no mark is staged for a soldier (slot %d's OT6_MARKCELL, status 3 "
-        .. "$%02X)", H.frame, s, st3))
+      -- the screen watch's mark rule ("a mark ... is staged for monster k ...
+      -- which has no gauge") judges this same cell on this same frame and
+      -- fails the run at its end; this suite's own copy only names it, so the
+      -- run's red line is the watch's (mutant nogaugemark)
+      markSeen = markSeen or string.format("f%d: a mark is staged for a soldier (slot %d's OT6_MARKCELL $%02X, "
+        .. "status 3 $%02X)", H.frame, s, cell, st3)
+      if not H.hudScreen.on then
+        H.assertEq(cell, 0, string.format("f%d: no mark is staged for a soldier (slot %d's OT6_MARKCELL, status 3 "
+          .. "$%02X)", H.frame, s, st3))
+      end
     end
     local cur = H.readWord(SHADOWL + s * 14)
     local anchored = cur ~= 0 and (cur & 0x1F) >= 2
     if anchored then
       local w = emu.readWord((cur - 2) * 2, emu.memType.snesVideoRam)
       if MARK_WORDS[w] then
-        H.assertEq(MARK_WORDS[w], nil, string.format("f%d: no mark tile stands before soldier slot %d's line in VRAM "
-          .. "(word $%04X)", H.frame, s, w))
+        -- (the watch's no-gauge rule reads this cell too: "has no gauge, but
+        -- its line's cell -2 ... draws"; with the watch on, its line is red)
+        markSeen = markSeen or string.format("f%d: a mark tile ($%04X) stands before soldier slot %d's line", H.frame,
+          w, s)
+        if not H.hudScreen.on then
+          H.assertEq(MARK_WORDS[w], nil, string.format("f%d: no mark tile stands before soldier slot %d's line in "
+            .. "VRAM (word $%04X)", H.frame, s, w))
+        end
       end
     end
     if st3 & STOP ~= 0 then
@@ -97,7 +116,8 @@ H.run({ maxFrames = 20000 }, {
         .. "read is not vacuous)", s))
     end
     H.assertEq(n, 3, "all three soldiers were watched")
-    H.log(string.format("[flashmark] PASS: %d frames of the flashback fight watched; no soldier's mark staged or "
-      .. "drawn", frames))
+    if markSeen then H.log("[flashmark] " .. markSeen .. " (the screen watch's mark rule fails the run)") end
+    if not markSeen then H.log(string.format("[flashmark] PASS: %d frames of the flashback fight watched; no soldier's mark staged or "
+      .. "drawn", frames)) end
   end),
 })

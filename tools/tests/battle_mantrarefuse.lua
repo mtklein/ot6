@@ -66,6 +66,7 @@ local sabinS
 local r = {}          -- what the turn showed
 local heals = {}      -- AttackerEffect_15: { enter, leave, hp, bodies } per firing
 
+H.kitListWatch()     -- #573: the kit window's look and its side window's price under R
 H.run({ maxFrames = 60000 }, {
   H.waitFrames(350),
   H.repeatN(5, { H.pressButtons({ "start" }, 8), H.waitFrames(25) }),
@@ -182,9 +183,8 @@ H.run({ maxFrames = 60000 }, {
         local id = order[1] or MANTRA
         local want = cellOf(id)
         assert(want, string.format("the Blitz list holds $%02X", id))
-        local cc, cr = H.readByte(BLCOL + sabinS), H.readByte(BLROW + sabinS)
-        if cc ~= want % 2 then held = want % 2 > cc and "right" or "left"; return end
-        if cr ~= want // 2 then held = want // 2 > cr and "down" or "up"; return end
+        local step = H.kitStep(sabinS, want)   -- one column since #573
+        if step then held = step; return end
         if #order > 0 then
           held = "r"
           phase, waitUntil = 1, H.frame + 20

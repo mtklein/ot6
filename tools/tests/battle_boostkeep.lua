@@ -267,10 +267,8 @@ local function actorPress(c, st)
   if c.cmd == CMD_STEAL and st == ST_LIST then
     local cell = thiefCell(ROWID[c.rowName])
     assert(cell, string.format("the thief list holds row $%02X", ROWID[c.rowName]))
-    local col, row = cell % 2, cell // 2
-    local cc, cr = H.readByte(KCOL + s), H.readByte(KROW + s)
-    if cc ~= col then return cc < col and "right" or "left" end
-    if cr ~= row then return cr < row and "down" or "up" end
+    local step = H.kitStep(s, cell)       -- one column since #573
+    if step then return step end
     c.listPrice = drawnT[ROWID[c.rowName]]   -- the price the row drew, pending boost and all
     return onRow(c, s)
   end

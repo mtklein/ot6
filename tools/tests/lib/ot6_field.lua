@@ -165,6 +165,17 @@ local function newFlee(opts, tactical)
   -- that reaches here, so that value is the new-battle edge.
   return function(battN)
     if battN <= 3 then refusedN, said = 0, false end
+    -- a battle won under the hold (the last monster fell to an action queued before the run began): the spoils'
+    -- text waits for A, and L+R held over it sits there until the watchdog (v0.55 RC, gen_wor_kt_doom running from
+    -- the Scullion once a member fell: "flee: held 2403 of 3600 frames" over "Got 18000 Exp. point(s)", then
+    -- "battle-won-never-ended", build/attempts/wt/v055-rc/fix/replay/gate-replay5.log).  The driver presses it on.
+    if battN > 3 then
+      local ids, hp = M.monsterIds(), 0
+      for i = 1, 6 do
+        if ids[i] ~= 0xFFFF or (M.readByte(0x3AA8 + (i - 1) * 2) & 1) == 1 then hp = hp + M.readWord(0x3BFC + (i - 1) * 2) end
+      end
+      if hp == 0 then tactical.frame(); return end
+    end
     local refused = (M.readByte(0x00b1) & CANT_RUN) ~= 0
                  or (M.readByte(0x2f4b) & NO_LR_RUN) ~= 0
     refusedN = refused and refusedN + 1 or 0
@@ -8739,7 +8750,8 @@ local RELIC_NAMES = {
   [0xB5] = "Jewel Ring", [0xB7] = "Barrier Ring", [0xB8] = "MithrilGlove", [0xB9] = "Guard Ring",
   [0xBA] = "RunningShoes", [0xC1] = "Czarina Ring", [0xC3] = "Earrings", [0xC4] = "Atlas Armlet",
   [0xC8] = "Pod Bracelet", [0xC9] = "Hero Ring", [0xCA] = "Ribbon", [0xD1] = "Genji Glove",
-  [0xD2] = "Hyper Wrist", [0xD5] = "Black Belt", [0xE0] = "Marvel Shoes", [0xE4] = "Exp. Egg",
+  [0xD2] = "Hyper Wrist", [0xD5] = "Black Belt", [0xDB] = "Memento Ring", [0xDC] = "Safety Bit",
+  [0xE0] = "Marvel Shoes", [0xE4] = "Exp. Egg",
   [0xFF] = "(empty)",
 }
 local function relicName(id)

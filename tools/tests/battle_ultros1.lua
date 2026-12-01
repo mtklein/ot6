@@ -66,7 +66,8 @@ end
 -- the party wiped before the break at every shift.  So, on each actor's
 -- turn, before the plan below:
 --   * BANON uses Health (cmd $1A, his designed sustain: a whole-party heal
---     that costs no MP) while a living member is below CARE_PCT of max HP,
+--     that costs no MP) while a living member is below CARE_PCT of max HP
+--     (BANON himself below BANON_PCT: his fall ends the battle),
 --     boosted with every pip he banks (cap 3) -- one strong heal, not
 --     several weak turns;
 --   * otherwise a dead member is raised with a Fenix Down, TERRA first (no
@@ -125,9 +126,15 @@ local function invIdx(item)
     end
   end
 end
+-- BANON himself under BANON_PCT: on the river his fall ends the battle (a Fenix Down cannot answer it), and one
+-- round of Tentacles can take more than 60% of him: on #571's replay he went 150 -> 38 of 192 in one round, and the
+-- next Tentacle killed him before his queued Health ran ("0E:0/192 st1=80 (care: 1 Health, 0 Fenix Down)",
+-- build/attempts/wt/v054-octopath/takeover/battle_ultros1-red1.log)
+local BANON_PCT = 80
 local function needsHealth()
   for s = 0, 3 do
-    if seated(s) and php(s) > 0 and php(s) * 100 < pmax(s) * CARE_PCT then
+    local pct = chid(s) == 0x0E and BANON_PCT or CARE_PCT
+    if seated(s) and php(s) > 0 and php(s) * 100 < pmax(s) * pct then
       return true
     end
   end
@@ -305,9 +312,8 @@ local function pulse()
   end
   if st == ST_TOOLS and plan == "tool" then
     local cell = H.toolCell(H.AUTOCROSSBOW)
-    local cc, cr = H.readByte(0x8963 + a), H.readByte(0x8967 + a)
-    if cr ~= cell // 2 then H.setPad(ph < 5 and { cr < cell // 2 and "down" or "up" } or {}); return end
-    if cc ~= cell % 2 then H.setPad(ph < 5 and { cc < cell % 2 and "right" or "left" } or {}); return end
+    local step = H.kitStep(a, cell)      -- one column since #573
+    if step then H.setPad(ph < 5 and { step } or {}); return end
     M.via = "tool"
     H.setPad(ph < 5 and { "a" } or {})
     return
@@ -330,6 +336,19 @@ end
 -- The cap: its run ended at f29,055 with the telegraph's cases (wt/v051-tg-wob1), so 60,000 is about 2x the longest.
 H.run({ maxFrames = 60000 }, {
   H.loadState(DOOR),
+  -- DECLARED (state_write_waivers.txt): EDGAR's MP topped up to his maximum
+  -- at the door, as a Tent would.  The river deals its fights with no field
+  -- menu between them, so his pool is whatever they left (the v0.55 RC
+  -- replay's fixture: 1 MP, and AutoCrossbow, the party's Ranged key, could
+  -- not be paid: "[boost] slot 0 want 0 -> 0 on $AA -- 1 MP of 1 cannot pay
+  -- even the unboosted 4"; the party fell before the break).  A precondition
+  -- of the property under test (the break, then TERRA's Fire), not play.
+  H.call(function()
+    local a = 0x1600 + 37 * EDGAR + 0x0D          -- his record's current MP, then max MP
+    local mp0, mx = H.readWord(a), H.readWord(a + 2)
+    if mp0 < mx then H.writeWord(a, mx) end
+    H.log(string.format("[ultros1] EDGAR's MP at the door %d of %d: topped up to %d (declared)", mp0, mx, mx))
+  end),
   -- the fixture is the dialog before his battle, waiting on a press: page it
   -- (A, edge-tapped, only while a dialog waits) until the battle loads.  How
   -- long that press waits is what a seed shift varies, so the fight is drawn

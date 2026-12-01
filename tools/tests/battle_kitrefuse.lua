@@ -371,8 +371,8 @@ local function pulse()
       if want.row == nil then H.setPad({}) return end
       local entry = rowEntry(want.row)
       if entry == nil then H.setPad({}) return end
-      local r, c = entry // 2, entry % 2
-      local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+      local r, c = entry, 0   -- one column since #573
+      local cr, cc = H.kitEntry(a), 0
       if cr ~= r then btn = (cr < r) and "down" or "up"
       elseif cc ~= c then btn = (cc < c) and "right" or "left"
       elseif want.press then btn = "a"
@@ -429,8 +429,7 @@ local function parkOn(slotf, nf, verb, rowf, what)
       local slot, entry = want.slot, rowEntry(want.row)
       return entry ~= nil and H.readByte(MSTATE) == ST_TOOLS
          and (H.readByte(ACTOR) & 3) == slot
-         and H.readByte(0x8967 + slot) == entry // 2
-         and H.readByte(0x8963 + slot) == entry % 2
+         and H.kitEntry(slot) == entry
     end),
     H.waitFrames(30),
   })
@@ -476,7 +475,7 @@ local function assertRefused()
     .. "choosing, exactly as vanilla magic leaves them", label))
   H.assertEq(H.readByte(ACTOR) & 3, slot, string.format(
     "%s: ...and it is still this caster's window", label))
-  H.assertEq(H.readByte(0x8967 + slot), before.entry // 2, string.format(
+  H.assertEq(H.kitEntry(slot), before.entry, string.format(
     "%s: the cursor is still on the refused row", label))
   H.assertEq(H.readByte(CLOSEFLAG), 0, string.format(
     "%s: the window was never told to close ($7bcb)", label))
@@ -588,6 +587,7 @@ local toolRow, toolBoost
 local toolsOwned = {}                  -- EDGAR's tool rows, from the survey
 local stealPrice, lockeMp0
 
+H.kitListWatch()     -- #573: the kit window's look and its side window's price under R
 H.run({ maxFrames = 620000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -826,6 +826,7 @@ H.run({ maxFrames = 620000 }, {
     H.assertEq(lockeMp0 >= stealPrice, true,
       "LOCKE starts this arm able to afford a steal (the control)")
     H.writeWord(0x3C08 + locke * 2, stealPrice - 1)
+    H.kitList.mpWaive = true     -- the side window's MP line is the party window's text: not redrawn by the write
     H.log(string.format("[steal] LOCKE's pool pinned %d -> %d, one under the "
       .. "flat price %d", lockeMp0, stealPrice - 1, stealPrice))
   end),
@@ -859,6 +860,7 @@ H.run({ maxFrames = 620000 }, {
     H.screenshot("kitrefuse_steal_refused")
     -- restore the real pool; the arm's second and last write
     H.writeWord(0x3C08 + locke * 2, lockeMp0)
+    H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[steal] LOCKE's pool restored to the real " .. lockeMp0)
     want.mode, want.row, want.press = "idle", nil, false
     H.log("PASSED: an unaffordable kit row is refused at the confirm on all "

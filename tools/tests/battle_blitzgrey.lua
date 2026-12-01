@@ -165,6 +165,7 @@ end
 -- natural encounter.
 -- ------------------------------------------------------------------------
 local mode = "open"
+local toolsSince = nil   -- the frame the blitz list came up (pacing)
 local ph, lane, hb = 0, nil, -600
 local BACK = { left = "right", right = "left", up = "down", down = "up" }
 local care, careDue = nil, false
@@ -218,6 +219,7 @@ local function pulse()
   end
   local a = H.readByte(ACTOR)
   local st = H.readByte(MSTATE)
+  if st ~= ST_TOOLS then toolsSince = nil end
   if a ~= sabinSlot then
     -- A bystander standing in a list window is backed out of it before the
     -- command walk means anything (an A press there confirms a row).
@@ -283,13 +285,20 @@ local function pulse()
     else H.setPad(edge and { up = true } or {}) end
   elseif st == ST_TOOLS then
     if hold then H.setPad({}) return end
+    -- the list rests 10 frames before the cursor moves (a person's pace): the
+    -- kit-list watch reads the side window's price against the price history
+    -- it keeps from its 8th frame open, and a move inside those frames left
+    -- the screen's 2-frame lag unexplained (the v0.55 RC replay, f3582: the
+    -- list reopened and Down came on its first frames)
+    toolsSince = toolsSince or H.frame
+    if H.frame - toolsSince < 10 then H.setPad({}) return end
     local entry = nil
     for i = 0, 7 do
       if H.readByte(ITEMLIST + i * 3) == wantBlitz then entry = i end
     end
     if entry == nil then H.setPad({}) return end
-    local row, col = entry // 2, entry % 2
-    local cr, cc = H.readByte(0x8967 + a), H.readByte(0x8963 + a)
+    local row, col = entry, 0   -- one column since #573
+    local cr, cc = H.kitEntry(a), 0
     if cr ~= row then H.setPad(edge and { [(cr < row) and "down" or "up"] = true } or {})
     elseif cc ~= col then H.setPad(edge and { [(cc < col) and "right" or "left"] = true } or {})
     else H.setPad(edge and { a = true } or {}) end
@@ -316,6 +325,7 @@ local function openBlitzWindow(what)
   })
 end
 
+H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 H.run({ maxFrames = 200000 }, {
   H.waitFrames(20),
   H.loadState(STATE),

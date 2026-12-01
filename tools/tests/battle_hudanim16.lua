@@ -17,7 +17,9 @@
 --
 -- kolts_cave's natural pool is Cirpius x3: pace into the fight, let the
 -- entry finish, then run ~2 player turns with Terra casting (her spells
--- carry the 16x16-with-priority anims) under a per-frame watch:
+-- carry the 16x16-with-priority anims) under a per-frame watch, the
+-- Cirpii's HP raised to 30,000 as it opens (declared, #571 review: a draw
+-- where her spells end the fight inside it leaves no line to watch):
 --   * invariant: on every mid-fight frame with $896F bit6 set and BG3 on
 --     the battlefield main screen, no live hud line cell in vram holds a
 --     painted OT6 glyph (attr $21 plus a claimed char).
@@ -149,14 +151,28 @@ H.run({ maxFrames = 40000 }, {
     return H.readByte(0x57be) == 0 and H.fieldHudPresent()
   end, 1200, "entry done, hud painted", 5),
 
-  -- ~2 player rounds under the per-frame watch
+  -- ~2 player rounds under the per-frame watch, the whole 2600 frames.  On a
+  -- draw where Terra's spells end the fight inside them (#571's trial of
+  -- Octopath's numbers dealt one) the repaint below has no line to repaint:
+  -- so each Cirpius's HP is raised to 30,000 as the watch opens (DECLARED,
+  -- tools/state_write_waivers.txt), and the watch is whole on every draw.
+  -- The flush is what is watched, not the kill.
   (function()
-    local n = 0
+    local n, held = 0, false
+    local function hold()
+      if held then return end
+      held = true
+      for s = 0, 5 do
+        if H.monStanding(s) then H.writeWord(0x3BFC + s * 2, 30000) end
+      end
+      H.log("[hudanim16] every standing Cirpius's HP := 30000 as the watch opens (declared)")
+    end
     return H.driveUntil(function()
       n = n + 1
       return n >= 2600
     end, 3200, {
       H.call(function()
+        hold()
         watchFrame()
         local b = driveMenus()
         if b then H.setPad(b) else H.setPad({}) end

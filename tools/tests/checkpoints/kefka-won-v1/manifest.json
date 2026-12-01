@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "ae143da0a0a16b4f767e2c64b68682bf66ff1aac90968c9486b4e01e92be52bb",
+  "sha256": "5bd70fb285bd453f3e13a3833e10af6296bca8b9bd947dd98f965e49c17ff227",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "ae143da0a0a16b4f767e2c64b68682bf66ff1aac90968c9486b4e01e92be52bb",
-    "generator_sig": "851d4ddfe89bc1fc8e10bf00042d841547a5d8ab45071160614004964cde5d66 gen_kefka_won",
+    "payload_sha256": "5bd70fb285bd453f3e13a3833e10af6296bca8b9bd947dd98f965e49c17ff227",
+    "generator_sig": "31b6d40cb6d7b880dc5cabae8f330d68ba8f8e0ec1b6421f76af03200cd2e148 gen_kefka_won",
     "ancestors": [
       {
         "path": "build/states/kefka_entry.stamp",
-        "sha256": "aedf4e2220cd599d76ce839b4a344832283d5aeff70dab6fbcb97373b9310b2c"
+        "sha256": "50c495b6b621f4dd19efe8159da662885354f62ef6023e9c571d11a3a12d60a7"
       }
     ]
   }

@@ -24,7 +24,7 @@ ff6-en.dbg's symbols and held to it, rule by rule:
   glyph   Ot6ClassGlyphTbl, the HUD's cell for each class bit, is the same
           six cells, all different, and all white (Ot6ElemPalTbl 8..13)
   font    those six cells' art in the ROM's small font differs pairwise, and
-          the dagger, blunt, katana and spear are the redrawn art (ART)
+          is vanilla FF6's own item-type icon for each (ART, #571)
   skill   Ot6SkillClassTbl holds exactly the design's (ability, class) rows
   kit     Ot6KitClassTbl: a thief's hit, the coins, Umaro's club, a hire,
           Gau's fangs
@@ -61,8 +61,8 @@ SWORD, DAGGER, BLUNT, RANGED, KATANA, SPEAR, NULLBRK = 0x01, 0x02, 0x04, 0x08, 0
 DESIGN = [
     (SWORD, "sword", 0xD9, "SWORD", 0x45, "Weak against swords"),
     (DAGGER, "dagger", 0xD8, "DAGGER", 0x46, "Weak against daggers"),
-    (BLUNT, "blunt", 0xDC, "BLUNT", 0x47, "Weak against blunt attacks"),
-    (RANGED, "ranged", 0xDE, "RANGED", 0x48, "Weak against ranged attacks"),
+    (BLUNT, "blunt", 0xDC, "BLUNT", 0x47, "Weak against blunt weapons"),
+    (RANGED, "ranged", 0xDE, "RANGED", 0x48, "Weak against ranged weapons"),
     (KATANA, "katana", 0xDB, "KATANA", 0x4A, "Weak against katanas"),
     (SPEAR, "spear", 0xDA, "SPEAR", 0x4B, "Weak against spears"),
 ]
@@ -117,64 +117,70 @@ KIT = [("a thief's hit", DAGGER), ("the coins", RANGED), ("Umaro's club", BLUNT)
        ("a hire's swing", SWORD | DAGGER | BLUNT | RANGED | KATANA | SPEAR), ("Gau's fangs", DAGGER)]
 GAU = 0x0B
 
-# the redrawn icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white), as
-# the owner was shown them (build/attempts/wt/v051-six-classes/glyphs-v3.png):
-# the spear upright, the dagger level with its point to the left, blunt a
-# mallet, the katana vanilla's mirrored (a thin blade up to the right).  The
-# sword and ranged (the thrown star) are vanilla's own cells.
+# the six icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white): since #571 each is FF6's
+# own item-type icon nearest Octopath's (owner, 2026-11-28: "use the preexisting game weapon type
+# icon that most closely resembles the octopath one"; Ranged: "let's stick with shuriken"), the
+# vanilla font's cells (the rod's head raised from grey to white, below).  v0.51-v0.53 redrew the spear, dagger and blunt cells and mirrored
+# the katana (build/attempts/wt/v051-six-classes/glyphs-v3.png); the old and new rows side by side
+# are build/attempts/wt/v054-octopath/icons/old-new.png.  The katana stays mirrored (owner, 2026-11-30).
 ART = {
-    SPEAR: ["   #    ",
-            "  ###.  ",
-            "  ###.  ",
-            "   #..  ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   "],
-    DAGGER: ["        ",
-             "     #. ",
-             "     #. ",
-             "######oo",
-             " oooo#oo",
-             " ....#..",
-             "     #. ",
-             "      . "],
-    BLUNT: [" #####  ",
-            " #####. ",
-            " #####. ",
-            "  .o... ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   ",
-            "   o.   "],
+    SWORD: [  # $D9, the sword
+        "#o      ",
+        "#oo     ",
+        ".#oo    ",
+        " .#oo # ",
+        "  .#oo #",
+        "   .#o# ",
+        "   #.## ",
+        "   .# .#"],
+    SPEAR: [  # $DA, the lance
+        "#o      ",
+        "o##     ",
+        ".#o #   ",
+        " ..#    ",
+        "  #.o   ",
+        " ...oo  ",
+        "    .oo ",
+        "     .oo"],
+    DAGGER: [  # $D8, the dagger
+        "        ",
+        "        ",
+        "  #o    ",
+        "  .#o   ",
+        "   .#o  ",
+        "    ..o ",
+        "    .ooo",
+        "     .oo"],
+    KATANA: [  # $DB, the katana: vanilla's mirrored left to right, so it leans the other way from the
+        # sword (owner, 2026-11-30: "i like that you made katanas point the other way. let's keep that
+        # axis swap for katana")
+        "       #",
+        "      o#",
+        "     o#.",
+        "    o#. ",
+        " # o#.  ",
+        "  #..   ",
+        " o.#    ",
+        "#. .    "],
+    RANGED: [  # $DE, the shuriken
+        "#oo.  #.",
+        ".#o. #o.",
+        " .###oo.",
+        "  # #...",
+        "oo###   ",
+        "o#..o#  ",
+        "#.  oo# ",
+        ".   ...."],
+    BLUNT: [  # $DC, the rod: vanilla's drew it in grey alone, the '?' grey; its head is raised to the white
+        " ###    ",  # stroke the other five are drawn in, so a revealed Blunt does not read as an unrevealed
+        "####    ",  # weakness (#397's rule: the gauge and the types white, the '?' grey)
+        "##.##   ",
+        ".#.##   ",
+        " ...oo  ",
+        "    .oo ",
+        "     .oo",
+        "      .."],
 }
-# vanilla's katana icon, a thin blade up to the left; the build's is this, mirrored
-VANILLA_KATANA = ["#       ",
-                  "#o      ",
-                  ".#o     ",
-                  " .#o    ",
-                  "  .#o # ",
-                  "   ..#  ",
-                  "    #.o ",
-                  "    . .#"]
-ART[KATANA] = [r[::-1] for r in VANILLA_KATANA]
-# vanilla's own art for the two cells the build keeps
-ART[SWORD] = ["#o      ",
-              "#oo     ",
-              ".#oo    ",
-              " .#oo # ",
-              "  .#oo #",
-              "   .#o# ",
-              "   #.## ",
-              "   .# .#"]
-ART[RANGED] = ["#oo.  #.",
-               ".#o. #o.",
-               " .###oo.",
-               "  # #...",
-               "oo###   ",
-               "o#..o#  ",
-               "#.  oo# ",
-               ".   ...."]
 
 
 def load_syms(dbg_path):

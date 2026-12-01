@@ -1123,13 +1123,17 @@ AutoCrossbow (opening.md 11).
   untargetable and lands on one character. Break him during the
   crouch and he does not leave the ground.
 - **Built (wt/v052-tg-wob2, `battle_dadaluma`).** Vanilla's trigger
-  stays: he leaps once the party has used Magic on him three times
-  (battle variable 2, his counter's tally) and he is not Slowed. The
+  stays: he leaps once the party has used Magic on him twice (battle
+  variable 2, his counter's tally; `if_battle_var_greater 2, 2` is
+  AICond_0d, true at 2 or more, the same bytes `FC 0D 02 02` as vanilla's
+  at `$0FA1A5`; measured, v0.55 RC: each test with the tally at 2 or more
+  armed him, none at 0 or 1, `build/attempts/wt/v055-rc/fix/dada/`) and he
+  is not Slowed. The
   knife fan at the whole party that came first now arms the fuse
   (monster switch 0); "He crouches!" (dialogue `$93`) and a glow announce
   it on his next turn, and Jump comes on the turn after. A break in
   between cancels it and clears the tally (`Ot6FuseTbl` row `$0107`,
-  `OT6_FUSE_VAR2`, a new flag): three more spells earn it again. A party
+  `OT6_FUSE_VAR2`, a new flag): two more spells earn it again. A party
   that casts nothing at him never sees the leap, as in vanilla.
   Lab (one turn, 6 shields, LOCKE, CELES, EDGAR and SABIN, keys `$8B
   $CB $EB $AB`/438, `build/attempts/wt/v052-tg-wob2/lab-v4/L4-dadaluma/`): a party that Defends from the
