@@ -1020,6 +1020,11 @@ MUTANTS = {
     # `lda #$03` operand): the names in the cursor's columns
     "danceneeded": ("Ot6DanceNeedSet=60", None, None),
     "dancegap": ("Ot6DanceRowBuild+20=01", None, None),
+    # v0.55 review: Dadaluma's knife fan (the fuse's arm) on another count of
+    # spells: his `if_battle_var_greater 2, 2` (FC 0D 02 02, 86 bytes past
+    # Ot6FuseDadaluma) made 2, 3 (three spells) and 2, 1 (one)
+    "dada3": ("Ot6FuseDadaluma+86=fc0d0203", None, None),
+    "dada1": ("Ot6FuseDadaluma+86=fc0d0201", None, None),
     # #573 round three: a monster line's cells blanked in place again at the
     # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
     # shadow line and the lead cell), so a flush that lands inside the
@@ -1159,7 +1164,10 @@ for tag, t, mutant, want in (
         ("densekits_dancegap", "battle_densekits", "dancegap", "alone on a line, from column 3"),
         # v0.55 review: the storm dragon's recovered count drawn within 60
         # frames the HUD is drawn (battle_stormdrgn's window) on noupload
-        ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count")):
+        ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count"),
+        # v0.55 review: Dadaluma armed by exactly two spells, on either side
+        ("dadaluma_dada3", "battle_dadaluma", "dada3", "the fan arms on his first turn after TWO spells"),
+        ("dadaluma_dada1", "battle_dadaluma", "dada1", "the fan arms on his first turn after TWO spells")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
