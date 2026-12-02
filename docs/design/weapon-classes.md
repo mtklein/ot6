@@ -12,6 +12,8 @@ four (slash, pierce, bludgeon, special ¤); "How the four became six" below
 says what moved. `tools/six_classes/classes.py` is the grouping as data, and
 `ot6_class.asm`'s two tables are written from it: `Ot6WeapClassTbl` gives
 every weapon one class, `Ot6SkillClassTbl` every class-bearing skill.
+What a player reads names the Katana class Curved ("curved swords" in
+prose, CURVED in the item menu; owner, 2026-12-02: "let's make the category called 'katanas' be 'curved swords' of which katanas are a subset"); `OT6_KATANA` and this doc keep Katana.
 
 | Class | Weapons | Skills that carry it | Who really holds it | Icon |
 |---|---|---|---|---|

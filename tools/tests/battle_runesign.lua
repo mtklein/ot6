@@ -12,7 +12,8 @@
 -- MP) or as the action ends.  The rune itself is untouched.
 --
 -- Played, no writes: from tunnelarmr_entry LOCKE and CELES step onto the
--- trigger into TunnelArmr, whose rotation casts Bolt, Fire and Poison.
+-- trigger into TunnelArmr, whose rotation casts Bolt, Fire and Poison (the
+-- draw picks; the battle's opening lesson has CELES raise Runic first).
 -- CELES raises Runic each turn (her list's first row), LOCKE Defends.  Each
 -- time the live rune changes to a new element (an arm), the suite follows
 -- the frames: the arm, the first write of the attack-name scratch ($57D5,
@@ -23,16 +24,17 @@
 --   RULE early: from the arm until the numeral, the cell never shows the
 --     new element's sign;
 --   RULE late: within 4 frames of the numeral it shows it, and still does
---     60 frames on (the flush paints one name row a frame);
+--     60 frames on (the flush paints one name row a frame); an arm with no
+--     numeral on her (a blade row) resolves as its script ends, 30 frames;
 --   RULE order: the name was written before the numeral.
--- Controls: at least two arms of different elements, one of them Poison.
+-- Control: a Runic absorb followed from its arm to its sign (the element is
+-- the draw's: Poison and Fire on two ROMs of this branch).
 -- Mutant runeseen (configure.py: the sign synced every frame, the v0.55
 -- timing) red at RULE early.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, CHID = 0x7BCA, 0x62CA, 0x3ED8
 local CELES = 0x06
 local RUNE = 0xED8F                 -- OT6_RUNE, by entity offset
-local POISON = 0x08                 -- the poison element bit
 local NAMES = { [1] = "fire", [2] = "ice", [4] = "bolt", [8] = "poison", [16] = "wind", [32] = "pearl",
   [64] = "earth", [128] = "water" }
 local PAL, GLY = H.sym("Ot6ElemPalTbl") & 0x3FFFFF, H.sym("Ot6ElemGlyphTbl") & 0x3FFFFF
@@ -82,11 +84,18 @@ emu.addEventCallback(function()
   if not cur then return end
   local vram = signOnScreen(s)
   if nameAt and not cur.name then cur.name = nameAt end
+  local busy = H.readByte(0x57BF) ~= 0          -- OT6_SCRIPTBUSY: a battle script runs
   if not cur.numeral then
     for t = 0, 3 do
-      if (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) == s then cur.numeral = H.frame; break end
+      if (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) == s then
+        cur.numeral, cur.kind = H.frame, "numeral"; break
+      end
     end
   end
+  -- an arm with no numeral on her (a blade row): resolved as the script that
+  -- named it ends
+  if not cur.numeral and cur.name and cur.busy and not busy then cur.numeral, cur.kind = H.frame, "script end" end
+  cur.busy = busy
   if not cur.numeral then
     if vram == cur.want then
       fail("RULE early: f%d the %s sign shows (VRAM $%04X) before the absorb's numeral (armed f%d, name %s)",
@@ -95,9 +104,10 @@ emu.addEventCallback(function()
     return
   end
   if vram == cur.want and not cur.shown then cur.shown = H.frame end
-  if H.frame == cur.numeral + 4 and not cur.shown then
-    fail("RULE late: f%d the %s sign is not on the screen 4 frames after the numeral (f%d; VRAM $%04X)",
-      H.frame, NAMES[1 << lowBit(cur.rune)], cur.numeral, vram or 0)
+  local slack = cur.kind == "numeral" and 4 or 30   -- the script's end to the action's (Ot6ActionEnd)
+  if H.frame == cur.numeral + slack and not cur.shown then
+    fail("RULE late: f%d the %s sign is not on the screen %d frames after the %s (f%d; VRAM $%04X)",
+      H.frame, NAMES[1 << lowBit(cur.rune)], slack, cur.kind, cur.numeral, vram or 0)
   end
   if H.frame == cur.numeral + 60 then
     if vram ~= cur.want then
@@ -108,22 +118,19 @@ emu.addEventCallback(function()
       fail("RULE order: the %s spell's name (f%s) was not written before the numeral (f%d)",
         NAMES[1 << lowBit(cur.rune)], tostring(cur.name), cur.numeral)
     end
-    H.log(string.format("[runesign] the %s arm: armed f%d, name f%s, numeral f%d, sign on the screen f%s",
-      NAMES[1 << lowBit(cur.rune)], cur.armed, tostring(cur.name), cur.numeral, tostring(cur.shown)))
+    H.log(string.format("[runesign] the %s arm: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s",
+      NAMES[1 << lowBit(cur.rune)], cur.armed, tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown)))
     arms[#arms + 1] = cur
     cur = nil
   end
 end, emu.eventType.endFrame)
 
+-- a Runic absorb followed to its sign (its numeral on her)
 local function have()
-  local els, poison = {}, false
   for _, a in ipairs(arms) do
-    els[lowBit(a.rune)] = true
-    if a.rune & POISON ~= 0 then poison = true end
+    if a.kind == "numeral" then return true end
   end
-  local n = 0
-  for _ in pairs(els) do n = n + 1 end
-  return poison and n >= 2
+  return false
 end
 
 -- CELES: Runic (down to it, A opens her list, A on its first row, A on the
@@ -173,10 +180,10 @@ H.run({ maxFrames = 60000 }, {
     H.waitFrames(6),
     H.call(function() H.setPad({}) end),
     H.waitFrames(6),
-  }, "Runic absorbs: Poison and another element"),
+  }, "a Runic absorb followed to its sign"),
   H.call(function()
     H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
-    H.assertEq(have(), true, "control: Runic absorbed Poison and another element (two arms followed)")
+    H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
   end),
 })

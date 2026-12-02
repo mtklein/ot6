@@ -67,7 +67,8 @@ and the rod. The column
 above is the class each character really holds (signature weapon or
 command); [weapon-classes.md](design/weapon-classes.md) has every class
 each can equip into. Through v0.50 there were four (slash, pierce,
-bludgeon, special).
+bludgeon, special). What a player reads names the Katana class Curved ("curved swords" in
+prose, CURVED in the item menu; owner, 2026-12-02: "let's make the category called 'katanas' be 'curved swords' of which katanas are a subset"); internal names keep Katana.
 
 **The holder rule** (owner, 2026-11-23: "we don't want just one particular
 character to be required to get through fights"): at every story stage a

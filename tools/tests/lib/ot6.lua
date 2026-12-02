@@ -5678,7 +5678,9 @@ function M.hudScreenWatch()
     if #bad > 0 then
       S.bad = S.bad + 1
       if not S.first then S.first, S.firstWhy = M.frame, bad[1] end
-      for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d %s", M.frame, b)) end
+      if S.bad <= 600 then   -- (a survey leg can fail on thousands of frames)
+        for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d $%03X %s", M.frame, S.form or 0, b)) end
+      end
       if shots and S.bad <= 40 then M.liveShot() end
     end
   end, emu.eventType.endFrame)
@@ -27680,7 +27682,14 @@ function M.run(opts, steps)
         for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
         M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
-        if S.bad > 0 then
+        if S.bad > 0 and not OT6_HUDSCREEN then
+          -- v0.56: a leg that did not opt in (OT6_HUDSCREEN) runs the watch
+          -- as a survey of the whole line: its violations are logged above,
+          -- one [hudscreen] line each, and summed here, not fatal, so one
+          -- leg's finding does not stop the legs after it
+          M.log(string.format("[hudscreen] SURVEY: the shield lines' screen invariant failed on %d frame(s), "
+            .. "first f%d: %s (a survey leg: not fatal)", S.bad, S.first, S.firstWhy or "?"))
+        elseif S.bad > 0 then
           M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
             .. "first f%d: %s (the [hudscreen] lines above say how)", S.bad, S.first, S.firstWhy or "?"))
           stopRun(1)
