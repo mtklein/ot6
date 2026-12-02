@@ -636,7 +636,7 @@ local function pump()
     local staged, vram = signCells(seat)
     if signShows(want, staged, vram) then
       if not sg.shown then
-        sg.shown, sg.lag = true, S.tick - sg.since
+        sg.shown, sg.lag, sg.shownF = true, S.tick - sg.since, H.frame
         S.signLags[#S.signLags + 1] = sg
       end
     elseif sg.shown then
@@ -1179,20 +1179,25 @@ do
         H.assertEq(a.banner, S.RB.id, "2. at tier 1 the banner is the row's own ($B6 after Ot6RuneExec)")
         passed("2", "an ally's spell absorbed armed %02X at tier 1, the %s blade row replaced it with %02X for %d MP",
           S.absorbMade.el, ELEM[S.RB.e], S.RB.bit, price)
-        -- 7b: the sign, within 8 frames of the arming, staged and on screen
+        -- 7b: the sign, staged and on screen within 8 frames of the row's action ending.  v0.56: the sign
+        -- follows what the player has seen (Ot6RuneSeen): a blade row's arm, which has no numeral, shows as
+        -- her action ends (Ot6ActionEnd, a.f1), not the frame the battle arms it; battle_runesign holds the
+        -- sign's timing on every kind of arm, this check its cells
         local want = signWant(S.RB.bit, 0)
         local sg = S.sign
         local staged, vram, row = signCells(S.celes)
-        say("check 7b: the rune %02X wants sign %04X (menu row %d); it showed %s frame(s) after the rune changed "
-          .. "(f%d); now staged %04X, VRAM %04X", S.RB.bit, want, row or -1, sg and tostring(sg.lag) or "?",
-          sg and sg.f or 0, staged or 0, vram or 0)
+        local after = sg and sg.shownF and (sg.shownF - a.f1) or nil
+        say("check 7b: the rune %02X wants sign %04X (menu row %d); the rune changed f%d, the action ended f%d, the "
+          .. "sign showed f%s (%s frame(s) after the end); now staged %04X, VRAM %04X", S.RB.bit, want, row or -1,
+          sg and sg.f or 0, a.f1 or 0, sg and tostring(sg.shownF) or "?", tostring(after), staged or 0, vram or 0)
         H.assertEq(sg ~= nil and sg.want == want and sg.f >= a.f0, true, "7. the sign watch followed this arming")
-        H.assertEq(sg.shown == true and sg.lag <= 8, true, "7. the element's icon stands beside her name within 8 "
-          .. "frames of the arming (the name buffer's sixth cell, and the cell in VRAM)")
+        H.assertEq(sg.shown == true and after ~= nil and after >= 0 and after <= 8, true, "7. the element's icon "
+          .. "stands beside her name as her blade row's action ends, within 8 frames, not before (the name "
+          .. "buffer's sixth cell, and the cell in VRAM)")
         H.assertEq(staged, want, "7. the staged sign cell holds the element's icon in its colour")
         H.assertEq(vram, want, "7. the sign cell on screen holds the element's icon in its colour")
         H.screenshot("spellblade_sign")
-        passed("7b", "sign %04X %d frame(s) after the arming", want, sg.lag)
+        passed("7b", "sign %04X %d frame(s) after the blade row's action ended", want, after)
       end),
     }, {}),
   }) do steps[#steps + 1] = s end
