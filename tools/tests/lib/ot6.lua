@@ -5507,6 +5507,13 @@ function M.hudScreenCheck(buf, width)
   --     neighbour's emblem and count).
   -- The screen-side tests above look for the leads lines HAVE; this is the
   -- one that misses a line that should be there.
+  -- consecutive checked frames each slot has been shown, living and gauged
+  M.hudShownRun = M.hudShownRun or {}
+  do
+    local on = {}
+    for _, b in ipairs(boxes) do on[b[1]] = true end
+    for k = 0, 5 do M.hudShownRun[k] = on[k] and (M.hudShownRun[k] or 0) + 1 or 0 end
+  end
   if not why then
     local spans = {}
     for k = 0, 5 do
@@ -5524,7 +5531,10 @@ function M.hudScreenCheck(buf, width)
       if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
         sum.gauged = (sum.gauged or 0) + 1
         local sk = spans[k]
-        if not sk then
+        -- (the frame a monster is first shown, the builder, which runs in
+        -- the main loop, may not have placed its line yet: arvis_wake's
+        -- Whelk head, one frame each time it comes back out of the shell)
+        if not sk and (M.hudShownRun[k] or 0) >= 2 then
           bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
         elseif sk[3] >= M.HUD_FIELD_ROWS then
           bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "

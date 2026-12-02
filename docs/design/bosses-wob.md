@@ -92,7 +92,7 @@ Stated once, assumed by every block:
   | 4 | Ultros ① | 1 turn | Warning: TERRA's sword breaks him before his first announce (the six-class line: 6 party actions, scenario_hub.log; the four-class lab's 3 of 3 agrees); a race only for a party that banks to the announce |
   | 5 | TunnelArmr | 1 turn | Warning: LOCKE's boosted Fight breaks it before it announces (3 of 3); at the announce the answer is CELES's Runic |
   | 6 | Kefka ×2 (camp) | — | None: no big move, no gauge (block 6) |
-  | 7 | Telstar | 1 turn | Race at 3 shields: SHADOW's unboosted Fights chip from the announce and SABIN's Pummel breaks, 8 of 10 keys (at 4 it lost 10 of 10; one pip on SHADOW's Fight wins 8 of 10 at 4) |
+  | 7 | Telstar | 1 turn | 4 shields since the owner's 2026-12-02 ruling (the race below was measured at 3; re-measure at 4 from the v0.56 line's camp leg). Race at 3 shields: SHADOW's unboosted Fights chip from the announce and SABIN's Pummel breaks, 8 of 10 keys (at 4 it lost 10 of 10; one pip on SHADOW's Fight wins 8 of 10 at 4) |
   | 8 | GhostTrain | 2 turns | Race: won on 3 of 4 keys from the announce |
   | 9 | Rizopas | 1 turn | Race: won on 2 of 3 keys from the announce |
   | 10 | Kefka (Narshe) | 1 turn | Race (four-class lab, when EDGAR's pike keyed him too): won on 3 of 4 keys from the announce; under six classes EDGAR keys him only by Bio Blaster and the line's squad broke him 12 actions in; not re-raced |
