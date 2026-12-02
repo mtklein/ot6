@@ -5306,6 +5306,12 @@ function M.hudScreenCheck(buf, width)
       end
     end
   end
+  -- consecutive checked frames with no monster shown at all: a line can
+  -- outlast its monster's sprite by a main-loop tick (the builder that takes
+  -- it off runs a frame after the shown mask drops), so a lead under no
+  -- monster with none shown is a violation from the third such frame
+  -- (cyan_defence's $02E and sfigaro_escape's fights: 1-2 frames each)
+  M.hudNoBoxRun = (#boxes == 0) and (M.hudNoBoxRun or 0) + 1 or 0
   for _, lw in ipairs(M.sortedKeys(leads)) do
     for _, m in ipairs(M.hudFind(buf, width, M.hudTemplate(lw), 159)) do
       sum.shown = sum.shown + 1
@@ -5360,7 +5366,7 @@ function M.hudScreenCheck(buf, width)
           .. "is scrolled ($%04X,$%04X): the scroll veil did not hide it", lw, x, y, M.readWord(0x4af5),
           M.readWord(0x4af7))
       end
-      if not home then
+      if not home and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
         local near = {}
         for _, b in ipairs(boxes) do near[#near + 1] = string.format("%d@x%d-%d,by%d", b[1], b[4], b[5], b[3]) end
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) is under no monster (sprites: %s)",
@@ -5499,7 +5505,11 @@ function M.hudScreenCheck(buf, width)
     if ok then sum.live = (sum.live or 0) + 1 end
     if ok and not (sum.found and sum.found[k]) then
       local cur = M.readWord(M.HUD_SHADOW + 14 * k)
-      local r = why or (cur == 0 and "line-off") or nil
+      -- (a line not yet placed while a battle script runs is the builder's
+      -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
+      -- gets its line as the script ends; the survey's Sewer Rats ($070),
+      -- 14 frames)
+      local r = why or (cur == 0 and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
       if not r then
         -- the map's six cells as VRAM has them: all vanilla's fill or blank
         -- is a line the flush (or vanilla) took out of the map for a reason
@@ -5571,8 +5581,14 @@ function M.hudScreenCheck(buf, width)
         -- (the frame a monster is first shown, the builder, which runs in
         -- the main loop, may not have placed its line yet: arvis_wake's
         -- Whelk head, one frame each time it comes back out of the shell)
-        if not sk and (M.hudShownRun[k] or 0) >= 2 then
-          bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
+        -- (nor while a battle script runs: the builder holds every anchor
+        -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
+        -- on gets its line as the script ends: falls_done's Piranhas, called
+        -- in by the Rizopas, 12 frames each time)
+        if not sk then
+          if (M.hudShownRun[k] or 0) >= 2 and M.readByte(0x57BF) == 0 then
+            bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
+          end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
           bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
             .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
