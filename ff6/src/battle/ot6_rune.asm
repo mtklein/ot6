@@ -1247,6 +1247,47 @@ done:   rts
 
 ; ------------------------------------------------------------------------------
 
+;[ v0.56: the blade's sign follows what the player has seen ]
+;
+; A rune is armed when the battle decides it (Ot6RuneArm: a Runic absorb as
+; the enemy's spell is computed, a blade row as her action is), and Break
+; Blade the same way, frames before the spell's name box and its animation
+; play.  The party window's sign showed it then: v0.55 play, "her spellblade
+; icon shows up too early, before the spell even announces".  So the sign is
+; drawn from OT6_RUNESEEN, which takes the blade's live state only as a hit
+; is shown: on the first numeral of an action (the absorbed MP, Ot6BgHud's
+; numeral edge), and as the action ends (Ot6ActionEnd, for an arm with no
+; numeral: a blade row, Break Blade's cast and its last turn spent).  The
+; rune itself, what her next swing carries, is not touched.
+; a8/i16, db=$7e.  Preserves x and y; clobbers a (b = 0).
+.proc Ot6RuneSeen
+        .a8
+        .i16
+        phy
+        ldy     #$0006
+@char:  lda     OT6_BREAKBLADE,y
+        beq     @rune
+        lda     #OT6_SIGN_SWORD
+        bra     @put
+@rune:  lda     OT6_RUNE,y
+        beq     @put
+        phx
+        ldx     #$0000
+:       inx
+        lsr
+        bcc     :-
+        txa                     ; the lowest element bit's index + 1
+        plx
+@put:   sta     OT6_RUNESEEN,y
+        dey
+        dey
+        bpl     @char
+        ply
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ the standing sign: the rune's icon beside its holder's name ]
 ;
 ; The party window's name row is full: six name cells, the boost cell, four
@@ -1266,6 +1307,7 @@ done:   rts
 ; (the cell is then the name's own again).
 ; in: A = the menu row (0-3).  a8/i16, any db.  Preserves x and y.
 OT6_SIGN_CELL = $5b95 + 14 + 10 ; row 0's sixth name cell: tile, then attribute
+OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
 .proc Ot6RuneSignStage
         .a8
         .i16
@@ -1296,21 +1338,20 @@ OT6_SIGN_CELL = $5b95 + 14 + 10 ; row 0's sixth name cell: tile, then attribute
         lda     f:Ot6SignOffTbl,x
         tax                     ; x = the row's offset in the name buffer
         shorta0
-        lda     OT6_BREAKBLADE,y
-        beq     @rune
+        lda     OT6_RUNESEEN,y  ; v0.56: the sign as the player has seen
+        beq     @none           ;   it armed (Ot6RuneSeen), not the blade's
+        cmp     #OT6_SIGN_SWORD ;   live state
+        bne     @rune
         lda     #$21            ; white
         xba
         lda     #$d9            ; the sword (Ot6ClassGlyphTbl's slash)
         bra     @have
-@rune:  lda     OT6_RUNE,y
-        beq     @none
-        ldy     #$0000
-:       lsr
-        bcs     :+
-        iny
-        bra     :-
-:       phx
-        tyx
+@rune:  dec     a               ; the element's index
+        phx
+        longa
+        and     #$0007
+        tax
+        shorta0
         lda     f:Ot6ElemPalTbl,x
         ora     #$21
         xba

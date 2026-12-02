@@ -5118,6 +5118,10 @@ end
 -- colour-math tint, a fade, a window mask or a sprite over the lead is seen
 -- (those frames are counted as hides, by reason, not judged).
 M.HUD_SHADOW, M.HUD_LEADS = 0xECF1, 0xEE2C
+-- v0.56 Gold Bear: the battlefield's bg3 rows a line may use (OT6_FIELD_ROWS: row 19 on
+-- is behind the command windows), and how far a line may move off its own
+-- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
+M.HUD_FIELD_ROWS, M.HUD_ROW_MOVES = 19, 3
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
   local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
@@ -5243,7 +5247,9 @@ function M.hudScreenCheck(buf, width)
       local cx, left = M.readByte(0x800f + 2 * k), M.readByte(0x80c3 + 2 * k)
       local right = 2 * cx - left
       if left > cx then left, right = cx - 8, cx + 8 end   -- a sprite wrapped past x=0: its centre
-      boxes[#boxes + 1] = { k, cx, M.readByte(0x804b + 2 * k), left, right }
+      -- by: the sprite's last row as drawn ($804b less its live priority
+      -- shift $8057, a sorting bias: the Gold Bear's $48, v0.56 Gold Bear)
+      boxes[#boxes + 1] = { k, cx, (M.readByte(0x804b + 2 * k) - M.readByte(0x8057 + 2 * k)) & 0xFF, left, right }
     end
   end
   -- #573 point 3: a body with no gauge (its Ot6ShieldTbl row 0 shields, no
@@ -5286,13 +5292,26 @@ function M.hudScreenCheck(buf, width)
       sum.shown = sum.shown + 1
       local x, y = m[1], m[2]
       local home = nil
+      -- v0.56: the line the shadow places at this cell (within a cell) is
+      -- the one found; it is home when it lies in its own monster's box
+      -- (with lines a row or more off their own to stand clear of each
+      -- other, two monsters' boxes can both hold one lead)
+      local owner, od = nil, 99
+      for k = 0, 5 do
+        local c = M.readWord(M.HUD_SHADOW + 14 * k)
+        if c ~= 0 then
+          local d = math.max(math.abs(x - ((c - 1) & 31) * 8), math.abs(y - (((c - 1 - base) >> 5) & 31) * 8))
+          if d <= 8 and d < od then owner, od = k, d end
+        end
+      end
       for _, b in ipairs(boxes) do
         local dy = y - b[3]
+        if owner and b[1] ~= owner then dy = 999 end
         -- a box overlapping another's (the Whelk's shell-less body and its
         -- head) gives the lead to the monster that has a gauge
         -- (a line the edge clamp holds on the screen, its lead at column 1
         -- or 26, stands past a box whose monster is half off the screen)
-        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 and dy <= 16 then
+        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 - 8 * M.HUD_ROW_MOVES and dy <= 16 + 8 * M.HUD_ROW_MOVES then
           if not home or M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then home = b[1] end
         end
       end
@@ -5475,6 +5494,55 @@ function M.hudScreenCheck(buf, width)
       sum.hidden[k] = r or "unseen"
     end
   end
+  -- v0.56 Gold Bear: every gauged monster HAS its line, whole and readable.  On a frame
+  -- where lines are shown (no whole-battle hide reason above applies), each
+  -- shown, living monster with a gauge whose lead cell is built (shields,
+  -- or Broken: OT6_HUDLEAD not blank) has
+  --   * a line (its shadow anchor set),
+  --   * on a field row (rows 0-18; row 19 on is behind the windows: the
+  --     v0.55 Gold Bear's line stood on row 22),
+  --   * whose cells no other line's cells share (its lead and five cells,
+  --     and the mark cell before the lead while that slot's mark is live:
+  --     three soldiers 32 px apart in South Figaro, each line erasing its
+  --     neighbour's emblem and count).
+  -- The screen-side tests above look for the leads lines HAVE; this is the
+  -- one that misses a line that should be there.
+  if not why then
+    local spans = {}
+    for k = 0, 5 do
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      if cur ~= 0 then
+        local lo = cur - 1
+        if M.readByte(0xEF16 + k) ~= 0 then lo = cur - 2 end
+        spans[k] = { lo, cur + 4, ((cur - base) >> 5) & 31 }
+      end
+    end
+    for _, b in ipairs(boxes) do
+      local k = b[1]
+      local sp = M.readWord(0x57c0 + 2 * k)
+      local lead = M.readWord(M.HUD_LEADS + 2 * k)
+      if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
+        sum.gauged = (sum.gauged or 0) + 1
+        local sk = spans[k]
+        if not sk then
+          bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
+        elseif sk[3] >= M.HUD_FIELD_ROWS then
+          bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
+            .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
+            M.HUD_FIELD_ROWS - 1)
+        else
+          for j = 0, 5 do
+            local sj = spans[j]
+            if j ~= k and sj and sj[1] <= sk[2] and sk[1] <= sj[2] then
+              bad[#bad + 1] = string.format("monster %d, species $%03X: its line's cells ($%04X-$%04X) share the "
+                .. "map with monster %d's ($%04X-$%04X)", k, sp, sk[1], sk[2], j, sj[1], sj[2])
+              break
+            end
+          end
+        end
+      end
+    end
+  end
   return bad, sum
 end
 
@@ -5530,6 +5598,7 @@ function M.hudScreenWatch()
     local width = emu.getScreenSize().width
     local bad, sum = M.hudScreenCheck(rawGetScreenBuffer(), width)
     S.frames = S.frames + 1
+    S.last, S.lastFrame = sum, M.frame     -- a suite's per-frame controls read the frame's summary
     S.lines = S.lines + sum.lines; S.shown = S.shown + sum.shown
     if sum.scrolled then S.scrolled = S.scrolled + 1 end
     if sum.numeral then S.numerals = (S.numerals or 0) + 1 end
@@ -26945,7 +27014,9 @@ function M.run(opts, steps)
 
   local finished = false
   startRenderOnDemand()
-  if OT6_HUDSCREEN then M.hudScreenWatch() end      -- #573's screen lever
+  -- #573's screen lever; v0.56 (the Gold Bear): on for every leg of the line
+  -- (a gen_* segment), so every fight the play meets is held to it
+  if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.

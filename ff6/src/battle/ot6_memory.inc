@@ -431,6 +431,12 @@ OT6_BREAK_SFX        = $be      ; vanilla's Odin/Raiden cleave sfx
 .assert OT6_BRKLIVE > OT6_PIPPEND, error, "break-flash live flag must not collide with the deferred-pip cell"
 .assert OT6_BRKTICK > OT6_BRKLIVE, error, "break-flash state must not collide with its own live flag"
 .assert OT6_BRKPAL = OT6_BRKTICK + 12, error, "break-flash palette bank must follow the tick array without overlap"
+; v0.56: the sign the party window shows for a character's blade, as the
+; player has seen it (Ot6RuneSeen): 0 none, 1-8 a rune (its lowest element
+; bit's index + 1), 9 a running Break Blade.  One byte per character, by
+; entity offset (0/2/4/6), in OT6_BRKTICK's odd bytes (every BRKTICK store is
+; a byte at an even slot offset); zeroed by InitBP.
+OT6_RUNESEEN         := OT6_BRKTICK + 1
 .assert OT6_BRKTICK > OT6_SHADOW + $70 - 1, error, "break-flash state sits PAST InitBP's shadow clear (Ot6SeedShields zeroes it per slot)"
 .assert OT6_BRKPAL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 .assert OT6_RUNICTURNS >= OT6_BRKPAL + 12, error, "runic duration must not collide with the break-flash palette bank"
@@ -511,6 +517,11 @@ OT6_SHPEND           := $edcc
 ; #573: a monster line's six cells (five, then the lead cell) as
 ; Ot6BgHudLine builds them, copied into the line whole at the build's end
 OT6_HUDSTAGE         := $edaa   ; 12 bytes
+; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
+; behind the command windows, whose top border is screen row 151), and how
+; far apart two lines' anchors stand on one row (six cells and the mark cell)
+OT6_FIELD_ROWS       := 19
+OT6_LINE_GAP         := 7
 .assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
 .assert OT6_HUDSTAGE + 12 <= OT6_SHHAVE, error, "the hud stage must end before the shield-tile state"
 .assert OT6_SHHAVE >= OT6_NOACTION + 1, error, "shield-tile state must not collide with the dance tier or the no-action flag"

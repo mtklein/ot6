@@ -222,6 +222,11 @@
         bcc     @slot
         jsr     Ot6Boost        ; l/r boost input
         jsr     Ot6RevealPoll   ; a numeral appeared? commit the reveals
+        php
+@seenedge:                      ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     :+              ; v0.56: and the blade's sign with it (a
+        jsr     Ot6RuneSeen     ;   Runic absorb's MP numeral)
+:       plp
         bcc     :+              ; carry = this tick saw the numeral, so
         jsr     Ot6PipPending   ;   a deferred cover pip paints on it too
 :       jsr     Ot6PipStage     ; stage the four live pip-row words
@@ -523,18 +528,23 @@
         ; displacement, stashed/restored at :39292/:29884) never reach
         ; this code.
         lda     f:$7e0000+OT6_SCRIPTBUSY
-        bne     @keep           ; a battle script owns this frame:
+        jne     @keep           ; a battle script owns this frame:
                                 ;   coords may be transients, so hold
-        phx                     ; save shadow line base
+        phx                     ; [1,s] the shadow line base (14 * slot)
         longa
         lda     OT6_SPECIES,y   ; slot species (== monster index)
         tax
         shorta0
         lda     f:MonsterOverlap,x
         sta     OT6_SCR_BIT     ; the load-time $8057 seed
+        ; the stage is spent (copied into the line above), so its bytes are
+        ; this anchor's scratch: +0 the line's own row * 8, +1 the sprite's
+        ; bare bottom, +2 the column (word), +4 the try (word), +6 the
+        ; candidate anchor (word)
         lda     $804b,y
         sec
         sbc     $8057,y         ; strip the live priority shift...
+        sta     OT6_HUDSTAGE+1  ;   (the sprite's last row, as drawn)
         clc
         adc     OT6_SCR_BIT     ; ...re-apply the load-time seed
         clc
@@ -542,14 +552,24 @@
         and     #$f8            ; box: monsters blink by redrawing their
                                 ; own box, and an anchor rounded into its
                                 ; last row flickers with every blink
-        longa
-        and     #$00ff
-        asl
-        asl                     ; row * 32
+        ; v0.56 Gold Bear: on a field row, never behind the windows.  The seed is a
+        ; sprite-priority bias, not a place: $48 for the Gold Bear (and the
+        ; Io, the Tentacles, the Guardian's and the Air Force's parts) put
+        ; its line nine rows under it, behind the command windows, and the
+        ; v0.55 cave fight showed the bear with no line at all.  A row past
+        ; the field takes the sprite's own bottom row, and failing that the
+        ; field's last row.
+        cmp     #OT6_FIELD_ROWS*8
+@rowfit:                        ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     @rowok
+        lda     OT6_HUDSTAGE+1
         clc
-        adc     f:$7e0000+OT6_MAPBASE
-        pha
-        shorta0
+        adc     #$07
+        and     #$f8
+        cmp     #OT6_FIELD_ROWS*8
+        bcc     @rowok
+        lda     #(OT6_FIELD_ROWS-1)*8
+@rowok: sta     OT6_HUDSTAGE+0  ; the line's own row * 8
         lda     $800f,y
         lsr
         lsr
@@ -573,21 +593,81 @@
 @clampmin:                      ; (mutant_rom.py's seam: +0 the bcs)
         bcs     @cok
 @clo:   lda     #$02            ; -1 to 1: column 2
-@cok:   longa
+@cok:   sta     OT6_HUDSTAGE+2
+        stz     OT6_HUDSTAGE+3  ; the column, a word
+        ; v0.56 Gold Bear: no two lines overlap.  monsters stand 32 px apart and a line
+        ; is six cells (48 px) and writes all six every frame, so a line
+        ; drawn next to another's erased its neighbour's emblem and count
+        ; (the three soldiers in South Figaro).  Each line takes the first
+        ; of its own row, one below, one above, two below, two above, three
+        ; below, three above that stays on the field and stands clear of
+        ; every lower slot's line: lower slots are placed first in this
+        ; same pass, so the order is fixed and a line moves only when a
+        ; neighbour's does (one enters, dies, or moves).  Clear is seven
+        ; cells apart on one row (the six cells and the trap's mark cell
+        ; before the lead, #546); with every anchor in columns 2..27, two
+        ; anchors on different rows are at least 32 - 25 = 7 words apart, so
+        ; one test of the anchors' distance covers both rows and columns.
+        ; If no try is clear, the line keeps its own row.
+        longa
+        stz     OT6_HUDSTAGE+4
+@try:   ldx     OT6_HUDSTAGE+4
+        lda     OT6_HUDSTAGE+0
         and     #$00ff
         clc
-        adc     $01,s
-        plx                     ; (discard pushed row sum)
-        plx                     ; restore shadow base
-        phx
-        cmp     f:$7e0000+OT6_SHADOW,x
-        beq     @asis           ; unchanged: write nothing at all
-        sta     f:$7e0000+OT6_SHADOW,x  ; adopt (atomic word: the enable
-                                        ;   is still the commit; the
-                                        ;   nmi flush can fire mid-frame,
-                                        ;   and the flush's prev/cur pass
-                                        ;   blanks the vacated cells)
-@asis:  plx
+        adc     f:Ot6RowTryTbl,x        ; a row up wraps past $ff00
+        cmp     #OT6_FIELD_ROWS*8       ;   and fails here with a row
+        bcs     @next                   ;   below the field
+        asl
+        asl                             ; row * 32
+        clc
+        adc     OT6_HUDSTAGE+2
+        clc
+        adc     OT6_MAPBASE
+        sta     OT6_HUDSTAGE+6          ; the candidate anchor
+        ldx     #$0000
+@low:   txa
+        cmp     $01,s
+        bcs     @take                   ; every lower slot's line is clear
+        lda     OT6_SHADOW,x
+        beq     @lnext                  ; that slot has no line
+        sec
+        sbc     OT6_HUDSTAGE+6
+        bpl     :+
+        eor     #$ffff
+        inc
+:       cmp     #OT6_LINE_GAP
+@clear:                                 ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     @next                   ; too close: the next try
+@lnext: txa
+        clc
+        adc     #$000e
+        tax
+        bra     @low
+@next:  lda     OT6_HUDSTAGE+4
+        inc
+        inc
+        sta     OT6_HUDSTAGE+4
+        cmp     #Ot6RowTryEnd-Ot6RowTryTbl
+        bcc     @try
+        lda     OT6_HUDSTAGE+0          ; none clear: the line's own row
+        and     #$00ff
+        asl
+        asl
+        clc
+        adc     OT6_HUDSTAGE+2
+        clc
+        adc     OT6_MAPBASE
+        bra     @have
+@take:  lda     OT6_HUDSTAGE+6
+@have:  plx                     ; the shadow line base
+        cmp     OT6_SHADOW,x
+        beq     @keep           ; unchanged: write nothing at all
+        sta     OT6_SHADOW,x    ; adopt (atomic word: the enable
+                                ;   is still the commit; the
+                                ;   nmi flush can fire mid-frame,
+                                ;   and the flush's prev/cur pass
+                                ;   blanks the vacated cells)
 @keep:  shorta0
         rts
 .endproc
@@ -596,6 +676,12 @@
 ; bit s.
 Ot6ShownBitTbl:
         .byte   $01,$02,$04,$08,$10,$20
+
+; v0.56 Gold Bear: the rows a line tries, in pixels from its own (Ot6BgHudLine @try):
+; its own, one below, one above, two below, two above, three below, three above
+Ot6RowTryTbl:
+        .word   0, 8, $fff8, 16, $fff0, 24, $ffe8
+Ot6RowTryEnd:
 
 ; ------------------------------------------------------------------------------
 
@@ -2124,9 +2210,11 @@ Ot6ShieldTbl:
                                 ;   imperial camp gags carry no monster entity at all (see the
                                 ;   block comment)
         .word   $0044
-        .byte   3, OT6_DAGGER|OT6_BLUNT ; telstar: 'bolt, water + bludgeoning' (bosses-wob.md 6-7)
+        .byte   4, OT6_DAGGER|OT6_BLUNT ; telstar: 'bolt, water + bludgeoning' (bosses-wob.md 6-7)
                                 ;   (opening.md 10c).  bolt|water vanilla.
-                                ;   3 shields: main's telegraph branch cut it to 2
+                                ;   4 shields (owner, 2026-12-02: "with mithril claw
+                                ;   as a dagger too, it's quite easy. four shields
+                                ;   will probably be fine").  was 3: main's telegraph branch cut it to 2
                                 ;   (SABIN alone could not break 4 under the call);
                                 ;   SHADOW's blade (Dagger) keys it too now.  At 4 the
                                 ;   pair's unboosted race (SHADOW chips, SABIN's Pummel

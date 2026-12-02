@@ -202,7 +202,7 @@ then on; only his shield count grows.
 | 4 | Ultros ① | Lete River | 5 |
 | 5 | TunnelArmor | Locke scenario | 5 |
 | 6 | Kefka ×2 | Imperial Camp (Sabin) | — (no gauge) |
-| 7 | Telstar | Imperial Camp (Sabin) | 3 (Dobermans 2) |
+| 7 | Telstar | Imperial Camp (Sabin) | 4 (Dobermans 2) |
 | 8 | GhostTrain | Phantom Train (Sabin) | 4 |
 | 9 | Rizopas | Baren Falls (Sabin) | 4 (Piranhas 1) |
 | 10 | Kefka | Narshe defense | 6 |
@@ -583,7 +583,7 @@ party lands one blow. There is no big move to announce, no turn on which
 a fuse could burn, and no gauge to break it with, so a telegraph would
 only delay the scene. The script and both scenes are unchanged.
 
-**Telstar:** 3 shields · bolt, water + dagger, blunt (Dobermans 2 · fire +
+**Telstar:** 4 shields · bolt, water + dagger, blunt (Dobermans 2 · fire +
 dagger, blunt). SABIN's fists and Pummel key both; SHADOW's blade, when
 he is in, keys both too, so the pair races the call with two hands, where
 SABIN's alone could not break four shields in time (2026-11-24). (Decoded, not recalled: `$044` weak = **bolt|water** —
@@ -606,7 +606,11 @@ AirForce assembly carry — and `$01a` Doberman weak = **fire**.)
   formation 61's slots 2-5, species `$001` (Soldier), not Dobermans as
   this block said: read from `battle_monsters.dat` and logged by the suite
   (`[telstar] the slots its calls fill hold $001 $001 $001 $001`).
-- **Shields: 3, with SHADOW's blade a key (#566, 2026-11-24).** The
+- **Shields: 4 (owner, 2026-12-02).** From play on v0.55: "with mithril
+  claw as a dagger too, it's quite easy. four shields will probably be
+  fine." The row goes back to 4; its keys, its announced call and its fuse
+  are unchanged.
+- **Shields: 3, with SHADOW's blade a key (#566, 2026-11-24; superseded above).** The
   telegraph branch measured that with bludgeoning alone the pair could
   not win the race at 4: SABIN's Pummel takes two chips and Telstar's
   counter answers every Blitz that lands on it unbroken with Megazerk

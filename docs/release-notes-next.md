@@ -6,6 +6,10 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- The Gold Bear in the cave between South Figaro and Narshe shows its shields and weaknesses like every other enemy.
+- Telstar, the machine hiding in a treasure chest in the Imperial Camp, has four shields.
+- When Celes's Runic absorbs a spell, the element appears beside her name as the spell lands, not before.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

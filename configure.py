@@ -999,6 +999,13 @@ MUTANTS = {
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
     "hudclamp": ("@clamp+1=ff", None, None),
+    # v0.56 Gold Bear: the v0.55 line placement -- the seeded row taken
+    # whatever it is (@rowfit's bcc a bra) and no clear row sought (@clear's
+    # bcc two nops)
+    "hudrows": ("@rowfit=80 @clear=eaea", None, None),
+    # v0.56: the blade's sign synced on every main-loop tick, not as the
+    # absorb lands (@seenedge's bcc two nops): the v0.55 timing
+    "runeseen": ("@seenedge=eaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
@@ -1240,6 +1247,12 @@ for tag, t, mutant, want in (
         ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
+        # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
+        # the battle type staged) on hudrows: the bear's line behind the windows
+        ("hudrows_hudrows", "battle_hudrows", "hudrows", "INVARIANT: in the front attack"),
+        # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
+        # the sign up before the absorb's numeral
+        ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
@@ -1477,6 +1490,25 @@ check("pearl_wind",
 check("hud_columns",
       "python3 tools/check_hud_columns.py --selftest",
       ["tools/check_hud_columns.py", "tools/check_shield_rows.py", "ff6/rom/ff6-en.dbg",
+       copy_if_changed_from("build/ot6.sfc"),
+       "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat",
+       "ff6/src/field/rand_battle_group.dat",
+       "ff6/src/field/world_battle_group.dat",
+       "ff6/src/field/event_battle_group.dat",
+       "ff6/src/field/trigger/treasure_prop.dat",
+       "ff6/src/battle/cond_battle.dat", "ff6/src/battle/battle_monsters.dat",
+       "ff6/src/battle/ai_script.asm", "ff6/src/world/train_script.asm",
+       "ff6/src/world/ctrl.asm", "ff6/src/field/event.asm",
+       "ff6/src/menu/colosseum.asm", "ff6/include/const.inc",
+       "ff6/src/battle/battle_main.asm"] + sorted(glob("ff6/src/event/*.asm"))
+      + glob("src/event/*.asm", "ff6"))
+# v0.56 (the Gold Bear): every gauged monster's shield line the game can deal
+# lands on a battlefield row above the windows and clear of every other
+# line: the builder's row and clear-row search modelled from the formation
+# data per battle type, held against rows a lab read live.
+check("hud_rows",
+      "python3 tools/check_hud_rows.py --selftest",
+      ["tools/check_hud_rows.py", "tools/check_hud_columns.py", "tools/check_shield_rows.py", "ff6/rom/ff6-en.dbg",
        copy_if_changed_from("build/ot6.sfc"),
        "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat",
        "ff6/src/field/rand_battle_group.dat",
