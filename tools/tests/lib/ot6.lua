@@ -5287,6 +5287,25 @@ function M.hudScreenCheck(buf, width)
   -- the control for #573's scroll veil: the field's bg3 scrolled off its
   -- resting place (an animation's) while a line is live
   if sum.lines > 0 and ((M.readWord(0x4af5) | M.readWord(0x4af7)) & 0xFF) ~= 0 then sum.scrolled = true end
+  -- ...and the veil itself, read in the map rather than on the screen: a
+  -- scroll that is not a whole number of cells (the Cirpius's $FF2D,$FFB4)
+  -- puts a line's cells between the screen search's 8-px steps, so a line
+  -- the veil failed to take off is found on the screen only by luck (v0.56:
+  -- the hudscroll mutant's gen_vargas met only such scrolls and went green).
+  -- While the field is scrolled every live line's lead cell must be off the
+  -- map (blank or vanilla's fill)
+  if sum.scrolled then
+    for k = 0, 5 do
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      if cur ~= 0 then
+        local w = emu.readWord(cur * 2, emu.memType.snesVideoRam)
+        if w ~= 0x01EE and (w & 0xFF) ~= 0xFF then
+          bad[#bad + 1] = string.format("line %d's lead cell ($%04X) draws $%04X while the field's bg3 is scrolled "
+            .. "($%04X,$%04X): the scroll veil did not take it off", k, cur, w, M.readWord(0x4af5), M.readWord(0x4af7))
+        end
+      end
+    end
+  end
   for _, lw in ipairs(M.sortedKeys(leads)) do
     for _, m in ipairs(M.hudFind(buf, width, M.hudTemplate(lw), 159)) do
       sum.shown = sum.shown + 1
@@ -5307,11 +5326,17 @@ function M.hudScreenCheck(buf, width)
       for _, b in ipairs(boxes) do
         local dy = y - b[3]
         if owner and b[1] ~= owner then dy = 999 end
+        -- the rows a line may move to stand clear of another's are allowed
+        -- only to the line its own anchor puts here; a lead no anchor
+        -- accounts for (a flush that lost the bg3 scroll: the hudscroll
+        -- mutant, blind to a band widened for every lead) keeps the band
+        -- of 16 px about its box's last row
+        local moves = owner and 8 * M.HUD_ROW_MOVES or 0
         -- a box overlapping another's (the Whelk's shell-less body and its
         -- head) gives the lead to the monster that has a gauge
         -- (a line the edge clamp holds on the screen, its lead at column 1
         -- or 26, stands past a box whose monster is half off the screen)
-        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 - 8 * M.HUD_ROW_MOVES and dy <= 16 + 8 * M.HUD_ROW_MOVES then
+        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 - moves and dy <= 16 + moves then
           if not home or M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then home = b[1] end
         end
       end
@@ -5322,6 +5347,18 @@ function M.hudScreenCheck(buf, width)
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) stands under monster %d, "
           .. "species $%03X, which has no gauge (a scripted or shieldless body)", lw, x, y, home,
           M.readWord(0x57c0 + 2 * home))
+      end
+      -- #573's scroll veil: while an animation scrolls the field's bg3 under
+      -- a live line, the flush takes the lines off the screen (a line drawn
+      -- then stands wherever the scroll carries it).  A lead seen on such a
+      -- frame is the veil failing, wherever it lands: the hudscroll mutant
+      -- had been caught only when a scroll carried a lead out of every
+      -- monster's box, which depends on the fight the draw deals (v0.56's
+      -- gen_vargas met none)
+      if sum.scrolled then
+        bad[#bad + 1] = string.format("a shield line's lead ($%04X) shows at screen (%d,%d) while the field's bg3 "
+          .. "is scrolled ($%04X,$%04X): the scroll veil did not hide it", lw, x, y, M.readWord(0x4af5),
+          M.readWord(0x4af7))
       end
       if not home then
         local near = {}
