@@ -26306,7 +26306,7 @@ local function watchReset()
   W.samplesTaken, W.pressFrames = 0, 0
   W.suppressUntil, W.trips = 0, 0
   W.battleEpoch, W.inBattle, W.recovery = 0, false, {}
-  W.prevEsc, W.lastEscMove, W.escSaid, W.cantRunSaid = nil, 0, false, false
+  W.prevEsc, W.lastEscMove, W.escSaid, W.cantRunSaid, W.lastEscLive = nil, 0, false, false, nil
   W.prevList, W.lastListMove = nil, 0
 end
 watchReset()
@@ -26453,6 +26453,7 @@ local function watchTick()
         end
       else
         escapeLive = (M.frame - W.lastEscMove) < WATCH.escapeQuiet
+        if escapeLive then W.lastEscLive = M.frame end
         if escapeLive and not W.escSaid and M.readByte(0x2F45) ~= 0 then
           W.escSaid = true
           M.log(string.format("[watch] escape in progress at f%d: L+R held, "
@@ -26533,7 +26534,12 @@ local function watchTick()
   local N = WATCH.noEffectFrames
   local stuck
   if inBattle then
+    -- (v0.56: the presses an escape answered stay answered once L+R is let go: a flee that hands the turn
+    -- back at its cap released the pad on the next sample, and the 300 frames of L+R the run count had
+    -- answered read as unanswered -- gen_wor_kt_guardian, "no-effect: l+r for 560 frames" with the counters
+    -- 11,13,18,12 -> 25,13,35,20 over the hold, final/kt_guardian/new2/s0.log)
     stuck = (M.frame - W.lastUnanswerable) >= N and qc >= N and not escapeLive
+      and (M.frame - (W.lastEscLive or -N)) >= N
       and (M.frame - W.lastListMove) >= N
   else
     stuck = (M.frame - W.lastDiffCtl) >= N and (M.frame - W.lastInert) >= N
