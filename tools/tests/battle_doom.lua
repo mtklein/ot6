@@ -175,6 +175,16 @@ local function newBattleModel()
   accLast, visits, sim, visitFrame = {}, {}, {}, {}
 end
 
+-- a monster still stands: present ($3F45's mask) and neither dead, petrified nor zombied
+local function monsterStands()
+  local mask = H.readByte(H.MONSTER_PRESENT) & 0x3F
+  for k = 0, 5 do
+    if (mask >> k) & 1 == 1 and (H.readByte(ST1 + 8 + 2 * k) & 0xC2) == 0 then return true end
+  end
+  return false
+end
+local liveAtStep = {}   -- per entity: a monster stood at its last step
+
 local function watchCounts()
   for e = 0, 3 do
     -- Read the raw $3B05 byte while the Condemned bit is set, not H.doomCount.
@@ -233,7 +243,11 @@ local function watchCounts()
       -- a full cycle, so a period is recorded from the second decrement on
       -- (#190, M.COUNT_FRAMES).  A's count (poked at 2) steps twice before its
       -- Doom, so it gives one period; B's (poked at 1) steps once and gives none.
-      if decremented[e] then
+      -- a period that began with the fight already won is not the count's
+      -- cadence (the victory's wind-down: v0.56's kolts_cave draw won the
+      -- fight on A's Tools at count 2, and its step 1 -> 0 came 257 frames
+      -- and 7 visits after the last, takeover/doom/doom_branch.log)
+      if decremented[e] and liveAtStep[e] then
         periods[#periods + 1] = H.frame - lastCountFrame[e]
         local sp = {}
         for k in pairs(sim[e].speeds) do sp[#sp + 1] = k end
@@ -242,6 +256,7 @@ local function watchCounts()
                                             speeds = table.concat(sp, "/") }
       end
       decremented[e] = true
+      liveAtStep[e] = monsterStands()
       visits[e] = 0
       sim[e] = { acc = accLast[e] or 0, n = 0, speeds = {} }
     end
