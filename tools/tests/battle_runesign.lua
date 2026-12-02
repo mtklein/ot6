@@ -69,7 +69,8 @@ emu.addMemoryCallback(function(_, v)
 end, emu.callbackType.write, 0x7E57D5, 0x7E57D5)
 
 local arms, cur, last, bad = {}, nil, 0, 0
-local bladePicked = nil             -- the frame CELES took a blade row
+local bladePicked = nil             -- the element bit of the blade row CELES took, until it arms
+local numeralOn = {}                -- per numeral thread: active on her the frame before
 local function fail(fmt, ...)
   bad = bad + 1
   if bad <= 20 then H.log("[runesign] VIOLATION " .. string.format(fmt, ...)) end
@@ -81,24 +82,33 @@ emu.addEventCallback(function()
   local r = H.readByte(RUNE + 2 * s)
   if r ~= last and r ~= 0 and (last == 0 or lowBit(r) ~= lowBit(last)) then
     if cur then fail("an arm at f%d came before the last one's numeral (f%d's)", H.frame, cur.armed) end
+    -- the blade row's arm is its element after her pick (a Runic stance
+    -- still up from her last turn can absorb a spell in between: that arm
+    -- is an absorb)
+    local blade = bladePicked ~= nil and (r & bladePicked) ~= 0
+    if blade then bladePicked = nil end
     cur = { armed = H.frame, rune = r, want = signWord(r), name = nil, numeral = nil, shown = nil,
-      blade = bladePicked ~= nil }
+      blade = blade }
     nameAt = nil
     H.log(string.format("[runesign] f%d the rune armed: %s ($%02X), its sign $%04X", H.frame,
       NAMES[1 << lowBit(r)], r, cur.want))
   end
   last = r
+  -- (every frame, so a thread already running when an arm comes is not new)
+  local newNumeral = false
+  for t = 0, 3 do
+    local on = (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) == s
+    if on and not numeralOn[t] then newNumeral = true end
+    numeralOn[t] = on
+  end
   if not cur then return end
   local vram = signOnScreen(s)
   if nameAt and not cur.name then cur.name = nameAt end
   local busy = H.readByte(0x57BF) ~= 0          -- OT6_SCRIPTBUSY: a battle script runs
-  if not cur.numeral then
-    for t = 0, 3 do
-      if (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) == s then
-        cur.numeral, cur.kind = H.frame, "numeral"; break
-      end
-    end
-  end
+  -- an absorb's numeral: a numeral thread that starts on her after the arm
+  -- (one still running from an earlier hit is not this arm's); a blade row
+  -- has none of its own, and resolves as its script ends
+  if not cur.numeral and not cur.blade and newNumeral then cur.numeral, cur.kind = H.frame, "numeral" end
   -- an arm with no numeral on her (a blade row): resolved as the script that
   -- named it ends
   if not cur.numeral and cur.name and cur.busy and not busy then cur.numeral, cur.kind = H.frame, "script end" end
@@ -149,11 +159,45 @@ local function haveBlade()
   return false
 end
 
--- CELES: Runic (down to it, A opens her list, A on its first row, A on the
--- target) until an absorb has been followed, then her list's second row, her
--- first blade (Down on the list); everyone else: Defend (Right turns Fight
--- into Def., A takes it)
+-- CELES, read and steered (the command and kit cursors persist from the
+-- play that made the fixture: on the gate's tunnelarmr_entry her list's
+-- cursor stood on her Ice blade, and a blind "down, A, A, A" took the blade,
+-- not Runic): the command window's cursor ($890F) to the Runic command
+-- ($0B), A; in the list ($7BC2 $30, cells at $4005 + 3i) the kit cursor
+-- (H.kitStep) to Runic ($D0) until an absorb has been followed, then to her
+-- first blade row ($D1-$D8), A; at target select ($38) A.  Everyone else:
+-- Defend (Right turns Fight into Def., A takes it).
+local RUNIC_CMD, ROW_RUNIC = 0x0B, 0xD0
 local streak, seqn, idx, idle = 0, nil, 1, 0
+local function celesPress(a)
+  local st = H.readByte(0x7BC2)
+  if st == 0x38 then return { "a" } end
+  if st == 0x30 then
+    local want
+    for i = 0, 7 do
+      local id = H.readByte(0x4005 + i * 3)
+      if (not have() and id == ROW_RUNIC) or (have() and id > ROW_RUNIC and id < ROW_RUNIC + 9) then
+        want = i; break
+      end
+    end
+    H.assertEq(want ~= nil, true, have() and "CELES's list holds a blade row (her own Ice: $D2)"
+      or "CELES's list holds Runic ($D0)")
+    local step = H.kitStep(a, want)
+    if step then return { step } end
+    if have() then
+      bladePicked = 1 << (H.readByte(0x4005 + want * 3) - ROW_RUNIC - 1)
+      H.log(string.format("[runesign] f%d CELES takes her list's row %d ($%02X)", H.frame, want,
+        H.readByte(0x4005 + want * 3)))
+    end
+    return { "a" }
+  end
+  local row
+  for r = 0, 3 do if H.readByte(0x202E + a * 12 + r * 3) == RUNIC_CMD then row = r end end
+  H.assertEq(row ~= nil, true, "CELES's command list holds Runic ($0B)")
+  local cur = H.readByte(0x890F + a) & 3
+  if cur ~= row then return { cur < row and "down" or "up" } end
+  return { "a" }
+end
 local function pulse()
   -- no menu: A on every other pulse pages the battle's dialogue (the Runic
   -- lesson, "TunnelArmr!!")
@@ -164,18 +208,9 @@ local function pulse()
   idle = 0
   streak = streak + 1
   if streak < 4 then return {} end
-  if seqn == nil then
-    local chid = H.readByte(CHID + H.readByte(ACTOR) * 2)
-    if chid ~= CELES then
-      seqn = { "right", "a" }
-    elseif not have() then
-      seqn = { "down", "a", "a", "a" }
-    else
-      seqn = { "down", "a", "down", "a", "a" }
-      bladePicked = H.frame
-    end
-    idx = 1
-  end
+  local a = H.readByte(ACTOR)
+  if H.readByte(CHID + a * 2) == CELES then return celesPress(a) end
+  if seqn == nil then seqn, idx = { "right", "a" }, 1 end
   if idx <= #seqn then idx = idx + 1; return { seqn[idx - 1] } end
   seqn = nil
   return { "b" }
