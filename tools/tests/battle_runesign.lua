@@ -27,8 +27,13 @@
 --     60 frames on (the flush paints one name row a frame); an arm with no
 --     numeral on her (a blade row) resolves as its script ends, 30 frames;
 --   RULE order: the name was written before the numeral.
--- Control: a Runic absorb followed from its arm to its sign (the element is
--- the draw's: Poison and Fire on two ROMs of this branch).
+-- Then CELES takes her list's first blade row (her own Ice: TunnelArmr
+-- casts no Ice, so it is a second element whatever the absorb's was), which
+-- arms the blade as her action runs, with no numeral on her: the sign comes
+-- as the action's script ends (RULE early/late, the 30-frame slack).
+-- Controls: a Runic absorb followed from its arm to its sign (the element is
+-- the draw's: Poison and Fire on two ROMs of this branch); a blade row's arm
+-- followed to its sign; two elements.
 -- Mutant runeseen (configure.py: the sign synced every frame, the v0.55
 -- timing) red at RULE early.
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -64,6 +69,7 @@ emu.addMemoryCallback(function(_, v)
 end, emu.callbackType.write, 0x7E57D5, 0x7E57D5)
 
 local arms, cur, last, bad = {}, nil, 0, 0
+local bladePicked = nil             -- the frame CELES took a blade row
 local function fail(fmt, ...)
   bad = bad + 1
   if bad <= 20 then H.log("[runesign] VIOLATION " .. string.format(fmt, ...)) end
@@ -75,7 +81,8 @@ emu.addEventCallback(function()
   local r = H.readByte(RUNE + 2 * s)
   if r ~= last and r ~= 0 and (last == 0 or lowBit(r) ~= lowBit(last)) then
     if cur then fail("an arm at f%d came before the last one's numeral (f%d's)", H.frame, cur.armed) end
-    cur = { armed = H.frame, rune = r, want = signWord(r), name = nil, numeral = nil, shown = nil }
+    cur = { armed = H.frame, rune = r, want = signWord(r), name = nil, numeral = nil, shown = nil,
+      blade = bladePicked ~= nil }
     nameAt = nil
     H.log(string.format("[runesign] f%d the rune armed: %s ($%02X), its sign $%04X", H.frame,
       NAMES[1 << lowBit(r)], r, cur.want))
@@ -98,6 +105,7 @@ emu.addEventCallback(function()
   cur.busy = busy
   if not cur.numeral then
     if vram == cur.want then
+      cur.early = (cur.early or 0) + 1
       fail("RULE early: f%d the %s sign shows (VRAM $%04X) before the absorb's numeral (armed f%d, name %s)",
         H.frame, NAMES[1 << lowBit(cur.rune)], vram, cur.armed, tostring(cur.name))
     end
@@ -118,8 +126,9 @@ emu.addEventCallback(function()
       fail("RULE order: the %s spell's name (f%s) was not written before the numeral (f%d)",
         NAMES[1 << lowBit(cur.rune)], tostring(cur.name), cur.numeral)
     end
-    H.log(string.format("[runesign] the %s arm: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s",
-      NAMES[1 << lowBit(cur.rune)], cur.armed, tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown)))
+    H.log(string.format("[runesign] the %s arm%s: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s, "
+      .. "%d frame(s) early", NAMES[1 << lowBit(cur.rune)], cur.blade and " (a blade row)" or "", cur.armed,
+      tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown), cur.early or 0))
     arms[#arms + 1] = cur
     cur = nil
   end
@@ -132,9 +141,18 @@ local function have()
   end
   return false
 end
+-- the blade row's arm followed to its sign (no numeral on her: the script's end)
+local function haveBlade()
+  for _, a in ipairs(arms) do
+    if a.kind == "script end" and a.blade then return true end
+  end
+  return false
+end
 
 -- CELES: Runic (down to it, A opens her list, A on its first row, A on the
--- target); everyone else: Defend (Right turns Fight into Def., A takes it)
+-- target) until an absorb has been followed, then her list's second row, her
+-- first blade (Down on the list); everyone else: Defend (Right turns Fight
+-- into Def., A takes it)
 local streak, seqn, idx, idle = 0, nil, 1, 0
 local function pulse()
   -- no menu: A on every other pulse pages the battle's dialogue (the Runic
@@ -148,7 +166,14 @@ local function pulse()
   if streak < 4 then return {} end
   if seqn == nil then
     local chid = H.readByte(CHID + H.readByte(ACTOR) * 2)
-    seqn = chid == CELES and { "down", "a", "a", "a" } or { "right", "a" }
+    if chid ~= CELES then
+      seqn = { "right", "a" }
+    elseif not have() then
+      seqn = { "down", "a", "a", "a" }
+    else
+      seqn = { "down", "a", "down", "a", "a" }
+      bladePicked = H.frame
+    end
     idx = 1
   end
   if idx <= #seqn then idx = idx + 1; return { seqn[idx - 1] } end
@@ -175,15 +200,21 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(H.formationHas({ [0x0104] = true }), true, "control: the fight is TunnelArmr ($0104)")
     H.assertEq(seat() ~= nil, true, "control: CELES is in the party (tunnelarmr_entry)")
   end),
-  H.driveUntil(function() return have() or not H.battleLoadStarted() or H.partyWipedInBattle() end, 50000, {
+  H.driveUntil(function() return haveBlade() or not H.battleLoadStarted() or H.partyWipedInBattle() end, 50000, {
     H.call(function() H.setPad(pulse()) end),
     H.waitFrames(6),
     H.call(function() H.setPad({}) end),
     H.waitFrames(6),
-  }, "a Runic absorb followed to its sign"),
+  }, "a Runic absorb, then a blade row, followed to their signs"),
   H.call(function()
     H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
+    H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign (as her action ended)")
+    local els = {}
+    for _, a in ipairs(arms) do els[lowBit(a.rune)] = true end
+    local n = 0
+    for _ in pairs(els) do n = n + 1 end
+    H.assertEq(n >= 2, true, "control: two elements' signs followed (the absorb's and the blade's)")
   end),
 })
