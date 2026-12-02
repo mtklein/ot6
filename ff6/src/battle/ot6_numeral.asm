@@ -342,7 +342,7 @@ Ot6NumMultiSlot:
         sta     $38             ; vanilla's: the y less the bounce
         lda     $3a
         cmp     #$04
-        bcc     @done           ; a character's numeral
+        jcc     @done           ; a character's numeral
         php
         rep     #$30
         .a16
@@ -362,7 +362,15 @@ Ot6NumMultiSlot:
         pla
         lda     f:$7e0000+OT6_SHADOW,x
 @numline:                       ; (mutant_rom.py's seam: the line test)
-        beq     @out            ; no line drawn: vanilla's place
+        beq     @noline         ; no line drawn: vanilla's place
+        bra     @lift
+@noline:
+        jmp     @out
+@lift:
+        ; (the hud stage's words are scratch here, as in Ot6BgHudLine's
+        ; anchor: the builder has copied them out; this runs beside it in
+        ; the main loop, never inside it.  No more stack: the battle's
+        ; stack is shallow here)
         sec
         sbc     f:$7e0000+OT6_MAPBASE
         lsr
@@ -371,11 +379,101 @@ Ot6NumMultiSlot:
         lsr
         lsr
         and     #$001f          ; the line's map row
+        sta     f:$7e0000+OT6_HUDSTAGE+0           ; R
         asl
         asl
         asl                     ; its top scanline
         sec
         sbc     #$000b          ; the lowest the digits' top may sit
+        sta     f:$7e0000+OT6_HUDSTAGE+2           ; t
+        ; v0.56: the clear-row search (Ot6BgHudLine @try) staggers the
+        ; lines of close-standing monsters, so a line one to three rows
+        ; above this one can lie under the digits (South Figaro's three
+        ; Commanders: the middle line a row down, its numeral on its
+        ; neighbours' lines).  Each such line, nearest row first, holds the
+        ; digits above it by the same rule as the numeral's own line; the
+        ; digits are taken as 32 px wide from their left edge ($36)
+        lda     f:$7e0000+OT6_HUDSTAGE+0
+        dec     a
+@row:   jmi     @have           ; r = R - 1, R - 2, R - 3
+        sta     f:$7e0000+OT6_HUDSTAGE+4           ; r
+        asl
+        asl
+        asl                     ; r's top scanline
+        clc
+        adc     #$0007
+        cmp     f:$7e0000+OT6_HUDSTAGE+2
+        jcc     @rnext          ; the digits' top below r's last scanline
+        sec
+        sbc     #$000e          ; r's top - 7
+        bmi     @cols
+        cmp     f:$7e0000+OT6_HUDSTAGE+2
+        beq     @cols
+        bcs     @rnext          ; the digits' last scanline above r's top
+@cols:  ldx     #$0000
+@line:  lda     f:$7e0000+OT6_SHADOW,x
+        beq     @lnext
+        sec
+        sbc     f:$7e0000+OT6_MAPBASE
+        sta     f:$7e0000+OT6_HUDSTAGE+6           ; the anchor's map offset
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and     #$001f
+        cmp     f:$7e0000+OT6_HUDSTAGE+4
+        bne     @lnext          ; on another row
+        lda     f:$7e0000+OT6_HUDSTAGE+6
+        and     #$001f          ; its column
+        asl
+        asl
+        asl
+        clc
+        adc     #$0100-8        ; the mark cell's left edge, +$100
+        sta     f:$7e0000+OT6_HUDSTAGE+6
+        lda     $36
+        and     #$01ff
+        clc
+        adc     #$0100+32-1     ; the digits' right edge, +$100 (9-bit x)
+        cmp     f:$7e0000+OT6_HUDSTAGE+6
+        bcc     @lnext          ; the line starts past the digits
+        lda     f:$7e0000+OT6_HUDSTAGE+6
+        clc
+        adc     #8+48-1         ; the line's right edge
+        sta     f:$7e0000+OT6_HUDSTAGE+6
+        lda     $36
+        and     #$01ff
+        clc
+        adc     #$0100          ; the digits' left edge
+        cmp     f:$7e0000+OT6_HUDSTAGE+6
+        beq     :+
+        bcs     @lnext          ; the digits start past the line
+:       lda     f:$7e0000+OT6_HUDSTAGE+4           ; under the digits: they rest above row r
+        asl
+        asl
+        asl
+        sec
+        sbc     #$000b
+        bpl     :+
+        lda     #$0000
+:       sta     f:$7e0000+OT6_HUDSTAGE+2           ; t
+        bra     @rnext
+@lnext: txa
+        clc
+        adc     #$000e
+        tax
+        cpx     #$0054          ; six lines
+        bcc     @line
+@rnext: lda     f:$7e0000+OT6_HUDSTAGE+0
+        sec
+        sbc     f:$7e0000+OT6_HUDSTAGE+4
+        cmp     #$0003
+        bcs     @have           ; three rows up at most
+        lda     f:$7e0000+OT6_HUDSTAGE+4
+        dec     a
+        jmp     @row
+@have:  lda     f:$7e0000+OT6_HUDSTAGE+2           ; t
         sep     #$20
         .a8
         cmp     $38

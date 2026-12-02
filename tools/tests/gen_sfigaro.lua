@@ -48,6 +48,10 @@
 --   Only a same-map warp has no map change to watch.
 
 local H = dofile("tools/tests/lib/ot6.lua")
+-- v0.56: every battle frame is held to the shield lines' screen invariant
+-- (the Merchant's B.Day Suit, a body with no gauge, drew a grey '?'
+-- on v0.56's first replay; sfigaro_nogaugeweak is its mutant)
+OT6_HUDSCREEN = true
 local L = H.newSeedSweep("cider steal")
 local DOOR = "build/states/locke_scenario.mss.lua"
 

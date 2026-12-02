@@ -408,6 +408,17 @@
         ; is revealed.
 @slots: phx                     ; [1,s] the line's base, for the cap test
         stz     $3ed2           ; the cells claimed so far, x2
+        ; v0.56: a body with no gauge (its Ot6ShieldTbl row: no shields, no
+        ; types) shows no weakness either (#573 point 3): the naked Merchant
+        ; in South Figaro (B.Day Suit, $13B, weak to an element) showed a
+        ; lone grey '?' where his line would be
+        lda     OT6_SHIELD_MAX+8,y
+@nogaugeweak:                   ; (mutant_rom.py's seam: +0 the bne)
+        bne     :+
+        lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
+        and     #OT6_CLASSES
+        jeq     @edone
+:
         ; the keys still to draw, one byte an axis: the walk ends when both
         ; are spent, so a body weak to two keys walks to its second and no
         ; further (the walk runs for every live line on every frame of the
@@ -521,8 +532,8 @@
         ; head = 8, guards = 0), zeroed for all slots by every $80/$83
         ; animation init (magic_init_131long, :39277), and never re-
         ; seeded until the next monster load. so: strip the live $8057
-        ; back out and re-apply the load-time species seed, which is
-        ; stable across the whole $8057 lifecycle. the column source
+        ; back out (the sprite's own last row, stable across the whole
+        ; $8057 lifecycle; v0.56 re-applies no seed, below). the column source
         ; $800f = $80c3 + width*4 has no such term. 8-bit low-byte reads
         ; throughout: transients riding the high bytes ($80/$83's -$0100 y
         ; displacement, stashed/restored at :39292/:29884) never reach
@@ -531,42 +542,28 @@
         jne     @keep           ; a battle script owns this frame:
                                 ;   coords may be transients, so hold
         phx                     ; [1,s] the shadow line base (14 * slot)
-        longa
-        lda     OT6_SPECIES,y   ; slot species (== monster index)
-        tax
-        shorta0
-        lda     f:MonsterOverlap,x
-        sta     OT6_SCR_BIT     ; the load-time $8057 seed
         ; the stage is spent (copied into the line above), so its bytes are
-        ; this anchor's scratch: +0 the line's own row * 8, +1 the sprite's
-        ; bare bottom, +2 the column (word), +4 the try (word), +6 the
-        ; candidate anchor (word)
+        ; this anchor's scratch: +0 the line's own row * 8, +2 the column
+        ; (word), +4 the try (word), +6 the candidate anchor (word)
         lda     $804b,y
         sec
-        sbc     $8057,y         ; strip the live priority shift...
-        sta     OT6_HUDSTAGE+1  ;   (the sprite's last row, as drawn)
+        sbc     $8057,y         ; strip the live priority shift: the
+                                ;   sprite's last row, as drawn
         clc
-        adc     OT6_SCR_BIT     ; ...re-apply the load-time seed
-        clc
+@rowadd:                        ; (mutant_rom.py's seam: +1 the round-up)
         adc     #$07            ; first row fully past the monster's tile
         and     #$f8            ; box: monsters blink by redrawing their
                                 ; own box, and an anchor rounded into its
                                 ; last row flickers with every blink
-        ; v0.56 Gold Bear: on a field row, never behind the windows.  The seed is a
-        ; sprite-priority bias, not a place: $48 for the Gold Bear (and the
-        ; Io, the Tentacles, the Guardian's and the Air Force's parts) put
-        ; its line nine rows under it, behind the command windows, and the
-        ; v0.55 cave fight showed the bear with no line at all.  A row past
-        ; the field takes the sprite's own bottom row, and failing that the
-        ; field's last row.
+        ; v0.56 Gold Bear: the line stands on the sprite's own last row, for
+        ; every species.  The load-time priority seed (MonsterOverlap) is a
+        ; sorting bias, not a place: re-applied here it put a seeded body's
+        ; line that far under it ($48: the Gold Bear's nine rows, behind the
+        ; command windows, and the v0.55 cave fight showed no line at all;
+        ; the Io and the Tentacles; Number 128's upper blade's line six rows
+        ; down, by its body).  A row past the field takes the field's last.
         cmp     #OT6_FIELD_ROWS*8
 @rowfit:                        ; (mutant_rom.py's seam: +0 the bcc)
-        bcc     @rowok
-        lda     OT6_HUDSTAGE+1
-        clc
-        adc     #$07
-        and     #$f8
-        cmp     #OT6_FIELD_ROWS*8
         bcc     @rowok
         lda     #(OT6_FIELD_ROWS-1)*8
 @rowok: sta     OT6_HUDSTAGE+0  ; the line's own row * 8

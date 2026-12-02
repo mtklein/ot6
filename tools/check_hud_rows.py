@@ -15,8 +15,9 @@ half of it is checked against live battle RAM by LIVE):
     & $0f) << 3, height = the stencil's rows up to the first empty one,
     capped by the formation's vram-map box (InitStencil); the Ghost Train
     ($106) is $0e
-  - the line's row         = that bottom (+ the species' MonsterOverlap
-    seed while that keeps it on a field row), rounded up to a whole row
+  - the line's row         = that bottom, rounded up to a whole row, held to
+    the field (the species' MonsterOverlap seed is a sprite-priority bias,
+    not a place, and is not added)
   - its anchor column      = check_hud_columns.py's, held to 2..27
 
 and fails, naming the formation, the battle type, the slot and the monster,
@@ -25,7 +26,11 @@ walk) puts a gauged monster's line
 
   - below the last field row (FIELD_ROWS: row 19 on is behind the windows),
   - or onto another gauged monster's line (two lines on one row closer than
-    six cells: each is a lead cell and five more).
+    six cells: each is a lead cell and five more),
+  - or more than three rows from its own sprite's last row (OFF_ROWS: the
+    farthest the clear-row search moves a line; past that a line reads as
+    another monster's: the seeded row put Number 128's upper blade's line
+    seven rows down, by its body).
 
 A body with no gauge (its Ot6ShieldTbl row 0 shields and no classes) has no
 line and is skipped.  A formation nothing deals is listed, not failed.
@@ -48,12 +53,20 @@ from check_hud_columns import Rom as ColumnRom, symbols, off, word  # noqa: E402
 FIELD_ROWS = 19
 LINE_GAP = 7            # the lead cell, five more, and the mark cell before the lead
 TRIES = (0, 1, -1, 2, -2, 3, -3)   # Ot6RowTryTbl, in rows
+OFF_ROWS = 3            # the farthest a line stands from its sprite's last row
 
 # (battle, slot): (sprite bottom $804b - $8057, line row) as a lab read them
-# live (build/attempts/wt/v056-missing-line/rows/): the model must agree
+# live (build/attempts/wt/v056-missing-line/rows/, takeover/placement/): the
+# model must agree
 LIVE = {
     (0x178, 0): (104, 13),      # the Gold Bear, South Figaro cave (seed $48)
     (0x178, 2): (128, 16),      # the Primordite beside it
+    # Number 128 (seed 0) and its blades (seeds $40, $30), staged from
+    # battle_entry: the lower blade a row down, clear of the body's line, the
+    # upper on its own last row (takeover/placement/live_v1.log)
+    (0x1BA, 0): (128, 16),
+    (0x1BA, 1): (128, 17),
+    (0x1BA, 3): (88, 11),
 }
 
 
@@ -99,11 +112,9 @@ class Rom(ColumnRom):
         return self._nogauge.get(monster, False)
 
     def row(self, bottom, seed):
-        """the ROM's rule (Ot6BgHudLine @row): the bottom plus the seed while
-        that stays on a field row, else the bottom alone, else the last row"""
-        r = (((bottom + seed) & 0xFF) + 7 & 0xF8) >> 3
-        if r < FIELD_ROWS:
-            return r
+        """the ROM's rule (Ot6BgHudLine @rowfit): the sprite's own last row,
+        rounded up to a whole row, else the field's last row; the seed is
+        not a place and is not added"""
         r = ((bottom & 0xFF) + 7 & 0xF8) >> 3
         return min(r, FIELD_ROWS - 1)
 
@@ -157,6 +168,9 @@ def problems(rom, battles):
                 if row >= FIELD_ROWS:
                     bad.append("battle $%03X %s slot %d monster $%03X: bottom %d, shield line on row %d, "
                                "behind the windows (field rows 0-%d)" % (b, t, s, m, bottom, row, FIELD_ROWS - 1))
+                elif abs(row - min((bottom & 0xFF) + 7 >> 3, FIELD_ROWS - 1)) > OFF_ROWS:
+                    bad.append("battle $%03X %s slot %d monster $%03X: bottom %d, shield line on row %d, "
+                               "more than %d rows off its sprite's last row" % (b, t, s, m, bottom, row, OFF_ROWS))
                 for _, s2, m2, _, row2, col2 in ps[i + 1:]:
                     if abs((row2 * 32 + col2) - (row * 32 + col)) < LINE_GAP:
                         bad.append("battle $%03X %s slots %d and %d (monsters $%03X, $%03X): shield lines on "
@@ -196,6 +210,17 @@ def main():
               % ("red, as it must be" if got else "GREEN: the check is blind", len(got),
                  got[0] if got else "nothing flagged"))
         fails += not got
+        # 1b. the seed re-applied while it stays on the field (the rule this
+        # branch first had): Number 128's upper blade's line seven rows down
+        Rom.row = lambda self, bottom, seed: (
+            (((bottom + seed) & 0xFF) + 7 & 0xF8) >> 3 if (((bottom + seed) & 0xFF) + 7 & 0xF8) >> 3 < FIELD_ROWS
+            else min(((bottom & 0xFF) + 7 & 0xF8) >> 3, FIELD_ROWS - 1))
+        got = problems(rom, reach)
+        Rom.row = keep
+        print("selftest the seeded row held to the field: %s (%d line(s); %s)"
+              % ("red, as it must be" if got else "GREEN: the off-sprite test is blind", len(got),
+                 got[0] if got else "nothing flagged"))
+        fails += not got
         # 2. the v0.55 placement (no clear row sought): lines overlap
         keep = Rom.clear
         Rom.clear = lambda self, own, col, lower: own
@@ -222,9 +247,10 @@ def main():
     low = max((row, b) for b in reach for *_, row, col in rom.placed(b))
     unreached = problems(rom, [f for f in range(count) if f not in reach])
     print("check_hud_rows: %d gauged placements over %d reachable formations, lowest line on row %d "
-          "(battle $%03X; field rows 0-%d), no two lines overlap; the live table agrees (%d lines); "
+          "(battle $%03X; field rows 0-%d), no two lines overlap, none more than %d rows off its sprite; "
+          "the live table agrees (%d lines); "
           "%d problem(s) in unreached formations%s"
-          % (n, len(reach), low[0], low[1], FIELD_ROWS - 1, len(LIVE), len(unreached),
+          % (n, len(reach), low[0], low[1], FIELD_ROWS - 1, OFF_ROWS, len(LIVE), len(unreached),
              (": " + "; ".join(unreached)) if unreached else ""))
 
 

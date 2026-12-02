@@ -999,10 +999,14 @@ MUTANTS = {
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
     "hudclamp": ("@clamp+1=ff", None, None),
-    # v0.56 Gold Bear: the v0.55 line placement -- the seeded row taken
-    # whatever it is (@rowfit's bcc a bra) and no clear row sought (@clear's
-    # bcc two nops)
-    "hudrows": ("@rowfit=80 @clear=eaea", None, None),
+    # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
+    # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
+    # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
+    # (@clear's bcc two nops)
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea", None, None),
+    # v0.56: a body with no gauge draws its weaknesses' cells again (the
+    # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
+    "nogaugeweak": ("@nogaugeweak=80", None, None),
     # v0.56: the blade's sign synced on every main-loop tick, not as the
     # absorb lands (@seenedge's bcc two nops): the v0.55 timing
     "runeseen": ("@seenedge=eaea", None, None),
@@ -1269,6 +1273,26 @@ for tag, t, mutant, want in (
                f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
            desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+# v0.56: South Figaro's leg (the Merchant's Steal fights, formation 43: the
+# Merchant turns into the B.Day Suit, a body with no gauge but an element
+# weakness) on nogaugeweak: its line draws a grey '?' (598 frames on the
+# survey of v0.56's first replay)
+for mutant in ("nogaugeweak",):
+    t, tag = "gen_sfigaro", f"sfigaro_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += [f"build/states/locke_scenario.{x}" for x in ("mss.lua", "mss", "stamp")]
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=2400 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_sfigaro on the mutant {mutant} (must go red)", pool="side")
     qual.append(out)
 for mutant in ("numline",):
     t, tag = "gen_edgar", f"edgar_{mutant}"
