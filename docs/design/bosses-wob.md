@@ -92,7 +92,7 @@ Stated once, assumed by every block:
   | 4 | Ultros ① | 1 turn | Warning: TERRA's sword breaks him before his first announce (the six-class line: 6 party actions, scenario_hub.log; the four-class lab's 3 of 3 agrees); a race only for a party that banks to the announce |
   | 5 | TunnelArmr | 1 turn | Warning: LOCKE's boosted Fight breaks it before it announces (3 of 3); at the announce the answer is CELES's Runic |
   | 6 | Kefka ×2 (camp) | — | None: no big move, no gauge (block 6) |
-  | 7 | Telstar | 1 turn | 4 shields since the owner's 2026-12-02 ruling (the race below was measured at 3; re-measure at 4 from the v0.56 line's camp leg). Race at 3 shields: SHADOW's unboosted Fights chip from the announce and SABIN's Pummel breaks, 8 of 10 keys (at 4 it lost 10 of 10; one pip on SHADOW's Fight wins 8 of 10 at 4) |
+  | 7 | Telstar | 1 turn | 4 shields since the owner's 2026-12-02 ruling. The v0.56 line's camp leg at 4 (one key, be98-g003D): SABIN's Pummel takes two, his Megazerked Fight a third, SHADOW's one-pip Fight breaks it, and SABIN's swing kills it broken, before its first call is announced (no call to meet or cancel). Race at 3 shields: SHADOW's unboosted Fights chip from the announce and SABIN's Pummel breaks, 8 of 10 keys (at 4 it lost 10 of 10; one pip on SHADOW's Fight wins 8 of 10 at 4) |
   | 8 | GhostTrain | 2 turns | Race: won on 3 of 4 keys from the announce |
   | 9 | Rizopas | 1 turn | Race: won on 2 of 3 keys from the announce |
   | 10 | Kefka (Narshe) | 1 turn | Race (four-class lab, when EDGAR's pike keyed him too): won on 3 of 4 keys from the announce; under six classes EDGAR keys him only by Bio Blaster and the line's squad broke him 12 actions in; not re-raced |
@@ -609,7 +609,14 @@ AirForce assembly carry — and `$01a` Doberman weak = **fire**.)
 - **Shields: 4 (owner, 2026-12-02).** From play on v0.55: "with mithril
   claw as a dagger too, it's quite easy. four shields will probably be
   fine." The row goes back to 4; its keys, its announced call and its fuse
-  are unchanged.
+  are unchanged. The v0.56 line's camp leg (`gen_wob_camp_telstar`, one
+  key, be98-g003D, `build/attempts/wt/v056-missing-line/takeover/telstar/`)
+  won at 4 without a call: SHADOW's throws take no shield, SABIN's Pummel
+  takes two (f8671-8672) and draws Megazerk, the Berserk SABIN's claw takes
+  the third (f9708), SHADOW's one-pip Fight breaks it (f10107) and SABIN's
+  swing kills it broken (f10356), 2340 frames in; no monster dialogue was
+  read in the fight, so the first call was never announced. One key shows
+  the race can be won before the fuse lights; it is not a rate.
 - **Shields: 3, with SHADOW's blade a key (#566, 2026-11-24; superseded above).** The
   telegraph branch measured that with bludgeoning alone the pair could
   not win the race at 4: SABIN's Pummel takes two chips and Telstar's

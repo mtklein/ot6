@@ -9,6 +9,8 @@ has never seen an earlier version (see the audience rule in
 - The Gold Bear in the cave between South Figaro and Narshe shows its shields and weaknesses like every other enemy.
 - Telstar, the machine hiding in a treasure chest in the Imperial Camp, has four shields.
 - When Celes's Runic absorbs a spell, the element appears beside her name as the spell lands, not before.
+- Enemies that stand close together, such as the Commanders in South Figaro, each show their own shields and weaknesses under them; so do the blades of Number 128, the machine at the end of the minecart ride out of the Magitek factory, the Tentacles in Figaro Castle's engine room, and the Io in Kefka's Tower.
+- The weapon type that covers katanas and the other curved swords is called Curved.
 
 ## Saves
 
