@@ -78,6 +78,52 @@ local function atFive(ch)
   end
   return true
 end
+-- The lap past the fives fights on 292's floor, where the Dueller casts L.5 Doom too (cmd $0C atk $94).  v0.56's
+-- replay lost the leg to it: TERRA at L65 fell from full to the Dueller's L.5 Doom over and over in formation 415
+-- (the Dueller with a Fortis), "[death] ... entity 0 char 0 from 5840/5840 by slot 0 cmd $0C atk $94 (ONE ACTION
+-- from >= 80%)", and party 1 wiped in two attempts of three (one of the old leg's six seed shifts passed:
+-- final/kt_guardian/old).  A player who has read L.5 Doom does two things there:
+--  * dresses the bag's spare death guard on a member at a five who can wear it (the Memento Ring past RELM's;
+--    TERRA cannot wear it, "$DB is not in this character's list"), run before the lap and after every battle of it
+--    (the levels a battle moves are the ones the next battle meets); the ring stays on once on;
+--  * runs from the Dueller while a member stands at a five unguarded (fivesFlee), and fights the rest of the pool.
+local function guardFives(why)
+  return H.lazy(function()
+    local steps = {}
+    local bag = { [MEMENTO_RING] = H.invCountOf(MEMENTO_RING), [0xDC] = H.invCountOf(0xDC) }
+    for _, ch in ipairs(H.partyRoster(H.activeParty())) do
+      if atFive(ch) and H.charHp(ch) > 0 then
+        local g = nil
+        for _, id in ipairs({ MEMENTO_RING, 0xDC }) do
+          if g == nil and bag[id] > 0 and H.canEquipNow(ch, id) then g = id end
+        end
+        if g == nil then
+          H.log(string.format("[ward] %s: %s at L%d, a five, and no death guard in the bag the member can wear", why,
+            NAMES[ch],
+            H.readByte(0x1600 + 37 * ch + 8)))
+        else
+          bag[g] = bag[g] - 1
+          steps[#steps + 1] = ward(ch, g, string.format("%s: the %s on %s (L%d, a five)", why,
+            g == MEMENTO_RING and "Memento Ring" or "Safety Bit", NAMES[ch], H.readByte(0x1600 + 37 * ch + 8)))
+        end
+      end
+    end
+    if #steps == 0 then return H.call(function() end) end
+    return H.seqStep(steps)
+  end)
+end
+local DUELLER = 0x0D9
+local function fivesFlee()
+  local t = {}
+  for _, ch in ipairs(H.partyRoster(H.activeParty())) do
+    if atFive(ch) then t[#t + 1] = string.format("%s L%d", NAMES[ch], H.readByte(0x1600 + 37 * ch + 8)) end
+  end
+  if #t == 0 then return {} end
+  if H.formationHas({ [DUELLER] = true }) then
+    H.log("[run] the Dueller's L.5 Doom with " .. table.concat(t, ", ") .. " unguarded at a five: running")
+  end
+  return { DUELLER }
+end
 local GUARDIAN_SAVE = { 12, 12 }
 local SKULL, GOLD, GUARDIAN = 0x151, 0x150, 0x112
 -- the tower's species whose vanilla weakness a player who knows the tower reads (gen_wor_kt_factory's)
@@ -99,6 +145,12 @@ FIGHT.nuke = function()
   if H.formationHas({ [OSCAR] = true }) then return { FIRE } end
   if H.formationHas(MACHINES) then return { BOLT } end
   if H.formationHas({ [VECTAUR] = true, [BRONTAUR] = true }) then return { ICE } end
+  return nil
+end
+-- the Dueller first where it stands: it is the one that casts L.5 Doom and L.4 Flare on the party (the deaths above);
+-- elsewhere the kill order the formation's scripts plan (nil)
+FIGHT.focus = function()
+  if H.battleActive() and H.formationHas({ [DUELLER] = true }) then return { { species = DUELLER } } end
   return nil
 end
 local BOSS_FIGHT = KT_BOSS_FIGHT or {}
@@ -306,7 +358,11 @@ H.run({ maxFrames = 3000000 }, {
   -- its L.5 Doom comes before the party's first turn (route-wor-kefka-tower.md 7.6).  A player who reads its script
   -- levels past the five at 352's door, here on 292's floor: the levels it reads are the ones that meet the Sky Base
   -- (the battles from the landing to here move them; RELM entered 352 at L60 in the replay at c601661e)
-  T.trainLap("party 1 past L.5 Doom's multiples of five before 352", 1, { also = atFive, cap = 20 }),
+  guardFives("before the lap past the fives"),
+  -- (cap: the Duellers the lap runs from count among its battles, about half of 292's pool: 6 of the 13 in the old
+  -- leg's passing shift, final/kt_guardian/old/s4.log)
+  T.trainLap("party 1 past L.5 Doom's multiples of five before 352", 1, { also = atFive, cap = 40,
+    fleeSpecies = fivesFlee, between = function() return guardFives("on the lap past the fives") end }),
   door(85, 19, 352, "party 1: 292 (85,19) -> 352 (3,28)"),
   door(31, 27, 295, "party 1: 352 (31,27) -> 295 (52,57)"),
   -- the two Doom Dragons (formation 226) beat party 1 whatever it wore: 0 of 4 with the rows, 0 of 3 with the

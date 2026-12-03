@@ -241,6 +241,18 @@ local function escalated(boost)
 end
 local instrument, cmd10HitsReset
 local cmd10Hits = 0     -- Cmd_10 entries
+-- The start's charge.  Cmd_10 sets the RAGE status, and CalcAttackEffect
+-- debits the staged MP ($3a4c) after it, in the same action; a frame can end
+-- between the two (v0.56: a ROM whose frames held a little more HUD work ran
+-- the debit one frame after the status, and an arm that read MP the frame the
+-- status appeared read the undebited 50,
+-- build/attempts/wt/v056-missing-line/takeover/rage/).  So an arm that asserts
+-- the start's price waits for the charge itself: the frame CalcAttackEffect's
+-- `lda $3a4c` ran after the latest Cmd_10, and the staged cost it found.
+local charge = { frame = nil, cost = nil }
+local function startPaid()
+  return raging(actor) and charge.frame ~= nil and H.frame > charge.frame
+end
 local coinSummary
 local coins = {}        -- one entry per possessed turn
 local pinBe = nil       -- the $be seed to force at each Ot6RageCoin entry
@@ -378,10 +390,10 @@ add(trance("charge", function() startMp = 50 end, function() end))
 add(rageStart("charge"))
 add({
   H.call(function() pinMp = false; pinPend = nil end),  -- debit now observable
-  H.driveUntil(function() return raging(actor) end, 4000, {
+  H.driveUntil(function() return startPaid() end, 4000, {
     H.call(tick), H.waitFrames(3),
     H.call(function() H.setPad({}) end), H.waitFrames(6),
-  }, "charge: the RAGE status is set (Cmd_10 ran)"),
+  }, "charge: the RAGE status is set (Cmd_10 ran) and the start charged"),
   H.call(function()
     local left = mp(actor)
     H.log(string.format("charge: MP %d -> %d after the rage START", startMp, left))
@@ -433,10 +445,10 @@ add(trance("tier3", function() startMp = 50; pinPend = 3 end,
 add(rageStart("tier3"))
 add({
   H.call(function() _G.__t3mp = startMp; pinMp = false; pinPend = nil end),
-  H.driveUntil(function() return raging(actor) end, 4000, {
+  H.driveUntil(function() return startPaid() end, 4000, {
     H.call(tick), H.waitFrames(3),
     H.call(function() H.setPad({}) end), H.waitFrames(6),
-  }, "tier3: the RAGE status is set"),
+  }, "tier3: the RAGE status is set and the start charged"),
   H.call(function()
     H.assertEq(tierOf(actor), 3,
       "Cmd_10 stored the pending 3 into the rager's OT6_RAGETIER cell")
@@ -675,9 +687,32 @@ instrument = function()
     beAtRand = H.readByte(0xBE)         -- pre-increment: the seed we pinned
   end, emu.callbackType.exec, randSite, randSite)
 
-  -- counts Cmd_10 re-entries per possessed turn
-  emu.addMemoryCallback(function() cmd10Hits = cmd10Hits + 1 end,
-    emu.callbackType.exec, H.sym("Cmd_10"), H.sym("Cmd_10"))
+  -- counts Cmd_10 re-entries per possessed turn; each one starts a new
+  -- action, whose charge is still to come
+  emu.addMemoryCallback(function()
+    cmd10Hits = cmd10Hits + 1
+    charge.frame, charge.cost = nil, nil
+  end, emu.callbackType.exec, H.sym("Cmd_10"), H.sym("Cmd_10"))
+
+  -- CalcAttackEffect's universal charge: `lda $3a4c / beq / sec / lda
+  -- $3c08,x / sbc $3a4c`, found by opcode so it cannot point at a stale address
+  local CAE = H.sym("CalcAttackEffect")
+  local chargeSite = nil
+  for i = 0, 0x400 do
+    local a = (CAE & 0x3FFFFF) + i
+    if H.readRomByte(a) == 0xAD and H.readRomWord(a + 1) == 0x3A4C
+       and H.readRomByte(a + 3) == 0xF0 and H.readRomByte(a + 5) == 0x38
+       and H.readRomByte(a + 6) == 0xBD and H.readRomWord(a + 7) == 0x3C08
+       and H.readRomByte(a + 9) == 0xED and H.readRomWord(a + 10) == 0x3A4C then
+      chargeSite = CAE + i
+      break
+    end
+  end
+  H.assertEq(chargeSite ~= nil, true,
+    "found CalcAttackEffect's `lda $3a4c / ... / sbc $3a4c` charge")
+  emu.addMemoryCallback(function()
+    charge.frame, charge.cost = H.frame, H.readWord(0x3A4C)
+  end, emu.callbackType.exec, chargeSite, chargeSite)
 
   -- the width/register contract, one instruction past the jsl's return
   emu.addMemoryCallback(function()
@@ -737,10 +772,10 @@ local function tierArm(tag, pend, draw, wantCoin, why)
       pinBe = seed                       -- armed from the first coin onward
       coins = {}
     end),
-    H.driveUntil(function() return raging(actor) end, 4000, {
+    H.driveUntil(function() return startPaid() end, 4000, {
       H.call(tick), H.waitFrames(3),
       H.call(function() H.setPad({}) end), H.waitFrames(6),
-    }, tag .. ": the RAGE status is set"),
+    }, tag .. ": the RAGE status is set and the start charged"),
     H.call(function()
       H.assertEq(tierOf(actor), pend,
         string.format("%s: Cmd_10 stored tier %d", tag, pend))

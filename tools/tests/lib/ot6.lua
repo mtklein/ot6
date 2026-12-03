@@ -560,6 +560,7 @@ function M.requestLoadState(blob)
     req.fired = true
     M.pendingStateReqs = M.pendingStateReqs - 1
     local ok, err = pcall(function() emu.loadSavestate(blob) end)
+    if M.hudScreen then M.hudScreen.nmiDepth = 0 end   -- (M.hudScreenWatch's NMI depth)
     req.ok = ok
     req.error = err
     req.done = true
@@ -5118,6 +5119,13 @@ end
 -- colour-math tint, a fade, a window mask or a sprite over the lead is seen
 -- (those frames are counted as hides, by reason, not judged).
 M.HUD_SHADOW, M.HUD_LEADS = 0xECF1, 0xEE2C
+-- the hud builder's stage (OT6_HUDSTAGE) and the numeral lift's scratch
+-- (OT6_NUMLIFT = OT6_AURAWORK + 36), WRAM offsets (ot6_memory.inc)
+M.HUD_STAGE, M.HUD_NUMLIFT = 0xEDAA, 0xEE09
+-- v0.56 Gold Bear: the battlefield's bg3 rows a line may use (OT6_FIELD_ROWS: row 19 on
+-- is behind the command windows), and how far a line may move off its own
+-- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
+M.HUD_FIELD_ROWS, M.HUD_ROW_MOVES = 19, 3
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
   local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
@@ -5188,6 +5196,27 @@ function M.hudScreenCheck(buf, width)
     if cur ~= 0 then
       sum.lines = sum.lines + 1
       local col = cur & 31
+      -- v0.56 review: three shapes no placement ever makes, fatal on every
+      -- leg (the rest of this check is a survey outside the legs that opt
+      -- in): an anchor outside the field map (below its base or past its
+      -- end), on a row past 18 (behind the windows), or with its cells past
+      -- column 31.  The builder's search keeps every anchor in rows 0-18,
+      -- columns 2-27 and commits nothing else (Ot6BgHudLine @anchorfit);
+      -- these were the numeral lift's NMI writing the builder's scratch
+      -- mid-search (wor_passage_hunt's $015F, wob_south_hunt's $543C,
+      -- wor_kt_guardian's $5665 on the final v0.56 replay)
+      do
+        local off = cur - base
+        local shape = off < 0 and "below the map base"
+          or off >= 0x400 and "past the map's end"
+          or off >= M.HUD_FIELD_ROWS * 32 and string.format("on row %d", off >> 5)
+          or col + 4 > 31 and "its cells past column 31" or nil
+        if shape then
+          sum.fatal = (sum.fatal or 0) + 1
+          bad[#bad + 1] = string.format("line %d's anchor ($%04X) is off the field map (base $%04X, rows 0-%d, "
+            .. "cells to column 31): %s", k, cur, base, M.HUD_FIELD_ROWS - 1, shape)
+        end
+      end
       local fill, drawn = 0, 0
       for i = -1, 4 do
         local w = emu.readWord((cur + i) * 2, vr)
@@ -5243,7 +5272,9 @@ function M.hudScreenCheck(buf, width)
       local cx, left = M.readByte(0x800f + 2 * k), M.readByte(0x80c3 + 2 * k)
       local right = 2 * cx - left
       if left > cx then left, right = cx - 8, cx + 8 end   -- a sprite wrapped past x=0: its centre
-      boxes[#boxes + 1] = { k, cx, M.readByte(0x804b + 2 * k), left, right }
+      -- by: the sprite's last row as drawn ($804b less its live priority
+      -- shift $8057, a sorting bias: the Gold Bear's $48, v0.56 Gold Bear)
+      boxes[#boxes + 1] = { k, cx, (M.readByte(0x804b + 2 * k) - M.readByte(0x8057 + 2 * k)) & 0xFF, left, right }
     end
   end
   -- #573 point 3: a body with no gauge (its Ot6ShieldTbl row 0 shields, no
@@ -5281,18 +5312,62 @@ function M.hudScreenCheck(buf, width)
   -- the control for #573's scroll veil: the field's bg3 scrolled off its
   -- resting place (an animation's) while a line is live
   if sum.lines > 0 and ((M.readWord(0x4af5) | M.readWord(0x4af7)) & 0xFF) ~= 0 then sum.scrolled = true end
+  -- ...and the veil itself, read in the map rather than on the screen: a
+  -- scroll that is not a whole number of cells (the Cirpius's $FF2D,$FFB4)
+  -- puts a line's cells between the screen search's 8-px steps, so a line
+  -- the veil failed to take off is found on the screen only by luck (v0.56:
+  -- the hudscroll mutant's gen_vargas met only such scrolls and went green).
+  -- While the field is scrolled every live line's lead cell must be off the
+  -- map (blank or vanilla's fill)
+  if sum.scrolled then
+    for k = 0, 5 do
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      if cur ~= 0 then
+        local w = emu.readWord(cur * 2, emu.memType.snesVideoRam)
+        if w ~= 0x01EE and (w & 0xFF) ~= 0xFF then
+          bad[#bad + 1] = string.format("line %d's lead cell ($%04X) draws $%04X while the field's bg3 is scrolled "
+            .. "($%04X,$%04X): the scroll veil did not take it off", k, cur, w, M.readWord(0x4af5), M.readWord(0x4af7))
+        end
+      end
+    end
+  end
+  -- consecutive checked frames with no monster shown at all: a line can
+  -- outlast its monster's sprite by a main-loop tick (the builder that takes
+  -- it off runs a frame after the shown mask drops), so a lead under no
+  -- monster with none shown is a violation from the third such frame
+  -- (cyan_defence's $02E and sfigaro_escape's fights: 1-2 frames each)
+  M.hudNoBoxRun = (#boxes == 0) and (M.hudNoBoxRun or 0) + 1 or 0
   for _, lw in ipairs(M.sortedKeys(leads)) do
     for _, m in ipairs(M.hudFind(buf, width, M.hudTemplate(lw), 159)) do
       sum.shown = sum.shown + 1
       local x, y = m[1], m[2]
       local home = nil
+      -- v0.56: the line the shadow places at this cell (within a cell) is
+      -- the one found; it is home when it lies in its own monster's box
+      -- (with lines a row or more off their own to stand clear of each
+      -- other, two monsters' boxes can both hold one lead)
+      local owner, od = nil, 99
+      for k = 0, 5 do
+        local c = M.readWord(M.HUD_SHADOW + 14 * k)
+        if c ~= 0 then
+          local d = math.max(math.abs(x - ((c - 1) & 31) * 8), math.abs(y - (((c - 1 - base) >> 5) & 31) * 8))
+          if d <= 8 and d < od then owner, od = k, d end
+        end
+      end
       for _, b in ipairs(boxes) do
         local dy = y - b[3]
+        if owner and b[1] ~= owner then dy = 999 end
+        -- the rows a line may move to stand clear of another's are allowed
+        -- only to the line its own anchor puts here; a lead no anchor
+        -- accounts for (a flush that lost the bg3 scroll: the hudscroll
+        -- mutant, blind to a band widened for every lead) keeps the band
+        -- of 16 px about its box's last row
+        local moves = owner and 8 * M.HUD_ROW_MOVES or 0
         -- a box overlapping another's (the Whelk's shell-less body and its
         -- head) gives the lead to the monster that has a gauge
         -- (a line the edge clamp holds on the screen, its lead at column 1
         -- or 26, stands past a box whose monster is half off the screen)
-        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 and dy <= 16 then
+        if x >= math.min(b[4] - 24, 208) and x <= math.max(b[5] - 8, 8) and dy >= -16 - moves and dy <= 16 + moves then
           if not home or M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then home = b[1] end
         end
       end
@@ -5304,7 +5379,19 @@ function M.hudScreenCheck(buf, width)
           .. "species $%03X, which has no gauge (a scripted or shieldless body)", lw, x, y, home,
           M.readWord(0x57c0 + 2 * home))
       end
-      if not home then
+      -- #573's scroll veil: while an animation scrolls the field's bg3 under
+      -- a live line, the flush takes the lines off the screen (a line drawn
+      -- then stands wherever the scroll carries it).  A lead seen on such a
+      -- frame is the veil failing, wherever it lands: the hudscroll mutant
+      -- had been caught only when a scroll carried a lead out of every
+      -- monster's box, which depends on the fight the draw deals (v0.56's
+      -- gen_vargas met none)
+      if sum.scrolled then
+        bad[#bad + 1] = string.format("a shield line's lead ($%04X) shows at screen (%d,%d) while the field's bg3 "
+          .. "is scrolled ($%04X,$%04X): the scroll veil did not hide it", lw, x, y, M.readWord(0x4af5),
+          M.readWord(0x4af7))
+      end
+      if not home and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
         local near = {}
         for _, b in ipairs(boxes) do near[#near + 1] = string.format("%d@x%d-%d,by%d", b[1], b[4], b[5], b[3]) end
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) is under no monster (sprites: %s)",
@@ -5441,9 +5528,14 @@ function M.hudScreenCheck(buf, width)
     -- (a body with no gauge has no line to hide: not counted)
     local ok = (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(M.readWord(0x57c0 + 2 * k))
     if ok then sum.live = (sum.live or 0) + 1 end
+    if ok and sum.found and sum.found[k] then sum.leadsOn = (sum.leadsOn or 0) + 1 end
     if ok and not (sum.found and sum.found[k]) then
       local cur = M.readWord(M.HUD_SHADOW + 14 * k)
-      local r = why or (cur == 0 and "line-off") or nil
+      -- (a line not yet placed while a battle script runs is the builder's
+      -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
+      -- gets its line as the script ends; the survey's Sewer Rats ($070),
+      -- 14 frames)
+      local r = why or (cur == 0 and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
       if not r then
         -- the map's six cells as VRAM has them: all vanilla's fill or blank
         -- is a line the flush (or vanilla) took out of the map for a reason
@@ -5475,6 +5567,103 @@ function M.hudScreenCheck(buf, width)
       sum.hidden[k] = r or "unseen"
     end
   end
+  -- v0.56 Gold Bear: every gauged monster HAS its line, whole and readable.  On a frame
+  -- where lines are shown (no whole-battle hide reason above applies), each
+  -- shown, living monster with a gauge whose lead cell is built (shields,
+  -- or Broken: OT6_HUDLEAD not blank) has
+  --   * a line (its shadow anchor set),
+  --   * on a field row (rows 0-18; row 19 on is behind the windows: the
+  --     v0.55 Gold Bear's line stood on row 22),
+  --   * whose cells no other line's cells share (its lead and five cells,
+  --     and the mark cell before the lead while that slot's mark is live:
+  --     three soldiers 32 px apart in South Figaro, each line erasing its
+  --     neighbour's emblem and count).
+  -- The screen-side tests above look for the leads lines HAVE; this is the
+  -- one that misses a line that should be there.
+  -- consecutive checked frames each slot has been shown, living and gauged
+  M.hudShownRun = M.hudShownRun or {}
+  do
+    local on = {}
+    for _, b in ipairs(boxes) do on[b[1]] = true end
+    for k = 0, 5 do M.hudShownRun[k] = on[k] and (M.hudShownRun[k] or 0) + 1 or 0 end
+  end
+  -- v0.56 (the owner: "in fights with six enemies, does every enemy show its shields?"), read in the PIXELS:
+  -- on a frame with six living, gauged monsters shown and no whole-battle hide (the reasons above: an
+  -- animation's 16x16 bg3, an entry or exit, a dialogue, bg3 off or scrolled), six leads are found on the
+  -- screen, one under each (sum.found, the template search above).  A miss is excused only by a sprite over
+  -- that lead cell (the cursor, an attack's sprites), the builder's script hold, or the body's first shown
+  -- frame (the builder runs in the main loop).  The shadow-side arm below (an anchor on a field row, clear of
+  -- the others) cannot see a line that is placed but not drawn; this one can.
+  sum.why = why
+  if (sum.live or 0) >= 6 then
+    sum.six = true
+    if not why then
+      local short = {}
+      for _, b in ipairs(boxes) do
+        local k = b[1]
+        local r = sum.hidden[k]
+        if r and r ~= "sprite-over" and r ~= "script-hold" and (M.hudShownRun[k] or 0) >= 2 then
+          short[#short + 1] = k .. "=" .. r
+        end
+      end
+      -- (all six blank in the map on one frame, together, is the flush rebuilding every line at once: on the
+      -- final v0.56 ROM, battle_runicmonster's six Psychots at f7470, one frame in 1,171, the lines back whole
+      -- the next frame (build/attempts/wt/v056-missing-line/final/six/lab_six_real.log).  Up to 2 such frames in
+      -- a row are allowed; a third is a violation)
+      local allBlank = #short == 6
+      for _, e in ipairs(short) do if not e:find("=map-blank", 1, true) then allBlank = false end end
+      M.hudSixBlank = allBlank and (M.hudSixBlank or 0) + 1 or 0
+      if #short > 0 and not (allBlank and M.hudSixBlank <= 2) then
+        bad[#bad + 1] = string.format("six gauged monsters shown, %d shield-line leads on the screen (missing: %s)",
+          sum.leadsOn or 0, table.concat(short, ","))
+      end
+    end
+  end
+  if not why then
+    local spans = {}
+    for k = 0, 5 do
+      local cur = M.readWord(M.HUD_SHADOW + 14 * k)
+      if cur ~= 0 then
+        local lo = cur - 1
+        if M.readByte(0xEF16 + k) ~= 0 then lo = cur - 2 end
+        spans[k] = { lo, cur + 4, ((cur - base) >> 5) & 31 }
+      end
+    end
+    for _, b in ipairs(boxes) do
+      local k = b[1]
+      local sp = M.readWord(0x57c0 + 2 * k)
+      local lead = M.readWord(M.HUD_LEADS + 2 * k)
+      if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
+        sum.gauged = (sum.gauged or 0) + 1
+        local sk = spans[k]
+        -- (the frame a monster is first shown, the builder, which runs in
+        -- the main loop, may not have placed its line yet: arvis_wake's
+        -- Whelk head, one frame each time it comes back out of the shell)
+        -- (nor while a battle script runs: the builder holds every anchor
+        -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
+        -- on gets its line as the script ends: falls_done's Piranhas, called
+        -- in by the Rizopas, 12 frames each time)
+        if not sk then
+          if (M.hudShownRun[k] or 0) >= 2 and M.readByte(0x57BF) == 0 then
+            bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
+          end
+        elseif sk[3] >= M.HUD_FIELD_ROWS then
+          bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
+            .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
+            M.HUD_FIELD_ROWS - 1)
+        else
+          for j = 0, 5 do
+            local sj = spans[j]
+            if j ~= k and sj and sj[1] <= sk[2] and sk[1] <= sj[2] then
+              bad[#bad + 1] = string.format("monster %d, species $%03X: its line's cells ($%04X-$%04X) share the "
+                .. "map with monster %d's ($%04X-$%04X)", k, sp, sk[1], sk[2], j, sj[1], sj[2])
+              break
+            end
+          end
+        end
+      end
+    end
+  end
   return bad, sum
 end
 
@@ -5488,6 +5677,40 @@ function M.hudScreenWatch()
   if M.hudScreen.on then return end
   M.hudScreen.on = true
   local shots = OT6_HUDSCREEN_SHOTS == true
+  -- v0.56 review: no write inside the battle NMI touches the hud builder's
+  -- stage (OT6_HUDSTAGE, 12 bytes): the main loop's Ot6BgHudLine stages a
+  -- line's cells there and then searches its anchor with the same words, so
+  -- an NMI landing mid-build that writes them corrupts the line (the numeral
+  -- lift did, until the review).  Fatal on every leg.  The NMI is the span
+  -- from BattleNMI's entry to the rti it falls through to (BattleIRQ),
+  -- counted as a depth so a nested NMI pairs; a loaded state starts at 0.
+  -- The control: the lift's own scratch (OT6_NUMLIFT) is written inside an
+  -- NMI (a numeral lifted over a monster's line).
+  if rawAddMemoryCallback and emu.callbackType and emu.cpuType and emu.memType then
+    local S = M.hudScreen
+    S.nmiDepth, S.nmiStage, S.nmiLift = 0, 0, 0
+    local entry, exit = M.sym("BattleNMI"), M.sym("BattleIRQ")
+    rawAddMemoryCallback(function() S.nmiDepth = S.nmiDepth + 1 end, emu.callbackType.exec, entry, entry)
+    rawAddMemoryCallback(function() S.nmiDepth = math.max(0, S.nmiDepth - 1) end, emu.callbackType.exec, exit, exit)
+    -- (the script's own loads, which fire no stateLoaded, set it to 0 in
+    -- M.requestLoadState: a load from inside an NMI never reaches that
+    -- NMI's exit, and gen_whelk_poweron's seed sweep left the depth at 1
+    -- for good, every main-loop build then counted as the NMI's: the first
+    -- replay of v0.56's review, 156,898 writes from f32848 of whelk_entry.
+    -- Not at startFrame: Mesen fires it inside the battle NMI, before the
+    -- lift, and the count read 0 on battle_hudscreen)
+    rawAddMemoryCallback(function(addr)
+      if S.nmiDepth == 0 then return end
+      S.nmiStage = S.nmiStage + 1
+      if not S.nmiStageFirst then
+        S.nmiStageFirst = string.format("f%d $7E%04X", M.frame, addr & 0xFFFF)
+        M.log(string.format("[hudscreen] f%d an NMI wrote the hud builder's stage at $7E%04X", M.frame, addr & 0xFFFF))
+      end
+    end, emu.callbackType.write, M.HUD_STAGE, M.HUD_STAGE + 11, emu.cpuType.snes, emu.memType.snesWorkRam)
+    rawAddMemoryCallback(function()
+      if S.nmiDepth > 0 then S.nmiLift = S.nmiLift + 1 end
+    end, emu.callbackType.write, M.HUD_NUMLIFT, M.HUD_NUMLIFT + 7, emu.cpuType.snes, emu.memType.snesWorkRam)
+  end
   rawAddEventCallback(function()
     if not M.battleActive() then return end
     M.requestRender()
@@ -5518,6 +5741,17 @@ function M.hudScreenWatch()
             S.nogauge, S.bad - fightBad))
         end
         S.hides = {}; S.nogauge = 0
+        -- the six-monster pixel count (M.hudScreenCheck's six arm), per fight
+        local x = S.six
+        if x and x.frames > 0 then
+          local hp = {}
+          for _, r in ipairs(M.sortedKeys(x.hid)) do hp[#hp + 1] = string.format("%s %d", r, x.hid[r]) end
+          M.log(string.format("[hudscreen] six shown: %d frame(s) with six living gauged monsters shown; "
+            .. "six leads found in the pixels on %d, all lines hidden together on %d (%s), fewer than six on %d "
+            .. "(%d of them excused: a sprite over a lead, the script hold, a first frame, or all six blank together for 1-2 frames)", x.frames, x.all,
+            x.together, #hp > 0 and table.concat(hp, ", ") or "none", x.short, x.excused))
+        end
+        S.six = nil
       end
       return
     end
@@ -5530,6 +5764,7 @@ function M.hudScreenWatch()
     local width = emu.getScreenSize().width
     local bad, sum = M.hudScreenCheck(rawGetScreenBuffer(), width)
     S.frames = S.frames + 1
+    S.last, S.lastFrame = sum, M.frame     -- a suite's per-frame controls read the frame's summary
     S.lines = S.lines + sum.lines; S.shown = S.shown + sum.shown
     if sum.scrolled then S.scrolled = S.scrolled + 1 end
     if sum.numeral then S.numerals = (S.numerals or 0) + 1 end
@@ -5542,6 +5777,19 @@ function M.hudScreenWatch()
       S.massMost = math.max(S.massMost or 0, n)      -- the most monsters with one drawn by its line at once
     end
     S.nogauge = (S.nogauge or 0) + (sum.nogauge or 0)
+    if sum.six then
+      local x = S.six or { frames = 0, all = 0, together = 0, short = 0, excused = 0, hid = {} }
+      S.six = x
+      x.frames = x.frames + 1
+      if (sum.leadsOn or 0) >= 6 then x.all = x.all + 1
+      elseif sum.why then x.together = x.together + 1; x.hid[sum.why] = (x.hid[sum.why] or 0) + 1
+      else
+        x.short = x.short + 1
+        local bare = false
+        for _, b in ipairs(bad) do if b:find("six gauged monsters shown", 1, true) then bare = true end end
+        if not bare then x.excused = x.excused + 1 end
+      end
+    end
     S.hides = S.hides or {}
     for k = 0, 5 do
       local r = sum.hidden[k]
@@ -5606,10 +5854,20 @@ function M.hudScreenWatch()
       end
       S.splitCur = split
     end
+    if sum.fatal then
+      S.fatal = (S.fatal or 0) + 1
+      if not S.fatalFirst then
+        for _, b in ipairs(bad) do
+          if b:find("is off the field map", 1, true) then S.fatalFirst = string.format("f%d %s", M.frame, b); break end
+        end
+      end
+    end
     if #bad > 0 then
       S.bad = S.bad + 1
       if not S.first then S.first, S.firstWhy = M.frame, bad[1] end
-      for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d %s", M.frame, b)) end
+      if S.bad <= 600 then   -- (a survey leg can fail on thousands of frames)
+        for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d $%03X %s", M.frame, S.form or 0, b)) end
+      end
       if shots and S.bad <= 40 then M.liveShot() end
     end
   end, emu.eventType.endFrame)
@@ -9067,7 +9325,12 @@ function Driver:noLineItem(actor, why)
   local least, leastFrac = nil, 2
   for e = 0, 3 do
     local hp, mx = M.readWord(0x3BF4 + e * 2), M.readWord(0x3C1C + e * 2)
-    if hp > 0 and mx > 0 and hp / mx < leastFrac then least, leastFrac = e, hp / mx end
+    -- (a member not in this battle ($3AA0 bit 0 clear) keeps his HP words but no cursor reaches him:
+    -- codex_ctx's read-half Veldt fight on v0.56's replay seated SABIN out, and a Tonic aimed at him
+    -- parked in target select until the recovery cap, final/red/codex_ctx.run.log)
+    if hp > 0 and mx > 0 and (M.readByte(0x3AA0 + e * 2) & 1) == 1 and hp / mx < leastFrac then
+      least, leastFrac = e, hp / mx
+    end
   end
   if irow == nil or least == nil then return nil end
   -- a driver given no floor of its own (a walk's fights) keeps the field care's (M.CARE_RESERVE)
@@ -21906,14 +22169,17 @@ end
 --   cfg.tag, cfg.species, cfg.line, cfg.move = { cmd, atk } (atk nil: any), cfg.turns, cfg.arm, cfg.landed,
 --   cfg.settle, cfg.settled(W) (optional: frames to watch after the move, 420 by default, ended early once
 --   settled(W) is true)
+--   cfg.bossHp with cfg.write (optional, a DECLARED write): the boss's HP held there from the open until the move is
+--   dispatched, so a member no one commands (UMARO) cannot kill it before its fuse comes; the move's damage is the
+--   game's own (battle_reddragon, v0.56's replay: UMARO felled the Red Dragon before the roll armed)
 --   cfg.holdParty with cfg.write (optional, a DECLARED write): every standing member's HP held at its own maximum
 --   (W.pin.party "max") from the open until the move is dispatched, so a member the move can hurt stands when it
 --   lands however long the party waits for the arming; the pin ends as the move is dispatched, so its damage is the
---   game's own against a full bar.  The boss's HP is not held.
+--   game's own against a full bar.  The boss's HP is held only by cfg.bossHp.
 function M.fuseLanded(cfg)
   local NOWRITE = { byte = function() error(cfg.tag .. " landed: no writes") end,
     word = function() error(cfg.tag .. " landed: no writes") end }
-  local W = M.fuseWatch(cfg.species, cfg.holdParty and cfg.write or NOWRITE)
+  local W = M.fuseWatch(cfg.species, (cfg.holdParty or cfg.bossHp) and cfg.write or NOWRITE)
   local tag = cfg.tag
   local fuses, t0 = 0, nil
   local function say(s) M.log(string.format("[fuse] f%d %s landed: %s", M.frame, tag, s)) end
@@ -21956,8 +22222,8 @@ function M.fuseLanded(cfg)
         local li, lc = lineFrom(W.from)
         M.assertEq(li ~= nil, true, string.format("%s landed: the announce came (fuse %d), with nothing staged", tag,
           fuses))
-        say(string.format("the announce on the boss's turn %d at f%d (HP %d, the game's own)", lc.turn, lc.f,
-          W.cells() and W.cells().hp or -1))
+        say(string.format("the announce on the boss's turn %d at f%d (HP %d, %s)", lc.turn, lc.f,
+          W.cells() and W.cells().hp or -1, cfg.bossHp and "held (declared)" or "the game's own"))
         W.lineAt = li
       end),
       defend(function()
@@ -21981,11 +22247,13 @@ function M.fuseLanded(cfg)
   return M.seqStep({
     M.call(function()
       W.reset(); W.on = true; W.pin = nil; t0 = M.frame
-      if cfg.holdParty then
-        assert(cfg.write, cfg.tag .. " landed: holdParty needs the suite's declared writer (cfg.write)")
-        W.pin = { party = "max", untilMove = function() return landedYet() ~= nil end }
-        say("from the battle's open; the party's HP held at each member's maximum until the move (declared), "
-          .. "nothing else staged")
+      if cfg.holdParty or cfg.bossHp then
+        assert(cfg.write, cfg.tag .. " landed: holdParty/bossHp need the suite's declared writer (cfg.write)")
+        W.pin = { party = cfg.holdParty and "max" or nil, boss = cfg.bossHp,
+                  untilMove = function() return landedYet() ~= nil end }
+        say(string.format("from the battle's open; %s until the move (declared), nothing else staged",
+          cfg.holdParty and "the party's HP held at each member's maximum" or
+          string.format("the boss's HP held at %d", cfg.bossHp)))
       else
         say("from the battle's open; nothing staged, nothing held")
       end
@@ -26172,7 +26440,7 @@ local function watchReset()
   W.samplesTaken, W.pressFrames = 0, 0
   W.suppressUntil, W.trips = 0, 0
   W.battleEpoch, W.inBattle, W.recovery = 0, false, {}
-  W.prevEsc, W.lastEscMove, W.escSaid, W.cantRunSaid = nil, 0, false, false
+  W.prevEsc, W.lastEscMove, W.escSaid, W.cantRunSaid, W.lastEscLive = nil, 0, false, false, nil
   W.prevList, W.lastListMove = nil, 0
 end
 watchReset()
@@ -26319,6 +26587,7 @@ local function watchTick()
         end
       else
         escapeLive = (M.frame - W.lastEscMove) < WATCH.escapeQuiet
+        if escapeLive then W.lastEscLive = M.frame end
         if escapeLive and not W.escSaid and M.readByte(0x2F45) ~= 0 then
           W.escSaid = true
           M.log(string.format("[watch] escape in progress at f%d: L+R held, "
@@ -26399,7 +26668,12 @@ local function watchTick()
   local N = WATCH.noEffectFrames
   local stuck
   if inBattle then
+    -- (v0.56: the presses an escape answered stay answered once L+R is let go: a flee that hands the turn
+    -- back at its cap released the pad on the next sample, and the 300 frames of L+R the run count had
+    -- answered read as unanswered -- gen_wor_kt_guardian, "no-effect: l+r for 560 frames" with the counters
+    -- 11,13,18,12 -> 25,13,35,20 over the hold, final/kt_guardian/new2/s0.log)
     stuck = (M.frame - W.lastUnanswerable) >= N and qc >= N and not escapeLive
+      and (M.frame - (W.lastEscLive or -N)) >= N
       and (M.frame - W.lastListMove) >= N
   else
     stuck = (M.frame - W.lastDiffCtl) >= N and (M.frame - W.lastInert) >= N
@@ -26945,7 +27219,9 @@ function M.run(opts, steps)
 
   local finished = false
   startRenderOnDemand()
-  if OT6_HUDSCREEN then M.hudScreenWatch() end      -- #573's screen lever
+  -- #573's screen lever; v0.56 (the Gold Bear): on for every leg of the line
+  -- (a gen_* segment), so every fight the play meets is held to it
+  if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.
@@ -27609,7 +27885,24 @@ function M.run(opts, steps)
         for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
         M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
-        if S.bad > 0 then
+        M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
+          .. "builder's stage, %d frames with a line off the field map", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0))
+        if (S.nmiStage or 0) > 0 or (S.fatal or 0) > 0 then
+          -- v0.56 review: fatal on every leg, opted in or not
+          M.log(string.format("FAIL: [hudscreen] RULE nmi-stage/off-map: %d NMI write(s) to the hud builder's stage "
+            .. "(first %s), %d frame(s) with a line's anchor off the field map (first %s)", S.nmiStage or 0,
+            S.nmiStageFirst or "none", S.fatal or 0, S.fatalFirst or "none"))
+          stopRun(1)
+          return
+        end
+        if S.bad > 0 and not OT6_HUDSCREEN then
+          -- v0.56: a leg that did not opt in (OT6_HUDSCREEN) runs the watch
+          -- as a survey of the whole line: its violations are logged above,
+          -- one [hudscreen] line each, and summed here, not fatal, so one
+          -- leg's finding does not stop the legs after it
+          M.log(string.format("[hudscreen] SURVEY: the shield lines' screen invariant failed on %d frame(s), "
+            .. "first f%d: %s (a survey leg: not fatal)", S.bad, S.first, S.firstWhy or "?"))
+        elseif S.bad > 0 then
           M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
             .. "first f%d: %s (the [hudscreen] lines above say how)", S.bad, S.first, S.firstWhy or "?"))
           stopRun(1)

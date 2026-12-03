@@ -50,6 +50,10 @@
         sta     f:$7e0000+OT6_BREAKBLADE+2
         sta     f:$7e0000+OT6_BREAKBLADE+4
         sta     f:$7e0000+OT6_BREAKBLADE+6
+        sta     f:$7e0000+OT6_RUNESEEN        ;   nor the sign shown for one
+        sta     f:$7e0000+OT6_RUNESEEN+2
+        sta     f:$7e0000+OT6_RUNESEEN+4
+        sta     f:$7e0000+OT6_RUNESEEN+6
         sta     f:$7e0000+OT6_RUNESWING
         sta     f:$7e0000+OT6_BLADESWING
         sta     f:$7e0000+OT6_RUNEADD
@@ -422,6 +426,7 @@
         ; hole Ot6RevealCommit is called at the top of this proc to plug.
 done:   jsr     Ot6PaintActionEnd ; #538: the painter's marks the action ends
         jsr     Ot6RuneActionEnd ; #563: a turn of Break Blade spent
+        jsr     Ot6RuneSeen     ; v0.56: the blade's sign as the action ends
         jsr     Ot6PipPending
         plp
         rtl

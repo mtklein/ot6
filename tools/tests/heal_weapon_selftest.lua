@@ -43,6 +43,7 @@ local function rows(magic, item)
 end
 -- entity 1 at 300/1000 HP, the least full (the no-line item's target)
 ram[0x3BF4 + 2], ram[0x3BF4 + 3], ram[0x3C1C + 2], ram[0x3C1C + 3] = 300 & 0xFF, 300 >> 8, 1000 & 0xFF, 1000 >> 8
+ram[0x3AA0 + 2] = 1   -- in the battle ($3AA0 bit 0): the no-line item goes only to a seated member (v0.56, codex_ctx)
 local ENV = {}
 local function run(guard, r, l, p)
   H.HEAL_WEAPON_GUARD = guard
@@ -81,6 +82,12 @@ case("a Fight with the Heal Rod, no magic line, a Tonic in the bag: the no-line 
   "item", true, { item = true })
 case("GOGO's Mimic of a Fight with the Heal Rod, no magic line, a Tonic: the no-line item", ROD, SHIELD,
   plan("mimic", { copy = { cmd = 0x00, atk = 0xEE, mons = 1 } }), "item", true, { item = true })
+-- the same with the member out of the battle ($3AA0 bit 0 clear, codex_ctx's SABIN on the Veldt): no member to
+-- take the Tonic, so the window is handed on
+ram[0x3AA0 + 2] = 0
+case("a Fight with the Heal Rod, a Tonic, the only hurt member not in the battle: handed on", ROD, SHIELD,
+  plan("fight"), "switch", false, { item = true })
+ram[0x3AA0 + 2] = 1
 case("a Fight with a blade: kept", BLADE, SHIELD, plan("fight"), "fight", false)
 case("a Fight with an empty hand: kept", 0xFF, 0xFF, plan("fight"), "fight", false)
 case("a Fight on an ally (the Muddle rule's) with the Heal Rod: kept", ROD, SHIELD, plan("fight", { ally = true }),

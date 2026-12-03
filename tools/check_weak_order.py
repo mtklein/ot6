@@ -6,11 +6,12 @@
 
 Octopath shows weaknesses in one fixed order, weapons on the left and
 elements on the right: sword, polearm, dagger, axe, bow, staff, fire, ice,
-lightning, wind, light, dark.  OT6's fourteen keys take it with the katana as
-the axe, Ranged as the bow, Blunt as the staff, Pearl as light and Poison as
-dark, and FF6's Earth and Water last (owner, 2026-11-28, #571):
+lightning, wind, light, dark.  OT6's fourteen keys take it with Curved (the
+curved swords, katanas among them; owner, 2026-12-02) as the axe, Ranged as
+the bow, Blunt as the staff, Pearl as light and Poison as dark, and FF6's
+Earth and Water last (owner, 2026-11-28, #571):
 
-    Sword, Spear, Dagger, Katana, Ranged, Blunt,
+    Sword, Spear, Dagger, Curved, Ranged, Blunt,
     Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water
 
 ORDER below is that design, written once.  Held to it:
@@ -44,17 +45,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # the design: Octopath's order with OT6's keys (#571)
-ORDER = ["Sword", "Spear", "Dagger", "Katana", "Ranged", "Blunt",
+ORDER = ["Sword", "Spear", "Dagger", "Curved", "Ranged", "Blunt",
          "Fire", "Ice", "Bolt", "Wind", "Pearl", "Poison", "Earth", "Water"]
 # a key's ROM index: elements by bit index, types 8 + bit index
 ELEM_BITS = ["Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water"]
-TYPE_BITS = ["Sword", "Dagger", "Blunt", "Ranged", "Katana", "Spear"]
+TYPE_BITS = ["Sword", "Dagger", "Blunt", "Ranged", "Curved", "Spear"]
 KEY_INDEX = {n: i for i, n in enumerate(ELEM_BITS)}
 KEY_INDEX.update({n: 8 + i for i, n in enumerate(TYPE_BITS)})
 
 SYNONYMS = {
     "sword": "Sword", "swords": "Sword", "spear": "Spear", "spears": "Spear",
-    "dagger": "Dagger", "daggers": "Dagger", "katana": "Katana", "katanas": "Katana",
+    "dagger": "Dagger", "daggers": "Dagger", "curved": "Curved", "curved swords": "Curved",
+    "katana": "Curved", "katanas": "Curved",   # the design docs' internal name for the type
     "ranged": "Ranged", "blunt": "Blunt", "fire": "Fire", "ice": "Ice",
     "bolt": "Bolt", "lightning": "Bolt", "wind": "Wind", "pearl": "Pearl", "holy": "Pearl",
     "poison": "Poison", "earth": "Earth", "water": "Water",

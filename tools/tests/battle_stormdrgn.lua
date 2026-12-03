@@ -133,7 +133,11 @@ local function hudCheck(what)
   return H.seqStep({
     H.waitUntil(function()
       local r = recs[#recs]
-      return r == nil or r.hudF ~= nil or (r.drawn or 0) > 60 or not H.battleLoadStarted()
+      if r == nil or r.hudF ~= nil or (r.drawn or 0) > 60 or not H.battleLoadStarted() then return true end
+      -- the dragon fell: its line draws empty from here (the judge below leaves this recovery unjudged), and
+      -- the victory's text waits for a press, so the battle stays loaded
+      local e = ent()
+      return e == nil or H.readWord(0x3BF4 + e) == 0 or (H.readByte(0x3EE4 + e) & 0xC0) ~= 0
     end, 1200, what .. ": the last recovery's 60 drawn frames", 1),
     H.call(function()
       watching = false

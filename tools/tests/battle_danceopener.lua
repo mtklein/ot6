@@ -76,7 +76,9 @@
 -- that reached Cmd_13, and (arm D) no start passed Ot6DanceOpener and MOG
 -- held no pending boost.
 -- Per Mimic (arm M): a Mimic copies the action, so the copy queued the
--- copied action's own attack ($3F20/$3F21 as its Cmd_13 begins) and rolled
+-- copied action's own attack ($3F20/$3F21 as mimicreplace reads them when
+-- GOGO's turn is taken; a dancer's step already in the action queue may run
+-- and rewrite them before his Cmd_13 begins) and rolled
 -- no step (neither Ot6DanceOpener nor RandDance), whatever GOGO's boost;
 -- the copy is free and its damage is multiplied by his own pending boost.
 -- Coverage: a 3-BP start on every dance MOG knows, each landed on its rare
@@ -305,6 +307,13 @@ local function installObservers()
   H.assertEq(H.readRomByte(BD_EXIT & 0x3FFFFF), 0x6B, "the byte before Ot6FoldCmdTbl is Ot6BoostDmg's rtl")
   H.assertEq(H.readRomByte((BD_EXIT - 1) & 0x3FFFFF), 0x28, "...after its plp: the proc's one exit")
 
+  -- mimicreplace (battle_main.asm), entered with x = the actor: the last action's command and attack it copies
+  -- over his queue row ($3F28 = $16, a Jump's pair, is not a Dance's)
+  on(H.sym("mimicreplace"), function(c)
+    local s = seatAt(cx())
+    if not s then return end
+    c.mimAt[s] = { f = H.frame, cmd = H.readByte(0x3F20), atk = H.readByte(0x3F21), jump = H.readByte(0x3F28) == 0x16 }
+  end)
   -- the menu's start: the opener's roll
   on(H.sym("Ot6DanceOpener"), function(c)
     local s = seatAt(cy())
@@ -338,8 +347,11 @@ local function installObservers()
     local ev = { who = s, f = H.frame, be = be, d = rng(be + 1), bg = H.readByte(0x11E2),
       locked = dancing(s), pend = pend(s), mp = mpOf(s), atk = H.readByte(0xB6),
       open = c.open[s], rd = c.rdLast[s], dmg = {},
-      mim = { cmd = H.readByte(0x3F20), atk = H.readByte(0x3F21) } }   -- what a Mimic copies
-    c.open[s], c.rdLast[s] = nil, nil
+      -- what a Mimic copies: the pair mimicreplace read as GOGO's turn was taken (his queue row becomes the
+      -- copy there, ahead of the action queue; actions already queued may run, and rewrite $3F20, before his
+      -- Cmd_13 begins); nil for a start no Mimic made
+      mim = c.mimAt[s] }
+    c.open[s], c.rdLast[s], c.mimAt[s] = nil, nil, nil
     c.ev[#c.ev + 1] = ev
     c.cur[s] = ev
   end)
@@ -602,9 +614,10 @@ local function checkBranch(r)
   for _, e in ipairs(mimicOf(r)) do
     local mt = string.format("branch %d (GOGO's Mimic at %d BP)", r.k, e.pend)
     check(e.open == nil and e.rd == nil, mt .. ": the copy rolled a step of its own")
-    check(e.mim.cmd == CMD_DANCE and e.mim.atk == e.atk, string.format(
-      "%s: the copy queued attack $%02X; the copied action is command $%02X attack $%02X", mt, e.atk, e.mim.cmd,
-      e.mim.atk))
+    check(e.mim ~= nil and not e.mim.jump and e.mim.cmd == CMD_DANCE and e.mim.atk == e.atk, string.format(
+      "%s: the copy queued attack $%02X; the copied action (mimicreplace%s) is command $%02X attack $%02X", mt,
+      e.atk, e.mim and string.format(" f%d", e.mim.f) or " not seen", e.mim and e.mim.cmd or 0,
+      e.mim and e.mim.atk or 0))
     if not e.stumbled then
       check(e.cast == e.atk and e.done.dancing, string.format("%s: the copy landed and danced %s (dancing=%s)", mt,
         e.cast and string.format("$%02X", e.cast) or "nothing", tostring(e.done.dancing)))
@@ -752,7 +765,7 @@ local function branch(bi)
       end
       c = { k = #recs + 1, enc = enc, seat = seat, bi = bi, arm = pick.arm, who = pick.who, level = level,
         dance = dance, why = pick.why, s = seatOfChar(pick.who), gs = gogoS, ev = {}, cur = {}, open = {}, rdCur = {},
-        rdLast = {}, rds = {}, opens = 0, defs = 0, extra = n % 3, wait = (bi - 1) * 7,
+        rdLast = {}, rds = {}, mimAt = {}, opens = 0, defs = 0, extra = n % 3, wait = (bi - 1) * 7,
         later = (pick.arm == "A" and pick.who == MOG and pick.level >= 1) and LATER or 0,
         known = H.readByte(DANCES), bg0 = H.readByte(0x11E2) }
       recs[#recs + 1] = c
@@ -817,7 +830,8 @@ local function branch(bi)
         H.log(string.format("[opener] branch %d %s %s f%d: attack $%02X (step %s of dance %s)%s%s | Cmd_13 $be $%02X "
           .. "draw $%02X bg $%02X (its dance %d) pending %d MP %d | stumbled=%s cast %s%s%s", c.k,
           ev.who == mogS and "MOG" or "GOGO", ev.locked and "step" or (o and "menu start" or (c.arm == "M" and string.format(
-            "MIMIC start (copies command $%02X attack $%02X)", ev.mim.cmd, ev.mim.atk) or "ENGINE start")), ev.f,
+            "MIMIC start (copies command $%02X attack $%02X at f%d)", ev.mim and ev.mim.cmd or 0,
+            ev.mim and ev.mim.atk or 0, ev.mim and ev.mim.f or 0) or "ENGINE start")), ev.f,
           ev.atk, tostring(ev.id and stepOfAtk(ev.id, ev.atk)), tostring(ev.id),
           o and string.format(" | opener roll f%d $be $%02X draw $%02X pending %d dance %d", o.f, o.be, o.d, o.pend,
             o.id) or "",

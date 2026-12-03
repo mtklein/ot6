@@ -55,6 +55,12 @@ Rules.  Each is a list below; add to the list, not to the code.
             it (Storm Drgn, GhostTrain, Underpnt., Mstrpiece).  The prose
             spelling may stand only as a gloss in parentheses, or inside
             quoted screen text.
+  curved    The weapon type that holds Cyan's katanas and the other curved
+            swords is Curved (owner, 2026-12-02: "let's make the category
+            called 'katanas' be 'curved swords' of which katanas are a
+            subset").  "Katana" named beside another type (Sword, Spear,
+            Dagger, Ranged, Blunt) on one line is the type under the wrong
+            name.  "katana" for Cyan's own weapons stands.
 
 ALLOW lists the exceptions, each with its reason.  An allowed line is named
 by file and a phrase it contains; the rule is skipped for that line only.
@@ -84,6 +90,10 @@ INTERNAL = [
     r"\bthe rune\b", r"\bpending\b", r"\bRunicBlade\b", r"\bOverclock\b",
 ]
 ELEMENT = [r"\blightning\b", r"\bholy\b"]
+# the curved type under the name of its subset, and the other five types (case kept: "sword, lance, dagger,
+# katana" names the icons' pictures, not the types)
+KATANA_TYPE = r"\bKatanas?\b"
+OTHER_TYPES = r"\b(?:Sword|Spear|Dagger|Ranged|Blunt)\b"
 ENEMY = [r"\bmonsters?\b", r"\bmembers?\b"]
 FF3 = r"Final Fantasy III(?! \(USA\))"
 # the prose spelling -> the screen's (monster_name_en.json, ot6_paint.asm's names)
@@ -246,6 +256,8 @@ def check(files):
             for prose, screen in SCREEN.items():
                 if re.search(r"\b%s\b" % re.escape(prose), bare):
                     fail(path, n, "screen", "%r: the screen says %s" % (prose, screen), line)
+            if re.search(KATANA_TYPE, line) and re.search(OTHER_TYPES, line):
+                fail(path, n, "curved", "'Katana' named as a weapon type: the type is Curved", line)
             gloss = re.sub("|".join(ELEMENT_GLOSS), "", line)
             for pat in ELEMENT:
                 m = re.search(pat, gloss, re.I)
@@ -310,6 +322,8 @@ def selftest():
         mutant(BOOKLET, "Boost Points", "L and R choose a target, as in Final Fantasy III.", "ff6"),
         mutant(GUIDE, "### Relm", "Masterpiece gives every ally a point.", "screen"),
         mutant(BOOKLET, "Boost Points", "The Storm Dragon on Mt. Zozo absorbs Wind.", "screen"),
+        mutant(GUIDE, "### Cyan", "His Troopers break to Sword, Dagger or Katana.", "curved"),
+        mutant(BOOKLET, "Boost Points", "The cells: Sword, Spear, Dagger, Katana, Ranged, Blunt.", "curved"),
     ])
     # and each allowed line is in the tree (an allowance nothing uses is a stale one)
     for path, rule, phrase, _why in ALLOW:
@@ -330,7 +344,13 @@ def selftest():
                                   'arrives.', 9998, False)]
     quoted = not check(f)
     print("selftest: enemy    %s  <- quoted screen text and a gloss pass" % ("ok" if quoted else "WRONGLY CAUGHT"))
-    return 0 if ok and passed and quoted else 1
+    # the type's own name, and Cyan's katanas in prose, pass
+    f = {k: list(v) for k, v in files.items()}
+    f[GUIDE] = f[GUIDE] + [(9997, "His Troopers break to Sword, Dagger or Curved; Cyan's katanas are curved swords.",
+                            9997, False)]
+    curved = not check(f)
+    print("selftest: curved   %s  <- the Curved type and Cyan's katanas pass" % ("ok" if curved else "WRONGLY CAUGHT"))
+    return 0 if ok and passed and quoted and curved else 1
 
 
 def main():

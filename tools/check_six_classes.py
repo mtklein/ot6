@@ -63,7 +63,7 @@ DESIGN = [
     (DAGGER, "dagger", 0xD8, "DAGGER", 0x46, "Weak against daggers"),
     (BLUNT, "blunt", 0xDC, "BLUNT", 0x47, "Weak against blunt weapons"),
     (RANGED, "ranged", 0xDE, "RANGED", 0x48, "Weak against ranged weapons"),
-    (KATANA, "katana", 0xDB, "KATANA", 0x4A, "Weak against katanas"),
+    (KATANA, "curved", 0xDB, "CURVED", 0x4A, "Weak against curved swords"),
     (SPEAR, "spear", 0xDA, "SPEAR", 0x4B, "Weak against spears"),
 ]
 GLYPH = {bit: cell for bit, _, cell, _, _, _ in DESIGN}

@@ -13069,14 +13069,19 @@ function M.kefkaTowerKit(K, fight)
           M.watchQuiet(600, P.quietSaid == nil and "the lap walks the same two tiles" or nil)
           P.quietSaid = true
         end),
+        -- (opts.fleeSpecies: navTo's, the formations the lap runs from)
         M.navTo(function() return (wp == 1 and P or Q)[1] end, function() return (wp == 1 and P or Q)[2] end,
-          { maxFrames = 20000, playBattles = "tactical", fight = fight, avoid = function() return P.avoid end }),
+          { maxFrames = 20000, playBattles = "tactical", fight = fight, avoid = function() return P.avoid end,
+            fleeSpecies = opts.fleeSpecies }),
         M.call(function()
           M.assertEq(K.map(), P.m, what .. ": the lap stays on its map")
           wp = wp % 2 + 1
           P.steps = (P.steps or 0) + 1
         end),
-        M.cond(function() return not M.battleLoadStarted() end, { M.fieldCare({ tag = "care on the lap" }) }, {}),
+        M.cond(function() return not M.battleLoadStarted() end, { M.fieldCare({ tag = "care on the lap" }),
+          -- opts.between: the caller's step after the care (gen_wor_kt_guardian: a death guard onto a member a
+          -- battle left at L.5 Doom's five)
+          opts.between and M.lazy(opts.between) or M.call(function() end) }, {}),
       }, what),
       M.call(function()
         K.say("train", string.format("%s: after %d battles: %s", what, #M.outcomes - n0, levels()))

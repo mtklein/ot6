@@ -10,7 +10,10 @@ and SlotAt), or SYMBOL+OFF=HEX, OFF bytes past SYMBOL (decimal or $hex:
 an operand inside a routine, e.g. Ot6LeoBattleRow+4=E0FFFF).  SYMBOL is a name in DBG (ff6-en.dbg).  HEX may
 hold {NAME}: that symbol's address, low word, little-endian (a jsr's or a
 jmp's operand: LoadEnsure=20{Ot6CodexSix} calls another routine of the
-same bank).  Only for the
+same bank).  SYMBOL..END/OLD=NEW replaces every occurrence of the bytes OLD
+from SYMBOL up to END (another symbol) with NEW, the same length, and
+fails when there is none: an operand a routine names many times
+(Ot6NumLift_ext..@liftend/09ee7e=aaed7e, its scratch's address).  Only for the
 negatives that prove a suite notices the change (#389); every symbol stays
 where the real build put it, so the real ff6-en.dbg still describes the
 mutant.
@@ -27,7 +30,30 @@ def main(argv):
     src, dbg, out, procs = argv[0], argv[1], argv[2], argv[3:]
     rom = bytearray(open(src, "rb").read())
     text = open(dbg, encoding="utf-8").read()
+    def sym(name):
+        m = re.search(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(name), text)
+        if not m:
+            raise SystemExit(f"mutant_rom: no symbol {name} in {dbg}")
+        return int(m.group(1), 16) & 0x3FFFFF
+
     for e in procs:
+        if ".." in e.partition("=")[0]:
+            rng, _, new = e.partition("=")
+            rng, _, old = rng.partition("/")
+            a, _, b = rng.partition("..")
+            lo, hi = sym(a), sym(b)
+            old, new = bytes.fromhex(old), bytes.fromhex(new)
+            if len(old) != len(new) or not old or not lo < hi:
+                print(f"mutant_rom: {e}: OLD and NEW must be the same length, the range non-empty")
+                return 1
+            n, i = 0, rom.find(old, lo, hi)
+            while i >= 0:
+                rom[i:i + len(new)] = new
+                n, i = n + 1, rom.find(old, i + len(new), hi)
+            print(f"mutant_rom: {rng} ${lo:06X}-${hi:06X}: {old.hex()} -> {new.hex()}, {n} times")
+            if n == 0:
+                return 1
+            continue
         p, _, hx = e.partition("=")
         p, _, off = p.partition("+")
         off = int(off[1:], 16) if off.startswith("$") else int(off or "0")

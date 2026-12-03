@@ -40,6 +40,17 @@
 -- on InitCmdList clears $11E4 bit 1 as the lists are built, so his row 0 is
 -- Fight.  The rage, the swings and the classes are the game's own.
 --
+-- A second declared write: from the moment a battle is armed until all
+-- three kinds were seen, the living monsters' HP is held at 9,999 (and put
+-- back to its max when the hold ends, so the battle is fought out), so no
+-- battle ends before GAU's rage swings.  On the v0.56 line the Veldt groups
+-- fell to the two bare Fights before GAU could pick Rage (battles 1 and 3 of
+-- four ended with "gau raging 0"; build/attempts/wt/v056-missing-line/fix2/
+-- sixgau/).  A rage's plain attack is one of its two actions and he rages
+-- until the battle ends, so a held battle shows it.  A status that takes his
+-- turn (Berserk, Death...) still gives the battle up: the hold ends and the
+-- next battle tries.
+--
 -- What it relies on other suites for: that a Dagger hit chips a Dagger-weak
 -- body (battle_sixchip); GAU's rows on and off the Veldt (battle_gaufight).
 -- Mutants (build/attempts/wt/v051-six-classes/newsuites/): the GAU test
@@ -127,6 +138,32 @@ local RAGE = {}
 
 local function seen() return count("gau bare") >= 1 and count("sabin bare") >= 1 and count("gau raging") >= 1 end
 
+-- the monsters' HP hold (the second declared write): while `hold`, each
+-- living monster's HP ($3BF4 + 2e, e 4-9) at 9,999; as it ends, back to its
+-- max ($3C1C + 2e)
+local HELD = 9999
+local hold, holdWrites = false, 0
+local function setHp(e, v) H.writeWord(0x3BF4 + 2 * e, v) end
+local function living(e)
+  return H.readWord(0x3C1C + 2 * e) > 0 and H.readWord(0x3BF4 + 2 * e) > 0 and (H.readByte(0x3EE4 + 2 * e) & 0xC2) == 0
+end
+local function endHold()
+  if not hold then return end
+  hold = false
+  for e = 4, 9 do
+    local mx = H.readWord(0x3C1C + 2 * e)
+    if living(e) and H.readWord(0x3BF4 + 2 * e) > mx then setHp(e, mx) end
+  end
+  H.log(string.format("[sixgau] f%d the monsters' HP hold ends (%d write(s) while it held)", H.frame, holdWrites))
+end
+emu.addEventCallback(function()
+  if not hold then return end
+  if seen() or not H.battleLoadStarted() then endHold(); return end
+  for e = 4, 9 do
+    if living(e) and H.readWord(0x3BF4 + 2 * e) ~= HELD then setHp(e, HELD); holdWrites = holdWrites + 1 end
+  end
+end, emu.eventType.endFrame)
+
 -- one Veldt battle: the two bare Fights, then the rage
 local function battle(i)
   local flip, mark = false, nil
@@ -154,6 +191,7 @@ local function battle(i)
       H.assertEq(H.readByte(0x3CA8 + sb * 2), 0xFF, tag .. ": SABIN's main hand is empty")
       armed = true
       mark = #swings
+      hold = true
     end),
     -- 1. the bare Fights
     H.kitBattle({ { who = GAU, cmd = CMD_FIGHT, boost = 0 }, { who = SABIN, cmd = CMD_FIGHT, boost = 0 } },
@@ -193,6 +231,7 @@ local function battle(i)
       H.release(),
       H.cond(function() return H.battleLoadStarted() and not raging(seatOf(GAU) or 0) end, {
         H.call(function()
+          endHold()
           local g = seatOf(GAU) or 0
           H.log(string.format("[sixgau] %s: GAU cannot take his rage (statuses $%02X/$%02X/$%02X): the battle is "
             .. "fought out and another follows", tag, H.readByte(0x3EE4 + g * 2), H.readByte(0x3EE5 + g * 2),
@@ -205,6 +244,7 @@ local function battle(i)
     }, {}),
     H.release(),
     H.call(function()
+      endHold()
       H.log(string.format("[sixgau] %s: %d swing(s) seen this battle; so far gau bare %d, sabin bare %d, gau raging "
         .. "%d; the battle %s", tag, #swings - mark, count("gau bare"), count("sabin bare"), count("gau raging"),
         H.battleLoadStarted() and "is still up" or "has ended"))

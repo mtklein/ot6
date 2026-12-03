@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "d47afdd1e587bc903933fdb896791b15f55ac3a92bd31df0c72cfb3cdf57ef2d",
+  "sha256": "6134e152272fb5827acc67be544b34506d40fdfc7c65ff77e1c5a19f1844ab5b",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "d47afdd1e587bc903933fdb896791b15f55ac3a92bd31df0c72cfb3cdf57ef2d",
-    "generator_sig": "540b71c0828372e61716f76bd9a845b1c15246c20cd890663024624ce54b90f8 gen_esper_mtn build/checkpoints/fire-out-v1/manifest.json build/checkpoints/fire-out-v1/fire-out.sram",
+    "payload_sha256": "6134e152272fb5827acc67be544b34506d40fdfc7c65ff77e1c5a19f1844ab5b",
+    "generator_sig": "fe2cfcf3ec163c9d98fd74cf2b8c3dd5df606d25b7f110c5ede3091b441d4082 gen_esper_mtn build/checkpoints/fire-out-v1/manifest.json build/checkpoints/fire-out-v1/fire-out.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/fire-out-v1/manifest.json",
-        "sha256": "59bcaa37763c50663b706d94c981759944bba93c47eb7035a4f06aa3c13ce3a6"
+        "sha256": "9eef900b43459f746c8b2703965860f11f626d623518f442386adb273c0c89c0"
       }
     ]
   }

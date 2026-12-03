@@ -327,6 +327,10 @@ AW_HB    = OT6_AURAWORK+38
 AW_XY    = OT6_AURAWORK+40              ; the source's (y << 8) | x
 AW_TA    = OT6_AURAWORK+42              ; ... and its tile | attr << 8
 AW_HIST  = OT6_AURAWORK+44              ; slivers per 16-line band, bytes
+; (AW_Y..AW_TA, written before they are read in every Ot6HaloCopies, are
+; also the damage numeral's lift's scratch, OT6_NUMLIFT: both NMI-only, the
+; lift done before this runs; ot6_memory.inc)
+.assert OT6_NUMLIFT = AW_Y && OT6_NUMLIFT + 8 = AW_HIST, error, "the numeral lift's scratch must be the aura's copy temporaries"
 OT6_AURABANDS = 12                      ; bands 0-11: lines $00-$bf (+1 pad)
 
 ; one OAM entry of the band scan, at y + K: if its rows touch the window,

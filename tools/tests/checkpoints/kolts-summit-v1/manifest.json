@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "befade013f93e11e3d3d06b3f0dfc02d5e0fe0c0cc1994a36e1ae30f7062147e",
+  "sha256": "cc5358d6361edb23c71b23c0551351b2d31f960e03bcde451f5e26af45dbc637",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "befade013f93e11e3d3d06b3f0dfc02d5e0fe0c0cc1994a36e1ae30f7062147e",
-    "generator_sig": "60765587c03790e7b5f85339c1324ba128222978e37292241e87ec64c930c76f gen_kolts build/checkpoints/world-figaro-v1/manifest.json build/checkpoints/world-figaro-v1/world-figaro.sram",
+    "payload_sha256": "cc5358d6361edb23c71b23c0551351b2d31f960e03bcde451f5e26af45dbc637",
+    "generator_sig": "face73614dcd3dd3d29c48d3db5ba4a75dcb1906c204fdada455374f6575b151 gen_kolts build/checkpoints/world-figaro-v1/manifest.json build/checkpoints/world-figaro-v1/world-figaro.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/world-figaro-v1/manifest.json",
-        "sha256": "e46bca65865f21a53890f1dbdb327b8b950f0570d0fc77a46ac2e2c8f95484e4"
+        "sha256": "eb677ada791e94d84f5c0ef64cc51c32ecf96d65014a018a34e9def23a2b89d6"
       }
     ]
   }

@@ -431,6 +431,12 @@ OT6_BREAK_SFX        = $be      ; vanilla's Odin/Raiden cleave sfx
 .assert OT6_BRKLIVE > OT6_PIPPEND, error, "break-flash live flag must not collide with the deferred-pip cell"
 .assert OT6_BRKTICK > OT6_BRKLIVE, error, "break-flash state must not collide with its own live flag"
 .assert OT6_BRKPAL = OT6_BRKTICK + 12, error, "break-flash palette bank must follow the tick array without overlap"
+; v0.56: the sign the party window shows for a character's blade, as the
+; player has seen it (Ot6RuneSeen): 0 none, 1-8 a rune (its lowest element
+; bit's index + 1), 9 a running Break Blade.  One byte per character, by
+; entity offset (0/2/4/6), in OT6_BRKTICK's odd bytes (every BRKTICK store is
+; a byte at an even slot offset); zeroed by InitBP.
+OT6_RUNESEEN         := OT6_BRKTICK + 1
 .assert OT6_BRKTICK > OT6_SHADOW + $70 - 1, error, "break-flash state sits PAST InitBP's shadow clear (Ot6SeedShields zeroes it per slot)"
 .assert OT6_BRKPAL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 .assert OT6_RUNICTURNS >= OT6_BRKPAL + 12, error, "runic duration must not collide with the break-flash palette bank"
@@ -511,6 +517,11 @@ OT6_SHPEND           := $edcc
 ; #573: a monster line's six cells (five, then the lead cell) as
 ; Ot6BgHudLine builds them, copied into the line whole at the build's end
 OT6_HUDSTAGE         := $edaa   ; 12 bytes
+; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
+; behind the command windows, whose top border is screen row 151), and how
+; far apart two lines' anchors stand on one row (six cells and the mark cell)
+OT6_FIELD_ROWS       := 19
+OT6_LINE_GAP         := 7
 .assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
 .assert OT6_HUDSTAGE + 12 <= OT6_SHHAVE, error, "the hud stage must end before the shield-tile state"
 .assert OT6_SHHAVE >= OT6_NOACTION + 1, error, "shield-tile state must not collide with the dance tier or the no-action flag"
@@ -602,6 +613,21 @@ OT6_MORPHBOOST       := $ede4
 OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears OT6_AURABANDS+3)
 .assert OT6_AURAWORK = OT6_MORPHBOOST + 1, error, "the aura's scratch must follow the Morph's boost"
 .assert OT6_AURAWORK + 59 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
+; The damage numeral's lift (Ot6NumLift_ext, ot6_numeral.asm): its four
+; words of scratch (R, t, r, the candidate's edge).  The lift runs inside
+; the battle NMI (BattleNMI -> UpdateSprites -> DrawDmgNumSprites), so its
+; scratch must be bytes no main-loop code uses: the hud builder's stage
+; (OT6_HUDSTAGE), its scratch until v0.56's review, is rebuilt and reused
+; as the anchor search's scratch by Ot6BgHudLine in the main loop, and an
+; NMI landing mid-build put R, t or an edge into a line's cells or its
+; anchor (the final v0.56 replay's survey: wob_south_hunt's line at
+; $543C, wor_passage_hunt's at $015F, wor_kt_guardian's on row 19).
+; These are the aura's own copy temporaries (AW_Y, AW_HB, AW_XY, AW_TA,
+; ot6_aura.asm): NMI-only as well, each written before it is read within
+; one copy, and the aura runs later in the same NMI (Ot6FramePost_ext),
+; after the lift has finished, so the two never hold them at once.
+OT6_NUMLIFT          := OT6_AURAWORK + 36   ; 8 bytes
+.assert OT6_NUMLIFT + 8 <= OT6_AURAWORK + 44, error, "the numeral lift's scratch must end before the aura's band history (AW_HIST)"
 
 ; X-Magic's first spell refused for MP with its second still to come
 ; (ot6_boost.asm, Ot6FizzleDropBoost): a per-character bitmask (----1234,

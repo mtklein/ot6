@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "ce1f45b6d90a3ff3e8d7e00c83066a41045701960cbea546f86b993009676b21",
-  "generator_sig": "5c2cce37e914945ba5e3272d04629ba60fb13f51e4ca0fabb3395abbfe4ea481 gen_wor_start build/checkpoints/wor-island-v1/manifest.json build/checkpoints/wor-island-v1/wor-island.sram",
+  "payload_sha256": "c402c927a001a6773a9d0e64459e6ecee4f7296d0cb60968980ccf79178badd1",
+  "generator_sig": "1962990bb0248e192045c172899eae70a6d69bed441724e63f88c905ffc0db54 gen_wor_start build/checkpoints/wor-island-v1/manifest.json build/checkpoints/wor-island-v1/wor-island.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-island-v1/manifest.json",
-      "sha256": "766db85d7f3894cf9e76d9b9d65416233c2e62fe7b35b2211e0df60d2368c008"
+      "sha256": "d175fe17e86ebcbd4f441148d44b788affae4a129298bf561583f20bb61cb667"
     }
   ]
 }

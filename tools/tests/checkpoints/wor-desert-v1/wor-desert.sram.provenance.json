@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "817e09d43c11fba18cc92415df52bacd75f86a676e30abb34bcddba5ff5f5c9f",
-  "generator_sig": "9f1eb8621f8fabca9e5b4404f2a16b84fd24d6a0abd8982e0887737b57d9e58c gen_wor_desert build/checkpoints/wor-dino-v1/manifest.json build/checkpoints/wor-dino-v1/wor-dino.sram",
+  "payload_sha256": "bad516e5af50cc125069d20bd4e3cd2172e2810e0131894729f1f971297f848e",
+  "generator_sig": "3c5c456325d98d6540598006a8c6092e6699f1ab455144dd89f592422f3979cd gen_wor_desert build/checkpoints/wor-dino-v1/manifest.json build/checkpoints/wor-dino-v1/wor-dino.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-dino-v1/manifest.json",
-      "sha256": "cdd0ceab39818ab3c66756a3d9641466132c0a1d0ba8590ea3176a2a391210ac"
+      "sha256": "41a6933478bdba67ab2bce32606e5d2118e8ee74172d8dd44be6bd606ade03c4"
     }
   ]
 }

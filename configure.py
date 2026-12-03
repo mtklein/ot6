@@ -998,11 +998,31 @@ MUTANTS = {
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
-    "hudclamp": ("@clamp+1=ff", None, None),
+    "hudclamp": ("@clamp+1=ff @anchorfit=8010", None, None),
+    # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
+    # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
+    # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
+    # (@clear's bcc two nops)
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8010", None, None),
+    # v0.56: a body with no gauge draws its weaknesses' cells again (the
+    # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
+    "nogaugeweak": ("@nogaugeweak=80", None, None),
+    # v0.56: the blade's sign synced on every main-loop tick, not as the
+    # absorb lands (@seenedge's bcc two nops): the v0.55 timing
+    "runeseen": ("@seenedge=eaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
-    "hudclampmin": ("@clampmin=80", None, None),
+    "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
+    # (each of the three placement mutants above also jumps over the
+    # commit's range test, @anchorfit's bra: v0.56's review made the builder
+    # refuse an anchor off the field, which would hide their bad lines)
+    # v0.56 review: the numeral lift's scratch back on the hud builder's
+    # stage (its four words' addresses, OT6_NUMLIFT+0..+6 = $7EEE09..,
+    # rewritten OT6_HUDSTAGE+0..+6 = $7EEDAA.., in Ot6NumLift_ext up to
+    # @liftend): the lift, inside the NMI, writes the main loop's scratch
+    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=aaed7e Ot6NumLift_ext..@liftend/0bee7e=aced7e "
+                   "Ot6NumLift_ext..@liftend/0dee7e=aeed7e Ot6NumLift_ext..@liftend/0fee7e=b0ed7e", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
     # column 1, under the cursor (Lore's rows start in column 3)
@@ -1235,11 +1255,20 @@ for mutant in ("hudscroll", "pipgone", "hudstage"):
 # (359 frames).  The legs boot their graph fixtures; nothing is published.
 for tag, t, mutant, want in (
         ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
+        # v0.56 review: the guards' fight on numscratch: the numeral lift
+        # writes the hud builder's stage inside the NMI
+        ("hudscreen_numscratch", "battle_hudscreen", "numscratch", "RULE nmi-stage: no write"),
         # v0.55 RC review: a hit on five or more targets (EDGAR's volley on
         # five Rhobites, the formation staged) on masslift: its numerals on the lines
         ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
+        # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
+        # the battle type staged) on hudrows: the bear's line behind the windows
+        ("hudrows_hudrows", "battle_hudrows", "hudrows", "INVARIANT: in the front attack"),
+        # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
+        # the sign up before the absorb's numeral
+        ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
@@ -1256,6 +1285,26 @@ for tag, t, mutant, want in (
                f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
                f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red \"{want}\"",
            desc=f"suite {tag} (must go red)", pool="side")
+    qual.append(out)
+# v0.56: South Figaro's leg (the Merchant's Steal fights, formation 43: the
+# Merchant turns into the B.Day Suit, a body with no gauge but an element
+# weakness) on nogaugeweak: its line draws a grey '?' (598 frames on the
+# survey of v0.56's first replay)
+for mutant in ("nogaugeweak",):
+    t, tag = "gen_sfigaro", f"sfigaro_{mutant}"
+    f = f"tools/tests/{t}.lua"
+    deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+            copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
+            f"build/mutants/{mutant}.sfc"] + [copy_if_changed_from(h) for h in LIBS] + HARNESS
+    deps += [f"build/states/locke_scenario.{x}" for x in ("mss.lua", "mss", "stamp")]
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"OT6_NO_PUBLISH=1 OT6_TIMEOUT=2400 "
+               f"OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg "
+               f"OT6_ARTIFACT_DIR=build/results/tagged/{tag} "
+               f"nice tools/build/run_tagged_suite.sh {t} {tag} {out} red "
+               f"\"[hudscreen] the shield lines' screen invariant failed\"",
+           desc=f"gen_sfigaro on the mutant {mutant} (must go red)", pool="side")
     qual.append(out)
 for mutant in ("numline",):
     t, tag = "gen_edgar", f"edgar_{mutant}"
@@ -1477,6 +1526,25 @@ check("pearl_wind",
 check("hud_columns",
       "python3 tools/check_hud_columns.py --selftest",
       ["tools/check_hud_columns.py", "tools/check_shield_rows.py", "ff6/rom/ff6-en.dbg",
+       copy_if_changed_from("build/ot6.sfc"),
+       "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat",
+       "ff6/src/field/rand_battle_group.dat",
+       "ff6/src/field/world_battle_group.dat",
+       "ff6/src/field/event_battle_group.dat",
+       "ff6/src/field/trigger/treasure_prop.dat",
+       "ff6/src/battle/cond_battle.dat", "ff6/src/battle/battle_monsters.dat",
+       "ff6/src/battle/ai_script.asm", "ff6/src/world/train_script.asm",
+       "ff6/src/world/ctrl.asm", "ff6/src/field/event.asm",
+       "ff6/src/menu/colosseum.asm", "ff6/include/const.inc",
+       "ff6/src/battle/battle_main.asm"] + sorted(glob("ff6/src/event/*.asm"))
+      + glob("src/event/*.asm", "ff6"))
+# v0.56 (the Gold Bear): every gauged monster's shield line the game can deal
+# lands on a battlefield row above the windows and clear of every other
+# line: the builder's row and clear-row search modelled from the formation
+# data per battle type, held against rows a lab read live.
+check("hud_rows",
+      "python3 tools/check_hud_rows.py --selftest",
+      ["tools/check_hud_rows.py", "tools/check_hud_columns.py", "tools/check_shield_rows.py", "ff6/rom/ff6-en.dbg",
        copy_if_changed_from("build/ot6.sfc"),
        "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat",
        "ff6/src/field/rand_battle_group.dat",

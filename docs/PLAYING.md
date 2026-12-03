@@ -38,7 +38,7 @@ Under each enemy is one line:
   weapon type.
 
 The cells always come in the same order, weapon types first: Sword, Spear,
-Dagger, Katana, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
+Dagger, Curved, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
 Earth, Water.
 
 A few enemies have no shields and show no line.
@@ -70,10 +70,10 @@ hold. An empty hand is a fist, which is Blunt.
 
 | Type | Icon | Weapons | Skills |
 |---|---|---|---|
-| Sword | FF6's sword | swords, except the five curved ones | Edgar's Chain Saw |
+| Sword | FF6's sword | straight swords | Edgar's Chain Saw |
 | Spear | FF6's lance | spears and lances | Edgar's Drill |
 | Dagger | FF6's dagger | daggers, ninja blades, claws, Gau's fangs | Locke's Trickshot and Dismantle |
-| Katana | FF6's katana, leaning the opposite way from the sword | katanas; the five curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
+| Curved | FF6's katana, leaning the other way from the sword | curved swords: Cyan's katanas, and the RegalCutlass, Flame Sabre, Falchion, Soul Sabre and Scimitar | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
 | Ranged | FF6's shuriken | anything thrown or shot: stars, darts, cards, dice, boomerangs | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
 | Blunt | FF6's rod | bare fists, knuckles, rods, brushes, the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
 
@@ -189,7 +189,7 @@ Fire 3, and Cure to cast Cure 2 or Cure 3.
 - **Ultima.** After Terra rejoins you at Mobliz in the World of Ruin, Fire
   with 3 BP casts Ultima, for 80 MP.
 - **Curved swords.** With one of the five curved swords, her Fight is
-  Katana. The first, the RegalCutlass, is in South Figaro's weapon shop.
+  Curved. The first, the RegalCutlass, is in South Figaro's weapon shop.
 - **Economizer.** You win it at the Colosseum with the Gem Box. Whoever
   wears it pays 1 MP for every spell, at any boost.
 
@@ -257,7 +257,7 @@ enter, and each Blitz costs MP. Sabin learns them by level, as in FF6.
 
 His bare fists and the knuckles are Blunt. A claw makes his Fight Dagger.
 
-### Cyan, Samurai (Katana)
+### Cyan, Samurai (Curved)
 
 Unlike in FF6, SwdTech has no gauge to wait for. SwdTech opens a list of
 three techs: one for 1 BP, one for 2 and one for 3. They are Cyan's three
@@ -268,7 +268,7 @@ best techs, weakest first.
 | Dispatch | 4 | from the start | |
 | Retort | 10 | 6 | a counter stance |
 | Slash | 13 | 12 | |
-| Quadra Slam | 16 | 15 | four Katana hits |
+| Quadra Slam | 16 | 15 | four Curved hits |
 | Empowerer | 18 | 24 | drains; two hits |
 | Stunner | 28 | 34 | hits all enemies |
 | Quadra Slice | 50 | 44 | four Wind hits |
@@ -312,7 +312,7 @@ Details:
   works.
 - RuneKnt is greyed while she holds a weapon that cannot use Runic: a Flail,
   a Morning Star, the Atma Weapon or bare hands.
-- As with Terra, a curved sword makes her Fight Katana.
+- As with Terra, a curved sword makes her Fight Curved.
 - In the field menu, Skills > RuneKnt lists her rows with their MP.
 
 ### Gau, Beast Tamer (Dagger)
@@ -587,13 +587,13 @@ one:
 
 | Character | Own type | Can also equip | Skills with a type |
 |---|---|---|---|
-| Terra | Sword, or Katana with a curved sword | Dagger (Dirk, MithrilKnife, Man Eater, Graedus); Blunt (Flail, Morning Star) | TekMissile, in Magitek armor: Ranged |
-| Locke | Dagger | Sword (MithrilBlade, Blizzard, ThunderBlade, Drainer, Excalibur, Illumina, Ragnarok, Atma Weapon); Katana (Flame Sabre, Falchion, Soul Sabre); Ranged (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Trickshot, Dismantle: Dagger. Mug: his weapon's type |
-| Edgar | Spear | Sword (every straight sword); Katana (the five curved swords); Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | AutoCrossbow, Air Anchor: Ranged. Drill: Spear. Chain Saw: Sword |
+| Terra | Sword, or Curved with a curved sword | Dagger (Dirk, MithrilKnife, Man Eater, Graedus); Blunt (Flail, Morning Star) | TekMissile, in Magitek armor: Ranged |
+| Locke | Dagger | Sword (MithrilBlade, Blizzard, ThunderBlade, Drainer, Excalibur, Illumina, Ragnarok, Atma Weapon); Curved (Flame Sabre, Falchion, Soul Sabre); Ranged (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Trickshot, Dismantle: Dagger. Mug: his weapon's type |
+| Edgar | Spear | Sword (every straight sword); Curved (the five curved swords); Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | AutoCrossbow, Air Anchor: Ranged. Drill: Spear. Chain Saw: Sword |
 | Sabin | Blunt (bare fists; MetalKnuckle, Kaiser, Fire Knuckle) and Dagger (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs) | none | Pummel, Suplex, Bum Rush: Blunt |
-| Cyan | Katana (his katanas) | none | Dispatch, Slash, Quadra Slam, Stunner, Cleave: Katana |
+| Cyan | Curved (his katanas) | none | Dispatch, Slash, Quadra Slam, Stunner, Cleave: Curved |
 | Shadow | Dagger (ninja blades, daggers) | none | Throw: stars Ranged, skeans Ranged and their element; a thrown weapon keeps its type |
-| Celes | Sword, or Katana with a curved sword | Dagger and Blunt, the same weapons as Terra | none |
+| Celes | Sword, or Curved with a curved sword | Dagger and Blunt, the same weapons as Terra | none |
 | Setzer | Ranged (Cards, Trump, Dice, Darts, Doom Darts) | Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | Coin Toss: Ranged. Hired Help: a type the target is weak to |
 | Strago | Blunt (rods; Flail, Morning Star) | Dagger (Dirk, MithrilKnife, Air Lancet, Man Eater, SwordBreaker, Graedus) | none |
 | Relm | Blunt (brushes, rods; Flail, Morning Star) | Dagger, the same weapons as Strago | none |
