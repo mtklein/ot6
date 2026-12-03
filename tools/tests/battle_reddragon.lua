@@ -13,7 +13,7 @@
 --
 -- Boots reddragon_entry (gen_wor_locke: the Red Dragon's battle, event battle 138, as it comes up).  From a snapshot
 -- at the battle's open:
---   landed    (M.fuseLanded, lib/ot6.lua) nothing staged and nothing held: the party Defends; its clock runs, the line
+--   landed    (M.fuseLanded, lib/ot6.lua) only its HP held (20,000, UMARO's doing): the party Defends; its clock runs, the line
 --             comes and Flare Star on its next turn, and lands: a member's HP falls.  The effect is logged member by
 --             member.
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
@@ -32,7 +32,7 @@
 --   names Flare Star once (the fuse's); every roll of its arming block arms exactly when it is under the chance (a roll
 --   whose turn a break purged excepted, and logged).
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (the landed case writes nothing).
+-- test, not play (the landed case writes only the boss's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge and the row's classes, and holds the party's HP, through
 -- them, and nothing else)
@@ -127,6 +127,10 @@ H.run({ maxFrames = 160000 }, {
   H.call(function() gen = gen + 1 end),
   H.fuseLanded({
     tag = "red", species = RED, line = LINE, move = { cmd = 0x0C, atk = FLARESTAR }, turns = 1,
+    -- (DECLARED: its HP held at 20,000 until Flare Star is dispatched, as in the cases: UMARO fights on his own, and
+    -- on v0.56's replay he felled it at its turn 11 before a roll had armed the fuse, final/red/
+    -- battle_reddragon.run.log; the line, the move and its damage stay the game's own)
+    write = WRITE, bossHp = 20000,
     landed = function(W, l, m)
       H.log(string.format("[red] landed: the line at f%d, Flare Star at f%d", l.f, m.f))
       local fell = effect(m)

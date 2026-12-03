@@ -5503,6 +5503,7 @@ function M.hudScreenCheck(buf, width)
     -- (a body with no gauge has no line to hide: not counted)
     local ok = (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(M.readWord(0x57c0 + 2 * k))
     if ok then sum.live = (sum.live or 0) + 1 end
+    if ok and sum.found and sum.found[k] then sum.leadsOn = (sum.leadsOn or 0) + 1 end
     if ok and not (sum.found and sum.found[k]) then
       local cur = M.readWord(M.HUD_SHADOW + 14 * k)
       -- (a line not yet placed while a battle script runs is the builder's
@@ -5560,6 +5561,38 @@ function M.hudScreenCheck(buf, width)
     local on = {}
     for _, b in ipairs(boxes) do on[b[1]] = true end
     for k = 0, 5 do M.hudShownRun[k] = on[k] and (M.hudShownRun[k] or 0) + 1 or 0 end
+  end
+  -- v0.56 (the owner: "in fights with six enemies, does every enemy show its shields?"), read in the PIXELS:
+  -- on a frame with six living, gauged monsters shown and no whole-battle hide (the reasons above: an
+  -- animation's 16x16 bg3, an entry or exit, a dialogue, bg3 off or scrolled), six leads are found on the
+  -- screen, one under each (sum.found, the template search above).  A miss is excused only by a sprite over
+  -- that lead cell (the cursor, an attack's sprites), the builder's script hold, or the body's first shown
+  -- frame (the builder runs in the main loop).  The shadow-side arm below (an anchor on a field row, clear of
+  -- the others) cannot see a line that is placed but not drawn; this one can.
+  sum.why = why
+  if (sum.live or 0) >= 6 then
+    sum.six = true
+    if not why then
+      local short = {}
+      for _, b in ipairs(boxes) do
+        local k = b[1]
+        local r = sum.hidden[k]
+        if r and r ~= "sprite-over" and r ~= "script-hold" and (M.hudShownRun[k] or 0) >= 2 then
+          short[#short + 1] = k .. "=" .. r
+        end
+      end
+      -- (all six blank in the map on one frame, together, is the flush rebuilding every line at once: on the
+      -- final v0.56 ROM, battle_runicmonster's six Psychots at f7470, one frame in 1,171, the lines back whole
+      -- the next frame (build/attempts/wt/v056-missing-line/final/six/lab_six_real.log).  Up to 2 such frames in
+      -- a row are allowed; a third is a violation)
+      local allBlank = #short == 6
+      for _, e in ipairs(short) do if not e:find("=map-blank", 1, true) then allBlank = false end end
+      M.hudSixBlank = allBlank and (M.hudSixBlank or 0) + 1 or 0
+      if #short > 0 and not (allBlank and M.hudSixBlank <= 2) then
+        bad[#bad + 1] = string.format("six gauged monsters shown, %d shield-line leads on the screen (missing: %s)",
+          sum.leadsOn or 0, table.concat(short, ","))
+      end
+    end
   end
   if not why then
     local spans = {}
@@ -5649,6 +5682,17 @@ function M.hudScreenWatch()
             S.nogauge, S.bad - fightBad))
         end
         S.hides = {}; S.nogauge = 0
+        -- the six-monster pixel count (M.hudScreenCheck's six arm), per fight
+        local x = S.six
+        if x and x.frames > 0 then
+          local hp = {}
+          for _, r in ipairs(M.sortedKeys(x.hid)) do hp[#hp + 1] = string.format("%s %d", r, x.hid[r]) end
+          M.log(string.format("[hudscreen] six shown: %d frame(s) with six living gauged monsters shown; "
+            .. "six leads found in the pixels on %d, all lines hidden together on %d (%s), fewer than six on %d "
+            .. "(%d of them excused: a sprite over a lead, the script hold, a first frame, or all six blank together for 1-2 frames)", x.frames, x.all,
+            x.together, #hp > 0 and table.concat(hp, ", ") or "none", x.short, x.excused))
+        end
+        S.six = nil
       end
       return
     end
@@ -5674,6 +5718,19 @@ function M.hudScreenWatch()
       S.massMost = math.max(S.massMost or 0, n)      -- the most monsters with one drawn by its line at once
     end
     S.nogauge = (S.nogauge or 0) + (sum.nogauge or 0)
+    if sum.six then
+      local x = S.six or { frames = 0, all = 0, together = 0, short = 0, excused = 0, hid = {} }
+      S.six = x
+      x.frames = x.frames + 1
+      if (sum.leadsOn or 0) >= 6 then x.all = x.all + 1
+      elseif sum.why then x.together = x.together + 1; x.hid[sum.why] = (x.hid[sum.why] or 0) + 1
+      else
+        x.short = x.short + 1
+        local bare = false
+        for _, b in ipairs(bad) do if b:find("six gauged monsters shown", 1, true) then bare = true end end
+        if not bare then x.excused = x.excused + 1 end
+      end
+    end
     S.hides = S.hides or {}
     for k = 0, 5 do
       local r = sum.hidden[k]
@@ -9201,7 +9258,12 @@ function Driver:noLineItem(actor, why)
   local least, leastFrac = nil, 2
   for e = 0, 3 do
     local hp, mx = M.readWord(0x3BF4 + e * 2), M.readWord(0x3C1C + e * 2)
-    if hp > 0 and mx > 0 and hp / mx < leastFrac then least, leastFrac = e, hp / mx end
+    -- (a member not in this battle ($3AA0 bit 0 clear) keeps his HP words but no cursor reaches him:
+    -- codex_ctx's read-half Veldt fight on v0.56's replay seated SABIN out, and a Tonic aimed at him
+    -- parked in target select until the recovery cap, final/red/codex_ctx.run.log)
+    if hp > 0 and mx > 0 and (M.readByte(0x3AA0 + e * 2) & 1) == 1 and hp / mx < leastFrac then
+      least, leastFrac = e, hp / mx
+    end
   end
   if irow == nil or least == nil then return nil end
   -- a driver given no floor of its own (a walk's fights) keeps the field care's (M.CARE_RESERVE)
@@ -22040,14 +22102,17 @@ end
 --   cfg.tag, cfg.species, cfg.line, cfg.move = { cmd, atk } (atk nil: any), cfg.turns, cfg.arm, cfg.landed,
 --   cfg.settle, cfg.settled(W) (optional: frames to watch after the move, 420 by default, ended early once
 --   settled(W) is true)
+--   cfg.bossHp with cfg.write (optional, a DECLARED write): the boss's HP held there from the open until the move is
+--   dispatched, so a member no one commands (UMARO) cannot kill it before its fuse comes; the move's damage is the
+--   game's own (battle_reddragon, v0.56's replay: UMARO felled the Red Dragon before the roll armed)
 --   cfg.holdParty with cfg.write (optional, a DECLARED write): every standing member's HP held at its own maximum
 --   (W.pin.party "max") from the open until the move is dispatched, so a member the move can hurt stands when it
 --   lands however long the party waits for the arming; the pin ends as the move is dispatched, so its damage is the
---   game's own against a full bar.  The boss's HP is not held.
+--   game's own against a full bar.  The boss's HP is held only by cfg.bossHp.
 function M.fuseLanded(cfg)
   local NOWRITE = { byte = function() error(cfg.tag .. " landed: no writes") end,
     word = function() error(cfg.tag .. " landed: no writes") end }
-  local W = M.fuseWatch(cfg.species, cfg.holdParty and cfg.write or NOWRITE)
+  local W = M.fuseWatch(cfg.species, (cfg.holdParty or cfg.bossHp) and cfg.write or NOWRITE)
   local tag = cfg.tag
   local fuses, t0 = 0, nil
   local function say(s) M.log(string.format("[fuse] f%d %s landed: %s", M.frame, tag, s)) end
@@ -22090,8 +22155,8 @@ function M.fuseLanded(cfg)
         local li, lc = lineFrom(W.from)
         M.assertEq(li ~= nil, true, string.format("%s landed: the announce came (fuse %d), with nothing staged", tag,
           fuses))
-        say(string.format("the announce on the boss's turn %d at f%d (HP %d, the game's own)", lc.turn, lc.f,
-          W.cells() and W.cells().hp or -1))
+        say(string.format("the announce on the boss's turn %d at f%d (HP %d, %s)", lc.turn, lc.f,
+          W.cells() and W.cells().hp or -1, cfg.bossHp and "held (declared)" or "the game's own"))
         W.lineAt = li
       end),
       defend(function()
@@ -22115,11 +22180,13 @@ function M.fuseLanded(cfg)
   return M.seqStep({
     M.call(function()
       W.reset(); W.on = true; W.pin = nil; t0 = M.frame
-      if cfg.holdParty then
-        assert(cfg.write, cfg.tag .. " landed: holdParty needs the suite's declared writer (cfg.write)")
-        W.pin = { party = "max", untilMove = function() return landedYet() ~= nil end }
-        say("from the battle's open; the party's HP held at each member's maximum until the move (declared), "
-          .. "nothing else staged")
+      if cfg.holdParty or cfg.bossHp then
+        assert(cfg.write, cfg.tag .. " landed: holdParty/bossHp need the suite's declared writer (cfg.write)")
+        W.pin = { party = cfg.holdParty and "max" or nil, boss = cfg.bossHp,
+                  untilMove = function() return landedYet() ~= nil end }
+        say(string.format("from the battle's open; %s until the move (declared), nothing else staged",
+          cfg.holdParty and "the party's HP held at each member's maximum" or
+          string.format("the boss's HP held at %d", cfg.bossHp)))
       else
         say("from the battle's open; nothing staged, nothing held")
       end
