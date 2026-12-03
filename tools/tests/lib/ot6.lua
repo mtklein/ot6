@@ -560,6 +560,7 @@ function M.requestLoadState(blob)
     req.fired = true
     M.pendingStateReqs = M.pendingStateReqs - 1
     local ok, err = pcall(function() emu.loadSavestate(blob) end)
+    if M.hudScreen then M.hudScreen.nmiDepth = 0 end   -- (M.hudScreenWatch's NMI depth)
     req.ok = ok
     req.error = err
     req.done = true
@@ -5691,9 +5692,13 @@ function M.hudScreenWatch()
     local entry, exit = M.sym("BattleNMI"), M.sym("BattleIRQ")
     rawAddMemoryCallback(function() S.nmiDepth = S.nmiDepth + 1 end, emu.callbackType.exec, entry, entry)
     rawAddMemoryCallback(function() S.nmiDepth = math.max(0, S.nmiDepth - 1) end, emu.callbackType.exec, exit, exit)
-    if emu.eventType.stateLoaded then
-      rawAddEventCallback(function() S.nmiDepth = 0 end, emu.eventType.stateLoaded)
-    end
+    -- (the script's own loads, which fire no stateLoaded, set it to 0 in
+    -- M.requestLoadState: a load from inside an NMI never reaches that
+    -- NMI's exit, and gen_whelk_poweron's seed sweep left the depth at 1
+    -- for good, every main-loop build then counted as the NMI's: the first
+    -- replay of v0.56's review, 156,898 writes from f32848 of whelk_entry.
+    -- Not at startFrame: Mesen fires it inside the battle NMI, before the
+    -- lift, and the count read 0 on battle_hudscreen)
     rawAddMemoryCallback(function(addr)
       if S.nmiDepth == 0 then return end
       S.nmiStage = S.nmiStage + 1

@@ -67,15 +67,17 @@ H.run({ maxFrames = 30000 }, {
     -- garbage and no monster's numeral drew at all, while the thread count
     -- above held (#573 r2)
     H.assertEq((S.numDrawn or 0) >= 1, true, "control: a monster's numeral drew beside its shown line")
+    H.assertEq(S.bad, 0, "INVARIANT: every frame's shield lines are under their monsters, whole or hidden, "
+      .. "clear of numerals")
     -- v0.56 review: the lift runs inside the NMI, so its scratch is its
     -- own; on the hud builder's stage (the numscratch mutant) every lift
-    -- writes the main loop's scratch, whether or not a build was under way
+    -- writes the main loop's scratch, whether or not a build was under way.
+    -- (after the invariant: on numline the lift never runs, so the control
+    -- below would fail first, and the invariant is numline's rule)
     H.log(string.format("[hudscreen] NMI writes: %d to the numeral lift's scratch, %d to the hud builder's stage%s",
       S.nmiLift or 0, S.nmiStage or 0, S.nmiStageFirst and (" (first " .. S.nmiStageFirst .. ")") or ""))
     H.assertEq((S.nmiLift or 0) + (S.nmiStage or 0) >= 1, true,
       "control: the numeral lift ran inside the NMI (a write to its scratch there)")
     H.assertEq(S.nmiStage or 0, 0, "RULE nmi-stage: no write inside the NMI to the hud builder's stage (OT6_HUDSTAGE)")
-    H.assertEq(S.bad, 0, "INVARIANT: every frame's shield lines are under their monsters, whole or hidden, "
-      .. "clear of numerals")
   end),
 })
