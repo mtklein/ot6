@@ -613,6 +613,21 @@ OT6_MORPHBOOST       := $ede4
 OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears OT6_AURABANDS+3)
 .assert OT6_AURAWORK = OT6_MORPHBOOST + 1, error, "the aura's scratch must follow the Morph's boost"
 .assert OT6_AURAWORK + 59 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
+; The damage numeral's lift (Ot6NumLift_ext, ot6_numeral.asm): its four
+; words of scratch (R, t, r, the candidate's edge).  The lift runs inside
+; the battle NMI (BattleNMI -> UpdateSprites -> DrawDmgNumSprites), so its
+; scratch must be bytes no main-loop code uses: the hud builder's stage
+; (OT6_HUDSTAGE), its scratch until v0.56's review, is rebuilt and reused
+; as the anchor search's scratch by Ot6BgHudLine in the main loop, and an
+; NMI landing mid-build put R, t or an edge into a line's cells or its
+; anchor (the final v0.56 replay's survey: wob_south_hunt's line at
+; $543C, wor_passage_hunt's at $015F, wor_kt_guardian's on row 19).
+; These are the aura's own copy temporaries (AW_Y, AW_HB, AW_XY, AW_TA,
+; ot6_aura.asm): NMI-only as well, each written before it is read within
+; one copy, and the aura runs later in the same NMI (Ot6FramePost_ext),
+; after the lift has finished, so the two never hold them at once.
+OT6_NUMLIFT          := OT6_AURAWORK + 36   ; 8 bytes
+.assert OT6_NUMLIFT + 8 <= OT6_AURAWORK + 44, error, "the numeral lift's scratch must end before the aura's band history (AW_HIST)"
 
 ; X-Magic's first spell refused for MP with its second still to come
 ; (ot6_boost.asm, Ot6FizzleDropBoost): a per-character bitmask (----1234,

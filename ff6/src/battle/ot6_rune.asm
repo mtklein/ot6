@@ -1378,10 +1378,10 @@ OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
         beq     @write          ; a blank cell: the sign's to use
         jsr     Ot6IsSignGlyph
         bcc     @same           ; the name's sixth letter: no room
-@write: lda     $01,s
-        sta     a:OT6_SIGN_CELL,x
-        lda     $02,s
-        sta     a:OT6_SIGN_CELL+1,x
+@write: longa                   ; one word store (v0.56 review): the NMI's
+        lda     $01,s           ;   flush reads the cell as a word, and two
+        sta     a:OT6_SIGN_CELL,x ; byte stores let it paint a new glyph
+        shorta0                 ;   in the old attribute for a frame
         lda     $03,s           ; the row
         phx
         longa

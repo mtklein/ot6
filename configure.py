@@ -998,12 +998,12 @@ MUTANTS = {
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
-    "hudclamp": ("@clamp+1=ff", None, None),
+    "hudclamp": ("@clamp+1=ff @anchorfit=8010", None, None),
     # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
     # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
     # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
     # (@clear's bcc two nops)
-    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea", None, None),
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8010", None, None),
     # v0.56: a body with no gauge draws its weaknesses' cells again (the
     # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
     "nogaugeweak": ("@nogaugeweak=80", None, None),
@@ -1013,7 +1013,16 @@ MUTANTS = {
     "pipgone": ("@pipgone+1=0000", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
-    "hudclampmin": ("@clampmin=80", None, None),
+    "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
+    # (each of the three placement mutants above also jumps over the
+    # commit's range test, @anchorfit's bra: v0.56's review made the builder
+    # refuse an anchor off the field, which would hide their bad lines)
+    # v0.56 review: the numeral lift's scratch back on the hud builder's
+    # stage (its four words' addresses, OT6_NUMLIFT+0..+6 = $7EEE09..,
+    # rewritten OT6_HUDSTAGE+0..+6 = $7EEDAA.., in Ot6NumLift_ext up to
+    # @liftend): the lift, inside the NMI, writes the main loop's scratch
+    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=aaed7e Ot6NumLift_ext..@liftend/0bee7e=aced7e "
+                   "Ot6NumLift_ext..@liftend/0dee7e=aeed7e Ot6NumLift_ext..@liftend/0fee7e=b0ed7e", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
     # column 1, under the cursor (Lore's rows start in column 3)
@@ -1246,6 +1255,9 @@ for mutant in ("hudscroll", "pipgone", "hudstage"):
 # (359 frames).  The legs boot their graph fixtures; nothing is published.
 for tag, t, mutant, want in (
         ("hudscreen_numline", "battle_hudscreen", "numline", "clear of numerals"),
+        # v0.56 review: the guards' fight on numscratch: the numeral lift
+        # writes the hud builder's stage inside the NMI
+        ("hudscreen_numscratch", "battle_hudscreen", "numscratch", "RULE nmi-stage: no write"),
         # v0.55 RC review: a hit on five or more targets (EDGAR's volley on
         # five Rhobites, the formation staged) on masslift: its numerals on the lines
         ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),

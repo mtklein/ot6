@@ -5118,6 +5118,9 @@ end
 -- colour-math tint, a fade, a window mask or a sprite over the lead is seen
 -- (those frames are counted as hides, by reason, not judged).
 M.HUD_SHADOW, M.HUD_LEADS = 0xECF1, 0xEE2C
+-- the hud builder's stage (OT6_HUDSTAGE) and the numeral lift's scratch
+-- (OT6_NUMLIFT = OT6_AURAWORK + 36), WRAM offsets (ot6_memory.inc)
+M.HUD_STAGE, M.HUD_NUMLIFT = 0xEDAA, 0xEE09
 -- v0.56 Gold Bear: the battlefield's bg3 rows a line may use (OT6_FIELD_ROWS: row 19 on
 -- is behind the command windows), and how far a line may move off its own
 -- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
@@ -5192,6 +5195,27 @@ function M.hudScreenCheck(buf, width)
     if cur ~= 0 then
       sum.lines = sum.lines + 1
       local col = cur & 31
+      -- v0.56 review: three shapes no placement ever makes, fatal on every
+      -- leg (the rest of this check is a survey outside the legs that opt
+      -- in): an anchor outside the field map (below its base or past its
+      -- end), on a row past 18 (behind the windows), or with its cells past
+      -- column 31.  The builder's search keeps every anchor in rows 0-18,
+      -- columns 2-27 and commits nothing else (Ot6BgHudLine @anchorfit);
+      -- these were the numeral lift's NMI writing the builder's scratch
+      -- mid-search (wor_passage_hunt's $015F, wob_south_hunt's $543C,
+      -- wor_kt_guardian's $5665 on the final v0.56 replay)
+      do
+        local off = cur - base
+        local shape = off < 0 and "below the map base"
+          or off >= 0x400 and "past the map's end"
+          or off >= M.HUD_FIELD_ROWS * 32 and string.format("on row %d", off >> 5)
+          or col + 4 > 31 and "its cells past column 31" or nil
+        if shape then
+          sum.fatal = (sum.fatal or 0) + 1
+          bad[#bad + 1] = string.format("line %d's anchor ($%04X) is off the field map (base $%04X, rows 0-%d, "
+            .. "cells to column 31): %s", k, cur, base, M.HUD_FIELD_ROWS - 1, shape)
+        end
+      end
       local fill, drawn = 0, 0
       for i = -1, 4 do
         local w = emu.readWord((cur + i) * 2, vr)
@@ -5652,6 +5676,36 @@ function M.hudScreenWatch()
   if M.hudScreen.on then return end
   M.hudScreen.on = true
   local shots = OT6_HUDSCREEN_SHOTS == true
+  -- v0.56 review: no write inside the battle NMI touches the hud builder's
+  -- stage (OT6_HUDSTAGE, 12 bytes): the main loop's Ot6BgHudLine stages a
+  -- line's cells there and then searches its anchor with the same words, so
+  -- an NMI landing mid-build that writes them corrupts the line (the numeral
+  -- lift did, until the review).  Fatal on every leg.  The NMI is the span
+  -- from BattleNMI's entry to the rti it falls through to (BattleIRQ),
+  -- counted as a depth so a nested NMI pairs; a loaded state starts at 0.
+  -- The control: the lift's own scratch (OT6_NUMLIFT) is written inside an
+  -- NMI (a numeral lifted over a monster's line).
+  if rawAddMemoryCallback and emu.callbackType and emu.cpuType and emu.memType then
+    local S = M.hudScreen
+    S.nmiDepth, S.nmiStage, S.nmiLift = 0, 0, 0
+    local entry, exit = M.sym("BattleNMI"), M.sym("BattleIRQ")
+    rawAddMemoryCallback(function() S.nmiDepth = S.nmiDepth + 1 end, emu.callbackType.exec, entry, entry)
+    rawAddMemoryCallback(function() S.nmiDepth = math.max(0, S.nmiDepth - 1) end, emu.callbackType.exec, exit, exit)
+    if emu.eventType.stateLoaded then
+      rawAddEventCallback(function() S.nmiDepth = 0 end, emu.eventType.stateLoaded)
+    end
+    rawAddMemoryCallback(function(addr)
+      if S.nmiDepth == 0 then return end
+      S.nmiStage = S.nmiStage + 1
+      if not S.nmiStageFirst then
+        S.nmiStageFirst = string.format("f%d $7E%04X", M.frame, addr & 0xFFFF)
+        M.log(string.format("[hudscreen] f%d an NMI wrote the hud builder's stage at $7E%04X", M.frame, addr & 0xFFFF))
+      end
+    end, emu.callbackType.write, M.HUD_STAGE, M.HUD_STAGE + 11, emu.cpuType.snes, emu.memType.snesWorkRam)
+    rawAddMemoryCallback(function()
+      if S.nmiDepth > 0 then S.nmiLift = S.nmiLift + 1 end
+    end, emu.callbackType.write, M.HUD_NUMLIFT, M.HUD_NUMLIFT + 7, emu.cpuType.snes, emu.memType.snesWorkRam)
+  end
   rawAddEventCallback(function()
     if not M.battleActive() then return end
     M.requestRender()
@@ -5794,6 +5848,14 @@ function M.hudScreenWatch()
           .. " (of " .. sum.live .. " living lines)") or "together again"))
       end
       S.splitCur = split
+    end
+    if sum.fatal then
+      S.fatal = (S.fatal or 0) + 1
+      if not S.fatalFirst then
+        for _, b in ipairs(bad) do
+          if b:find("is off the field map", 1, true) then S.fatalFirst = string.format("f%d %s", M.frame, b); break end
+        end
+      end
     end
     if #bad > 0 then
       S.bad = S.bad + 1
@@ -27818,6 +27880,16 @@ function M.run(opts, steps)
         for _, r in ipairs(M.sortedKeys(S.alone or {})) do al[#al + 1] = string.format("%s %d", r, S.alone[r]); an = an + S.alone[r] end
         M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
+        M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
+          .. "builder's stage, %d frames with a line off the field map", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0))
+        if (S.nmiStage or 0) > 0 or (S.fatal or 0) > 0 then
+          -- v0.56 review: fatal on every leg, opted in or not
+          M.log(string.format("FAIL: [hudscreen] RULE nmi-stage/off-map: %d NMI write(s) to the hud builder's stage "
+            .. "(first %s), %d frame(s) with a line's anchor off the field map (first %s)", S.nmiStage or 0,
+            S.nmiStageFirst or "none", S.fatal or 0, S.fatalFirst or "none"))
+          stopRun(1)
+          return
+        end
         if S.bad > 0 and not OT6_HUDSCREEN then
           -- v0.56: a leg that did not opt in (OT6_HUDSCREEN) runs the watch
           -- as a survey of the whole line: its violations are logged above,

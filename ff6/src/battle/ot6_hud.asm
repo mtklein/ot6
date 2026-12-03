@@ -658,6 +658,26 @@
         bra     @have
 @take:  lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
+        ; v0.56 review: an anchor off the field map is never committed.
+        ; Every anchor the search above makes is in rows 0-18, columns
+        ; 2-27; one that is not was made from corrupted scratch (the
+        ; numeral lift's NMI shared this stage until the review: $015F,
+        ; below the map, sent the flush's six cells outside bg3's map),
+        ; and the flush has no range check of its own (its NMI budget has
+        ; no room).  The line keeps the anchor it had, which passed this
+        ; test or is 0, no line.
+        pha                     ; [1,s] the anchor
+        sec
+        sbc     OT6_MAPBASE
+@anchorfit:                     ; (mutant_rom.py's seam: +0 a bra over the test)
+        cmp     #OT6_FIELD_ROWS*32
+        bcs     @unfit          ; below the map base (wrapped), or row 19 on
+        and     #$001f
+        cmp     #$0002
+        bcc     @unfit          ; column 0 or 1
+        cmp     #$001c
+        bcs     @unfit          ; column 28 on: cells past column 31
+        pla
         cmp     OT6_SHADOW,x
         beq     @keep           ; unchanged: write nothing at all
         sta     OT6_SHADOW,x    ; adopt (atomic word: the enable
@@ -667,6 +687,8 @@
                                 ;   blanks the vacated cells)
 @keep:  shorta0
         rts
+@unfit: pla
+        bra     @keep
 .endproc
 
 ; monster slot (0-5) -> its bit in the $201e "monsters shown" mask. slot s is
