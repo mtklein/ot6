@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "a331f79a98c157b96847d82424e3c36da6437253a449bdb5e66291f70d4cd601",
+  "sha256": "12bc8d8373c2ed6ed3c159a10abe137078cc834826e62c88e069dc5d3b18096d",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "a331f79a98c157b96847d82424e3c36da6437253a449bdb5e66291f70d4cd601",
-    "generator_sig": "dbcd494fd26a64b6e277851e2957f1b9b5586bab0deb222df57e9baeffafd770 gen_zozo2_arrival",
+    "payload_sha256": "12bc8d8373c2ed6ed3c159a10abe137078cc834826e62c88e069dc5d3b18096d",
+    "generator_sig": "86b3e5d993a37633e733eea529f35692de0833eaa916f0cdb8bbd648a14f1efd gen_zozo2_arrival",
     "ancestors": [
       {
         "path": "build/states/figaro_submerged.stamp",
-        "sha256": "4e7fc023f7538deb463c72f2d8b4f013b1c174724c87e800bac80b929c916d76"
+        "sha256": "837f54138c385f046837c3e60aab047ab038b23be990333c8d092b0796a2ffdb"
       }
     ]
   }

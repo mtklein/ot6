@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "74ab38293ad8bdba7c24e5c5df637876774874cb6918f588c1aa54f5044ae942",
+  "sha256": "18bb5465f5be26a439d52974bac3a57093b7e30f658c77009b4c4da1671f91f9",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "74ab38293ad8bdba7c24e5c5df637876774874cb6918f588c1aa54f5044ae942",
-    "generator_sig": "d7ad19e09ad4e79603551c221611b5d3e9e81cb1d00645df88f13221b41b9e57 gen_terra_returned_checkpoint",
+    "payload_sha256": "18bb5465f5be26a439d52974bac3a57093b7e30f658c77009b4c4da1671f91f9",
+    "generator_sig": "ffc397b6b4ba003593ae36f7e5411a2f70283c2b9683cbb8fa8f18107c3fc59f gen_terra_returned_checkpoint",
     "ancestors": [
       {
         "path": "build/states/n128_won.stamp",
-        "sha256": "7672fb71d4432c5e15f60b6e6193e891f9b49eb5f14041c06a9812dbf880550f"
+        "sha256": "3ccaef5d5e99aa6b27982aa8918f1f530bfb3895004d74e3b1b17fb83f60c50f"
       }
     ]
   }

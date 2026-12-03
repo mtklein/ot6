@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "9d510908360b1b0f067e202f8f44d2d2e80009c4bccb88b8380e85c088aa05e0",
+  "sha256": "fb91284f41907d07a9b6a79573e9fd0b1b063f2983d89db660fd1fb32ce2cb43",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "9d510908360b1b0f067e202f8f44d2d2e80009c4bccb88b8380e85c088aa05e0",
-    "generator_sig": "9eadeb9b5f7f9a424b3749c4449b6adf7e0f0cf057834f4ca1ce82b9b9a2a072 gen_sabin_magitek",
+    "payload_sha256": "fb91284f41907d07a9b6a79573e9fd0b1b063f2983d89db660fd1fb32ce2cb43",
+    "generator_sig": "536b078a4e466b980d6284e47a11d246338e7fa5f1eb4eb9030f9359073c16f1 gen_sabin_magitek",
     "ancestors": [
       {
         "path": "build/states/doma_defended.stamp",
-        "sha256": "7ea6d5dff2f87e004ac8b453258be5d7b0929c1a9d245f55e7415e178e7c06b5"
+        "sha256": "cccb995599f02b0742eb1c9677ab2d7981d358cdb8f834c9f232a3db14abd09e"
       }
     ]
   }

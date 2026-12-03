@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "330ce48d73af187d02b34b0e4e68311363a827e3cf227a3942fb5201dcaa27ab",
+  "sha256": "82faf14e136184007084849e901b0504bbed29d1666c8210ae8c8955d2a1cac4",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "330ce48d73af187d02b34b0e4e68311363a827e3cf227a3942fb5201dcaa27ab",
-    "generator_sig": "4e6b15c4e038b527c3a01c4d7a2a5742f614820ff97e9e58f973513cf333b0b9 gen_wor_kt_plates build/checkpoints/wor-kt-goddess-v1/manifest.json build/checkpoints/wor-kt-goddess-v1/wor-kt-goddess.sram",
+    "payload_sha256": "82faf14e136184007084849e901b0504bbed29d1666c8210ae8c8955d2a1cac4",
+    "generator_sig": "09c489a8485977c79e3680098c58eeda06839dd609bc57bf8549467a7053151e gen_wor_kt_plates build/checkpoints/wor-kt-goddess-v1/manifest.json build/checkpoints/wor-kt-goddess-v1/wor-kt-goddess.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-kt-goddess-v1/manifest.json",
-        "sha256": "03363eee12e1197505193def420aa1ad345935e9b28388c830755ac41099b891"
+        "sha256": "efdcbab56f7fc12e66fa00da4ff25addafec1288e1bca5afb67be6e42d8a21af"
       }
     ]
   }

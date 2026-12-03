@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "af16638d2b9d5854d38d3aae1f4aac4bd9ad50865bcadeef2a8bb78b0ca57a52",
+  "sha256": "0069aed3788dbd9ddee505920d4b6ced32005e0e634105ecec35d40e2fd1236b",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "af16638d2b9d5854d38d3aae1f4aac4bd9ad50865bcadeef2a8bb78b0ca57a52",
-    "generator_sig": "d7dfa99f02fd5fd6124c2b2611709909af97664cb92b6e4617a60b475ab203c5 gen_tunnelarmr",
+    "payload_sha256": "0069aed3788dbd9ddee505920d4b6ced32005e0e634105ecec35d40e2fd1236b",
+    "generator_sig": "1fcd404b10a45747bc86e8a8788503c7a6ff086325ce63af6291ec00895c5708 gen_tunnelarmr",
     "ancestors": [
       {
         "path": "build/states/celes_freed.stamp",
-        "sha256": "a15b3c628e5feba4b318f5ab5d2dfc8b5467a0bae08f4ac4b9c7d1db2278b4a2"
+        "sha256": "e7c98f9f3fb67a1e94d3994493da8e1a3335b0a0830e9a36f58fa41baca3e7be"
       }
     ]
   }
