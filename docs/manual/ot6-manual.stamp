@@ -1,5 +1,5 @@
 # written by tools/manual/build.py; `build.py --check` compares it with the tree
-inputs f93affca6cd3429bff5bd98feff1cd91fbd75bda4185702c8293aefd69f1a813
-version 0.55
-pdf 54b29d48a5f795412fa7a981f865dde56abfe0d245b0b3fd5dac97390fe0e23c
-booklet aec818e3484c72f55452760addf57cc85979ea4dc4ceec6237f7388d70fa4dbe
+inputs 7ac75cdcc15c96e76adb2f5683818b5c14a3354543152acfa2d4036aec0561f0
+version 0.56
+pdf 082113f8ddf9254bea1325cffcabd532a6bdb7adeefbfc2a9147ca9aefb89fd9
+booklet ab1f9f05455f1205e7b5ff645651976dc3f45ce0d2c444c2f98ac781203cc736
