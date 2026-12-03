@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "18bb5465f5be26a439d52974bac3a57093b7e30f658c77009b4c4da1671f91f9",
-  "generator_sig": "ffc397b6b4ba003593ae36f7e5411a2f70283c2b9683cbb8fa8f18107c3fc59f gen_terra_returned_checkpoint",
+  "payload_sha256": "4d2ce4d3b769193bd26eea993df839c90ba2a8928e885690c9cf12337fb9424f",
+  "generator_sig": "3a7ac5b5d0dfbdb74c4977055f49ddc7f9923e695287a0b2b5c90b1856a9c967 gen_terra_returned_checkpoint",
   "ancestors": [
     {
       "path": "build/states/n128_won.stamp",
-      "sha256": "3ccaef5d5e99aa6b27982aa8918f1f530bfb3895004d74e3b1b17fb83f60c50f"
+      "sha256": "0be3865a739a797f313d86b601b63baf6ec0dd04fe8088ffb9d1d1ec60865717"
     }
   ]
 }

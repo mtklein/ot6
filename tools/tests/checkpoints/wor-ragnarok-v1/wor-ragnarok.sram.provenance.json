@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "69eaa0d36161ca4b115b015b56b6dfe3093fae94b419e7e7f9b200a675f494b8",
-  "generator_sig": "8dbb6da89667b90f0ea07986a270ef59d1576b934d9ca4ee05865b09519e3b3d gen_wor_ragnarok build/checkpoints/wor-locke-v1/manifest.json build/checkpoints/wor-locke-v1/wor-locke.sram",
+  "payload_sha256": "bbb63fa5c036c09fd12ba3c1affb315621ef15ab8a384076b7fcbeb98d8085e8",
+  "generator_sig": "edc93fbb42cfda9707477728ddb843705ad0865d7668eac0f8f3f493be92d93c gen_wor_ragnarok build/checkpoints/wor-locke-v1/manifest.json build/checkpoints/wor-locke-v1/wor-locke.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-locke-v1/manifest.json",
-      "sha256": "10aa6b04b543136b5d7c230b3c65f09a8b35222c6bf217f152cb9648710230f9"
+      "sha256": "21e6f5e28ab06a4f421cf44bb12992edf696e2bb80df9013253da4b9f60c66fd"
     }
   ]
 }
