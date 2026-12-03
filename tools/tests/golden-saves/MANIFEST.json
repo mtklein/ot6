@@ -425,6 +425,34 @@
           "sha256": "330ce48d73af187d02b34b0e4e68311363a827e3cf227a3942fb5201dcaa27ab"
         }
       ]
+    },
+    {
+      "version": "v0.56",
+      "zip": "ot6-v0.56.zip",
+      "zip_sha256": "ef117ff5b604e9ec0939d17957b8c2b60869a6254864976b19b6de3bd082974d",
+      "esper": "signed",
+      "fixtures": [
+        {
+          "key": "esper-mtn-save-v1",
+          "file": "24 - Esper Mountain, save point.srm",
+          "sha256": "6134e152272fb5827acc67be544b34506d40fdfc7c65ff77e1c5a19f1844ab5b"
+        },
+        {
+          "key": "kolts-summit-v1",
+          "file": "03 - Mt. Kolts, summit save point.srm",
+          "sha256": "cc5358d6361edb23c71b23c0551351b2d31f960e03bcde451f5e26af45dbc637"
+        },
+        {
+          "key": "wor-cyan-v1",
+          "file": "42 - The Falcon, after the Storm Dragon.srm",
+          "sha256": "ab55c82cd19adfd99ddfb457ce89903ef56cc95c4ae024c855d22e34749abadb"
+        },
+        {
+          "key": "wor-kt-plates-v1",
+          "file": "70 - Kefka's Tower, two parties on the plates (before Kefka).srm",
+          "sha256": "2cd31508f562db621ce74148803919d1fbeb8483738d2ac458db2ad5182bba63"
+        }
+      ]
     }
   ]
 }
