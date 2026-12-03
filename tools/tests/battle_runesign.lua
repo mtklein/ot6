@@ -163,28 +163,40 @@ end
 -- play that made the fixture: on the gate's tunnelarmr_entry her list's
 -- cursor stood on her Ice blade, and a blind "down, A, A, A" took the blade,
 -- not Runic): the command window's cursor ($890F) to the Runic command
--- ($0B), A; in the list ($7BC2 $30, cells at $4005 + 3i) the kit cursor
--- (H.kitStep) to Runic ($D0) until an absorb has been followed, then to her
--- first blade row ($D1-$D8), A; at target select ($38) A.  Everyone else:
--- Defend (Right turns Fight into Def., A takes it).
+-- ($0B), A; in the list (cells at $4005 + 3i) the kit cursor (H.kitStep) to
+-- Runic ($D0) until an absorb has been followed, then to her first blade
+-- row ($D1-$D8) she has the MP for (Runic again while she has not: an
+-- absorb pays her), A; at target select ($38) A.  The list is open while
+-- the window's mode ($6168) is 7, the Rune Knight's: its input state is
+-- $30 for a frame and then the menus' shared idle $01, so $7BC2 alone
+-- reads the open list as the command window (the v0.56 line's red: every
+-- A went to the list's cursor, which stood on Runic).  The blade is tried
+-- on at most BLADE_TURNS of her turns.  Everyone else: Defend (Right turns
+-- Fight into Def., A takes it).
 local RUNIC_CMD, ROW_RUNIC = 0x0B, 0xD0
+local BLADE_TURNS = 4
+local bladeTurns = 0
 local streak, seqn, idx, idle = 0, nil, 1, 0
 local function celesPress(a)
   local st = H.readByte(0x7BC2)
   if st == 0x38 then return { "a" } end
-  if st == 0x30 then
-    local want
+  if st == 0x30 or H.readByte(0x6168) == 7 then
+    local want, runic
+    local mp = H.readWord(0x3C08 + 2 * a)
     for i = 0, 7 do
       local id = H.readByte(0x4005 + i * 3)
-      if (not have() and id == ROW_RUNIC) or (have() and id > ROW_RUNIC and id < ROW_RUNIC + 9) then
-        want = i; break
+      if id == ROW_RUNIC then runic = runic or i end
+      if have() and not want and id > ROW_RUNIC and id < ROW_RUNIC + 9
+          and H.readByte(0x4006 + i * 3) <= mp then
+        want = i
       end
     end
-    H.assertEq(want ~= nil, true, have() and "CELES's list holds a blade row (her own Ice: $D2)"
-      or "CELES's list holds Runic ($D0)")
+    want = want or runic
+    H.assertEq(want ~= nil, true, "CELES's list holds Runic ($D0)")
     local step = H.kitStep(a, want)
     if step then return { step } end
-    if have() then
+    if have() and want ~= runic then
+      bladeTurns = bladeTurns + 1
       bladePicked = 1 << (H.readByte(0x4005 + want * 3) - ROW_RUNIC - 1)
       H.log(string.format("[runesign] f%d CELES takes her list's row %d ($%02X)", H.frame, want,
         H.readByte(0x4005 + want * 3)))
@@ -235,7 +247,10 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(H.formationHas({ [0x0104] = true }), true, "control: the fight is TunnelArmr ($0104)")
     H.assertEq(seat() ~= nil, true, "control: CELES is in the party (tunnelarmr_entry)")
   end),
-  H.driveUntil(function() return haveBlade() or not H.battleLoadStarted() or H.partyWipedInBattle() end, 50000, {
+  H.driveUntil(function()
+    return haveBlade() or (bladeTurns > BLADE_TURNS and not cur) or not H.battleLoadStarted()
+      or H.partyWipedInBattle()
+  end, 50000, {
     H.call(function() H.setPad(pulse()) end),
     H.waitFrames(6),
     H.call(function() H.setPad({}) end),
@@ -245,6 +260,7 @@ H.run({ maxFrames = 60000 }, {
     H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
+    H.log(string.format("[runesign] CELES took a blade row on %d turn(s) (bound %d)", bladeTurns, BLADE_TURNS))
     H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign (as her action ended)")
     local els = {}
     for _, a in ipairs(arms) do els[lowBit(a.rune)] = true end
