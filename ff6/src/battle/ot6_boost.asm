@@ -726,8 +726,13 @@ ended:  jml     Ot6BladeEnd     ; the stance ends, and a RunicBlade with it
 ; called from FightAttack right after the vanilla swing count lands in
 ; $3a70 (1, or 7 with offering). swings alternate hands and empty-hand
 ; swings whiff, so +2 swings per pending bp = +1 real hit for a
-; one-weapon character, and a genji-glove pair swings both hands
-; again, doubling the bonus as it doubles everything else.
+; one-weapon character.  With two weapons (a Genji Glove, Crusader's rank 5)
+; the added swings are the first hand's alone (#587; owner, 2026-12-04: "boost
+; the first hand, but the shield hand doesn't get boosts"): the off hand keeps
+; vanilla's swings (one, or the Offering's four) and sits the added pairs out
+; as an empty hand does (OT6_EXTRASW, Ot6SwingPower below).  Which weapon that
+; is is the player's, by the hand they equip it in.  Capture and Mug (Cmd_06)
+; run here too, so the rule is theirs; so is a Mimic's copy of any of them.
 ;
 ; A Rage never swings extra (owner ruling, "boost pays once"): its boost
 ; bought the coin's certainty (Ot6RageCoin, OT6_RAGETIER) and nothing else.
@@ -775,8 +780,36 @@ spend:  asl                     ; two swings per bp
         clc
         adc     $3a70
         sta     $3a70
+        lda     OT6_BOOST_REVEALED,x
+        asl
+        sta     OT6_EXTRASW     ; #587: the last 2 * bp passes are the boost's
         jsl     Ot6PassesAdded  ; #545: passes stay on the aim (ot6_passes.asm)
 done:   rtl
+.endproc
+
+; [ a weapon swing's battle power, 0 for a swing the off hand sits out (#587) ]
+;
+; jsl from ExecAttack for its `lda $11a6`, right after _c2299f loaded the
+; swinging hand; the caller's `jeq` skips a pass with no power, as it does an
+; empty hand's.  The off hand sits out the passes a boost added while the
+; first hand holds a weapon ($3b68, its battle power, is 0 for an empty hand
+; or a shield beside one); a weapon held alone takes the boost in either hand.
+; Passes alternate, $3a70 even = the left hand.
+; a8/i8, db=$7e, x = the attacker.  out: A and Z.  preserves X and Y.
+.proc Ot6SwingPower
+        .a8
+        lda     $3a70
+        cmp     OT6_EXTRASW
+        bcs     @full           ; one of vanilla's passes (or no Fight's boost)
+        lsr
+        bcs     @full           ; the first hand's
+        lda     $3b68,x
+        beq     @full           ; no weapon there: the other is the only one
+@offhand:                       ; (mutant_rom.py's seam: the load)
+        lda     #$00
+        rtl
+@full:  lda     $11a6
+        rtl
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -815,8 +848,8 @@ done:   rtl
 ;            ot6_memory.inc for the numbers and the logs.
 ;   how much -- the whole bank, capped at 3 because Ot6Boost caps every spend
 ;            at 3 while the bank caps at 5.  Three pips is +6 swings, so 4
-;            landed hits with one weapon and 8 with a Genji pair -- four or
-;            eight shield-chip opportunities off one provoked swing.  It
+;            landed hits with one weapon and 5 with a Genji pair (#587) --
+;            four or five shield-chip opportunities off one provoked swing.  It
 ;            costs BP and no MP: Fight is free, Ot6BoostDmg exempts command
 ;            $00/$06 from the damage multiplier, and Ot6AbilityCost and
 ;            Ot6QueueFold both ran at queue time, long before this.

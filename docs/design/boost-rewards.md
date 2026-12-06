@@ -82,13 +82,32 @@ x2.5 and the chance verbs' flat price.
 
 ## What a boost point buys
 
+**Two weapons (#587, v0.57).** The owner, from play on v0.56 (2026-12-04):
+"boost the first hand, but the shield hand doesn't get boosts." A boosted
+Fight, Capture or Mug adds one swing a point from the weapon in the first
+(right) hand; the one in the shield (left) hand keeps FF6's one. Which is
+which is the player's, by the hand they equip it in, so a Thief Knife in the
+left hand tries one steal a Fight and in the right one a swing. The Offering's
+eight swings gain one a point from the first hand. Crusader's rank 5 and a
+Mimic's copy follow the same rule; a weapon held alone takes the boost in
+either hand; Blitz and SwdTech never counted hands. LOCKE at level 27,
+MithrilBlade and MithrilKnife, one shieldless body (`battle_mainhand`, one
+draw each):
+
+| boost | v0.56: swings, damage | v0.57: swings, damage |
+|---|---|---|
+| 1 | 2 + 2, 656 | 2 + 1, 499 |
+| 2 | 3 + 3, 1014 | 3 + 1, 680 |
+| 3 | 4 + 4, 1328 | 4 + 1, 841 |
+| 2, with the Offering | 6 + 6, 1111 | 6 + 4, 942 |
+
 A point buys more of what the action already does, never a new kind of
 effect (guidelines: "Boost pays once"). The shipped examples, which every
 proposal below copies:
 
 | family | a point buys | shipped on |
 |---|---|---|
-| swings | two more swings of the same weapon | Fight, Capture, Mug (`Ot6FightBoost`) |
+| swings | one more hit a point, from the first (right) hand's weapon (#587) | Fight, Capture, Mug (`Ot6FightBoost`, `Ot6SwingPower`) |
 | passes | one more pass of the same action, each its own hit and chip | Coin Toss, Hired Help, GP Rain, Umaro's Throw, Jackpot's two rolls |
 | tier | the next spell of the line, at that spell's own price | Fire/Ice/Bolt, Poison→Bio, Cure, Life, Slow→Slow 2, Haste→Haste2 (`Ot6FoldTbl`); SwdTech's window |
 | multiplier | x2/x4/x8 on the number the action produces | everything else with a number: Blitz, Tools, Lore, Dance steps, Throw, Jump, Trickshot, items that heal (`Ot6BoostDmg`) |

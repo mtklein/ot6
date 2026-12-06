@@ -262,10 +262,9 @@ H.run({ maxFrames = 3000 }, {
         bp, passes, passes // 2))
       H.assertEq(o, 0, "one weapon: the off hand lands nothing")
       m, o = H.fightHits(2, bp)
-      H.assertEq(m + o, passes, string.format(
-        "a Genji pair, %d BP: %d swings, all %d landing, %d a hand",
-        bp, passes, passes, passes // 2))
-      H.assertEq(m == o, true, "a Genji pair splits its passes evenly")
+      H.assertEq(m, passes // 2, string.format(
+        "a Genji pair, %d BP: the first hand lands %d of the %d passes", bp, passes // 2, passes))
+      H.assertEq(o, 1, "and the off hand one, at any boost (#587; battle_mainhand measures it in play)")
     end
     -- and the shape the driver actually asks for: hands is a COUNT, so a
     -- caller still passing the old boolean is refused rather than answered

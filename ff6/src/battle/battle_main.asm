@@ -6504,6 +6504,7 @@ _initanima:
         stz     $3a72       ; clear battle script command queue pointer
         stz     $3a70       ; clear number of attacks (0 = 1 attack)
         stz     OT6_PASSRETARGET ; ot6: and no passes OT6 added (ot6_passes.asm)
+        stz     OT6_EXTRASW     ; ot6 #587: nor swings a boost added
         longa
         stz     $3a32       ; clear pointer to battle script data
         stz     $3a34       ; clear counter for damage variables
@@ -8403,7 +8404,8 @@ ExecAttack:
         inc
         lsr
         jsr     _c2299f
-        lda     $11a6
+        jsl     Ot6SwingPower   ; ot6 #587: `lda $11a6`, or 0 for the off hand
+                                ;   on a swing a boost added
         jeq     @3275       ; jump if no damage
         lda     $b5
         cmp     #$06

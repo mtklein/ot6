@@ -131,7 +131,7 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 
 | You boost | A point buys |
 |---|---|
-| Fight, Mug, Capture | one more hit with each weapon in hand, for no MP |
+| Fight, Mug, Capture | one more hit per point, for no MP |
 | Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste, and Celes's blades of those elements | the next stronger spell: one point casts Fire 2, two points Fire 3. A third point adds nothing. You pay the MP of the spell you cast. |
 | An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item | double the number for 1 point, 4x for 2, 8x for 3 |
 | Steal, Slot, Rage, the start of a Dance | better odds; the third point makes it certain |
@@ -603,7 +603,10 @@ one:
 | Umaro | Blunt (bare fists, Bone Club) | none | Charge, Throw: Blunt |
 | Gogo | Blunt (rods; Flail, Morning Star) | Dagger, the same weapons as Strago | those of the command Gogo uses |
 
-- With the Genji Glove, each hand hits with its own weapon's type.
+- With the Genji Glove, each hand hits with its own weapon's type. A boost
+  adds hits from the right hand's weapon only. The left hand, where a shield
+  goes, hits once as in FF6, so choose which weapon goes in which hand. A Thief
+  Knife in the left hand gets one chance to steal per Fight.
 - The Fixed Dice and the Heal Rod remove no shields.
 - Whoever wears the Dragoon Boots can equip any spear (Umaro cannot). Take
   the boots off and the spear comes off with them.

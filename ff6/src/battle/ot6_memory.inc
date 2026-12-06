@@ -813,6 +813,11 @@ OT6_PIPLATE          := OT6_TINT + 1
 OT6_GIFTLATE         := OT6_TINTELEM + 1
 OT6_UNDERLATE        := OT6_TINTELEM + 3
 OT6_STILLLATE        := OT6_TINTELEM + 5
+; #587: the passes of the Fight now resolving that a boost added, two a point
+; (Ot6FightBoost): the count runs down, so a pass with $3a70 below this is one
+; of them, and the off hand sits it out (Ot6SwingPower).  OT6_TINTELEM's last
+; odd byte; cleared with OT6_PASSRETARGET at every action's start and end.
+OT6_EXTRASW          := OT6_TINTELEM + 7
 .assert OT6_TINT = OT6_PIPRR + 1, error, "the painter's state must follow the flush's row turn"
 .assert OT6_TINTELEM = OT6_TINT + 8, error, "the Tint colours must follow the Tint turns"
 .assert OT6_GIFT = OT6_TINTELEM + 8, error, "the gift mask must follow the Tint colours"

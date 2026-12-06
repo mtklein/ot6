@@ -4594,7 +4594,9 @@ end
 --   hand's battle power is 0, which takes the "jump if no damage" exit.
 --
 -- So a one-weapon character swings 2 + 2*BP times and lands 1 + BP of
--- them; a Genji-glove pair lands all of them, 1 + BP per hand.  The
+-- them.  A Genji-glove pair lands 1 + BP from the first (right) hand and
+-- one from the other: the off hand sits out the swings a boost adds (#587,
+-- Ot6SwingPower).  The
 -- driver wants LANDED hits everywhere -- a chip is per landed hit, and so
 -- is damage -- so the swing count is exposed only under a name that says
 -- what it is, and nothing but the ROM checks calls it.
@@ -4610,8 +4612,8 @@ end
 
 -- Landed hits a boosted Fight makes, (main hand, off hand).  `hands` is
 -- how many of them hold a weapon -- 1 or 2, READ off the character record
--- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: a Genji Glove
--- pair doubles this exactly as it doubles everything else.  It is a count
+-- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: with a Genji Glove
+-- pair the off hand adds its one hit at any boost (#587).  It is a count
 -- and not a boolean on purpose, so a caller that still thinks this
 -- function takes `twoWeapons` fails here instead of silently asking for
 -- the one-hand answer.
@@ -4620,7 +4622,9 @@ function M.fightHits(hands, boost)
     "fightHits(hands, boost): hands is the number of ARMED hands, 1 or 2 "
     .. "(got " .. tostring(hands) .. ")")
   boost = boost or 0
-  if hands == 2 then return 1 + boost, 1 + boost end
+  if hands == 2 then
+    return 1 + boost, 1
+  end
   return 1 + boost, 0
 end
 
@@ -8936,8 +8940,8 @@ end
 -- that hand's chips per hit -- a chip is per landed hit, and the half of
 -- a one-weapon character's swings that the empty hand takes lands
 -- nothing (M.fightHits, #235).  LOCKE's Genji pair of ThunderBlade
--- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 3 hits, six
--- chips on a slash|pierce-weak gauge -- Nerapa's five, in one action;
+-- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 1 hits (#587),
+-- four chips on a slash|pierce-weak gauge;
 -- one of those blades alone at 2 BP swings six times and lands three.
 -- A hand whose weapon's element the slot's body absorbs chips nothing: the hit heals it (M.absorbedHand).
 local function fightChips(actor, slot, boost)
@@ -10720,8 +10724,8 @@ end
 -- fightChips -> hitChips, which reads RV_CLASS / RV_ELEM (BATTLE.RV_CLASS /
 -- RV_ELEM, the bytes the HUD draws), so an unrevealed axis counts for
 -- nothing -- the driver aims at a key it can SEE, exactly as a blind player
--- does, and a Genji Glove pair counts twice because fightChips already
--- doubles it.  makePlan hands this to a plain Fight as plan.aim, and the
+-- does, and a Genji Glove pair's off hand counts its one hit because
+-- fightChips already does (#587).  makePlan hands this to a plain Fight as plan.aim, and the
 -- ST_TGT steer aims the cursor there through the focus graph.
 --
 -- Returns nil wherever there is nothing to steer for, leaving the engine's

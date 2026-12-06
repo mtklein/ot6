@@ -932,6 +932,9 @@ for fx in golden_fixtures:
 MUTANTS = {
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #587: the off hand takes a boost's swings too (v0.56's rule): the sitting-
+    # out load becomes a branch over its rtl
+    "offhand": ("@offhand=8001", None, None),
     # #585: the row called Portrait again
     "oldportrait": ("Ot6PaintName+10=8fa8abadab9aa2adffff", None, None),
     # #586: a Painter row's canvas loaded whatever its subject says
@@ -1293,6 +1296,8 @@ for tag, t, mutant, want in (
         ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
         # #579: every converted list scrolled and boosted, on listring
         ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #587: a boosted two-weapon Fight on offhand
+        ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas
         ("paintcanvas_canvas", "battle_paintcanvas", "canvas", "RULE canvas"),
         # #580: each display's own mutant, red at its own action
