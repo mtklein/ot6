@@ -844,4 +844,51 @@ OT6_REFLCASTER       := $ef1e
 OT6_RUNEADD          := $ef1f
 .assert OT6_RUNEADD = OT6_REFLCASTER + 1, error, "the rune's added bits must follow the bounce's caster"
 .assert OT6_RUNEADD <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
+
+; What the HUD last drew from (#583, ot6_hud.asm "what is rebuilt when").
+; The main loop used to rebuild every shield line, search every line's row
+; and stage every boost cell on every tick: 71 of the ~110 scanlines six
+; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
+; tick compares the state the display is made from with the copies here and
+; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
+; writes these.  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; The range $ef20-$f11f is the rest of the free range named above.
+OT6_LK               := $ef20
+OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
+                                        ;   drawn ^ $ff, revealed elements
+OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
+OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses (and, unused, the
+                                        ;   halved elements beside them)
+OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
+OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
+                                        ;   sprite's column, its last row
+OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
+                                        ;   _UNDERPAINT
+OT6_LK_PLACE         := OT6_LK+63       ; nonzero: the lines' rows are to be
+                                        ;   searched on the next quiet tick
+OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
+OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
+OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage
+OT6_PK               := OT6_LK+67       ; 8 words: what the boost cells were
+                                        ;   staged from (Ot6PipStage)
+OT6_PK_FORCE         := OT6_PK+16       ; the last tick staged every row
+OT6_PK_PULSE         := OT6_PK+17       ; its pulsing character, + 1 (0 none)
+OT6_LK_SIZE          = 92               ; (even: InitBP clears words, and the
+                                        ;   halo's five below with them)
+.assert OT6_LK = OT6_RUNEADD + 1, error, "the HUD's keys must follow the rune's added bits"
+; The halo's standing budget (#583, ot6_aura.asm).  NMI only, as the aura's
+; scratch is: the main loop never touches these, nor the NMI those above.
+OT6_HALO             := OT6_PK_PULSE+1
+OT6_HALO_SLOT        := OT6_HALO+0      ; whose budget it is: the character's
+                                        ;   slot + 1, 0 none yet
+OT6_HALO_TOP         := OT6_HALO+1      ; copies its top half's fullest band has
+OT6_HALO_BOT         := OT6_HALO+2      ;   room for, and its bottom half's
+OT6_HALO_END         := OT6_HALO+3      ; the frame's sprites ($71) as that
+                                        ;   count began
+OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
+                                        ;   (entry * 4; 0 = start a new one)
+OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
+.assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
+.assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"
+.assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

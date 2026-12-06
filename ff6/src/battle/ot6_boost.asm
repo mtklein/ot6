@@ -188,6 +188,12 @@
         inx                             ; zeroed above), read before written
         cpx     #$0022                  ; after power-on (uninit_waivers.txt)
         bcc     @clr3
+        ldx     #$0000          ; #583: no line drawn, nothing staged yet
+@clr4:  sta     f:$7e0000+OT6_LK,x
+        inx
+        inx
+        cpx     #OT6_LK_SIZE
+        bcc     @clr4
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr
                                         ;   loop covered them)

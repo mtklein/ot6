@@ -188,6 +188,31 @@
         rtl
 .endproc
 
+; [ what is rebuilt when (#583) ]
+;
+; The battle loop has one frame for a tick's work, and the NMI takes 120-170
+; of its 262 scanlines: a tick that runs past the next vblank waits for the
+; one after it, and the whole battle (animations, gauges, menus) slows.  So a
+; tick redoes a piece of the display only when something it is made from has
+; changed, found by comparison, not by a flag each writer would have to set:
+; whatever moved a gauge, a weakness, a reveal or a sprite, the tick sees it
+; and the display changes on the tick it would have changed on before.
+;   a line's cells (Ot6BgHudLine): the gauge to draw (held or live, #539),
+;     the weaknesses and reveals of both axes, the full gauge, the painter's
+;     masks (#538), or the line coming back;
+;   the lines' rows (Ot6HudPlace, all six, lower slots first): any shown
+;     sprite's row or column, the field map's base, or a line coming or
+;     going.  Never while a battle script runs (OT6_SCRIPTBUSY): the change
+;     is found on the first tick after it;
+;   the marks before the emblem (Ot6MarkStage): every tick for a slowed or
+;     stopped body, and for every line while any mark is up or held, or a
+;     fuse stands in the battle;
+;   the boost cells: Ot6PipStage.
+; A shown line with nothing new costs about one scanline (from ten), and the
+; row search nothing.
+;
+; tick per slot: y = slot offset (0,2..10), a8/i16, db=$7e.
+
 .proc Ot6BgHud_ext
         .a8
         .i16
@@ -205,21 +230,188 @@
         lda     $897b
         and     #$00fc
         xba                     ; << 8 == (>>2) << 10
-        sta     f:$7e0000+OT6_MAPBASE
+        cmp     OT6_MAPBASE
+        beq     :+
+        sta     OT6_MAPBASE
+        jsr     Ot6HudReplace
+:       ; the painter's masks colour the gauges (#538)
+        lda     OT6_STILLMARK   ; and OT6_STILLHELD
+        cmp     OT6_LK_PAINT
+        bne     @paint
+        lda     OT6_STILLHELD   ; and OT6_UNDERPAINT
+        cmp     OT6_LK_PAINT+1
+        beq     @painted
+@paint: lda     OT6_STILLMARK
+        sta     OT6_LK_PAINT
+        lda     OT6_STILLHELD
+        sta     OT6_LK_PAINT+1
         shorta0
-        ldy     #$0000          ; monster slot offset
-        ldx     #$0000          ; shadow byte offset
-@slot:  jsr     Ot6BgHudLine
+        ldy     #$000a
+:       lda     OT6_LK_GR,y
+        beq     @pnext          ; no line
+        lda     #$01            ; no gauge reads $fe: every line is rebuilt
+        sta     OT6_LK_GR,y
+@pnext: dey
+        dey
+        bpl     :-
         longa
-        txa
-        clc
-        adc     #$000e
-        tax
-        shorta0
-        iny
+@painted:
+        lda     OT6_MARKCELL    ; may a line have a mark to stage?  one is up
+        ora     OT6_MARKCELL+2
+        ora     OT6_MARKCELL+4
+        beq     :+
+        lda     #$0001
+:       shorta
+        sta     OT6_LK_MARKS
+        lda     OT6_HOLD
+        sta     OT6_LK_HELD
+        beq     :+
+        lda     OT6_SHOWN+1     ; or a body is held with a mark to show
+        ora     OT6_SHOWN+3     ;   (#539, #546)
+        ora     OT6_SHOWN+5
+        ora     OT6_SHOWN+7
+        ora     OT6_SHOWN+9
+        ora     OT6_SHOWN+11
+        tsb     OT6_LK_MARKS
+:       lda     OT6_FUSEPOLL    ; or a body with a fuse stands in this battle
+        and     #$80            ;   (#561).  a live Slow or Stop: below
+        tsb     OT6_LK_MARKS
+        lda     a:$201e
+        sta     OT6_LK_SHOWN
+        ldy     #$0000          ; monster slot offset
+        bra     @slot
+
+        ; a line is drawn for a monster that is present ($3aa8) and shown.
+        ; at battle entry a monster is flagged present from init, while its
+        ; sprite is not drawn until its fly-in animation runs: the "monsters
+        ; shown" mask $201e (notes/battle-ram.txt:422 "--654321 monsters
+        ; shown"; the sprite drawers gate on it, btlgfx_main.asm:5639/:5772,
+        ; and DoMonsterEntryExit SETS a monster's bit as its entry completes,
+        ; :45554) holds 0 for the whole fade-in window.  gating the hud on
+        ; the same mask the sprites use keeps it from painting an entering
+        ; monster's shield/'?' cells before the sprite exists.  a dead
+        ; monster also clears its $201e bit, but the gauge's dead bit already
+        ; blanks that line, so the two agree.
+        ; monster gone, or present but not yet entered: disable the line
+        ; (the flush blanks the old cells once)
+@gone1: lsr     OT6_LK_HELD
+@gone:  lda     OT6_LK_GR,y
+        beq     @off            ; off already
+        lda     #$00
+        sta     OT6_LK_GR,y
+        jsr     Ot6HudLineBase
+        longa
+        lda     #$0000
+        sta     OT6_SHADOW,x
+        jsr     Ot6HudReplace   ; its neighbours may take their own rows
+        shorta
+@off:   jmp     @next
+
+@slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
+        bcc     @gone1
+        lsr     OT6_LK_HELD     ; carry = its held bit
+        lda     $3aa8,y
+        ror                     ; bit 7 = held, carry = present
+        bcc     @gone
+        bmi     @held
+        ; the gauge to draw, as Ot6ShownGauge has it
+        lda     $3eec,y
+        and     #$c2
+        bne     @dead
+        lda     $3e90,y         ; OT6_BROKEN_TICKS + 8
+        bne     @broke
+        lda     $3e40,y         ; OT6_SHIELD_CUR + 8
+@have:  eor     #$ff
+        cmp     OT6_LK_GR,y
+@linekey:                       ; (mutant_rom.py's seam: +0 the bne)
+        bne     @build
+        lda     $3e91,y         ; revealed elements
+        cmp     OT6_LK_GR+1,y
+        bne     @build
+        lda     $3e41,y         ; OT6_SHIELD_MAX + 8
+        cmp     OT6_LK_MAX,y
+        bne     @build
+        longa
+        lda     $3ea4,y         ; type weaknesses, and the revealed ones
+        cmp     OT6_LK_CLS,y
+        bne     @build
+        lda     $3be8,y         ; element weaknesses
+        cmp     OT6_LK_ELEM,y
+        bne     @build
+        shorta
+        lda     OT6_LK_MARKS
+        bne     @mark
+        lda     $3f00,y         ; status 3
+        and     #STATUS3::SLOW | STATUS3::STOP
+        bne     @mark
+@pos:   lda     OT6_SCRIPTBUSY
+        bne     @next           ; coords may be transients: hold
+        lda     $804b,y         ; the sprite's last row, as Ot6HudPlace
+        sec                     ;   reads it
+        sbc     $8057,y
+        xba
+        lda     $800f,y         ; and its column
+        longa
+        cmp     OT6_LK_POS,y
+        beq     :+
+        sta     OT6_LK_POS,y
+        jsr     Ot6HudReplace
+:       shorta
+@next:  iny
         iny
         cpy     #$000c
         bcc     @slot
+        bra     @lines
+@dead:  lda     #$40            ; the line draws empty
+        bra     @have
+@broke: lda     #$80
+        bra     @have
+@held:  lda     OT6_SHOWN,y
+        bra     @have
+@mark:  lda     OT6_LK_GR,y
+        eor     #$ff            ; the gauge drawn
+        jsr     Ot6MarkStage
+        bra     @pos
+@build: sep     #$20            ; (from either width)
+        .a8
+        lda     OT6_LK_GR,y
+        bne     :+
+        longa
+        jsr     Ot6HudReplace   ; a line coming up: it has no row yet
+        shorta
+:       jsr     Ot6ShownGauge
+        eor     #$ff
+        sta     OT6_LK_GR,y
+        lda     $3e91,y
+        sta     OT6_LK_GR+1,y
+        lda     $3e41,y
+        sta     OT6_LK_MAX,y
+        longa
+        lda     $3ea4,y
+        sta     OT6_LK_CLS,y
+        lda     $3be8,y
+        sta     OT6_LK_ELEM,y
+        shorta0
+        jsr     Ot6HudLineBase
+        jsr     Ot6BgHudLine
+        jmp     @pos
+@lines: lda     OT6_LK_PLACE
+@placekey:                      ; (mutant_rom.py's seam: +0 the beq)
+        beq     @placed
+        lda     OT6_SCRIPTBUSY
+        bne     @placed         ; hold: the next quiet tick places them
+        stz     OT6_LK_PLACE
+        ldy     #$0000
+@place: lda     OT6_LK_GR,y
+        beq     :+              ; no line
+        jsr     Ot6HudLineBase
+        jsr     Ot6HudPlace
+:       iny
+        iny
+        cpy     #$000c
+        bcc     @place
+@placed:
+        clr_a                   ; b = 0
         jsr     Ot6Boost        ; l/r boost input
         jsr     Ot6RevealPoll   ; a numeral appeared? commit the reveals
         php
@@ -253,47 +445,43 @@
         rtl
 .endproc
 
-; one monster line. x = shadow line base (kept), y = monster slot offset.
+; [ the lines' rows are to be searched again ]  a16; preserves everything.
+.proc Ot6HudReplace
+        .a16
+        pha
+        shorta
+        lda     #$01
+        sta     OT6_LK_PLACE    ; (db = $7e)
+        longa
+        pla
+        rts
+.endproc
+
+; y = slot offset -> x = its line's offset in the shadow (14 a slot).  a8 (b
+; kept); preserves a and y.
+.proc Ot6HudLineBase
+        .a8
+        .i16
+        pha
+        tyx
+        lda     f:Ot6LineBaseTbl,x
+        ldx     #$0000
+        phx
+        sta     $01,s
+        plx
+        pla
+        rts
+.endproc
+
+Ot6LineBaseTbl:
+        .word   0, 14, 28, 42, 56, 70
+
+; one monster line's cells. x = shadow line base (kept), y = monster slot
+; offset (kept).  a8/i16, db=$7e, b = 0.
 .proc Ot6BgHudLine
         .a8
         .i16
-        lda     $3aa8,y
-        lsr
-        bcc     @gone           ; slot empty
-        ; the slot is filled, but is the monster on screen yet?  at battle
-        ; entry a monster is flagged present ($3aa8) from init, while its
-        ; sprite is not drawn until its fly-in animation runs: the "monsters
-        ; shown" mask $201e (notes/battle-ram.txt:422 "--654321 monsters
-        ; shown"; the sprite drawers gate on it, btlgfx_main.asm:5639/:5772,
-        ; and DoMonsterEntryExit SETS a monster's bit as its entry completes,
-        ; :45554) holds 0 for the whole fade-in window.  gating the hud on
-        ; the same mask the sprites use keeps it from painting an entering
-        ; monster's shield/'?' cells before the sprite exists.  a dead
-        ; monster also clears its $201e bit, but the $3eec dead-cell path
-        ; below already blanks that line, so the two agree.
-        phx                     ; save the shadow line base
-        longa
-        tya
-        lsr                     ; monster slot 0-5 (y is the 2-byte offset)
-        tax
-        shorta0
-        lda     f:Ot6ShownBitTbl,x
-        plx                     ; restore the shadow line base
-        and     a:$201e
-        bne     @on             ; present AND shown: draw
-@gone:  ; monster gone, or present but not yet entered: disable the line
-        ; (flush blanks the old cells once). compare-before-store like the
-        ; anchor commit at @done: an already-disabled line writes nothing, so
-        ; a static battlefield produces no anchor stores across all six
-        ; lines.
-        longa
-        lda     f:$7e0000+OT6_SHADOW,x
-        beq     @off
-        lda     #$0000
-        sta     f:$7e0000+OT6_SHADOW,x
-@off:   shorta0
-        rts
-@on:    ; blank the five cell words, rebuild below. the anchor word at +0
+        ; blank the five cell words, rebuild below. the anchor word at +0
         ; is only committed at the very end (and only when it changes):
         ; the NMI flush can fire mid-rebuild, so the enable is the commit.
         longa
@@ -516,13 +704,20 @@
         lda     f:$7e0000+OT6_HUDSTAGE+10
         sta     OT6_HUDLEAD,y   ; (db = $7e here)
         shorta0
-        ; commit: recompute-and-compare, adopted only on quiet ticks.
+        rts
+.endproc
+
+; [ place one line: its anchor ]
+; x = the shadow line base, y = the slot offset, both kept.  a8/i16, db=$7e.
+.proc Ot6HudPlace
+        .a8
+        .i16
+        ; adopted only on quiet ticks.
         ; the anchor holds while OT6_SCRIPTBUSY is up (a battle script may
         ; be driving monster-position transients, listed at
-        ; Ot6ScriptBegin_ext) and recomputes on script-free frames, where
-        ; coords are settled by construction.  identical frames compare
-        ; equal and write nothing; a change that survives into a quiet
-        ; frame is adopted within a frame or two.
+        ; Ot6ScriptBegin_ext: the caller's test) and recomputes on
+        ; script-free frames, where coords are settled by construction.  a
+        ; change that survives into a quiet frame is adopted on it.
         ;
         ; the row source is not the frame's raw $804b: cur_poi_set
         ; (btlgfx_main.asm:1032, run every frame at :1738) derives it as
@@ -538,12 +733,9 @@
         ; throughout: transients riding the high bytes ($80/$83's -$0100 y
         ; displacement, stashed/restored at :39292/:29884) never reach
         ; this code.
-        lda     f:$7e0000+OT6_SCRIPTBUSY
-        jne     @keep           ; a battle script owns this frame:
-                                ;   coords may be transients, so hold
         phx                     ; [1,s] the shadow line base (14 * slot)
-        ; the stage is spent (copied into the line above), so its bytes are
-        ; this anchor's scratch: +0 the line's own row * 8, +2 the column
+        ; the cells' stage (copied into the lines already) is this anchor's
+        ; scratch: +0 the line's own row * 8, +2 the column
         ; (word), +4 the try (word), +6 the candidate anchor (word)
         lda     $804b,y
         sec
@@ -1647,9 +1839,13 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ;     cleared when the character's window opens or its next turn begins), less
 ;     a cover or absorb point whose blow has not landed yet (OT6_PIPPEND,
 ;     OT6_BPDEFER: cleared on the damage numeral or the script's end).
-; This proc stages all four rows every main-loop frame into OT6_PIPROWW and
-; marks a row dirty when its word changes; the nmi flush writes the dirty
-; rows into both bands of the party window.  The menu engine's own staging
+; This proc stages the rows into OT6_PIPROWW and marks a row dirty when its
+; word changes; the nmi flush writes the dirty rows into both bands of the
+; party window.  All four rows are staged on a tick where anything the faces
+; are made from has moved since the last staging (#583: OT6_PK's copies of
+; the banks and pending boosts, the display's marks, the rows' characters),
+; on every tick while a rune's sign or a gift is out, and on the tick after;
+; else only the pulsing row, if one pulses.  The menu engine's own staging
 ; of a row (Ot6PipGlyph_ext, at every window open) reads the same face and
 ; marks the row dirty, so the two never disagree for longer than a frame.
 ; The active character's arrows pulse while its action is still being
@@ -1661,10 +1857,141 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         phx                     ; preserved from the top
         phy
         jsr     Ot6BpWindowSeen ; a window open: its earned point shows
+        clr_a                   ; b = 0
         lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
-        ldx     #$0000          ; menu row * 2
-@row:   longa
+        ; the pulsing character, + 1: the open window's, with a boost pending
+        ldx     #$0000
+        lda     $7bca
+        beq     @pulse
+        lda     $62ca
+        and     #$03
+        asl
+        tax
+        lda     OT6_BOOST_REVEALED,x
+        beq     :+
+        txa
+        lsr
+        inc     a
+:       tax
+@pulse: txa                     ; [$01,s] the pulse, + 1
+        pha
+        ; signs and gifts: their faces hang on more than the copies below
+        longa
+        lda     OT6_RUNESEEN
+        ora     OT6_RUNESEEN+2
+        ora     OT6_RUNESEEN+4
+        ora     OT6_RUNESEEN+6
+        ora     OT6_GIFT
+        and     #$00ff          ; (bytes, each with another beside it)
+        beq     :+
+        lda     #$0001
+:       shorta
+        tax                     ; x = this tick's force (b is 0)
+        ora     OT6_PK_FORCE    ; or the last tick's: one more after they end
+        bne     @all
+        lda     $01,s
+        cmp     OT6_PK_PULSE
+        bne     @all
+        longa
+        .repeat 4, I
+        lda     OT6_BP_CLASS+2*I        ; the bank, and the pending boost
+        cmp     OT6_PK+2*I
+        bne     @all
+        .endrepeat
+        lda     OT6_BPMARK              ; and OT6_BPDEFER
+        cmp     OT6_PK+8
+        bne     @all
+        lda     OT6_PIPPEND             ; (and the byte beside it)
+        cmp     OT6_PK+10
+        bne     @all
+        lda     $64d6                   ; the rows' characters
+        cmp     OT6_PK+12
+        bne     @all
+        lda     $64d8
+        cmp     OT6_PK+14
+        bne     @all
+        shorta0
+        lda     $01,s
+        beq     @synced                 ; nothing moved, nothing pulses
+        dec     a
+        ldx     #$0000                  ; the pulsing character's row
+:       cmp     $64d6,x
+        beq     :+
+        inx
+        cpx     #$0004
+        bcc     :-
+        bra     @synced                 ; (no row holds it)
+:       txa
+        asl
+        tax
+        lda     $01,s
+        dec     a
+        jsr     Ot6PipRowFace
+        bra     @synced
+@all:   sep     #$20                    ; (from either width)
+        .a8
+        txa
+        sta     OT6_PK_FORCE
+        lda     $01,s
+        sta     OT6_PK_PULSE
+        longa
+        .repeat 4, I
+        lda     OT6_BP_CLASS+2*I
+        sta     OT6_PK+2*I
+        .endrepeat
+        lda     OT6_BPMARK
+        sta     OT6_PK+8
+        lda     OT6_PIPPEND
+        sta     OT6_PK+10
+        lda     $64d6
+        sta     OT6_PK+12
+        lda     $64d8
+        sta     OT6_PK+14
+        shorta0
+        ldx     #$0000                  ; menu row * 2
+:       jsr     Ot6PipRow
+        inx
+        inx
+        cpx     #$0008
+        bcc     :-
+@synced:
+        pla
+        ; the party window's buffered copy of each row's boost cell.
+        ; The battle menu's tile map for $7800-$78ff is drawn in WRAM at
+        ; w7e5855 (a word a cell, from $7800) and copied whole to vram when a
+        ; window redraws (tfr_poi_set, btlgfx_main.asm).  The text engine
+        ; staged each row's cell there at the last window open
+        ; (Ot6PipGlyph_ext), so a copy after the face moved painted the old
+        ; face over the flush's until the round of four rows came back to it:
+        ; on wt/v055-order-icons' replay STRAGO's spent boost showed its
+        ; arrows for three frames that way (battle_bpdisplay: "arrows held 3
+        ; frames after a spent boost began"; the buffer read "r2 src $216D"
+        ; with the row staged $2173;
+        ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So every
+        ; tick the staged faces go into the buffer as well.  (A row with no
+        ; character, never drawn or blanked, is left to the engine.)
+        longa
+        .repeat 4, I
+        lda     OT6_PIPROWW+2*I
+        beq     :+
+        cmp     #$21ff
+        beq     :+
+        sta     $5855+2*($34+$40*I)     ; Ot6PipRowAddr's cell
+:
+        .endrepeat
+        shorta0
+@out:   ply
+        plx
+        rts
+.endproc
+
+; [ stage one name row's boost cell, and the rune's sign beside its name ]
+; x = menu row * 2.  a8/i16, db=$7e, b = 0.  preserves x; clobbers a and y.
+.proc Ot6PipRow
+        .a8
+        .i16
+        longa
         txa
         lsr
         tay
@@ -1689,11 +2016,18 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:Ot6CharBitTbl,x
         tsb     OT6_PIPDIRTY
 @gone:  shorta0
-        bra     @next
+        rts
 :       pha
         tya                     ; the menu row
         jsr     Ot6RuneSignStage ; #563: the rune's sign beside the name
         pla
+        ; fall through
+.endproc
+
+; the boost cell alone: a = the row's character, the rest as above
+.proc Ot6PipRowFace
+        .a8
+        .i16
         pha                     ; [$02,s] the slot
         jsr     Ot6PipFace      ; a = tile, b = attribute; carry = arrows
         pha                     ; [$01,s] the tile
@@ -1715,7 +2049,6 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 @attr:  xba
         pla                     ; a = the tile, b = the attribute
         longa
-        jsr     Ot6PipBufSync   ; the text engine's copy holds it too
         cmp     OT6_PIPROWW,x
         beq     @same
         sta     OT6_PIPROWW,x
@@ -1724,40 +2057,6 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         tsb     OT6_PIPDIRTY
 @same:  shorta0
         pla
-@next:  inx
-        inx
-        cpx     #$0008
-        bcc     @row
-@out:   ply
-        plx
-        rts
-.endproc
-
-; [ the party window's buffered copy of a row's boost cell ]
-; The battle menu's tile map for $7800-$78ff is drawn in WRAM at w7e5855 (a
-; word a cell, from $7800) and copied whole to vram when a window redraws
-; (tfr_poi_set, btlgfx_main.asm).  The text engine staged each row's cell
-; there at the last window open (Ot6PipGlyph_ext), so a copy after the face
-; moved painted the old face over the flush's until the round of four rows
-; came back to it: on wt/v055-order-icons' replay STRAGO's spent boost showed
-; its arrows for three frames that way (battle_bpdisplay: "arrows held 3
-; frames after a spent boost began"; the buffer read "r2 src $216D" with the
-; row staged $2173; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).
-; So every frame the staged face goes into the buffer as well.  a16/i16;
-; a = the row's word, x = menu row * 2.  Preserves a and x.
-.proc Ot6PipBufSync
-        .a16
-        .i16
-        phx
-        pha
-        lda     f:Ot6PipRowAddr,x
-        sec
-        sbc     #$7800
-        asl
-        tax
-        pla
-        sta     f:$7e5855,x     ; w7e5855 (btlgfx_ram.inc)
-        plx
         rts
 .endproc
 
