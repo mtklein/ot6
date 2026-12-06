@@ -985,12 +985,12 @@ MUTANTS = {
     "nomask": ("SixMask=eaeaea", None, None),
     # #566, the six classes' negatives (below, and the six_classes check):
     # the Mithril Pike's class byte a sword's; katana drawing the sword's
-    # glyph cell; a sword's reveal showing the daggers' line; Ot6WeaponClass's
-    # test for GAU (cmp #CHAR::GAU, its operand) comparing against SABIN
+    # glyph cell; a sword's reveal showing the daggers' line; GAU's own
+    # body Dagger (Ot6WeaponClass's `lda #OT6_CLS_FANG`, #581)
     "sixpike": ("Ot6WeapClassTbl+29=01", None, None),
     "sixglyph": ("Ot6ClassGlyphTbl+4=d9", None, None),
     "sixmsg": ("Ot6ClassMsgTbl=46", None, None),
-    "sixgau": ("Ot6WeaponClass+27=05", None, None),
+    "sixgau": ("Ot6WeaponClass..Ot6ItemClass/68faa904=68faa902", None, None),
     # #571 (the trial of Octopath's numbers, which the owner did not keep):
     # Spear and Dagger swapped in the one weakness order (the table bytes 13,
     # 9 written 9, 13); Scan's messages back in vanilla's bit order for
@@ -1177,14 +1177,14 @@ for tag, fx, mutant, want in (
 # #566: the six-class suites on their mutants, each red for the reason
 # named: battle_sixhud where katana draws the sword's cell, battle_sixchip
 # where a sword's first reveal loads the daggers' line, battle_sixgau where
-# the fangs are SABIN's.  Screenshots and
+# GAU's body is a dagger.  Screenshots and
 # states go to the run's own directory, not over the real suites' shots.
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
-        # (either bare hand's check is the mutant's: GAU's or SABIN's, whichever
-        # Fight the draw deals first; both name the fangs as GAU's)
-        ("sixgau_sixgau", "battle_sixgau", "sixgau", "the fangs are GAU's"),
+        # (his bare Fight's check or his raging one's, whichever the draw deals
+        # first)
+        ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),

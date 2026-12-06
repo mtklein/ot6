@@ -124,7 +124,7 @@ CYAN = mem("CYAN", [ASHURA], kit=["swdtech"], says="Ashura; SwdTech")
 SHADOW = mem("SHADOW", [IMPERIAL], says="Imperial (a ninja blade); Throw, with nothing to throw")
 SHADOW_STARS = mem("SHADOW", [IMPERIAL], kit=["star"], says="Imperial; Throw, with the Shurikens the house's "
                    "merchant sells")
-GAU = mem("GAU", ["fang"], says="his fangs; Rage")
+GAU = mem("GAU", ["fang"], says="his bare hands; Rage")
 MOOGLES = {
     "LOCKE's squad": [LOCKE0, mem("KUPEK", [PIKE], says="Mithril Pike"), mem("KUPOP", [MSTAR], says="Morning Star"),
                       mem("KUMAMA", [CLAW], says="Mithril Claw")],

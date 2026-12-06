@@ -56,7 +56,7 @@ local NO_GAUGE = {
 -- weapon named for the member): TERRA's MithrilBlade $0A, EDGAR's Mithril Pike $1D (and, in the squads and at
 -- the banquet, his AutoCrossbow $AA), BANON's Punisher $3B, SABIN's fists $FF, CELES's blade (the RegalCutlass
 -- $0B), CYAN's Ashura $2B, SHADOW's Imperial $25, LOCKE's MithrilKnife $01, and GAU's bare hand, which the ROM
--- makes his fangs (H.handClass)
+-- makes Blunt (H.handClass, #581)
 local TERRA = { "TERRA", W(0x0A), FIRE }
 local EDGAR = { "EDGAR", W(0x1D) | W(0xAA), POISON }   -- the pike, and the AutoCrossbow the river's fighter steers to
 local BANON = { "BANON", W(0x3B), 0 }

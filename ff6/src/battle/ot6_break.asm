@@ -1938,7 +1938,7 @@ done:   rts
 ; there (MonsterProp+26) rather than an item, so their swings carry no class.
 ; (a raging gau's hands hold the rage monster's graphics code, SetRage, which
 ; through v0.50 read here as whatever item that code numbered; since #566
-; his own body is his fangs, OT6_CLS_FANG, raging or bare-handed.)
+; his own body is OT6_CLS_FANG (Blunt, #581), raging or bare-handed.)
 
 .proc Ot6WeaponClass
         .a8

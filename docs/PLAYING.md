@@ -72,7 +72,7 @@ hold. An empty hand is a fist, which is Blunt.
 |---|---|---|---|
 | Sword | FF6's sword | straight swords | Edgar's Chain Saw |
 | Spear | FF6's lance | spears and lances | Edgar's Drill |
-| Dagger | FF6's dagger | daggers, ninja blades, claws, Gau's fangs | Locke's Trickshot and Dismantle |
+| Dagger | FF6's dagger | daggers, ninja blades, claws | Locke's Trickshot and Dismantle |
 | Curved | FF6's katana, leaning the other way from the sword | curved swords: Cyan's katanas, and the RegalCutlass, Flame Sabre, Falchion, Soul Sabre and Scimitar | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
 | Ranged | FF6's shuriken | anything thrown or shot: stars, darts, cards, dice, boomerangs | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
 | Blunt | FF6's rod | bare fists, knuckles, rods, brushes, the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
@@ -315,7 +315,7 @@ Details:
 - As with Terra, a curved sword makes her Fight Curved.
 - In the field menu, Skills > RuneKnt lists her rows with their MP.
 
-### Gau, Beast Tamer (Dagger)
+### Gau, Beast Tamer (Blunt)
 
 Gau learns rages on the Veldt, as in FF6. Under Skills > Rage you choose the
 eight he takes into battle.
@@ -325,7 +325,7 @@ eight he takes into battle.
   each.
 - A boost makes the special likelier: 3 turns in 4 with 1 point, 15 in 16
   with 2, every turn with 3. It adds no damage.
-- His bare hands, and his Fight in a rage, are Dagger.
+- His bare hands, and his Fight in a rage, are Blunt.
 - On the Veldt, Leap replaces Fight. It costs nothing and takes no boost.
 - Gau can equip Espers. He has no ultimate.
 
@@ -599,7 +599,7 @@ one:
 | Strago | Blunt (rods; Flail, Morning Star) | Dagger (Dirk, MithrilKnife, Air Lancet, Man Eater, SwordBreaker, Graedus) | none |
 | Relm | Blunt (brushes, rods; Flail, Morning Star) | Dagger, the same weapons as Strago | none |
 | Mog | Spear | Dagger (Dirk, MithrilKnife, Graedus) | none |
-| Gau | Dagger (bare hands, and his Fight in a rage) | none | none |
+| Gau | Blunt (bare hands, and his Fight in a rage) | none | none |
 | Umaro | Blunt (bare fists, Bone Club) | none | Charge, Throw: Blunt |
 | Gogo | Blunt (rods; Flail, Morning Star) | Dagger, the same weapons as Strago | those of the command Gogo uses |
 

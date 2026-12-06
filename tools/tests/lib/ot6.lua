@@ -4554,9 +4554,9 @@ function M.skillClass(id)
 end
 
 -- The class a character's hand swings: the weapon's (M.weaponClass), except
--- GAU's own body, which is his fangs (Ot6WeaponClass, #566): his empty hand,
+-- GAU's own body, which is Blunt (Ot6WeaponClass, #566, #581): his empty hand,
 -- and either hand while he rages (his hands then hold the rage's graphics
--- code, not an item).  On a ROM without the fangs (no Ot6KitClassTbl) it is
+-- code, not an item).  On a ROM without the rule (no Ot6KitClassTbl) it is
 -- the weapon table's answer, as that ROM plays.
 function M.handClass(char, item, raging)
   if char == 0x0B and (item == 0xFF or raging)

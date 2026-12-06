@@ -27,9 +27,9 @@ ff6-en.dbg's symbols and held to it, rule by rule:
           is vanilla FF6's own item-type icon for each (ART, #571)
   skill   Ot6SkillClassTbl holds exactly the design's (ability, class) rows
   kit     Ot6KitClassTbl: a thief's hit, the coins, Umaro's club, a hire,
-          Gau's fangs
-  fang    Ot6WeaponClass gives Gau's own body the fangs' class: it tests
-          the swinging character against Gau, and loads the fangs' class
+          Gau's own body (Blunt, #581)
+  fang    Ot6WeaponClass gives Gau's own body its class: it tests
+          the swinging character against Gau, and loads his body's class
           byte (the routine's bytes; its behaviour in a battle is
           tools/tests/battle_sixgau.lua)
   msg     Ot6ClassMsgTbl names each class's attack message, and that
@@ -112,9 +112,9 @@ SKILLS = {
     0x51: RANGED, 0x52: RANGED, 0x53: RANGED,                               # the three damaging skeans
 }
 # Ot6KitClassTbl: a thief's hit, the coins, Umaro's club, what a hire may
-# swing, Gau's fangs (his empty hand, and either hand while he rages)
+# swing, Gau's own body (his empty hand, and either hand while he rages; #581)
 KIT = [("a thief's hit", DAGGER), ("the coins", RANGED), ("Umaro's club", BLUNT),
-       ("a hire's swing", SWORD | DAGGER | BLUNT | RANGED | KATANA | SPEAR), ("Gau's fangs", DAGGER)]
+       ("a hire's swing", SWORD | DAGGER | BLUNT | RANGED | KATANA | SPEAR), ("Gau's own body", BLUNT)]
 GAU = 0x0B
 
 # the six icons (' ' 0 clear, '.' 1 shadow, 'o' 2 grey, '#' 3 white): since #571 each is FF6's
@@ -320,7 +320,7 @@ def check(rom, sym, table):
              % (GAU, "the compare is against $%02X" % body[at + 4] if at >= 0 else "no such compare"))
     fang = body.find(bytes([0x68, 0xFA, 0xA9]))            # pla / plx / lda #class: the @fang arm
     if fang < 0 or body[fang + 3] != KIT[4][1]:
-        fail("fang", "Ot6WeaponClass's fang arm loads %s, the design $%02X (Dagger)"
+        fail("fang", "Ot6WeaponClass's fang arm loads %s, the design $%02X (Blunt)"
              % ("$%02X" % body[fang + 3] if fang >= 0 else "nothing found", KIT[4][1]))
 
     # msg: the table, and the text of the message it names
@@ -380,9 +380,9 @@ def selftest(rom_path, dbg_path):
         ("the table ended early", sym["Ot6SkillClassTbl"] + 22, [0xFF], "skill"),
         ("a thief's hit a spear", sym["Ot6KitClassTbl"], [SPEAR], "kit"),
         ("a hire four classes wide", sym["Ot6KitClassTbl"] + 3, [0x0F], "kit"),
-        ("Gau's fangs blunt, in the kit table", sym["Ot6KitClassTbl"] + 4, [BLUNT], "kit"),
+        ("Gau's hands dagger, in the kit table", sym["Ot6KitClassTbl"] + 4, [DAGGER], "kit"),
         ("the fang test against Sabin", wc + gau_cmp, [0x05], "fang"),
-        ("the fang arm loading blunt", wc + fang_lda, [BLUNT], "fang"),
+        ("the fang arm loading dagger", wc + fang_lda, [DAGGER], "fang"),
         ("katana showing the sword's line", sym["Ot6ClassMsgTbl"] + 4, [0x45], "msg"),
         ("the spears' line one letter off", (sym["AttackMsg"] & 0xFF0000)
          | rom[sym["AttackMsgPtrs"] + 0x4B * 2] | (rom[sym["AttackMsgPtrs"] + 0x4B * 2 + 1] << 8), [0x80], "msg"),

@@ -2279,7 +2279,7 @@ Ot6ShieldTbl:
                                 ;   an ot6 add
         .word   $014a
         .byte   6, OT6_SWORD|OT6_DAGGER ; kefka: 'any squad you route to him can break him'
-                                ;   (bosses-wob.md 10): the swords, the daggers and fangs; fire
+                                ;   (bosses-wob.md 10): the swords, the daggers; fire
                                 ;   and poison take the other two cells, so the katana has none
                                 ;   (opening.md 11).  fire|poison an ot6 add
                                 ;   the Narshe defense record only (MONSTER::KEFKA_NARSHE); the
@@ -2345,7 +2345,7 @@ Ot6ShieldTbl:
         .word   $0065
         .byte   2, OT6_SWORD|OT6_DAGGER|OT6_KATANA ; trooper: the player forms the three squads
                                 ;   freely, so a raider takes the hands of all but two of the
-                                ;   seven: swords, daggers and fangs, the katana (opening.md
+                                ;   seven: swords, daggers, the katana (opening.md
                                 ;   11).  poison vanilla
         .word   $003f
         .byte   3, OT6_DAGGER|OT6_KATANA ; rider: 'slash for CYAN/SABIN, pierce for LOCKE/GAU'
@@ -2361,8 +2361,8 @@ Ot6ShieldTbl:
         ; one a member (opening.md 10c4). Gau cannot equip a weapon on this
         ; scenario (his only legal one, the Imp Halberd, is a WoB-late
         ; treasure stocked by no shop, ot6_class.asm) and his bare-handed
-        ; Fight is his fangs, a dagger; Sabin brings Pummel, Suplex and his
-        ; knuckle (blunt; a Mithril Claw from Mobliz's shop is a katana);
+        ; Fight is blunt (#581); Sabin brings Pummel, Suplex and his
+        ; knuckle (blunt; a Mithril Claw from Mobliz's shop is a dagger);
         ; Cyan brings katanas and SwdTechs. all three absorb water and their
         ; vanilla element is dead or L15-gated for this party, so class is
         ; the only reliable break.
@@ -2373,9 +2373,10 @@ Ot6ShieldTbl:
         .byte   2, OT6_BLUNT ; actaneon: cracked by SABIN's fists and Blitzes (opening.md 10c).
                                 ;   fire|bolt vanilla; absorbs water
         .word   $0059
-        .byte   2, OT6_DAGGER ; aspik: GAU's fangs, the trench's third key for its third member
-                                ;   (his bare hand was bludgeon through v0.50; Dagger is no child of
-                                ;   bludgeon) (opening.md 10c).  fire vanilla; absorbs water
+        .byte   2, OT6_DAGGER|OT6_BLUNT ; aspik: GAU's bare hands and SABIN's blows (#581: Dagger
+                                ;   alone was GAU's fangs, and left this party only SABIN's Mithril
+                                ;   Claw), or that claw (opening.md 10c).  fire vanilla; absorbs
+                                ;   water
         ; zozo / opera / the factory
         ; ---- zozo town: the four street thugs (slamdancer $0052,
         ; harvester $004e, hadesgigas $0053, gabbldegak $00df) had four
@@ -3334,19 +3335,19 @@ Ot6ShieldTbl:
         ; ---- the world of ruin: the veldt cave (gau; the srbehemoth;
         ; docs/design/route-wor-gau.md section 3) --------------------------
         ; The four who walk it (terra, celes, relm, gau) hold sword
-        ; (celes), dagger (terra's knife, gau's fangs), blunt (relm's rod)
+        ; (celes), dagger (terra's knife), blunt (relm's rod, gau's hands)
         ; and fire; every body here but rhyos drinks or nulls one of
-        ; celes's spells (ice, poison).  The rows key dagger, so gau's
-        ; fangs and his beasts' physical turns break what celes's ice heals.
+        ; celes's spells (ice, poison).  The rows key blunt (#581), so gau's
+        ; hands and his beasts' physical turns break what celes's ice heals.
         .word   $008f
         .byte   3, OT6_DAGGER|OT6_BLUNT ; toe cutter: a scythed shell; crack
                                 ;   or puncture it.  fire|wind vanilla;
                                 ;   absorbs ice
         .word   $007e
-        .byte   4, OT6_DAGGER ; rhyos: an armoured horn (def 150), the
+        .byte   4, OT6_DAGGER|OT6_BLUNT ; rhyos: an armoured horn (def 150), the
                                 ;   cave's rare body; no element
         .word   $00bb
-        .byte   3, OT6_DAGGER|OT6_KATANA ; allo ver: bones in the monster
+        .byte   3, OT6_KATANA|OT6_BLUNT ; allo ver: bones in the monster
                                 ;   chest; doom and condemned.  fire|holy
                                 ;   vanilla; absorbs poison
         .word   $0119

@@ -19,7 +19,7 @@ prose, CURVED in the item menu; owner, 2026-12-02: "let's make the category call
 |---|---|---|---|---|
 | **Sword** | the straight swords (every sword but the five curved ones) | Edgar's Chain Saw | Terra, Celes, Leo (Edgar and Locke when they carry one) | $d9 |
 | **Spear** | spears and lances | Edgar's Drill | Edgar, Mog | $da |
-| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs); Gau's fangs (his empty hand, and his Fight while he rages) | Locke's Trickshot and Dismantle | Locke, Shadow, Gau, Sabin (with claws) | $d8 |
+| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs) | Locke's Trickshot and Dismantle | Locke, Shadow, Gau, Sabin (with claws) | $d8 |
 | **Katana** | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | every SwdTech that cuts (Dispatch, Slash, Quadra Slam, Stunner, Cleave) | Cyan, Terra and Celes (with a curved sword) | $db |
 | **Ranged** | thrown stars; Darts, Doom Darts; Cards, Trump, Dice; the boomerangs and rings (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss | Setzer, Shadow (Throw), Edgar (AutoCrossbow) | $de |
 | **Blunt** | bare fists; the knuckles (MetalKnuckle, Kaiser, Fire Knuckle); rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon | $dc |
@@ -87,9 +87,16 @@ Where a weapon sits badly in its class (`classes.py` says each once):
   drew them with the flails.
 - **Dice and cards** are Setzer's thrown things: Ranged (the Fixed Dice
   stay null-break).
-- **Gau's fangs**: his bare hand and his raging Fight are Dagger (owner:
-  "fangs could be daggers maybe? they're more piercing than blunt");
-  everyone else's empty hand is a fist, Blunt.
+- **Gau's own body**: his bare hand and his raging Fight are Blunt, as
+  everyone's empty hand is (owner, 2026-12-04, from play on v0.56, #581:
+  "the animation for gau's fight makes it surprising that he's a dagger
+  attack --- i think that should just be blunt like pummel"). This replaces
+  the ruling of November 2026 ("fangs could be daggers maybe? they're more
+  piercing than blunt"), which v0.51 to v0.56 played. His raging Fight still
+  has a rule of its own (`OT6_CLS_FANG`): his hands then hold the beast's
+  graphics code, not an item. Three rows that had Dagger for him take Blunt:
+  Aspik (Dagger, Blunt), Rhyos (Dagger, Blunt) and Allo Ver (Curved, Blunt;
+  its line has no fifth cell).
 
 ## How the four became six
 
@@ -334,10 +341,10 @@ one. The first column is the class the character really holds.
 | Strago | **Blunt** (every rod but the Heal Rod, which has no class; Flail, Morning Star) | Dagger (Dirk, MithrilKnife, Air Lancet, Man Eater, SwordBreaker, Graedus) | — |
 | Relm | **Blunt** (every brush; the rods, Flail and Morning Star, as Strago) | Dagger, as Strago | — |
 | Mog | **Spear** (every spear) | Dagger (Dirk, MithrilKnife, Graedus) | — |
-| Gau | **Dagger** (his fangs: his empty hand, and his Fight while he rages) | — | — |
+| Gau | **Blunt** (his empty hand, and his Fight while he rages) | — | — |
 | Umaro | **Blunt** (bare fists, the Bone Club) | — | Charge, Throw: Blunt |
 | Gogo | **Blunt** (the rods, Flail and Morning Star, as Strago) | Dagger, as Strago | the kit he mimics |
 
-An empty hand is a fist, Blunt (Gau's is his fangs, Dagger). The Imp
+An empty hand is a fist, Blunt. The Imp
 Halberd is a Spear on every equip list but Umaro's. With the Genji Glove
 each hand chips its own weapon's class.
