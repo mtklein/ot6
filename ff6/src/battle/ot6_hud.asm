@@ -1974,30 +1974,47 @@ Ot6PipRowAddr:
 ; vblank on every iteration.  So the byte's resting value is what the
 ; budget is set by, and it has to come back to zero promptly.
 ;
-; What is given up: a request raised on a frame when the list is not browsing
-; (mid-scroll, $7bc2 = $17/$18; mid-open, $0d) is dropped instead of held for
-; the browse state that follows.  That is acceptable because the behavioural
-; half of a boost edge does not ride on this byte at all -- Ot6Boost calls
-; Ot6RecheckMagic on the same instruction stream, so prices, greys and the
-; A-button's refusal are already correct -- and because both of those states
-; are staging the rows themselves, from live data, while they run.  The
-; residue is that row-pairs staged before the press keep the old fold until
-; the next press or the next open, which is cosmetic and self-healing.
+; A request raised, or a cycle cut short, while the list scrolls ($7bc2 =
+; $17/$18, three frames a row) is the exception (#579): it is kept as a fresh
+; request for the browse state the scroll returns to, so the rows that were
+; not re-drawn do not keep the old boost's names and greys.  One raised
+; mid-open ($0d, $1f, $2e) is dropped: the open stages every row from live
+; data itself.
+;
+; Where a row goes (#579): the window's lines are a ring of five that a
+; scroll walks one line on ($7afd: the line above the window's first; 4 at
+; the open).  _c15729, the opens' own step, puts the cycle's line n on map
+; line n, right only for a list that has not scrolled; after one scroll down
+; a re-draw put entries 1-4 on lines 0-3 while the window showed lines 1-4:
+; entries 2, 3, 4 and 4.  @draw places each line on the ring instead.
 
 .proc Ot6RestageGate_ext
         .a8
         .i16
         lda     f:$7e0000+OT6_RESTAGE
-        beq     @no
+        beq     @idle
         lda     $7bca           ; menu closed: stale flag
-        beq     @drop
+        bne     :+
+        jmp     @drop
+:
         lda     $7bc2           ; the per-frame menu state: $0e = magic list,
         cmp     #$0e            ;   $30 = kit window, $21 = dance list (#573:
         beq     @browse         ;   its prices and greys move with a boost);
         cmp     #$21            ;   one up and browsing (idle machinery).  in
         beq     @browse         ;   any other state nothing can consume a
         cmp     #$30            ;   request, so drop it rather than hold it
-        bne     @drop
+        beq     @browse
+        cmp     #$17            ; the list scrolls ($17 down, $18 up): the
+        beq     @hold           ;   request waits the three frames out
+        cmp     #$18
+        beq     @hold
+        jmp     @drop
+@hold:  lda     f:$7e0000+OT6_RESTAGE
+        bmi     @idle           ; not started: keep it as it is
+        stz     $7ba5           ; started: hand the shared byte back, and
+        lda     #$80            ;   start over once the scroll is done
+        sta     f:$7e0000+OT6_RESTAGE
+@idle:  rtl
 @browse:
         lda     $7ba9           ; a line transfer is still queued:
         bne     @no             ; let the nmi drain it first
@@ -2069,7 +2086,28 @@ Ot6PipRowAddr:
 @drawkit:
         lda     $7ba6
         jsr_c1  DrawToolsListText
-@drawn: jsr_c1  _c15729
+@drawn: lda     $7ba5           ; the cycle's line, 0-3
+        and     #$03
+        sec
+Ot6RestageRing:                 ; (the mutant listring's seam)
+        adc     $7afd           ; + the ring's top: the map line the window's
+        cmp     #$05            ;   row shows, 1-8
+        bcc     :+
+        sbc     #$05
+:       pha
+        jsr_c1  _c15729         ; the step: $7ba6/$7ba5 on, carry = list done
+        pla                     ; (carry kept)
+        php
+        phx
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:_c18291,x
+        sta     $7baa           ; the row's own map line
+        shorta0
+        plx
+        plp
         rts
 .endproc
 

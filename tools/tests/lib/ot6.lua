@@ -5949,6 +5949,13 @@ function M.kitListCheck()
     end
   end
   local mode = dance and 0xDA or M.readByte(0x6168)
+  -- #579: the four rows are the entries scroll .. scroll+3 (once a list that
+  -- replaced another in the same window, Relm's colours, has been drawn)
+  if M.kitRows.mode ~= mode then M.kitRows.mode, M.kitRows.since = mode, M.frame end
+  if M.frame - M.kitRows.since >= 8 then
+    local r = M.kitRows.check(mode, a)
+    if r then bad[#bad + 1] = r end
+  end
   local e = dance and M.danceEntry(a) or M.kitEntry(a)
   local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
   local need = M.readByte(0x6178)
@@ -6058,6 +6065,116 @@ function M.kitListCheck()
   end
 
   return bad, sum
+end
+-- #579: what the list window shows, top to bottom, is the list's entries in
+-- order, scroll .. scroll+3, on every frame it is up, a scroll's own frames
+-- included (there a fifth row is partly in view: the one leaving or coming).
+-- The window's five map lines (M.KIT_LINES) are a ring a scroll walks one
+-- line at a time; which line each of the window's 48 scanlines shows is BG3's
+-- own scroll there (the HDMA table, w7e4d51 + $32, four bytes a scanline, $60
+-- at the open's first), not the game's ring counter.  Each shown line's text
+-- must be the name of its entry (blank past the list's end): a Tool's from
+-- ItemName, a Blitz's or Setzer's from AttackName, a SwdTech's from
+-- BushidoName, the thief's, Relm's and the Rune Knight's from their own
+-- tables (a boosted blade reads as its tier), a dance's from DanceName, a
+-- spell's (two a row) from MagicName, a boosted one's as its tier.
+M.kitRows = {}
+function M.kitRows.names(mode, id)
+  local out = {}
+  local function add(sym, size, rec)
+    local t = {}
+    for k = 0, size - 1 do t[#t + 1] = M.readRomByte((sym & 0x3FFFFF) + size * rec + k) end
+    out[#out + 1] = t
+  end
+  if id == 0xFF then return { {} } end
+  if mode == 0xDA then add(M.sym("DanceName"), 12, id)
+  elseif mode == 0x0E then
+    local names = { id }
+    local tbl = M.sym("Ot6FoldTbl") & 0x3FFFFF
+    for f = 0, 7 do
+      if M.readRomByte(tbl + 3 * f) == id then
+        names = { id, M.readRomByte(tbl + 3 * f + 1), M.readRomByte(tbl + 3 * f + 2) }
+        if f == 0 then names[4] = 0x14 end       -- Terra's fourth: Ultima
+      end
+    end
+    for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n) end
+  elseif mode == 0 then add(M.sym("ItemName"), 13, id)
+  elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
+  elseif mode == 7 then
+    add(M.sym("Ot6RuneName"), 10, id - 0xC8)
+    if id >= 0xD1 and id <= 0xD4 then
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1))
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1) + 1)
+    end
+  elseif mode == 5 or mode == 6 then add(M.sym("Ot6PaintName"), 10, id - 0xE8)
+  elseif mode == 3 then
+    for r = 0, 7 do
+      if M.readRomByte((M.sym("Ot6ThiefRowTbl") & 0x3FFFFF) + 5 * r) == id then
+        add(M.sym("Ot6ThiefName"), 10, r)
+      end
+    end
+  else add(M.sym("AttackName"), 10, id - 0x51) end
+  return out
+end
+-- the map lines in the window, top to bottom, by BG3's scroll
+function M.kitRows.shown()
+  local out, last = {}, nil
+  for y = 0, 47 do
+    local q = (y + M.readWord(0x4D51 + 0x32 + 4 * y) - 0x60) % 80
+    local line = q // 16
+    if line ~= last then out[#out + 1] = line; last = line end
+  end
+  return out
+end
+-- does map line `line` show row `row` of the list?
+function M.kitRows.lineIs(mode, a, line, row)
+  local vr = emu.memType.snesVideoRam
+  local function cell(id, c0, c1)
+    for _, name in ipairs(M.kitRows.names(mode, id)) do
+      local same = true
+      for c = c0, c1 do
+        local got = emu.read((M.KIT_LINES[line + 1] + c) * 2, vr)
+        local want = name[c - c0 + 1] or 0xFF
+        if got ~= want and not (want == 0xFF and got == 0xEE) then same = false break end
+      end
+      if same then return true end
+    end
+    return false
+  end
+  if mode == 0x0E then
+    local base = 0x208E + a * 0x13C
+    local function id(i) return i < 54 and M.readByte(base + (1 + i) * 4) or 0xFF end
+    return cell(id(2 * row), 3, 9) and cell(id(2 * row + 1), 12, 18)
+  end
+  local id = 0xFF
+  if row < 8 then id = mode == 0xDA and M.readByte(0x267E + row) or M.readByte(0x4005 + row * 3) end
+  return cell(id, 3, 19)
+end
+-- mode: w7e6168's (the tools shell), $DA the Dance list, $0E Magic.
+-- moving: "down"/"up" on a scroll's frames.  Returns the violation or nil.
+function M.kitRows.check(mode, a, moving)
+  local scroll = M.readByte((mode == 0xDA and 0x8937 or mode == 0x0E and 0x8913 or 0x895F) + a)
+  local lines = M.kitRows.shown()
+  -- at rest the window's top line is the scroll's row.  On a scroll's
+  -- frames, while a fifth line is in view, it is the row leaving (down) or
+  -- coming (up); on the frame the scroll is taken BG3 has not moved yet (four
+  -- lines in view), and the window still shows the frame before's rows
+  local first, K = scroll, M.kitRows
+  local taken = moving and K.last and K.at == M.frame - 1 and scroll ~= K.last and #lines == 4
+  if taken then first = K.last elseif moving == "down" and #lines == 5 then first = scroll - 1 end
+  K.last, K.at = scroll, M.frame
+  local bad = {}
+  for i, line in ipairs(lines) do
+    if not M.kitRows.lineIs(mode, a, line, first + i - 1) then
+      local t = {}
+      for c = 3, 19 do t[#t + 1] = string.format("%02X", emu.read((M.KIT_LINES[line + 1] + c) * 2,
+        emu.memType.snesVideoRam)) end
+      bad[#bad + 1] = string.format("window row %d (map line %d) does not show list row %d: %s", i - 1, line,
+        first + i - 1, table.concat(t, " "))
+    end
+  end
+  if #bad == 0 then return nil end
+  return string.format("scroll %d%s: %s", scroll, moving and (" moving " .. moving) or "", table.concat(bad, "; "))
 end
 -- Check every frame the kit window or the Dance list rests open (menu state
 -- $30 or $21, 8 frames in,

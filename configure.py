@@ -930,6 +930,8 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
+    "listring": ("Ot6RestageRing=eaeaea", None, None),
     # no signing: the junk save's first save is unsigned
     "nosign": ("Ot6SaveSign", "junk/v0.44-wor-cyan", "the saved block is signed"),
     # the signature alone counts as signed: version 0 is raised in place, and
@@ -1273,7 +1275,9 @@ for tag, t, mutant, want in (
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
-        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
+        # #579: every converted list scrolled and boosted, on listring
+        ("listscroll_listring", "battle_listscroll", "listring", "RULE rows")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
