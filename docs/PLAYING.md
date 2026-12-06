@@ -72,7 +72,7 @@ hold. An empty hand is a fist, which is Blunt.
 |---|---|---|---|
 | Sword | FF6's sword | straight swords | Edgar's Chain Saw |
 | Spear | FF6's lance | spears and lances | Edgar's Drill |
-| Dagger | FF6's dagger | daggers, ninja blades, claws, Gau's fangs | Locke's Trickshot and Dismantle |
+| Dagger | FF6's dagger | daggers, ninja blades, claws | Locke's Trickshot and Dismantle |
 | Curved | FF6's katana, leaning the other way from the sword | curved swords: Cyan's katanas, and the RegalCutlass, Flame Sabre, Falchion, Soul Sabre and Scimitar | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
 | Ranged | FF6's shuriken | anything thrown or shot: stars, darts, cards, dice, boomerangs | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
 | Blunt | FF6's rod | bare fists, knuckles, rods, brushes, the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
@@ -118,7 +118,7 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 ### Earning and spending
 
 - Each character starts a battle with 1 Boost Point (BP) and gains 1 after
-  each action, up to 5. A character who boosts gains no point that turn.
+  every action they don't boost, up to 5.
 - The dots after a character's name show the points that character holds.
 - While you choose a command, press the R Button to put a point on it: up to
   3, and no more than the character holds. Press the L Button to take one
@@ -131,7 +131,7 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 
 | You boost | A point buys |
 |---|---|
-| Fight, Mug, Capture | one more hit with each weapon in hand, for no MP |
+| Fight, Mug, Capture | one more hit per point, for no MP |
 | Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste, and Celes's blades of those elements | the next stronger spell: one point casts Fire 2, two points Fire 3. A third point adds nothing. You pay the MP of the spell you cast. |
 | An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item | double the number for 1 point, 4x for 2, 8x for 3 |
 | Steal, Slot, Rage, the start of a Dance | better odds; the third point makes it certain |
@@ -315,7 +315,7 @@ Details:
 - As with Terra, a curved sword makes her Fight Curved.
 - In the field menu, Skills > RuneKnt lists her rows with their MP.
 
-### Gau, Beast Tamer (Dagger)
+### Gau, Beast Tamer (Blunt)
 
 Gau learns rages on the Veldt, as in FF6. Under Skills > Rage you choose the
 eight he takes into battle.
@@ -325,7 +325,7 @@ eight he takes into battle.
   each.
 - A boost makes the special likelier: 3 turns in 4 with 1 point, 15 in 16
   with 2, every turn with 3. It adds no damage.
-- His bare hands, and his Fight in a rage, are Dagger.
+- His bare hands, and his Fight in a rage, are Blunt.
 - On the Veldt, Leap replaces Fight. It costs nothing and takes no boost.
 - Gau can equip Espers. He has no ultimate.
 
@@ -361,24 +361,25 @@ Rake, once learned, is always in his list as a sixth.
 ### Relm, Painter (Blunt)
 
 Relm helps the rest of the party. Her Painter command opens a list. She
-joins with Sketch and Portrait.
+joins with Sketch and Makeup.
 
 | Skill | MP | What it does | Learned |
 |---|---|---|---|
 | Sketch | 0 | as in FF6; a boost multiplies the attack she draws | on joining |
-| Portrait | 12 | gives an ally one free point for their next boosted action, even if they hold none | on joining |
+| Makeup | 12 | gives an ally one free point for their next boosted action, even if they hold none | on joining |
 | Tint | 10 | you pick an element; for four of the ally's turns their weapon hits with it | level 18 |
 | Varnish | 14 | the next enemy attack on the ally misses | level 24 |
 | StillLife (Still Life) | 24 | the enemy's next break (or the one it is in) lasts twice as long | Owzer's mansion |
 | Underpnt. (Underpainting) | 28 | the next hit on the enemy's weakness removes two shields | level 36 |
 | Gesture | 30 | the ally takes a turn at once | level 42 |
-| **Mstrpiece** (Masterpiece; ultimate) | 99 | with 3 BP, every other ally gets Portrait's free point | when Strago rejoins |
+| **Mstrpiece** (Masterpiece; ultimate) | 99 | with 3 BP, every other ally gets Makeup's free point | when Strago rejoins |
 
 - Each point you put on Tint, Varnish, StillLife, Underpnt. or Gesture adds
   one target. You pay the MP again for each.
 - A green shield icon marks an enemy with StillLife on it. A green shield
   number marks one with Underpnt. on it.
-- A character with two points and a Portrait can use their ultimate.
+- A character with two points of their own and Makeup's free one can use their
+  ultimate.
 - In the field menu, Skills > Painter shows all eight skills and how each is
   learned.
 - The Fake Mustache turns Painter into Control, as in FF6. While Relm wears
@@ -598,14 +599,15 @@ one:
 | Strago | Blunt (rods; Flail, Morning Star) | Dagger (Dirk, MithrilKnife, Air Lancet, Man Eater, SwordBreaker, Graedus) | none |
 | Relm | Blunt (brushes, rods; Flail, Morning Star) | Dagger, the same weapons as Strago | none |
 | Mog | Spear | Dagger (Dirk, MithrilKnife, Graedus) | none |
-| Gau | Dagger (bare hands, and his Fight in a rage) | none | none |
+| Gau | Blunt (bare hands, and his Fight in a rage) | none | none |
 | Umaro | Blunt (bare fists, Bone Club) | none | Charge, Throw: Blunt |
 | Gogo | Blunt (rods; Flail, Morning Star) | Dagger, the same weapons as Strago | those of the command Gogo uses |
 
-- With the Genji Glove, each hand hits with its own weapon's type.
+- With the Genji Glove, each hand hits with its own weapon's type. A boost
+  adds hits from the right hand's weapon only. The left hand, where a shield
+  goes, hits once as in FF6, so choose which weapon goes in which hand. A Thief
+  Knife in the left hand gets one chance to steal per Fight.
 - The Fixed Dice and the Heal Rod remove no shields.
-- Whoever wears the Dragoon Boots can equip any spear (Umaro cannot). Take
-  the boots off and the spear comes off with them.
 
 ### Bosses that announce a move
 

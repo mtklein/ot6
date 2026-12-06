@@ -595,6 +595,13 @@ OT6_BLADESPELL       := $edd7
 ; codex (Ot6Chip), because the weakness is this body's, not its species'.
 ; Cleared per slot by Ot6SeedShields at every seed.
 OT6_DEBIL            := $edd8   ; 12 bytes
+; #580: the element weaknesses an action has changed and the player has not
+; seen change yet, as a difference: per monster slot (stride 2, in OT6_DEBIL's
+; odd bytes), the bits of $3be0 the shield line still draws the old way.  Set
+; where the weak byte moves (Ot6DebilReveal, Ot6WeakMove), cleared as the
+; battle shows its message (Ot6MsgShown_ext) or the script or action ends
+; (Ot6ShowFlush), and by every seed.
+OT6_WEAKLATE         := OT6_DEBIL + 1
 .assert OT6_DEBIL = OT6_BLADESPELL + 1, error, "the Debilitator mask must follow the RunicBlade state"
 .assert OT6_DEBIL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 
@@ -794,6 +801,23 @@ OT6_GESTURED         := $ef11
 OT6_STILLMARK        := $ef12
 OT6_STILLHELD        := $ef13
 OT6_UNDERPAINT       := $ef14
+; #580: what the boost cells and Relm's marks still show the old way until the
+; action that changed it lands (Ot6ShowFlush, Ot6PipPending).  OT6_PIPLATE:
+; per character (by entity offset, in OT6_TINT's odd bytes), the points a
+; Filch or a Bestow has banked and not shown.  In OT6_TINTELEM's odd bytes:
+; OT6_GIFTLATE, the characters whose gift's raise is not shown (----4321);
+; OT6_UNDERLATE, the monsters whose Underpainting mark has come or gone
+; unshown (slot s = bit s; its spending shows with the hit's own numeral,
+; Ot6EvApply); OT6_STILLLATE, those whose Still Life mark has come unshown.
+OT6_PIPLATE          := OT6_TINT + 1
+OT6_GIFTLATE         := OT6_TINTELEM + 1
+OT6_UNDERLATE        := OT6_TINTELEM + 3
+OT6_STILLLATE        := OT6_TINTELEM + 5
+; #587: the passes of the Fight now resolving that a boost added, two a point
+; (Ot6FightBoost): the count runs down, so a pass with $3a70 below this is one
+; of them, and the off hand sits it out (Ot6SwingPower).  OT6_TINTELEM's last
+; odd byte; cleared with OT6_PASSRETARGET at every action's start and end.
+OT6_EXTRASW          := OT6_TINTELEM + 7
 .assert OT6_TINT = OT6_PIPRR + 1, error, "the painter's state must follow the flush's row turn"
 .assert OT6_TINTELEM = OT6_TINT + 8, error, "the Tint colours must follow the Tint turns"
 .assert OT6_GIFT = OT6_TINTELEM + 8, error, "the gift mask must follow the Tint colours"
@@ -857,8 +881,8 @@ OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
                                         ;   drawn ^ $ff, revealed elements
 OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
-OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses (and, unused, the
-                                        ;   halved elements beside them)
+OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
+                                        ;   OT6_WEAKLATE (even bytes)
 OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
@@ -873,8 +897,9 @@ OT6_PK               := OT6_LK+67       ; 8 words: what the boost cells were
                                         ;   staged from (Ot6PipStage)
 OT6_PK_FORCE         := OT6_PK+16       ; the last tick staged every row
 OT6_PK_PULSE         := OT6_PK+17       ; its pulsing character, + 1 (0 none)
-OT6_LK_SIZE          = 92               ; (even: InitBP clears words, and the
-                                        ;   halo's five below with them)
+OT6_LK_SIZE          = 96               ; (even: InitBP clears words, and the
+                                        ;   halo's budget below with them)
+OT6_LK_LATE          := OT6_LK+92       ; 2 words: OT6_UNDERLATE, _STILLLATE
 .assert OT6_LK = OT6_RUNEADD + 1, error, "the HUD's keys must follow the rune's added bits"
 ; The halo's standing budget (#583, ot6_aura.asm).  NMI only, as the aura's
 ; scratch is: the main loop never touches these, nor the NMI those above.
@@ -888,6 +913,7 @@ OT6_HALO_END         := OT6_HALO+3      ; the frame's sprites ($71) as that
 OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
                                         ;   (entry * 4; 0 = start a new one)
 OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
+.assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
 .assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"

@@ -1128,9 +1128,9 @@ the divine in the eighth:
   standing unbroken: those formations hold four to seven shields, so the
   formation, not the blade, set the number.  The blade itself has no cap:
   one shield a landed hit of her weapon for three of her turns, so 6 a use
-  with one weapon from a full bank (2 BP, 0, 1), 12 with two, about 24
-  with a Genji Glove and an Offering (not measured); 4 and 8 from a bank of
-  exactly three.  That is intended (owner, 2026-11-24: "let's allow
+  with one weapon from a full bank (2 BP, 0, 1), 9 with two, about 27
+  with a Genji Glove and an Offering (not measured); 4 and 7 from a bank of
+  exactly three (#587: a boost's swings are the first hand's).  That is intended (owner, 2026-11-24: "let's allow
   offering and genji glove being crazy. that's true to the original.").  Bum Rush takes four in one turn for the same 99 MP, and
   Cleave four from every death-immune body at once.
 - **The field page** (#563, the owner 2026-11-23: "the full treatment"):

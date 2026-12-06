@@ -7,7 +7,7 @@
 -- one, and its A led to a target select that could only point at himself, the turn and 5 MP spent and nothing
 -- handed (lab on v0.47's ROM: build/attempts/wt/v048-spellboost/alone_locke2_v047.log, MP 492 -> 487).  With
 -- no point it was grey, and with no point he cannot boost, so the grey came and went with the boost.  RELM's
--- party rows had the same slip: alone, Portrait and Gesture (neither takes the painter herself) were white.
+-- party rows had the same slip: alone, Makeup and Gesture (neither takes the painter herself) were white.
 -- Now a party-side row greys when no body on the party side can take it (Ot6BestowAnyAlly: another character
 -- standing with room in the bank; Ot6PaintAnyFits: the painter's own predicate, Ot6PaintFits), and the
 -- confirm refuses a grey row on the same verdict (Ot6KitConfirmMP), boosted or not.  Rows that can take the
@@ -111,7 +111,7 @@ end
 local WHITE, GREY = 0x21, 0x25
 local CASES = {
   { party = 1, who = LOCKE, cmd = 0x05, row = 0x58, rows = { Steal = WHITE, Bestow = GREY } },
-  { party = 2, who = RELM, cmd = 0x0D, row = 0xE9, rows = { Portrait = GREY, Tint = WHITE, Varnish = WHITE,
+  { party = 2, who = RELM, cmd = 0x0D, row = 0xE9, rows = { Makeup = GREY, Tint = WHITE, Varnish = WHITE,
     Gesture = GREY }, peekRows = { 0xE9, 0xEE } },   -- (#573: one column, four rows shown; Gesture, the
                                                      --   seventh, is read with the cursor on it)
 }

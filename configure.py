@@ -930,6 +930,27 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
+    "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #588: the load's spear goes to the bag and stays in the hand too
+    # (its golden edge, below the loop: the run passes, the check refuses it)
+    "spearkeep": ("@takeoff=eaeaeaea", None, None),
+    # #587: the off hand takes a boost's swings too (v0.56's rule): the sitting-
+    # out load becomes a branch over its rtl
+    "offhand": ("@offhand=8001", None, None),
+    # #585: the row called Portrait again
+    "oldportrait": ("Ot6PaintName+10=8fa8abadab9aa2adffff", None, None),
+    # #586: a Painter row's canvas loaded whatever its subject says
+    "canvas": ("Ot6SketchGfx_ext=5c{LoadSketchMonsterGfx}c1", None, None),
+    # #580: a display that changes as the battle computes an action, not as it
+    # lands: the Debilitator's weakness; a Filch's or a Bestow's points; the
+    # arrow of Relm's gift; her Still Life's and Underpainting's green (each
+    # the store that holds it back, OT6_WEAKLATE, _PIPLATE, _GIFTLATE,
+    # _UNDERLATE and _STILLLATE)
+    "landweak": ("@weaklate=eaeaea", None, None),
+    "landpip": ("Ot6Filch..Ot6BestowAnyAlly/9dffee=eaeaea Ot6Bestow..Ot6Trickshot/99ffee=eaeaea", None, None),
+    "landgift": ("Ot6GiftGive..Ot6GiftSpend/0c07ef=eaeaea", None, None),
+    "landpaint": ("Ot6PaintApply..Ot6ElemBitTbl/0c09ef=eaeaea Ot6PaintApply..Ot6ElemBitTbl/0c0bef=eaeaea", None, None),
     # no signing: the junk save's first save is unsigned
     "nosign": ("Ot6SaveSign", "junk/v0.44-wor-cyan", "the saved block is signed"),
     # the signature alone counts as signed: version 0 is raised in place, and
@@ -970,12 +991,12 @@ MUTANTS = {
     "nomask": ("SixMask=eaeaea", None, None),
     # #566, the six classes' negatives (below, and the six_classes check):
     # the Mithril Pike's class byte a sword's; katana drawing the sword's
-    # glyph cell; a sword's reveal showing the daggers' line; Ot6WeaponClass's
-    # test for GAU (cmp #CHAR::GAU, its operand) comparing against SABIN
+    # glyph cell; a sword's reveal showing the daggers' line; GAU's own
+    # body Dagger (Ot6WeaponClass's `lda #OT6_CLS_FANG`, #581)
     "sixpike": ("Ot6WeapClassTbl+29=01", None, None),
     "sixglyph": ("Ot6ClassGlyphTbl+4=d9", None, None),
     "sixmsg": ("Ot6ClassMsgTbl=46", None, None),
-    "sixgau": ("Ot6WeaponClass+27=05", None, None),
+    "sixgau": ("Ot6WeaponClass..Ot6ItemClass/68faa904=68faa902", None, None),
     # #571 (the trial of Octopath's numbers, which the owner did not keep):
     # Spear and Dagger swapped in the one weakness order (the table bytes 13,
     # 9 written 9, 13); Scan's messages back in vanilla's bit order for
@@ -1106,6 +1127,16 @@ for name, (edit, fx, want) in MUTANTS.items():
            desc=f"golden save {fx} on the mutant {name} (must go red)", pool="side")
     qual.append(out)
     golden_outs.append(out)
+# #588: the Dragoon Boots' spears on spearkeep: LOCKE still holds his after the
+# load, and the check must say so
+w.edge(["build/results/golden/mutant_spearkeep.ok"], "sh",
+       implicit=golden_common + ["build/mutants/spearkeep.sfc", f"{GOLDEN_DIR}/junk/v0.56-boots-spear/manifest.json",
+                                 f"{GOLDEN_DIR}/junk/v0.56-boots-spear/battery.sram"],
+       cmd="OT6_ROM=build/mutants/spearkeep.sfc OT6_DBG=ff6/rom/ff6-en.dbg OT6_GOLDEN_TAG=spearkeep_ "
+           f"nice tools/build/run_golden_save.sh negative {GOLDEN_DIR}/junk/v0.56-boots-spear "
+           "build/results/golden/mutant_spearkeep.ok LOCKE",
+       desc="golden save junk/v0.56-boots-spear on the mutant spearkeep (must be refused)", pool="side")
+qual.append("build/results/golden/mutant_spearkeep.ok")
 
 
 
@@ -1171,14 +1202,14 @@ for tag, fx, mutant, want in (
 # #566: the six-class suites on their mutants, each red for the reason
 # named: battle_sixhud where katana draws the sword's cell, battle_sixchip
 # where a sword's first reveal loads the daggers' line, battle_sixgau where
-# the fangs are SABIN's.  Screenshots and
+# GAU's body is a dagger.  Screenshots and
 # states go to the run's own directory, not over the real suites' shots.
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
-        # (either bare hand's check is the mutant's: GAU's or SABIN's, whichever
-        # Fight the draw deals first; both name the fangs as GAU's)
-        ("sixgau_sixgau", "battle_sixgau", "sixgau", "the fangs are GAU's"),
+        # (his bare Fight's check or his raging one's, whichever the draw deals
+        # first)
+        ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
@@ -1197,6 +1228,8 @@ for tag, t, mutant, want in (
         # own staged-mark assertion also fires)
         ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "has no gauge, but its line"),
         ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "is staged for monster"),
+        # #585: Relm's list on oldportrait
+        ("relmkit_oldportrait", "battle_relmkit", "oldportrait", "RULE makeup"),
         # #573 round three: the price on the cursor's move (battle_mantrarefuse
         # walks SABIN's Blitz list) on kitlag; the Dance list's price and
         # layout (battle_densekits, MOG's list) on danceneeded and dancegap.
@@ -1287,7 +1320,18 @@ for tag, t, mutant, want in (
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
-        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
+        # #579: every converted list scrolled and boosted, on listring
+        ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #587: a boosted two-weapon Fight on offhand
+        ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
+        # #586: the five Slurms' Makeup on canvas
+        ("paintcanvas_canvas", "battle_paintcanvas", "canvas", "RULE canvas"),
+        # #580: each display's own mutant, red at its own action
+        ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
+        ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),
+        ("landshow_landgift", "battle_landshow", "landgift", "RULE early: Makeup"),
+        ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

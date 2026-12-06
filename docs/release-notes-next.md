@@ -8,6 +8,19 @@ has never seen an earlier version (see the audience rule in
 
 - Battles run more smoothly, above all with many enemies on screen or a boost
   raised.
+- Scrolling a list (Tools, Blitz, Dance, Magic and the rest) while pressing R
+  or L shows each skill once, in order.
+- The weakness a Debilitator adds appears with its message. The points from
+  Filch and Bestow, and Relm's marks and free points, also appear as the move
+  lands.
+- With two weapons (the Genji Glove), a boosted Fight's extra hits all come
+  from the weapon in the right hand. The one in the left hand hits once.
+- Gau's bare hands, and his Fight in a rage, are Blunt.
+- Relm's move that gives an ally a free point is called Makeup.
+- Relm's Painter moves draw the monster they're used on, or nothing on an ally,
+  instead of a flickering orange shape.
+- Wearing the Dragoon Boots doesn't let a character equip a spear. A spear held
+  that way goes back to the bag when you load.
 
 ## Saves
 

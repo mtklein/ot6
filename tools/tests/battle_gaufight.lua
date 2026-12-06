@@ -37,11 +37,10 @@
 --      steered onto the monster side and the bench deferred with X, so every
 --      monster HP drop is Gau's.  OT6_ATKCLASS ($57b8) reads Gau's own
 --      class and only that for the window: Gau equips nothing at join, and
---      under six classes (#566) his body is his weapon -- his fangs, Dagger
---      $02 (OT6_CLS_FANG, loaded by Ot6WeaponClass for his empty hand; under
---      four classes Ot6WeapClassTbl[$ff], OT6_BLUDG $04, as for any bare
---      fist) -- so his bare hand is a Dagger probe, through the same
---      per-swing hand lookup as everyone else.
+--      his body is his weapon -- Blunt $04 (OT6_CLS_FANG, loaded by
+--      Ot6WeaponClass for his empty hand; #581, Dagger in v0.51-v0.56) -- so
+--      his bare hand is a Blunt probe, through the same per-swing hand lookup
+--      as everyone else.
 --   3. the shield ledger agrees with the class: the body he hit is measured
 --      (whoever lost HP), and its shield counter moves iff its class-
 --      weakness byte carries his class, checked both ways.
@@ -62,9 +61,9 @@ local CMD_MAGIC = 0x02
 local CMD_LEAP = 0x11
 local VELDT = 0x11E4                  -- bit 1 = the flag InitCmd_01 reads
 local ATKCLASS = 0x57B8               -- OT6_ATKCLASS (ot6_memory.inc:85)
-local OT6_FANG = 0x02                -- OT6_CLS_FANG = OT6_DAGGER (ot6_class.asm): GAU's bare hand
-local OTHER_CLASSES = { 0x01, 0x04, 0x08, 0x10, 0x20 }   -- sword, blunt, ranged, katana, spear
-local function onlyFang(seen)         -- his fangs' class was loaded, and no other class was
+local OT6_FANG = 0x04                -- OT6_CLS_FANG = OT6_BLUNT (ot6_class.asm, #581): GAU's bare hand
+local OTHER_CLASSES = { 0x01, 0x02, 0x08, 0x10, 0x20 }   -- sword, dagger, ranged, katana, spear
+local function onlyFang(seen)         -- his body's class was loaded, and no other class was
   if not seen[OT6_FANG] then return false end
   for _, c in ipairs(OTHER_CLASSES) do if seen[c] then return false end end
   return true
@@ -751,14 +750,13 @@ add({
     H.assertEq(#hit > 0, true,
       "Gau's Fight actually dealt damage -- an out-of-MP Gau now has a turn, "
       .. "and the HP read from his own swing's class write on")
-    H.assertEq(H.kitClass("fang"), OT6_FANG, "GAU's fangs are Dagger in the ROM's own table (Ot6KitClassTbl +4)")
+    H.assertEq(H.kitClass("fang"), OT6_FANG, "GAU's own body is Blunt in the ROM's own table (Ot6KitClassTbl +4)")
     H.assertEq(H.handClass(0x0B, 0xFF), OT6_FANG, "and the harness's hand model agrees for his empty hand")
     H.assertEq(seen[OT6_FANG] or false, true,
       "the swing resolved a REAL weapon class: OT6_ATKCLASS took OT6_CLS_FANG "
-      .. "($02, Dagger: Ot6WeaponClass's answer for GAU's empty hand) -- his fangs are "
-      .. "his probe")
+      .. "($04, Blunt: Ot6WeaponClass's answer for GAU's empty hand)")
     H.assertEq(#gauClassWrites > 0 and onlyFang(seen), true,
-      "and it resolved ONLY his fangs' class (none of the other five classes): with the bench deferred, nothing "
+      "and it resolved ONLY his own class (none of the other five classes): with the bench deferred, nothing "
       .. "else was loading an attack class into the window")
     -- the mutant: the swing filter switched to any entity but Gau's reads the bench's swings (or none), and the
     -- arm must not pass on them

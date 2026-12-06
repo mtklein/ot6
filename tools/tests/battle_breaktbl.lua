@@ -101,8 +101,8 @@ local want = {
   [0x005e] = { 2, BLUNT,          "actaneon (trench)" },
   -- the trench trio is Sabin + Cyan + Gau and none of them pierces: Gau's
   -- only legal weapon is the Imp Halberd $24 (no shop stocks it) and bare
-  -- hands read $ff -> OT6_BLUNT (Gau's own are his fangs, OT6_DAGGER, #566).
-  [0x0059] = { 2, DAGGER,         "aspik (trench) -- #23, was a dead PIERCE" },
+  -- hands read $ff -> OT6_BLUNT (Gau's own body too, OT6_CLS_FANG, #581).
+  [0x0059] = { 2, DAGGER | BLUNT, "aspik (trench) -- #23, was a dead PIERCE; #581: GAU's hands" },
   -- the floating continent's random pool (map 394): the FC party carries
   -- RELM, whose brushes were special (weapon-classes.md), and special was a
   -- common key (guidelines, #347): the three magic bodies took it; the

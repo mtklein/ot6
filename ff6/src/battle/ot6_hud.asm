@@ -198,8 +198,9 @@
 ; whatever moved a gauge, a weakness, a reveal or a sprite, the tick sees it
 ; and the display changes on the tick it would have changed on before.
 ;   a line's cells (Ot6BgHudLine): the gauge to draw (held or live, #539),
-;     the weaknesses and reveals of both axes, the full gauge, the painter's
-;     masks (#538), or the line coming back;
+;     the weaknesses as seen (#580) and reveals of both axes, the full gauge,
+;     the painter's masks, landed or not (#538, #580), or the line coming
+;     back;
 ;   the lines' rows (Ot6HudPlace, all six, lower slots first): any shown
 ;     sprite's row or column, the field map's base, or a line coming or
 ;     going.  Never while a battle script runs (OT6_SCRIPTBUSY): the change
@@ -240,8 +241,18 @@
         bne     @paint
         lda     OT6_STILLHELD   ; and OT6_UNDERPAINT
         cmp     OT6_LK_PAINT+1
+        bne     @paint
+        lda     OT6_UNDERLATE   ; and what of them has not landed yet (#580;
+        cmp     OT6_LK_LATE     ;   each with another byte beside it)
+        bne     @paint
+        lda     OT6_STILLLATE
+        cmp     OT6_LK_LATE+2
         beq     @painted
-@paint: lda     OT6_STILLMARK
+@paint: lda     OT6_UNDERLATE
+        sta     OT6_LK_LATE
+        lda     OT6_STILLLATE
+        sta     OT6_LK_LATE+2
+        lda     OT6_STILLMARK
         sta     OT6_LK_PAINT
         lda     OT6_STILLHELD
         sta     OT6_LK_PAINT+1
@@ -331,12 +342,13 @@
         lda     $3e41,y         ; OT6_SHIELD_MAX + 8
         cmp     OT6_LK_MAX,y
         bne     @build
+        lda     $3be8,y         ; element weaknesses, as the player has seen
+        eor     OT6_WEAKLATE,y  ;   them (#580)
+        cmp     OT6_LK_ELEM,y
+        bne     @build
         longa
         lda     $3ea4,y         ; type weaknesses, and the revealed ones
         cmp     OT6_LK_CLS,y
-        bne     @build
-        lda     $3be8,y         ; element weaknesses
-        cmp     OT6_LK_ELEM,y
         bne     @build
         shorta
         lda     OT6_LK_MARKS
@@ -386,11 +398,12 @@
         sta     OT6_LK_GR+1,y
         lda     $3e41,y
         sta     OT6_LK_MAX,y
+        lda     $3be8,y
+        eor     OT6_WEAKLATE,y
+        sta     OT6_LK_ELEM,y
         longa
         lda     $3ea4,y
         sta     OT6_LK_CLS,y
-        lda     $3be8,y
-        sta     OT6_LK_ELEM,y
         shorta0
         jsr     Ot6HudLineBase
         jsr     Ot6BgHudLine
@@ -558,6 +571,7 @@ Ot6LineBaseTbl:
         shorta0
         bra     @slots
 @gauge: lda     OT6_UNDERPAINT  ; #538: anything painted on a shield line?
+        ora     OT6_UNDERLATE
         ora     OT6_STILLMARK
         bne     @pgauge
         lda     #OT6_GAUGE_ATTR ; whole-word stores, as above
@@ -612,6 +626,7 @@ Ot6LineBaseTbl:
         ; further (the walk runs for every live line on every frame of the
         ; battle loop, whose budget is close to full)
         lda     $3be8,y
+        eor     OT6_WEAKLATE,y  ; #580: as the player has seen them
         sta     $3ecf           ; elements still to draw
         lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
         and     #OT6_CLASSES
@@ -1686,6 +1701,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
 @refold:
+        lda     $3018,y         ; #580: an ally's own R or L shows the boost
+        trb     OT6_GIFTLATE    ;   as it stands, a gift still landing or not
         lda     #$80
         sta     OT6_RESTAGE     ; open lists re-fold their names
         ; ...and re-price them.  The folded name was only half the
@@ -1818,6 +1835,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
                                         ;   no long mode)
 @none:  lda     #$00                    ; and a runic absorb's point shows
         sta     f:$7e0000+OT6_BPDEFER   ;   on the same numeral (#540)
+        sta     f:$7e0000+OT6_GIFTLATE  ; and Relm's gift's raise, and the
+        sta     f:$7e0000+OT6_PIPLATE+0 ;   points a Filch or a Bestow
+        sta     f:$7e0000+OT6_PIPLATE+2 ;   banked (#580)
+        sta     f:$7e0000+OT6_PIPLATE+4
+        sta     f:$7e0000+OT6_PIPLATE+6
         rts
 .endproc
 
@@ -1844,7 +1866,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ; party window.  All four rows are staged on a tick where anything the faces
 ; are made from has moved since the last staging (#583: OT6_PK's copies of
 ; the banks and pending boosts, the display's marks, the rows' characters),
-; on every tick while a rune's sign or a gift is out, and on the tick after;
+; on every tick while a rune's sign or a gift is out or a point has not landed
+; yet (#580), and on the tick after;
 ; else only the pulsing row, if one pulses.  The menu engine's own staging
 ; of a row (Ot6PipGlyph_ext, at every window open) reads the same face and
 ; marks the row dirty, so the two never disagree for longer than a frame.
@@ -1883,6 +1906,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ora     OT6_RUNESEEN+4
         ora     OT6_RUNESEEN+6
         ora     OT6_GIFT
+        ora     OT6_GIFTLATE    ; a gift's raise or points not landed (#580)
+        ora     OT6_PIPLATE
+        ora     OT6_PIPLATE+2
+        ora     OT6_PIPLATE+4
+        ora     OT6_PIPLATE+6
         and     #$00ff          ; (bytes, each with another beside it)
         beq     :+
         lda     #$0001
@@ -2131,7 +2159,13 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:$7e0000+OT6_BPMARK
         and     $01,s
         bne     @pips           ; the action has begun: the spend shows
-        lda     f:$7e0000+OT6_BOOST_REVEALED,x
+        lda     f:$7e0000+OT6_GIFTLATE
+        and     $01,s
+        beq     :+
+        lda     #$ff            ; Relm's gift has not landed: its raise is
+:       clc                     ;   not shown (#580)
+        adc     f:$7e0000+OT6_BOOST_REVEALED,x
+        beq     @pips           ; only the gift's raise was pending
         cmp     #$04
         bcc     :+
         lda     #$03
@@ -2173,7 +2207,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     $01,s           ; an absorb's point, its spell not landed
         dec     a
         sta     $01,s
-:       txa
+:       lda     $01,s           ; a Filch's or a Bestow's points, not landed
+        sec
+        sbc     f:$7e0000+OT6_PIPLATE,x
+        sta     $01,s
+        txa
         lsr
         inc     a
         cmp     f:$7e0000+OT6_PIPPEND
@@ -2273,30 +2311,47 @@ Ot6PipRowAddr:
 ; vblank on every iteration.  So the byte's resting value is what the
 ; budget is set by, and it has to come back to zero promptly.
 ;
-; What is given up: a request raised on a frame when the list is not browsing
-; (mid-scroll, $7bc2 = $17/$18; mid-open, $0d) is dropped instead of held for
-; the browse state that follows.  That is acceptable because the behavioural
-; half of a boost edge does not ride on this byte at all -- Ot6Boost calls
-; Ot6RecheckMagic on the same instruction stream, so prices, greys and the
-; A-button's refusal are already correct -- and because both of those states
-; are staging the rows themselves, from live data, while they run.  The
-; residue is that row-pairs staged before the press keep the old fold until
-; the next press or the next open, which is cosmetic and self-healing.
+; A request raised, or a cycle cut short, while the list scrolls ($7bc2 =
+; $17/$18, three frames a row) is the exception (#579): it is kept as a fresh
+; request for the browse state the scroll returns to, so the rows that were
+; not re-drawn do not keep the old boost's names and greys.  One raised
+; mid-open ($0d, $1f, $2e) is dropped: the open stages every row from live
+; data itself.
+;
+; Where a row goes (#579): the window's lines are a ring of five that a
+; scroll walks one line on ($7afd: the line above the window's first; 4 at
+; the open).  _c15729, the opens' own step, puts the cycle's line n on map
+; line n, right only for a list that has not scrolled; after one scroll down
+; a re-draw put entries 1-4 on lines 0-3 while the window showed lines 1-4:
+; entries 2, 3, 4 and 4.  @draw places each line on the ring instead.
 
 .proc Ot6RestageGate_ext
         .a8
         .i16
         lda     f:$7e0000+OT6_RESTAGE
-        beq     @no
+        beq     @idle
         lda     $7bca           ; menu closed: stale flag
-        beq     @drop
+        bne     :+
+        jmp     @drop
+:
         lda     $7bc2           ; the per-frame menu state: $0e = magic list,
         cmp     #$0e            ;   $30 = kit window, $21 = dance list (#573:
         beq     @browse         ;   its prices and greys move with a boost);
         cmp     #$21            ;   one up and browsing (idle machinery).  in
         beq     @browse         ;   any other state nothing can consume a
         cmp     #$30            ;   request, so drop it rather than hold it
-        bne     @drop
+        beq     @browse
+        cmp     #$17            ; the list scrolls ($17 down, $18 up): the
+        beq     @hold           ;   request waits the three frames out
+        cmp     #$18
+        beq     @hold
+        jmp     @drop
+@hold:  lda     f:$7e0000+OT6_RESTAGE
+        bmi     @idle           ; not started: keep it as it is
+        stz     $7ba5           ; started: hand the shared byte back, and
+        lda     #$80            ;   start over once the scroll is done
+        sta     f:$7e0000+OT6_RESTAGE
+@idle:  rtl
 @browse:
         lda     $7ba9           ; a line transfer is still queued:
         bne     @no             ; let the nmi drain it first
@@ -2368,7 +2423,28 @@ Ot6PipRowAddr:
 @drawkit:
         lda     $7ba6
         jsr_c1  DrawToolsListText
-@drawn: jsr_c1  _c15729
+@drawn: lda     $7ba5           ; the cycle's line, 0-3
+        and     #$03
+        sec
+Ot6RestageRing:                 ; (the mutant listring's seam)
+        adc     $7afd           ; + the ring's top: the map line the window's
+        cmp     #$05            ;   row shows, 1-8
+        bcc     :+
+        sbc     #$05
+:       pha
+        jsr_c1  _c15729         ; the step: $7ba6/$7ba5 on, carry = list done
+        pla                     ; (carry kept)
+        php
+        phx
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:_c18291,x
+        sta     $7baa           ; the row's own map line
+        shorta0
+        plx
+        plp
         rts
 .endproc
 
@@ -2521,7 +2597,7 @@ Ot6ShieldTbl:
                                 ;   an ot6 add
         .word   $014a
         .byte   6, OT6_SWORD|OT6_DAGGER ; kefka: 'any squad you route to him can break him'
-                                ;   (bosses-wob.md 10): the swords, the daggers and fangs; fire
+                                ;   (bosses-wob.md 10): the swords, the daggers; fire
                                 ;   and poison take the other two cells, so the katana has none
                                 ;   (opening.md 11).  fire|poison an ot6 add
                                 ;   the Narshe defense record only (MONSTER::KEFKA_NARSHE); the
@@ -2587,7 +2663,7 @@ Ot6ShieldTbl:
         .word   $0065
         .byte   2, OT6_SWORD|OT6_DAGGER|OT6_KATANA ; trooper: the player forms the three squads
                                 ;   freely, so a raider takes the hands of all but two of the
-                                ;   seven: swords, daggers and fangs, the katana (opening.md
+                                ;   seven: swords, daggers, the katana (opening.md
                                 ;   11).  poison vanilla
         .word   $003f
         .byte   3, OT6_DAGGER|OT6_KATANA ; rider: 'slash for CYAN/SABIN, pierce for LOCKE/GAU'
@@ -2603,8 +2679,8 @@ Ot6ShieldTbl:
         ; one a member (opening.md 10c4). Gau cannot equip a weapon on this
         ; scenario (his only legal one, the Imp Halberd, is a WoB-late
         ; treasure stocked by no shop, ot6_class.asm) and his bare-handed
-        ; Fight is his fangs, a dagger; Sabin brings Pummel, Suplex and his
-        ; knuckle (blunt; a Mithril Claw from Mobliz's shop is a katana);
+        ; Fight is blunt (#581); Sabin brings Pummel, Suplex and his
+        ; knuckle (blunt; a Mithril Claw from Mobliz's shop is a dagger);
         ; Cyan brings katanas and SwdTechs. all three absorb water and their
         ; vanilla element is dead or L15-gated for this party, so class is
         ; the only reliable break.
@@ -2615,9 +2691,10 @@ Ot6ShieldTbl:
         .byte   2, OT6_BLUNT ; actaneon: cracked by SABIN's fists and Blitzes (opening.md 10c).
                                 ;   fire|bolt vanilla; absorbs water
         .word   $0059
-        .byte   2, OT6_DAGGER ; aspik: GAU's fangs, the trench's third key for its third member
-                                ;   (his bare hand was bludgeon through v0.50; Dagger is no child of
-                                ;   bludgeon) (opening.md 10c).  fire vanilla; absorbs water
+        .byte   2, OT6_DAGGER|OT6_BLUNT ; aspik: GAU's bare hands and SABIN's blows (#581: Dagger
+                                ;   alone was GAU's fangs, and left this party only SABIN's Mithril
+                                ;   Claw), or that claw (opening.md 10c).  fire vanilla; absorbs
+                                ;   water
         ; zozo / opera / the factory
         ; ---- zozo town: the four street thugs (slamdancer $0052,
         ; harvester $004e, hadesgigas $0053, gabbldegak $00df) had four
@@ -3576,19 +3653,19 @@ Ot6ShieldTbl:
         ; ---- the world of ruin: the veldt cave (gau; the srbehemoth;
         ; docs/design/route-wor-gau.md section 3) --------------------------
         ; The four who walk it (terra, celes, relm, gau) hold sword
-        ; (celes), dagger (terra's knife, gau's fangs), blunt (relm's rod)
+        ; (celes), dagger (terra's knife), blunt (relm's rod, gau's hands)
         ; and fire; every body here but rhyos drinks or nulls one of
-        ; celes's spells (ice, poison).  The rows key dagger, so gau's
-        ; fangs and his beasts' physical turns break what celes's ice heals.
+        ; celes's spells (ice, poison).  The rows key blunt (#581), so gau's
+        ; hands and his beasts' physical turns break what celes's ice heals.
         .word   $008f
         .byte   3, OT6_DAGGER|OT6_BLUNT ; toe cutter: a scythed shell; crack
                                 ;   or puncture it.  fire|wind vanilla;
                                 ;   absorbs ice
         .word   $007e
-        .byte   4, OT6_DAGGER ; rhyos: an armoured horn (def 150), the
+        .byte   4, OT6_DAGGER|OT6_BLUNT ; rhyos: an armoured horn (def 150), the
                                 ;   cave's rare body; no element
         .word   $00bb
-        .byte   3, OT6_DAGGER|OT6_KATANA ; allo ver: bones in the monster
+        .byte   3, OT6_KATANA|OT6_BLUNT ; allo ver: bones in the monster
                                 ;   chest; doom and condemned.  fire|holy
                                 ;   vanilla; absorbs poison
         .word   $0119

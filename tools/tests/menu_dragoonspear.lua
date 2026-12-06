@@ -1,23 +1,23 @@
 -- @suite savestate=wor_leo_pre
--- menu_dragoonspear.lua -- the Dragoon Boots let the wearer equip a spear (#567, ot6_spear.asm).
+-- menu_dragoonspear.lua -- the Dragoon Boots lend no spear (#588): they turn
+-- Fight into Jump, as in FF6, and grant nothing else.
+--
+-- v0.51 to v0.56 let whoever wore them equip any spear (#567).  Owner,
+-- 2026-12-04: "let's maybe just remove the idea of dragoon boots allowing
+-- spears to equip for now."
 --
 -- Played from wor_leo_pre (the World of Ruin's Thamasa, map 344): STRAGO, who cannot hold a spear by his own
 -- equip bit, and the bag's Dragoon Boots (the line's, from the Magitek factory's chest, gen_mrf_kefka) and
--- spears.  Everything goes through the real menus:
---   A. without the boots: the Equip menu's weapon list does not offer the bag's spear; the Item menu's details
---      for it do not name him; in Thamasa's weapon shop (shop 72) his sprite stands still on the Gold Lance's row
---      and jumps on a row he can wear (the Gravity Rod: the instrument's positive control).
---   B. the boots on (Relic menu, his empty relic slot): the Relic menu's re-equip (CheckReequipRelics, as for the
---      Genji Glove, Gauntlet and Merit Award) runs the game's Optimum, which hands him the bag's strongest
---      weapon he can now wear: a spear, since the bag's best spear outranks every rod and staff of his that
---      Optimum would take (Optimum skips the Imp items, equip.asm ImpItem); the Equip menu then offers another
---      spear; the Item menu's details name him; the shop's Gold Lance row makes him jump; Empty and Optimum in
---      the Equip menu give him the spear again.
---   C. the boots off (Relic menu, Remove): the re-equip runs again and leaves no spear in either hand; what he
---      holds is legal by his own equip bit; the spear is back in the bag.
--- Which spears count and which relic lends them are this suite's own spec (the owner's, #567): ids $1D-$24 and
--- the Dragoon Boots $BF, never read from the ROM's permit, so a mutant that switches the permit off goes red
--- here.  The spear and the comparison rod are chosen from the bag and ItemProp at run time.  Nothing is written.
+-- spears.  Everything goes through the real menus, once without the boots and once in them, and both times:
+--   * the Equip menu's weapon list does not offer the bag's spear;
+--   * the Item menu's details for it do not name him;
+--   * in Thamasa's weapon shop (shop 72) his sprite stands still on the Gold Lance's row, and jumps on the
+--     Gravity Rod's (his own: the instrument's positive control);
+-- and putting the boots on moves neither hand (they are not one of the relics the Relic menu re-equips for),
+-- and Empty and Optimum in them give him the strongest weapon of his own, though the bag's best spear is
+-- stronger than any.  The spears are this suite's own list ($1D-$24).  Nothing is written.  The save that held
+-- a spear by the boots is golden-saves/junk/v0.56-boots-spear's.
+-- Red on v0.56's ROM at the first check in the boots (build/attempts/wt/v057-playtest/logs/dragoonspear_v056.log).
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local STRAGO = 7
@@ -48,10 +48,9 @@ local function isImp(id)
   return imp[id] == true
 end
 local function hands() return H.readByte(REC + 0x1F), H.readByte(REC + 0x20) end
-local function wearsBoots() return H.readByte(REC + 0x23) == BOOTS or H.readByte(REC + 0x24) == BOOTS end
 
 -- the weapons the game's Optimum would weigh for him (bag plus hands, Imp items out), the strongest one, by the
--- spec: his own bit, or a spear while he wears the boots
+-- menu's rule: his own bit (withBoots: v0.56's, a spear too)
 local function optimumBest(withBoots)
   local best, bp = nil, -1
   local seen = {}
@@ -246,7 +245,7 @@ local pre, post = {}, {}
 local preWho, postWho = {}, {}
 local preShop, postShop = {}, {}
 local opt = {}
-local onBest, spearsBefore, heldSpears = nil, 0, 0
+local heldR, heldL = nil, nil
 H.run({ maxFrames = 200000 }, {
   H.loadState("build/states/wor_leo_pre.mss.lua"),
   H.waitFrames(30),
@@ -269,16 +268,13 @@ H.run({ maxFrames = 200000 }, {
     table.sort(sp, function(a, b) return power(a) > power(b) end)
     H.assertEq(#sp >= 2, true, "precondition: two kinds of spear STRAGO cannot hold by his own bit in the bag")
     SPEAR, OTHER = sp[1], sp[2]
-    spearsBefore = H.invCountOf(SPEAR)
     H.assertEq(isWeapon(ROD) and ownBit(ROD), true, "the Gravity Rod is a weapon of STRAGO's own")
     H.assertEq(ownBit(GOLD_LANCE), false, "the Gold Lance is not his by his own bit")
-    local best, bp = optimumBest(true)
-    H.log(string.format("[spear] the bag's spears: $%02X (power %d), $%02X (power %d); with the boots Optimum's "
-      .. "best for him is $%02X (power %d); without, $%s", SPEAR, power(SPEAR), OTHER, power(OTHER), best, bp,
-      string.format("%02X", optimumBest(false) or 0xFF)))
-    H.assertEq(isSpear(best), true, string.format("precondition: with the boots, the strongest weapon Optimum would "
-      .. "give him is a spear (best $%02X): the bag's best spear outranks his own rods", best))
-    onBest = best
+    local own = optimumBest(false)
+    H.log(string.format("[spear] the bag's spears: $%02X (power %d), $%02X (power %d); his own best is $%02X (power %d)",
+      SPEAR, power(SPEAR), OTHER, power(OTHER), own or 0xFF, own and power(own) or 0))
+    H.assertEq(own ~= nil and power(SPEAR) > power(own), true, "precondition: the bag's best spear is stronger than "
+      .. "his own best, so Optimum would take it if the boots lent it")
   end),
 
   -- ---- A. without the boots --------------------------------------------------------------------------------------
@@ -299,6 +295,7 @@ H.run({ maxFrames = 200000 }, {
   end),
 
   -- ---- B. the boots on ----------------------------------------------------------------------------------------
+  H.call(function() heldR, heldL = hands() end),
   H.lazy(function()
     return H.equipWeapon(function() return pos() end, BOOTS, { slot = BSLOT, tag = "the Dragoon Boots on STRAGO" })
   end),
@@ -306,55 +303,30 @@ H.run({ maxFrames = 200000 }, {
   H.call(function()
     H.assertEq(relicAt(BSLOT), BOOTS, "STRAGO wears the Dragoon Boots")
     local a, b = hands()
-    H.log(string.format("[spear] after the Relic menu's re-equip: hands $%02X $%02X", a, b))
-    H.assertEq(a, onBest, string.format("the boots on: the Relic menu's re-equip (Optimum) gave him $%02X, the "
-      .. "strongest weapon he can now wear (a spear)", onBest))
+    H.log(string.format("[spear] the boots on: hands $%02X $%02X (before $%02X $%02X)", a, b, heldR, heldL))
+    H.assertEq(a == heldR and b == heldL, true, "the boots on: neither hand moved")
   end),
-  H.lazy(function() return weaponList("post", OTHER, post) end),
+  H.lazy(function() return weaponList("post", SPEAR, post) end),
   H.call(function()
-    H.assertEq(post.found, true, string.format("the boots on: the Equip menu offers $%02X", OTHER))
-    H.assertEq(H.readByte(REC + 0x1F), OTHER, string.format("and he holds $%02X", OTHER))
+    H.assertEq(post.found, false, string.format("the boots on: the Equip menu does not offer $%02X", SPEAR))
   end),
   H.lazy(function() return itemWho("post", SPEAR, postWho) end),
   H.call(function()
-    H.assertEq(lists(postWho.who, STRAGO), true,
-      string.format("the boots on: the Item menu names STRAGO for $%02X", SPEAR))
+    H.assertEq(lists(postWho.who, STRAGO), false,
+      string.format("the boots on: the Item menu does not name STRAGO for $%02X", SPEAR))
   end),
-  shop("post", { GOLD_LANCE }, postShop),
+  shop("post", { ROD, GOLD_LANCE }, postShop),
   H.call(function()
-    H.assertEq(postShop[GOLD_LANCE], "jump", "the boots on: he jumps on the Gold Lance's row")
+    H.assertEq(postShop[ROD], "jump", "the shop's control, the boots on: he jumps on the Gravity Rod's row")
+    H.assertEq(postShop[GOLD_LANCE], "stand", "the boots on: he stands still on the Gold Lance's row")
   end),
   optimum("post", opt),
   H.call(function()
-    H.log(string.format("[spear] Empty, then Optimum: $%02X (power %d)", opt.weapon, power(opt.weapon)))
-    H.assertEq(opt.weapon, onBest, string.format("the boots on: the Equip menu's Optimum picks $%02X, the spear", onBest))
-  end),
-
-  -- ---- C. the boots off ---------------------------------------------------------------------------------------
-  H.call(function()
-    spearsBefore = 0
-    for _, id in ipairs({ SPEAR, OTHER }) do spearsBefore = spearsBefore + H.invCountOf(id) end
-    local a, b = hands()
-    heldSpears = 0
-    for _, id in ipairs({ a, b }) do if id == SPEAR or id == OTHER then heldSpears = heldSpears + 1 end end
-  end),
-  H.lazy(function() return H.unequipRelics(STRAGO, { BSLOT }, { tag = "the Dragoon Boots off STRAGO" }) end),
-  H.waitFrames(30),
-  H.call(function()
-    H.assertEq(wearsBoots(), false, "STRAGO no longer wears the Dragoon Boots")
-    local a, b = hands()
-    H.log(string.format("[spear] after the boots came off: hands $%02X $%02X", a, b))
-    H.assertEq(isSpear(a) or isSpear(b), false, "the boots off: no spear is left in either hand")
-    for _, id in ipairs({ a, b }) do
-      if id ~= 0xFF then
-        H.assertEq(ownBit(id), true, string.format("the boots off: $%02X in hand is his by his own bit", id))
-      end
-    end
-    local now = 0
-    for _, id in ipairs({ SPEAR, OTHER }) do now = now + H.invCountOf(id) end
-    H.assertEq(heldSpears > 0 and now == spearsBefore + heldSpears, true,
-      string.format("the boots off: the %d spear(s) he held are back in the bag (%d -> %d)", heldSpears, spearsBefore, now))
-    H.log("[spear] PASS: the boots lend a spear in the Equip menu, Optimum, the Item menu and the shop, and take "
-      .. "it back when they come off")
+    local best = optimumBest(false)
+    H.log(string.format("[spear] Empty, then Optimum: $%02X (power %d); the bag's best spear $%02X (power %d)",
+      opt.weapon, power(opt.weapon), SPEAR, power(SPEAR)))
+    H.assertEq(isSpear(opt.weapon), false, "the boots on: Optimum gives him no spear")
+    H.assertEq(power(opt.weapon), power(best), string.format("but the strongest weapon of his own ($%02X)", best))
+    H.log("[spear] PASS: the boots lend no spear in the Equip menu, Optimum, the Item menu or the shop")
   end),
 })

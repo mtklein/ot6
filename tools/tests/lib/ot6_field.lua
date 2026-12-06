@@ -7511,36 +7511,19 @@ local function gearName(id)
 end
 local function charRec(c) return 0x1600 + 37 * c end
 local function gearWorn(c, slot) return M.readByte(charRec(c) + 0x1F + slot) end
--- M.equipWord(id): the item's equip word as the game checks it
--- (Ot6EquipWord, battle/ot6_spear.asm, #567): ItemProp +$01, a 16-bit mask
--- by actor, and for a spear (ids Ot6SpearPermit+0 .. +1) the bit of every
--- actor up to Ot6SpearPermit+3 (GOGO) whose character block wears the
--- Dragoon Boots (Ot6SpearPermit+2) in either relic slot, the actor read
--- from the block's first byte.  Read from the ROM's own permit bytes so
--- the driver and the Equip menu, shops and battle agree.
+-- M.equipWord(id): the item's equip word, ItemProp +$01, a 16-bit mask by
+-- actor (the Dragoon Boots lent spears in v0.51-v0.56; #588 took that out).
 function M.equipWord(id)
   if id == nil or id == 0xFF then return 0 end
   local ip = M.sym("ItemProp") & 0x3FFFFF
-  local w = M.readRomByte(ip + id * 30 + 1) | (M.readRomByte(ip + id * 30 + 2) << 8)
-  local sp = M.sym("Ot6SpearPermit") & 0x3FFFFF
-  local first, last, relic, lastActor = M.readRomByte(sp), M.readRomByte(sp + 1),
-    M.readRomByte(sp + 2), M.readRomByte(sp + 3)
-  if id < first or id > last then return w end
-  for b = 0, 15 do
-    local base = 0x1600 + 37 * b
-    local actor = M.readByte(base)
-    if actor <= lastActor and (M.readByte(base + 0x23) == relic or M.readByte(base + 0x24) == relic) then
-      w = w | (1 << actor)
-    end
-  end
-  return w
+  return M.readRomByte(ip + id * 30 + 1) | (M.readRomByte(ip + id * 30 + 2) << 8)
 end
 
 -- M.canEquipNow(ch, id): character block ch may hold item id as the Equip
 -- menu decides it today (GetCharEquipMask, menu/equip.asm): the actor's
 -- bit, plus bit 15 under a Merit Award (relic +12 bit 5) or for the
 -- revealed Leo (GOGO's slot once event switch $00E0 is set, #552), tested
--- against M.equipWord (the Dragoon Boots' spears included).
+-- against M.equipWord.
 function M.canEquipNow(ch, id)
   if id == nil or id == 0xFF then return false end
   local actor = M.charActor(ch)
@@ -8822,7 +8805,7 @@ local function spellsLearned(ch)
   return n
 end
 local function wearsItem(ch, id)
-  return ((M.equipWord(id) >> ch) & 1) == 1    -- with the Dragoon Boots' spears (#567)
+  return ((M.equipWord(id) >> ch) & 1) == 1
 end
 M.wearsItem = wearsItem                         -- (ItemProp +1/+2: the character's bit; gen_wor_kt_factory's guards)
 
@@ -9488,8 +9471,8 @@ function M.dressRelics(members, opts)
                 if restore == nil then
                   local back = {}
                   for s = 0, 3 do
-                    -- (a spear the Dragoon Boots lent goes when they do: the
-                    -- re-equip took it off and it is not put back, #567)
+                    -- (only what he may hold with the relics he has on now: a
+                    -- Merit Award that came off took its gear with it)
                     if charByte(p.ch, 0x1F + s) ~= before[s] and before[s] ~= 0xFF
                         and M.canEquipNow(p.ch, before[s]) then
                       M.log(string.format("[%s] %s: the Relic menu's re-equip moved slot %d $%02X -> $%02X; "
@@ -10262,7 +10245,7 @@ function M.keepGear(ch, label, step)
       local back, swapped = {}, false
       for g = 0, 3 do
         if charByte(ch, 0x1F + g) ~= before[g] and before[g] ~= 0xFF
-            and M.canEquipNow(ch, before[g]) then   -- (#567: not a spear the boots took with them)
+            and M.canEquipNow(ch, before[g]) then   -- (not gear a Merit Award took with it)
           M.log(string.format("[ribbons] %s: the Relic menu's re-equip moved slot %d $%02X -> $%02X; putting it back",
             label, g, before[g], charByte(ch, 0x1F + g)))
           back[#back + 1] = { g, before[g] }

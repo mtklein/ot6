@@ -19,6 +19,12 @@
 ; the codex, so the next battle with that species does not "remember" a
 ; weakness it never had.
 ;
+; The line draws it as it lands (#580; v0.56 play: "showing the new
+; vulnerability at the beginning of the animation sequence rather than when
+; it logically is added towards the end"): this runs as the Tool is computed,
+; some 400 frames before its message, so the bit goes into OT6_WEAKLATE, and
+; the line leaves it out until "Now weak against ..." shows.
+;
 ; jsl from TargetEffect_56 right after the added bit is ORed into $3be0,y.
 ; in: A = the added element bit, y = the target's entity offset, a8, db=$7e,
 ; index width either.  clobbers A; preserves X and Y.
@@ -38,7 +44,59 @@
         lda     $01,s
         ora     OT6_DEBIL-8,y
         sta     OT6_DEBIL-8,y
+        lda     $01,s
+        eor     OT6_WEAKLATE-8,y        ; not drawn until it lands
+@weaklate:                              ; (mutant_rom.py's seam: the store)
+        sta     OT6_WEAKLATE-8,y
+        pla
+        rtl
 @out:   pla
+        rtl
+.endproc
+
+; [ a target's weak elements replaced whole (WallChange): drawn as it lands ]
+; jsl from TargetEffect_26 for its `sta $3be0,y`.  in: A = the new weak byte,
+; y = the target's entity offset, a8, db=$7e, index width either.
+; Preserves A, X and Y.
+.proc Ot6WeakMove
+        .a8
+        pha
+        tya
+        cmp     #$08
+        bcc     @char
+        lda     $3be0,y
+        eor     $01,s                   ; what changes
+        eor     OT6_WEAKLATE-8,y
+        sta     OT6_WEAKLATE-8,y
+@char:  lda     $01,s
+        sta     $3be0,y
+        pla
+        rtl
+.endproc
+
+; [ the weaknesses changed this action are shown ]
+; a8, db any.  clobbers A.
+.proc Ot6WeakShown
+        .a8
+        lda     #$00
+        sta     f:$7e0000+OT6_WEAKLATE+0
+        sta     f:$7e0000+OT6_WEAKLATE+2
+        sta     f:$7e0000+OT6_WEAKLATE+4
+        sta     f:$7e0000+OT6_WEAKLATE+6
+        sta     f:$7e0000+OT6_WEAKLATE+8
+        sta     f:$7e0000+OT6_WEAKLATE+10
+        rts
+.endproc
+
+; [ an attack's message is shown: "Now weak against fire!" and the rest ]
+; jsl from GetAttackMsgPtr (btlgfx, C1), for its `lda #^AttackMsg / sta
+; w7e88d9`, which it does last.  a8, db=$7e.  Clobbers A, as that did;
+; keeps B.
+.proc Ot6MsgShown_ext
+        .a8
+        jsr     Ot6WeakShown
+        lda     #^AttackMsg
+        sta     f:$7e88d9
         rtl
 .endproc
 

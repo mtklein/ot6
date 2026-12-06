@@ -619,6 +619,8 @@ Ot6ThiefBanner:
         bcs     @out            ; the bank cap holds; a filch never wraps
         inc     a
         sta     OT6_BP_CLASS,x
+        lda     #$01
+        sta     OT6_PIPLATE,x   ; #580: its pip shows as the Filch lands
         jsr     Ot6BankMoved    ; an open kit window's BP grey is read
                                 ;   at open only
 @out:   ply
@@ -777,6 +779,7 @@ done:   plp
         adc     $02,s           ; Locke's half: the handed pips, plus the
         sta     OT6_BOOST_REVEALED,x    ;   gift's raise, which Ot6GiftSpend
         pla                     ;   takes off the charge without spending
+        sta     OT6_PIPLATE,y   ; (#580: the pips show as the Bestow lands)
         clc                     ;   the gift; so the charge is exactly what
         adc     OT6_BP_CLASS,y  ;   was handed, and the pip display's
         sta     OT6_BP_CLASS,y  ;   "pending less the gift" shows it too
@@ -1070,8 +1073,7 @@ done:   plp
         longa
         clc
         stz     $ee
-        jsl     Ot6EquipWord    ; equippable characters, with the
-                                ;   Dragoon Boots' spears (#567)
+        lda     f:ItemProp+1,x  ; equippable characters
         ldx     #$0006
 @chr:   bit     $3a20,x         ; actor mask
         bne     :+

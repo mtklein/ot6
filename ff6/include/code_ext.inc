@@ -153,7 +153,9 @@ CODE_EXT_INC = 1
 .global Ot6EntryExitVeil_ext
 .global Ot6ScriptBegin_ext, Ot6ScriptEnd_ext
 .global Ot6C1Rtl, DrawMagicListText, _c15a17, _c15729, WaitTfrVRAM_far
-.global Ot6KitNeeded, _c1898f, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
+.global Ot6SketchGfx_ext, SketchGfxTfr, LoadSketchMonsterGfx, ClearMonsterGfxBuf ; #586
+.global Ot6MsgShown_ext, AttackMsg ; #580: an attack's message shows
+.global Ot6KitNeeded, _c1898f, _c18291, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as
                                 ;   DrawMagicListText is for the magic list
@@ -206,9 +208,6 @@ OT6_LEO_SWITCH = $00e0
 OT6_LEO_FLAG := $7e1e80 + (OT6_LEO_SWITCH >> 3)
 OT6_LEO_BIT = 1 << (OT6_LEO_SWITCH & 7)
 .global Ot6LeoReveal, Ot6LeoBattleRow, Ot6LeoActorMask
-; #567: an item's equip word with the Dragoon Boots' spear permit
-; (battle/ot6_spear.asm), for every equippability check, menu and battle
-.global Ot6EquipWord, Ot6SpearPermit, Ot6ReequipRelics, Ot6ReequipRelicTbl
 .global Ot6EsperVictory, Ot6VictoryNext ; #552 piece F: a revealed Leo earns at
                                  ;   victory (ot6_esper.asm; the loop's next member)
 .global Ot6FieldLeoMagic         ; #552 piece F: his own stone's spells in the

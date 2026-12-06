@@ -6,7 +6,10 @@
 ; kit is a Tools-shell list behind the Sketch row, with Sketch as its first
 ; row, so no command slot is spent:
 ;   Sketch      vanilla Sketch
-;   Portrait    an ally's next boosted action counts one point higher (the
+;   Portrait    ("Makeup" on the screen since #585: the owner's name for a
+;               buff on an ally, and one Ultros's portrait line in her first
+;               fight does not point at)
+;               an ally's next boosted action counts one point higher (the
 ;               gift); refuses a boost
 ;   Tint        a second list of the eight colours; the painted allies' weapon
 ;               attacks carry that element for OT6_TINT_TURNS of their turns
@@ -89,7 +92,7 @@ Ot6PaintCostTbl:
 ; the list's names, ten letters each, $e8-$f7, in AttackName's encoding
 Ot6PaintName:
         .byte   $92, $a4, $9e, $ad, $9c, $a1, $ff, $ff, $ff, $ff ; Sketch
-        .byte   $8f, $a8, $ab, $ad, $ab, $9a, $a2, $ad, $ff, $ff ; Portrait
+        .byte   $8c, $9a, $a4, $9e, $ae, $a9, $ff, $ff, $ff, $ff ; Makeup
         .byte   $93, $a2, $a7, $ad, $ff, $ff, $ff, $ff, $ff, $ff ; Tint
         .byte   $95, $9a, $ab, $a7, $a2, $ac, $a1, $ff, $ff, $ff ; Varnish
         .byte   $92, $ad, $a2, $a5, $a5, $8b, $a2, $9f, $9e, $ff ; StillLife
@@ -109,7 +112,7 @@ Ot6PaintName:
 OT6_PAINT_BANLEN = 13
 Ot6PaintBanner:
         .byte   $92, $a4, $9e, $ad, $9c, $a1, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Sketch
-        .byte   $8f, $a8, $ab, $ad, $ab, $9a, $a2, $ad, $ff, $ff, $ff, $ff, $ff ; Portrait
+        .byte   $8c, $9a, $a4, $9e, $ae, $a9, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Makeup
         .byte   $93, $a2, $a7, $ad, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Tint
         .byte   $95, $9a, $ab, $a7, $a2, $ac, $a1, $ff, $ff, $ff, $ff, $ff, $ff ; Varnish
         .byte   $92, $ad, $a2, $a5, $a5, $fe, $8b, $a2, $9f, $9e, $ff, $ff, $ff ; Still Life
@@ -610,6 +613,7 @@ Ot6PaintBanner:
         sep     #$10
         .i8
         ply
+        jsr     Ot6PaintSubject ; what her canvas shows ($b7)
         lda     #$03            ; attack name type 3 -> Ot6PaintBanner
         sta     $3412
         plp
@@ -618,6 +622,54 @@ Ot6PaintBanner:
 @plain: plp
         clc
         rtl
+.endproc
+
+; [ the subject of a painter row's canvas ]
+;
+; Sketch's animation draws the monster its script's third byte names ($b7, a
+; monster slot: AnimType_2f reads $2001 + 2 * slot as a graphics id).  Sketch
+; writes it as it lands; a painter row never did, so it kept whatever the
+; last action left there (#586, v0.56 play: "a weird orange shape draws over
+; and around Relm, and flickers"; $8f, which names a spell-list cell, and
+; graphics id $ffff, the out-of-range load behind FF6's own Sketch bug).  A
+; row on a monster (Still Life, Underpainting) draws that monster; a row on
+; an ally draws nothing ($ff, Ot6SketchGfx_ext).  a8/i8.  preserves x, y.
+.proc Ot6PaintSubject
+        .a8
+        .i8
+        phx
+        ldx     #$ff
+        lda     $b9             ; the monsters touched
+        beq     @set
+:       inx
+        lsr
+        bcc     :-              ; the first: its slot
+@set:   stx     $b7
+        plx
+        rts
+.endproc
+
+; [ Sketch's monster graphics, or a clean canvas ]
+; jsl from AnimType_2f (btlgfx, C2) for `jsl LoadSketchMonsterGfx`; x = the
+; graphics id, ($76) = the script command.  A painter row with no monster for
+; a subject takes the cleared graphics buffer, which Sketch's own load clears
+; first; anything else runs vanilla's load.  a8/i16, db=$7e.  rtl.
+.proc Ot6SketchGfx_ext
+        .a8
+        .i16
+        ldy     #$0002
+        lda     ($76),y         ; the row
+        cmp     #OT6_PAINT_PORTRAIT
+        bcc     @vanilla
+        cmp     #OT6_PAINT_LAST+1
+        bcs     @vanilla
+        iny
+        lda     ($76),y         ; its subject
+        bpl     @vanilla
+        jsr_c1  ClearMonsterGfxBuf
+        jml     f:SketchGfxTfr
+@vanilla:
+        jml     f:LoadSketchMonsterGfx
 .endproc
 
 ; A caster who cannot pay the row's MP ($3c08 below $3a4c, the cost staged
@@ -969,10 +1021,14 @@ Ot6PaintBanner:
         rts
 @still: jsr     Ot6HitBit
         tsb     OT6_STILLMARK
-        rts
+        bne     :+              ; marked already: nothing to show
+        tsb     OT6_STILLLATE   ; #580: drawn as it lands
+:       rts
 @under: jsr     Ot6HitBit
         tsb     OT6_UNDERPAINT
-        rts
+        bne     :+
+        tsb     OT6_UNDERLATE
+:       rts
 @gesture:
         lda     #$ff            ; the gauge one tick from full: the next
         sta     $3218,y         ;   tick carries (actioncounter), and the
@@ -1016,6 +1072,8 @@ Ot6ElemBitTbl:
         bcs     @out
         inc     a
         sta     OT6_BOOST_REVEALED,y
+        lda     $3018,y
+        tsb     OT6_GIFTLATE    ; #580: its arrow shows as the gift lands
         lda     $3204,y
         ora     #$80            ; vanilla's "recheck enabled magic": the
         sta     $3204,y         ;   ally's spell prices fold the raise
@@ -1324,6 +1382,9 @@ Ot6ElemBitTbl:
         beq     @keep
         eor     f:$7e0000+OT6_UNDERPAINT
         sta     f:$7e0000+OT6_UNDERPAINT
+        jsr     Ot6HitBit
+        ora     f:$7e0000+OT6_UNDERLATE ; #580: the green goes with the hit's
+        sta     f:$7e0000+OT6_UNDERLATE ;   numeral
         pla
         dec     a
         rts
@@ -1343,6 +1404,7 @@ Ot6ElemBitTbl:
         .a8
         .i16
         lda     OT6_UNDERPAINT
+        eor     OT6_UNDERLATE   ; as the player has seen it (#580)
         jsr     Ot6SlotHas
         lda     #OT6_GAUGE_ATTR
         bcc     :+
@@ -1353,7 +1415,9 @@ Ot6ElemBitTbl:
 .proc Ot6StillAttr
         .a8
         .i16
-        lda     OT6_STILLMARK
+        lda     OT6_STILLLATE   ; (#580: a mark not landed is not drawn)
+        eor     #$ff
+        and     OT6_STILLMARK
         jsr     Ot6SlotHas
         lda     #OT6_GAUGE_ATTR
         bcc     :+
@@ -1364,7 +1428,9 @@ Ot6ElemBitTbl:
 .proc Ot6StillBrokenAttr
         .a8
         .i16
-        lda     OT6_STILLMARK
+        lda     OT6_STILLLATE
+        eor     #$ff
+        and     OT6_STILLMARK
         ora     OT6_STILLHELD
         jsr     Ot6SlotHas
         lda     #OT6_BROKEN_ATTR

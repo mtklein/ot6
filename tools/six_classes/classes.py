@@ -22,7 +22,7 @@ ORDER = (SWORD, DAGGER, SPEAR, KATANA, BLUNT, RANGED)       # the order a row's 
 # ---- weapon kinds: what the thing is, then the class the kind carries -------
 KIND_CLASS = {
     "sword": SWORD, "chainsaw": SWORD,
-    "dagger": DAGGER, "ninja blade": DAGGER, "thief hit": DAGGER, "fang": DAGGER, "claw": DAGGER,
+    "dagger": DAGGER, "ninja blade": DAGGER, "thief hit": DAGGER, "fang": BLUNT, "claw": DAGGER,
     "spear": SPEAR, "drill": SPEAR,
     "katana": KATANA, "sabre": KATANA, "swdtech": KATANA,
     "rod": BLUNT, "brush": BLUNT, "fist": BLUNT, "knuckle": BLUNT, "flail": BLUNT, "club": BLUNT, "blitz": BLUNT,

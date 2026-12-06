@@ -72,6 +72,9 @@ local LEO = 0x0280                                -- row 12 (actor 12), read fro
 -- build/attempts/wt/v1-save-freeze/), so a read after control would not be
 -- the load.
 local loaded, hooked = nil, false
+-- And the block as the load leaves it (Ot6SpearDone, the end of the load's own
+-- work on it: #588, a spear nobody may hold goes back to the bag).
+local kept = nil
 -- And the block a save is about to write, read at CopyGameDataToSRAM's
 -- entry, before Ot6SaveSign: what the save may change from it is the play
 -- time, the timers, the checksum, and (signing an unsigned block) the
@@ -86,6 +89,11 @@ local function hook()
     loaded = {}
     for a = 0x1600, 0x1FFF do loaded[a] = H.readByte(a) end
   end, emu.callbackType.exec, at, at)
+  local sd = H.sym("Ot6SpearDone")
+  emu.addMemoryCallback(function()
+    kept = {}
+    for a = 0x1600, 0x1FFF do kept[a] = H.readByte(a) end
+  end, emu.callbackType.exec, sd, sd)
   local six = H.sym("Ot6CodexSix")
   emu.addMemoryCallback(function() sixRuns = sixRuns + 1 end, emu.callbackType.exec, six, six)
   local sv = H.sym("CopyGameDataToSRAM")
@@ -434,6 +442,8 @@ local function readout(tag)
     print(string.format("[golden] at %s slot %d map %d field (%d,%d) world (%d,%d) worldmode %s", tag, slot,
       H.mapId() & 0x1ff, H.fieldX(), H.fieldY(), H.worldX(), H.worldY(), tostring(H.worldMode())))
     dump(tag, "wram", function(a) return loaded[a] end, 0x1600, 0x0A00)
+    H.assertEq(kept ~= nil, true, tag .. ": the load finished its work on the block (Ot6SpearDone)")
+    dump(tag, "kept", function(a) return kept[a] end, 0x1600, 0x0A00)
     dump(tag, "codex", function(o) return sram(o) end, CODEX + (slot - 1) * 0x400, 0x0400)
     dump(tag, "live", function(o) return sram(o) end, LIVE, 0x0400)
   end)

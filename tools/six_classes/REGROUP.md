@@ -6,8 +6,8 @@ print holders and awkward fits).
 | class | bit | const | what carries it | who really holds it (signature weapon or command) |
 |---|---|---|---|---|
 | Sword | $01 | OT6_SWORD | swords; Chain Saw | Terra, Celes, Leo (Edgar, Locke when they carry one) |
-| Dagger | $02 | OT6_DAGGER | daggers; ninja blades $25-$2a; a thief's hit (Mug, Trickshot); Gau's fangs (his empty hand, and either hand while he rages: Ot6WeaponClass, OT6_CLS_FANG) | Locke, Shadow (in hand), Gau |
-| Blunt | $04 | OT6_BLUNT | bare fists (not Gau's), knuckles (MetalKnuckle $53, Kaiser $55, Fire Knuckle $57), rods $34-$3c, brushes $3d-$40, Flail, Morning Star, Bone Club; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon |
+| Dagger | $02 | OT6_DAGGER | daggers; ninja blades $25-$2a; a thief's hit (Mug, Trickshot) | Locke, Shadow (in hand), Gau |
+| Blunt | $04 | OT6_BLUNT | bare fists, knuckles (MetalKnuckle $53, Kaiser $55, Fire Knuckle $57), rods $34-$3c, brushes $3d-$40, Flail, Morning Star, Bone Club; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon |
 | Ranged | $08 | OT6_RANGED | AutoCrossbow, Air Anchor, TekMissile; thrown stars $41-$43 and the three damaging skeans; Darts, Doom Darts; Cards, Trump, Dice (Fixed Dice Ranged, null-break); Coin Toss / GP Rain; Full Moon, Boomerang, Rising Sun, Hawk Eye, Sniper, Wing Edge | Setzer, Shadow (Throw), Edgar (AutoCrossbow) |
 | Katana | $10 | OT6_KATANA | katanas; the edged claws (Mithril Claw $54, Poison Claw $56, Dragon Claw $58, Tiger Fangs $59); SwdTech | Cyan, Sabin (with claws) |
 | Spear | $20 | OT6_SPEAR | spears; Drill | Edgar, Mog |

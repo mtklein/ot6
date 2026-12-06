@@ -4554,9 +4554,9 @@ function M.skillClass(id)
 end
 
 -- The class a character's hand swings: the weapon's (M.weaponClass), except
--- GAU's own body, which is his fangs (Ot6WeaponClass, #566): his empty hand,
+-- GAU's own body, which is Blunt (Ot6WeaponClass, #566, #581): his empty hand,
 -- and either hand while he rages (his hands then hold the rage's graphics
--- code, not an item).  On a ROM without the fangs (no Ot6KitClassTbl) it is
+-- code, not an item).  On a ROM without the rule (no Ot6KitClassTbl) it is
 -- the weapon table's answer, as that ROM plays.
 function M.handClass(char, item, raging)
   if char == 0x0B and (item == 0xFF or raging)
@@ -4594,7 +4594,9 @@ end
 --   hand's battle power is 0, which takes the "jump if no damage" exit.
 --
 -- So a one-weapon character swings 2 + 2*BP times and lands 1 + BP of
--- them; a Genji-glove pair lands all of them, 1 + BP per hand.  The
+-- them.  A Genji-glove pair lands 1 + BP from the first (right) hand and
+-- one from the other: the off hand sits out the swings a boost adds (#587,
+-- Ot6SwingPower).  The
 -- driver wants LANDED hits everywhere -- a chip is per landed hit, and so
 -- is damage -- so the swing count is exposed only under a name that says
 -- what it is, and nothing but the ROM checks calls it.
@@ -4610,8 +4612,8 @@ end
 
 -- Landed hits a boosted Fight makes, (main hand, off hand).  `hands` is
 -- how many of them hold a weapon -- 1 or 2, READ off the character record
--- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: a Genji Glove
--- pair doubles this exactly as it doubles everything else.  It is a count
+-- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: with a Genji Glove
+-- pair the off hand adds its one hit at any boost (#587).  It is a count
 -- and not a boolean on purpose, so a caller that still thinks this
 -- function takes `twoWeapons` fails here instead of silently asking for
 -- the one-hand answer.
@@ -4620,7 +4622,9 @@ function M.fightHits(hands, boost)
     "fightHits(hands, boost): hands is the number of ARMED hands, 1 or 2 "
     .. "(got " .. tostring(hands) .. ")")
   boost = boost or 0
-  if hands == 2 then return 1 + boost, 1 + boost end
+  if hands == 2 then
+    return 1 + boost, 1
+  end
   return 1 + boost, 0
 end
 
@@ -5949,6 +5953,13 @@ function M.kitListCheck()
     end
   end
   local mode = dance and 0xDA or M.readByte(0x6168)
+  -- #579: the four rows are the entries scroll .. scroll+3 (once a list that
+  -- replaced another in the same window, Relm's colours, has been drawn)
+  if M.kitRows.mode ~= mode then M.kitRows.mode, M.kitRows.since = mode, M.frame end
+  if M.frame - M.kitRows.since >= 8 then
+    local r = M.kitRows.check(mode, a)
+    if r then bad[#bad + 1] = r end
+  end
   local e = dance and M.danceEntry(a) or M.kitEntry(a)
   local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
   local need = M.readByte(0x6178)
@@ -5984,8 +5995,15 @@ function M.kitListCheck()
   local function mpIs(c, m) return #mpLine == 2 and mpLine[1] == c and mpLine[2] == m end
   -- (a suite's declared write to the battle MP waives the line while it
   -- stands, and after it until the party window's text has caught up:
-  -- mpWaive "settle" clears itself on the first frame the line agrees)
-  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) then M.kitList.mpWaive = nil end
+  -- mpWaive "settle" clears itself on the first frame the line agrees and
+  -- the graphics' own copy of the pool does, $2E88, which the line is drawn
+  -- from: UpdateCharGfxBuf can have copied the written pool while the screen
+  -- still showed the true one, and the line then shows the write later
+  -- (battle_densekits, build/attempts/wt/v057-playtest/logs/densekits_red.log:
+  -- settled at once, then 20/228 for 8 frames))
+  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
+    M.kitList.mpWaive = nil
+  end
   if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
       or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
@@ -6058,6 +6076,116 @@ function M.kitListCheck()
   end
 
   return bad, sum
+end
+-- #579: what the list window shows, top to bottom, is the list's entries in
+-- order, scroll .. scroll+3, on every frame it is up, a scroll's own frames
+-- included (there a fifth row is partly in view: the one leaving or coming).
+-- The window's five map lines (M.KIT_LINES) are a ring a scroll walks one
+-- line at a time; which line each of the window's 48 scanlines shows is BG3's
+-- own scroll there (the HDMA table, w7e4d51 + $32, four bytes a scanline, $60
+-- at the open's first), not the game's ring counter.  Each shown line's text
+-- must be the name of its entry (blank past the list's end): a Tool's from
+-- ItemName, a Blitz's or Setzer's from AttackName, a SwdTech's from
+-- BushidoName, the thief's, Relm's and the Rune Knight's from their own
+-- tables (a boosted blade reads as its tier), a dance's from DanceName, a
+-- spell's (two a row) from MagicName, a boosted one's as its tier.
+M.kitRows = {}
+function M.kitRows.names(mode, id)
+  local out = {}
+  local function add(sym, size, rec)
+    local t = {}
+    for k = 0, size - 1 do t[#t + 1] = M.readRomByte((sym & 0x3FFFFF) + size * rec + k) end
+    out[#out + 1] = t
+  end
+  if id == 0xFF then return { {} } end
+  if mode == 0xDA then add(M.sym("DanceName"), 12, id)
+  elseif mode == 0x0E then
+    local names = { id }
+    local tbl = M.sym("Ot6FoldTbl") & 0x3FFFFF
+    for f = 0, 7 do
+      if M.readRomByte(tbl + 3 * f) == id then
+        names = { id, M.readRomByte(tbl + 3 * f + 1), M.readRomByte(tbl + 3 * f + 2) }
+        if f == 0 then names[4] = 0x14 end       -- Terra's fourth: Ultima
+      end
+    end
+    for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n) end
+  elseif mode == 0 then add(M.sym("ItemName"), 13, id)
+  elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
+  elseif mode == 7 then
+    add(M.sym("Ot6RuneName"), 10, id - 0xC8)
+    if id >= 0xD1 and id <= 0xD4 then
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1))
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1) + 1)
+    end
+  elseif mode == 5 or mode == 6 then add(M.sym("Ot6PaintName"), 10, id - 0xE8)
+  elseif mode == 3 then
+    for r = 0, 7 do
+      if M.readRomByte((M.sym("Ot6ThiefRowTbl") & 0x3FFFFF) + 5 * r) == id then
+        add(M.sym("Ot6ThiefName"), 10, r)
+      end
+    end
+  else add(M.sym("AttackName"), 10, id - 0x51) end
+  return out
+end
+-- the map lines in the window, top to bottom, by BG3's scroll
+function M.kitRows.shown()
+  local out, last = {}, nil
+  for y = 0, 47 do
+    local q = (y + M.readWord(0x4D51 + 0x32 + 4 * y) - 0x60) % 80
+    local line = q // 16
+    if line ~= last then out[#out + 1] = line; last = line end
+  end
+  return out
+end
+-- does map line `line` show row `row` of the list?
+function M.kitRows.lineIs(mode, a, line, row)
+  local vr = emu.memType.snesVideoRam
+  local function cell(id, c0, c1)
+    for _, name in ipairs(M.kitRows.names(mode, id)) do
+      local same = true
+      for c = c0, c1 do
+        local got = emu.read((M.KIT_LINES[line + 1] + c) * 2, vr)
+        local want = name[c - c0 + 1] or 0xFF
+        if got ~= want and not (want == 0xFF and got == 0xEE) then same = false break end
+      end
+      if same then return true end
+    end
+    return false
+  end
+  if mode == 0x0E then
+    local base = 0x208E + a * 0x13C
+    local function id(i) return i < 54 and M.readByte(base + (1 + i) * 4) or 0xFF end
+    return cell(id(2 * row), 3, 9) and cell(id(2 * row + 1), 12, 18)
+  end
+  local id = 0xFF
+  if row < 8 then id = mode == 0xDA and M.readByte(0x267E + row) or M.readByte(0x4005 + row * 3) end
+  return cell(id, 3, 19)
+end
+-- mode: w7e6168's (the tools shell), $DA the Dance list, $0E Magic.
+-- moving: "down"/"up" on a scroll's frames.  Returns the violation or nil.
+function M.kitRows.check(mode, a, moving)
+  local scroll = M.readByte((mode == 0xDA and 0x8937 or mode == 0x0E and 0x8913 or 0x895F) + a)
+  local lines = M.kitRows.shown()
+  -- at rest the window's top line is the scroll's row.  On a scroll's
+  -- frames, while a fifth line is in view, it is the row leaving (down) or
+  -- coming (up); on the frame the scroll is taken BG3 has not moved yet (four
+  -- lines in view), and the window still shows the frame before's rows
+  local first, K = scroll, M.kitRows
+  local taken = moving and K.last and K.at == M.frame - 1 and scroll ~= K.last and #lines == 4
+  if taken then first = K.last elseif moving == "down" and #lines == 5 then first = scroll - 1 end
+  K.last, K.at = scroll, M.frame
+  local bad = {}
+  for i, line in ipairs(lines) do
+    if not M.kitRows.lineIs(mode, a, line, first + i - 1) then
+      local t = {}
+      for c = 3, 19 do t[#t + 1] = string.format("%02X", emu.read((M.KIT_LINES[line + 1] + c) * 2,
+        emu.memType.snesVideoRam)) end
+      bad[#bad + 1] = string.format("window row %d (map line %d) does not show list row %d: %s", i - 1, line,
+        first + i - 1, table.concat(t, " "))
+    end
+  end
+  if #bad == 0 then return nil end
+  return string.format("scroll %d%s: %s", scroll, moving and (" moving " .. moving) or "", table.concat(bad, "; "))
 end
 -- Check every frame the kit window or the Dance list rests open (menu state
 -- $30 or $21, 8 frames in,
@@ -8819,8 +8947,8 @@ end
 -- that hand's chips per hit -- a chip is per landed hit, and the half of
 -- a one-weapon character's swings that the empty hand takes lands
 -- nothing (M.fightHits, #235).  LOCKE's Genji pair of ThunderBlade
--- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 3 hits, six
--- chips on a slash|pierce-weak gauge -- Nerapa's five, in one action;
+-- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 1 hits (#587),
+-- four chips on a slash|pierce-weak gauge;
 -- one of those blades alone at 2 BP swings six times and lands three.
 -- A hand whose weapon's element the slot's body absorbs chips nothing: the hit heals it (M.absorbedHand).
 local function fightChips(actor, slot, boost)
@@ -10603,8 +10731,8 @@ end
 -- fightChips -> hitChips, which reads RV_CLASS / RV_ELEM (BATTLE.RV_CLASS /
 -- RV_ELEM, the bytes the HUD draws), so an unrevealed axis counts for
 -- nothing -- the driver aims at a key it can SEE, exactly as a blind player
--- does, and a Genji Glove pair counts twice because fightChips already
--- doubles it.  makePlan hands this to a plain Fight as plan.aim, and the
+-- does, and a Genji Glove pair's off hand counts its one hit because
+-- fightChips already does (#587).  makePlan hands this to a plain Fight as plan.aim, and the
 -- ST_TGT steer aims the cursor there through the focus graph.
 --
 -- Returns nil wherever there is nothing to steer for, leaving the engine's
@@ -11443,7 +11571,7 @@ BATTLE.RELM = { CMD = 0x0D, SKETCH = 0xE8, PORTRAIT = 0xE9, TINT = 0xEA, VARNISH
   SW = { [0xE9] = 0x02E8, [0xEC] = 0x0240, [0xEF] = 0x00BA },
   LV = { [0xEA] = 18, [0xEB] = 24, [0xED] = 36, [0xEE] = 42 },
   PRICE = { [0xE9] = 12, [0xEA] = 10, [0xEB] = 14, [0xEC] = 24, [0xED] = 28, [0xEE] = 30, [0xEF] = 99 },
-  NAME = { [0xE9] = "Portrait", [0xEA] = "Tint", [0xEB] = "Varnish", [0xEC] = "Still Life", [0xED] = "Underpainting",
+  NAME = { [0xE9] = "Makeup", [0xEA] = "Tint", [0xEB] = "Varnish", [0xEC] = "Still Life", [0xED] = "Underpainting",
     [0xEE] = "Gesture", [0xEF] = "Masterpiece" },
   GIFT = 0xEF0E, VARNISH_MASK = 0xEF0F, GESTURED = 0xEF11, STILLMARK = 0xEF12, STILLHELD = 0xEF13,
   UNDERPAINT = 0xEF14, TINT_TURNS = 0xEEFE }

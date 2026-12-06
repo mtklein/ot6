@@ -133,6 +133,7 @@ OT6_PASSES_STAY = 1
         pha
         lda     #$00
         sta     f:$7e0000+OT6_PASSRETARGET
+        sta     f:$7e0000+OT6_EXTRASW   ; #587: and the swings a boost added
         sta     f:$7e0000+OT6_FOLDN     ; #554: and its strike folding
         pla
         plp

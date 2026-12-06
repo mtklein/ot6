@@ -18,6 +18,9 @@ Continue again.  This script holds that run to the fixture file:
             from the file (every character's level, HP, MP, experience,
             esper and gear), and the file's gil, bag, map, tile, story
             switches and treasure bits;
+          * the game the load then keeps is the file's, but for a spear in a
+            hand that may not hold it, which is in the bag (#588: v0.51-v0.56
+            lent spears to the Dragoon Boots' wearer);
           * the slot's codex page is the file's, migrated: byte for byte
             the file's page as today's ROM leaves it at the load (an O8
             page's revealed classes rewritten for the six classes by the
@@ -295,6 +298,41 @@ def compare(problems, what, want, got):
     problems.append(f"{what}: the file holds {want!r}, the run read {got!r}")
 
 
+# #588: a load returns a spear (the lance group) to the bag when the hand that
+# holds it may not: v0.51-v0.56 let the Dragoon Boots' wearer equip any.  The
+# menu's own rule (GetCharEquipMask): the actor's bit of the item's equip word,
+# and bit 15 under a Merit Award or for the revealed Leo (event switch $E0).
+SPEARS, BOOTS, MERIT, GOGO = range(0x1D, 0x25), 0xBF, 0xDA, 12
+ITEM_PROP = 0x185000
+
+
+def spears_returned(block, rom=None):
+    """The $1600-$1FFF block as a load leaves it, its checksum word kept."""
+    rom = (ROOT / "build/ot6.sfc").read_bytes() if rom is None else rom
+    b = bytearray(block)
+    leo = b[0x1E80 + (0xE0 >> 3) - 0x1600] >> (0xE0 & 7) & 1
+    for c in range(16):
+        rec = 37 * c
+        actor = b[rec]
+        if actor > GOGO:
+            continue
+        mask = 1 << actor
+        if MERIT in b[rec + 0x23:rec + 0x25] or (actor == GOGO and leo):
+            mask |= 0x8000
+        for h in (rec + 0x1F, rec + 0x20):
+            item = b[h]
+            if item not in SPEARS or w16(rom, ITEM_PROP + item * 30 + 1) & mask:
+                continue
+            ids, n = 0x1869 - 0x1600, 0x1969 - 0x1600
+            at = next((i for i in range(256) if b[ids + i] == item and 0 < b[n + i] < 99), None)
+            if at is None:
+                at = b.index(0xFF, ids, ids + 256) - ids
+                b[ids + at], b[n + at] = item, 0
+            b[n + at] += 1
+            b[h] = 0xFF
+    return bytes(b)
+
+
 def allowed_offsets(rows, slot, also=()):
     """Battery offsets today's ROM may write in a Continue of `slot` and a
     save into it (and into each slot in `also`)."""
@@ -307,7 +345,7 @@ def allowed_offsets(rows, slot, also=()):
     return ok
 
 
-def check_run(fixture_bytes, roster_rows, esper, dumps, after, rows, also=(), split=None):
+def check_run(fixture_bytes, roster_rows, esper, dumps, after, rows, also=(), split=None, want=None):
     """Problems (strings) for one run; empty = the save is compatible."""
     p = []
     f = fixture_bytes
@@ -330,6 +368,21 @@ def check_run(fixture_bytes, roster_rows, esper, dumps, after, rows, also=(), sp
     if d1["wram"] != fblock:
         n = sum(1 for a, b in zip(d1["wram"], fblock) if a != b)
         p.append(f"load1: the loaded $1600-$1FFF block differs from the slot in {n} byte(s)")
+
+    # ... and what the game keeps of it: the file's, but for a spear nobody may
+    # hold (spears_returned); the saves below are held to this
+    kept, kept_rows = fblock, roster_rows
+    if want is not None:
+        kept, kept_rows = want, roster_of_block(want) if want != fblock else roster_rows
+        got = d1.get("kept", b"")
+        if len(got) != BLOCK:
+            p.append("log: no complete load1 kept dump (the load's end, Ot6SpearDone, was not reached)")
+        else:
+            compare(p, "the game kept after load1, roster", kept_rows, roster_of_block(got))
+            compare(p, "the game kept after load1", facts(kept), facts(got))
+            if got != kept:
+                p.append("the game kept after load1 differs from the one expected in "
+                         f"{sum(1 for a, b in zip(got, kept) if a != b)} byte(s)")
 
     # 2. the codex carries over: the page the load leaves is the file's as
     # today's ROM reads it, exactly (an O8 page's classes rewritten for the
@@ -400,13 +453,13 @@ def check_run(fixture_bytes, roster_rows, esper, dumps, after, rows, also=(), sp
         src, dst = CODEX + (slot - 1) * 0x400, CODEX + (x - 1) * 0x400
         if after[dst:dst + 2] + after[dst + 0x10:dst + 0x310] != after[src:src + 2] + after[src + 0x10:src + 0x310]:
             p.append(f"after the save over slot {x}, its codex page is not slot {slot}'s")
-    compare(p, "saved slot roster", roster_rows, roster_of_block(ablock))
-    compare(p, "load2 roster", roster_rows, roster_of_block(d2["wram"]))
+    compare(p, "saved slot roster", kept_rows, roster_of_block(ablock))
+    compare(p, "load2 roster", kept_rows, roster_of_block(d2["wram"]))
     # between the load and the save the field has run (a map's entry events
     # set switches, the random byte moves), so the save is held to the file
     # only in what standing still cannot change, and the reload to the save
     # byte for byte
-    fa, f1 = facts(ablock), facts(fblock)
+    fa, f1 = facts(ablock), facts(kept)
     compare(p, "saved slot", {k: f1[k] for k in STILL}, {k: fa[k] for k in STILL})
     compare(p, "first save", {k: f1[k] for k in STILL}, {k: facts(s1)[k] for k in STILL})
     compare(p, "load2", facts(s1), facts(d2["wram"]))
@@ -455,7 +508,12 @@ def check(fixture: Path, log: Path, battery: Path):
     dumps = parse_log(log.read_text(errors="replace"))
     # a junk fixture's run also saves over slot 1 (save_golden.lua)
     also = (1,) if "/junk/" in str(fixture) else ()
-    return check_run(f, roster_of_file(payload), g["esper"], dumps, after, doc_rows(), also)
+    # what the load must leave: the file's game, a spear nobody may hold returned
+    slot = f[0x1FF0]
+    if slot not in SLOT_PTR:
+        return [f"the fixture's battery names slot {slot} ($1FF0), not 1..3"]
+    return check_run(f, roster_of_file(payload), g["esper"], dumps, after, doc_rows(), also,
+                     want=spears_returned(block_of(f, slot)))
 
 
 def verify():
@@ -497,11 +555,16 @@ def verify():
     if upay.read_bytes() != unsigned_bytes()[0]:
         raise GoldenError(f"{GOLDEN / UNSIGNED[0]}: must be {UNSIGNED[1]} with slot 3's codex magic zeroed "
                           f"(python3 tools/golden_saves.py synthetic)")
+    _, bpay = sc.load(GOLDEN / SPEARBAG[0], LAYOUT)
+    if bpay.read_bytes() != spearbag_bytes()[0]:
+        raise GoldenError(f"{GOLDEN / SPEARBAG[0]}: must be {SPEARBAG[1]} with SPEARBAG_EDITS' gear "
+                          f"(python3 tools/golden_saves.py synthetic)")
     print(f"golden saves: {n} fixtures from {len(m['sets'])} releases match MANIFEST.json; "
           f"the negative is v0.44/wor-cyan-v1 with slot 3's esper signature zeroed; "
           f"{CLASSFF[0]} is {CLASSFF[1]} with slot 3's class table $FF; "
           f"{UNSIGNED[0]} is {UNSIGNED[1]} with slot 3's codex magic zeroed; "
-          f"{SIX3F[0]} is {SIX3F[1]} with slot 3's page O9 and its class table $3F")
+          f"{SIX3F[0]} is {SIX3F[1]} with slot 3's page O9 and its class table $3F; "
+          f"{SPEARBAG[0]} is {SPEARBAG[1]} with spears held by the Dragoon Boots' permit")
     return 0
 
 
@@ -558,7 +621,38 @@ def six3f_bytes():
     return bytes(src), slot
 
 
+# #588: a v0.56 save whose party used the Dragoon Boots' permit.  LOCKE wears
+# the boots and holds a Gold Lance (the bag has one: its stack grows); CELES
+# wears them beside her Genji Glove and holds a Trident in the left hand (the
+# bag has none: a new cell).  Both must go back to the bag.  GOGO holds a
+# Partisan under a Merit Award, which FF6 allows, and EDGAR's, MOG's and
+# SABIN's own spears are the save's: all must stay.
+SPEARBAG = ("junk/v0.56-boots-spear", "v0.56/wor-kt-plates-v1")
+SPEARBAG_EDITS = ((1, 0x1F, 0x22), (1, 0x24, BOOTS), (6, 0x20, 0x1E), (6, 0x24, BOOTS),
+                  (12, 0x1F, 0x20), (12, 0x23, MERIT))
+
+
+def spearbag_bytes():
+    src = bytearray((GOLDEN / SPEARBAG[1] / "battery.sram").read_bytes())
+    slot = src[0x1FF0]
+    at = SLOT_PTR[slot]
+    for c, off, item in SPEARBAG_EDITS:
+        if src[at + 37 * c] != c:
+            raise GoldenError(f"{SPEARBAG[1]}: block {c} is not actor {c}")
+        src[at + 37 * c + off] = item
+    total = sum(src[at:at + 0x9FE]) & 0xFFFF
+    src[at + 0x9FE:at + 0xA00] = (total or 0xFFFF).to_bytes(2, "little")
+    return bytes(src), slot
+
+
 def synthetic():
+    data, slot = spearbag_bytes()
+    prov = (f"a synthetic fixture for the Dragoon Boots' spear permit's end (#588), not a release save: "
+            f"golden-saves/{SPEARBAG[1]} with slot {slot}'s LOCKE in the Dragoon Boots holding a Gold Lance, CELES "
+            f"in them holding a Trident in her left hand, and GOGO in a Merit Award holding a Partisan, and the "
+            f"slot's checksum; nothing else differs (tools/golden_saves.py synthetic rebuilds it)")
+    write_fixture(GOLDEN / SPEARBAG[0], data, prov, expectation(GOLDEN / SPEARBAG[1])["esper"])
+    print(f"golden saves: wrote {SPEARBAG[0]} from {SPEARBAG[1]}")
     data, slot = six3f_bytes()
     base = CODEX + (slot - 1) * 0x400
     prov = (f"a synthetic fixture for a six-class codex page (#566), not a release save: "
