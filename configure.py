@@ -1011,6 +1011,12 @@ MUTANTS = {
     # absorb lands (@seenedge's bcc two nops): the v0.55 timing
     "runeseen": ("@seenedge=eaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
+    # #583: every shield line rebuilt and placed on every tick again (the
+    # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
+    "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
+    # #583: the halo's budget counted whole on every frame again (the step's
+    # three groups of sprites made 33, past the last)
+    "halowhole": ("h_haloStep+1=21", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
     "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
@@ -1061,8 +1067,11 @@ MUTANTS = {
     # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
     # shadow line and the lead cell), so a flush that lands inside the
     # rebuild paints the line blank while the others show
+    # (#583: a line is rebuilt only when it changes, so the mutant also
+    # rebuilds every line on every tick, or a flush seldom lands inside one)
     "hudstage": ("@hudstage=9ff5ec7e @hudstage+4=9ff7ec7e @hudstage+8=9ff9ec7e "
-                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea", None, None),
+                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea "
+                 "@linekey=80 @placekey=eaea", None, None),
     # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
@@ -1261,6 +1270,11 @@ for tag, t, mutant, want in (
         # v0.55 RC review: a hit on five or more targets (EDGAR's volley on
         # five Rhobites, the formation staged) on masslift: its numerals on the lines
         ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),
+        # #583: battle_framerate (the opening's field, formation $227 staged):
+        # six lines rebuilt on every tick drop frames with a list open; a
+        # halo budget counted whole on every frame drops more with an aura up
+        ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
+        ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
         # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and

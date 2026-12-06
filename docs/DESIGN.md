@@ -261,6 +261,20 @@ at an edge keeps all six cells; a damage numeral on a monster rests just
 above that monster's line (`Ot6NumLift_ext`) rather than on it. The
 opening's legs hold every battle frame to this on the screen itself
 (`H.hudScreenWatch`, tools/tests/README.md).
+What is rebuilt when (#583). The battle loop must finish its work between
+two vblanks or the whole battle slows, so each tick compares what the display
+is made from with what it last drew from (`OT6_LK`, `OT6_PK`) and redoes only
+what moved: a line's cells when its gauge, weaknesses, reveals or paint
+changed; the search for every line's row when a shown sprite moved, a line
+came or went or the map base changed, held while a battle script runs; the
+boost cells when a bank, a pending boost or a row's character changed, and the
+pulsing one every tick. Nothing has to remember to invalidate: the comparison
+finds a change on the tick that used to redraw it. The flush still writes
+every line on every NMI. The boost halo's sprite budget is counted twelve
+sprites a frame and stands until the next count; sprites gained since, and one
+more while an attack plays, take its room at once. `battle_framerate` bounds
+the dropped frames with six enemies up: 15-17% in a fight (vanilla 13-14%,
+v0.56 39-41%), none with a list open (v0.56 up to half).
 
 **Sources of chip by character.** This is what makes party composition a
 puzzle: weapon attacks chip by weapon class; spells chip by element; each

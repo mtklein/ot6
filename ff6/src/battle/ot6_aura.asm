@@ -43,7 +43,7 @@
 ; and v032-boost-aura-2/): with no boost pending anywhere, four loads and a
 ; branch (the aura's part of the hook is at most 22 cycles); with any, ~420
 ; for the glow per boosting character (averaged over its one frame in four)
-; and ~4,500 for the halo, against an NMI of ~21,000-24,500 in a ~45,200-cycle
+; and about 1,800 for the halo (4,500 before #583), against an NMI of ~21,000-24,500 in a ~45,200-cycle
 ; frame.  The scratch bracket below adds about 150 more on every unpaused
 ; NMI, boost or not: 79 for Ot6NmiScratchSave with its jsr and 71 for
 ; Ot6NmiScratchRestore_ext before its jml (counted from the opcode cycle
@@ -279,15 +279,22 @@
 ;     body -- adds its slivers (16x16 = 2, 32x32 = 4) to the 16-line bands
 ;     it touches; a half then gets n copies only while its fullest band
 ;     + 2n <= 34.  A band's count is at least the count on any one of its
-;     lines, so no line the halo touches ends above 34 whatever else is on
-;     screen, and a band already full gets no copies.  (34 slivers is at
-;     most 17 sprites, under the 32-sprite limit.)
+;     lines, so a line the halo touches stays at 34, and a band already full
+;     gets no copies.  (34 slivers is at most 17 sprites, under the
+;     32-sprite limit);
+;   * the count is spread over frames (#583: whole on every frame it took 16
+;     scanlines, and fights with an aura up dropped twice the frames):
+;     OT6_HALO_STEP groups of four sprites each, whole at once only for a new
+;     halo or boost.  The last finished count stands meanwhile, less a copy
+;     for each sprite the frame has gained since, and for one more while a
+;     battle script runs.  Measured over five boosted fights, 3,600 frames
+;     each: no line taken past 34 (build/attempts/wt/v057-framerate/band.txt;
+;     without the last, 9 frames by one sprite).
 ; The budget stops at line $97: FF6 parks nine 32x32 sprites from $97 down
 ; (OAM entries 115-123) to overflow those lines on purpose and hide what
-; goes behind the menu window, so they are no budget of ours.  Cost (CPU
-; cycles in the NMI, of a ~45,200-cycle frame; build/attempts/wt/
-; v032-boost-aura-2/): ~3,100 for the band scan and ~1,300 for the copies,
-; whatever the number of boosting characters.
+; goes behind the menu window, so they are no budget of ours.  Cost: about
+; 10 scanlines of the NMI (25 before #583), whatever the number of boosting
+; characters.
 ;
 ; Copies, not new graphics: the sprite VRAM is spoken for (characters $2000,
 ; animations $2400-$2dff, numerals/status $2e00, monsters $3000) and so is
@@ -328,7 +335,7 @@ AW_HB    = OT6_AURAWORK+38
 AW_XY    = OT6_AURAWORK+40              ; the source's (y << 8) | x
 AW_TA    = OT6_AURAWORK+42              ; ... and its tile | attr << 8
 AW_HIST  = OT6_AURAWORK+44              ; slivers per 16-line band, bytes
-; (AW_Y..AW_TA, written before they are read in every Ot6HaloCopies, are
+; (AW_Y..AW_TA, written before they are read in every Ot6HaloHalf, are
 ; also the damage numeral's lift's scratch, OT6_NUMLIFT: both NMI-only, the
 ; lift done before this runs; ot6_memory.inc)
 .assert OT6_NUMLIFT = AW_Y && OT6_NUMLIFT + 8 = AW_HIST, error, "the numeral lift's scratch must be the aura's copy temporaries"
@@ -507,9 +514,12 @@ h_found:
         stz     OT6_HALO_AT
         stz     OT6_HALO_AT+1
         lda     #$21                    ; (32 groups, and one for the end)
-        bra     :++
-:       lda     #OT6_HALO_STEP
-:       sta     $3f
+        bra     h_count
+:
+h_haloStep:                             ; (mutant_rom.py's seam: +1 the step)
+        lda     #OT6_HALO_STEP
+h_count:
+        sta     $3f
         ldy     OT6_HALO_AT
         beq     :+
         jmp     h_step
@@ -614,14 +624,25 @@ h_grant:
         stz     OT6_HALO_AT             ; and the next count starts over
         stz     OT6_HALO_AT+1
 h_draw: shorta0
-        ; sprites the frame has gained since the count: each may be a 16x16
-        ; on these lines, so each takes a copy's room (2 slivers) at once
+        ; sprites the frame has gained since the count, or since its fewest
+        ; after it (one gone and another come is a new one): each may be a
+        ; 16x16 on these lines, so each takes a copy's room (2 slivers) at
+        ; once
         lda     $71
-        sec
+        cmp     OT6_HALO_NEW
+        bcs     :+
+        sta     OT6_HALO_NEW
+:       sec
         sbc     OT6_HALO_END
         bcs     :+
+        lda     $71
+        sta     OT6_HALO_END
         lda     #$00
 :       sta     $3f
+        lda     OT6_SCRIPTBUSY          ; and while a battle script moves
+        beq     :+                      ;   sprites about, one more's: a
+        inc     $3f                     ;   sprite may come onto these lines
+:                                       ;   between two counts
         ldx     AW_LEVEL
         lda     f:Ot6HaloTopN-1,x       ; the copies wanted,
         sta     AW_NMAX
