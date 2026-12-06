@@ -3539,7 +3539,8 @@ _161b:  tyx
         lda     #$07
 @1626:  sta     $3a70
         jsl     Ot6FightBoost           ; ot6: boosted fight swings again
-        jsr     CheckTargetsPresent
+Ot6FightOn:                             ; ot6 #582: a blade row's swing joins
+        jsr     CheckTargetsPresent     ;   here (Ot6BladeCmd)
         jsr     _c23865
         lda     #$02
         trb     $b2
@@ -4217,14 +4218,47 @@ Cmd_0b:
 @195b:  tyx
         jsr     _c2298a
         jsl     Ot6RuneExec     ; ot6 #563: Runic is the first row of the Rune
-        bcs     :+              ;   Knight's list; carry set = a blade row or
+        bcs     Ot6BladeCmd     ;   Knight's list; carry set = a blade row or
                                 ;   Break Blade, run in bank F0 (no stance)
         lda     $3e4c,x     ; set $3e4c.2 (runic)
         ora     #$04
         sta     $3e4c,x
         jsl     Ot6RunicRaise   ; ot6: and boost buys the stance a duration
                                 ;   -- on reactive verbs, boost buys duration
-:       jmp     ExecSelfAttack
+        jmp     ExecSelfAttack
+
+; [ ot6 #582: a blade row (or Break Blade): the raised sword, then one Fight ]
+
+; A = 0: refused (Mute, the MP, a divine short of its boost), and nothing
+; swings.  The raised sword is Runic's own pass: the banner and the price.
+; Then the action goes on as a Fight at the body the player aimed at, from
+; FightAttack's tail, past the boost (it bought the blade's tier, not
+; swings).  $3a30, the aim again after the self pass, is what a Mimic's copy
+; is aimed at if nothing swings; a Fight leaves its own.  $3a7c reads Fight
+; while it swings, so a monster that answers a Fight answers this one, and
+; Runic again after it, for the Mimic's copy and the action's end.
+; ot6_rune.asm, Ot6BladeSwing.
+Ot6BladeCmd:
+        pha                     ; does it swing?
+        longa
+        lda     $b8
+        pha                     ; the aim
+        shorta
+        jsr     ExecSelfAttack
+        longa
+        pla
+        sta     $b8
+        sta     $3a30
+        shorta
+        pla
+@bladego:                       ; (mutant_rom.py's seam: the beq)
+        beq     @done
+        jsl     Ot6BladeSwing
+@bladeon:                       ; (and the jsr)
+        jsr     Ot6FightOn
+        lda     #$0b
+        sta     $3a7c
+@done:  rts
 
 ; ------------------------------------------------------------------------------
 
