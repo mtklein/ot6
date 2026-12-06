@@ -5271,6 +5271,7 @@ LoadSketchMonsterGfx:
 ; ************************
 .endif
 
+SketchGfxTfr:                   ; ot6 #586: the buffer alone (Ot6SketchGfx_ext)
 @24d4:  ldx     #$2000
         stx     $10
         ldx     #w7eae3f
@@ -23221,8 +23222,8 @@ InitMsgWindow:
 ; [ get pointer to attack message ]
 
 GetAttackMsgPtr:
-@98fe:  lda     #^AttackMsg
-        sta     w7e88d9
+@98fe:  jsl     Ot6MsgShown_ext ; ot6 #580: `lda #^AttackMsg / sta w7e88d9`,
+        nop                     ;   and a weakness the action added shows now
         ldy     #1
         lda     ($76),y
         longa
@@ -48135,7 +48136,8 @@ magic_type2f:
         lda     $2001,x
         tax
         shorta0
-@f5f1:  jsl     LoadSketchMonsterGfx
+@f5f1:  jsl     Ot6SketchGfx_ext ; ot6 #586: LoadSketchMonsterGfx, or a clean
+                                ;   canvas for a painter row on an ally
         jmp     AnimType_0b
 
 ; ------------------------------------------------------------------------------

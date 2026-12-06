@@ -932,6 +932,17 @@ for fx in golden_fixtures:
 MUTANTS = {
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #586: a Painter row's canvas loaded whatever its subject says
+    "canvas": ("Ot6SketchGfx_ext=5c{LoadSketchMonsterGfx}c1", None, None),
+    # #580: a display that changes as the battle computes an action, not as it
+    # lands: the Debilitator's weakness; a Filch's or a Bestow's points; the
+    # arrow of Relm's gift; her Still Life's and Underpainting's green (each
+    # the store that holds it back, OT6_WEAKLATE, _PIPLATE, _GIFTLATE,
+    # _UNDERLATE and _STILLLATE)
+    "landweak": ("@weaklate=eaeaea", None, None),
+    "landpip": ("Ot6Filch..Ot6BestowAnyAlly/9dffee=eaeaea Ot6Bestow..Ot6Trickshot/99ffee=eaeaea", None, None),
+    "landgift": ("Ot6GiftGive..Ot6GiftSpend/0c07ef=eaeaea", None, None),
+    "landpaint": ("Ot6PaintApply..Ot6ElemBitTbl/0c09ef=eaeaea Ot6PaintApply..Ot6ElemBitTbl/0c0bef=eaeaea", None, None),
     # no signing: the junk save's first save is unsigned
     "nosign": ("Ot6SaveSign", "junk/v0.44-wor-cyan", "the saved block is signed"),
     # the signature alone counts as signed: version 0 is raised in place, and
@@ -1277,7 +1288,14 @@ for tag, t, mutant, want in (
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
         ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
         # #579: every converted list scrolled and boosted, on listring
-        ("listscroll_listring", "battle_listscroll", "listring", "RULE rows")):
+        ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #586: the five Slurms' Makeup on canvas
+        ("paintcanvas_canvas", "battle_paintcanvas", "canvas", "RULE canvas"),
+        # #580: each display's own mutant, red at its own action
+        ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
+        ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),
+        ("landshow_landgift", "battle_landshow", "landgift", "RULE early: Makeup"),
+        ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

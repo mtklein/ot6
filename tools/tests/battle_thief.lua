@@ -438,14 +438,19 @@ H.run({ maxFrames = 120000 }, {
     -- one of them at the cap the confirm refuses it.  Whether a third member is under the cap here is the draw's
     -- (the line's play moved under #567 and EDGAR reached it: build/attempts/wt/v051-dragoon-spear/qual2/
     -- suite_battle_thief.log, 4894 refused confirms on "pool 9/31, bank 5"), so the verdict is read live.
-    local room = false
-    local stand = H.readWord(0x3A74)
-    for s = 0, 3 do
-      if s ~= locke and (H.readWord(0x3018 + s * 2) & stand) ~= 0 and bp(s) < 5 then room = true end
+    -- And it can change while Locke's window is awaited (#580's build: room at this step, the third member's own
+    -- turn took her to the cap before his confirm, and 4882 refused confirms ran the drive out;
+    -- build/attempts/wt/v057-playtest/logs/battle_thief_red.log), so the drive below reads it again at the confirm.
+    local function room()
+      local stand = H.readWord(0x3A74)
+      for s = 0, 3 do
+        if s ~= locke and (H.readWord(0x3018 + s * 2) & stand) ~= 0 and bp(s) < 5 then return true end
+      end
+      return false
     end
-    H.vars.bestowRoom = room
+    H.vars.roomNow = room
     H.vars.ref0 = H.refusals.n
-    H.log(string.format("capped bestow: another standing member has room: %s", tostring(room)))
+    H.log(string.format("capped bestow: another standing member has room: %s", tostring(room())))
   end),
   -- The no-op bestow: none of the numbers this phase asserts on is supposed
   -- to move, so the drive needs a signal of its own.  It used to wait on a
@@ -474,8 +479,13 @@ H.run({ maxFrames = 120000 }, {
         end, emu.callbackType.write, q, q + 5)
       end),
       driveTo(function()
-        if not H.vars.bestowRoom then return H.refusals.n > H.vars.ref0 end
-        return sawQ or mp() <= mp0 - COST_BESTOW
+        if sawQ or mp() <= mp0 - COST_BESTOW then H.vars.bestowRoom = true; return true end
+        if H.refusals.n > H.vars.ref0 then
+          H.vars.bestowRoom = false
+          H.assertEq(H.vars.roomNow(), false, "Bestow is refused only with every other member at the cap (#556)")
+          return true
+        end
+        return false
       end, 20000, "the capped bestow is queued and paid for (or, with nobody under the cap, refused)"),
       H.call(function()
         H.log(string.format("capped bestow signal: queue=%s pool %d -> %d",

@@ -9752,7 +9752,7 @@ TargetEffect_26:
 @3989:  clr_a
         lda     #$ff
         jsr     RandBit
-        sta     $3be0,y
+        jsl     Ot6WeakMove     ; ot6 #580: `sta $3be0,y`, drawn as it lands
         not_a
         sta     $3bcd,y
         jsr     RandBit

@@ -370,6 +370,7 @@
         shorta0
         bra     @slots
 @gauge: lda     OT6_UNDERPAINT  ; #538: anything painted on a shield line?
+        ora     OT6_UNDERLATE
         ora     OT6_STILLMARK
         bne     @pgauge
         lda     #OT6_GAUGE_ATTR ; whole-word stores, as above
@@ -424,6 +425,7 @@
         ; further (the walk runs for every live line on every frame of the
         ; battle loop, whose budget is close to full)
         lda     $3be8,y
+        eor     OT6_WEAKLATE,y  ; #580: as the player has seen them
         sta     $3ecf           ; elements still to draw
         lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
         and     #OT6_CLASSES
@@ -1494,6 +1496,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
 @refold:
+        lda     $3018,y         ; #580: an ally's own R or L shows the boost
+        trb     OT6_GIFTLATE    ;   as it stands, a gift still landing or not
         lda     #$80
         sta     OT6_RESTAGE     ; open lists re-fold their names
         ; ...and re-price them.  The folded name was only half the
@@ -1626,6 +1630,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
                                         ;   no long mode)
 @none:  lda     #$00                    ; and a runic absorb's point shows
         sta     f:$7e0000+OT6_BPDEFER   ;   on the same numeral (#540)
+        sta     f:$7e0000+OT6_GIFTLATE  ; and Relm's gift's raise, and the
+        sta     f:$7e0000+OT6_PIPLATE+0 ;   points a Filch or a Bestow
+        sta     f:$7e0000+OT6_PIPLATE+2 ;   banked (#580)
+        sta     f:$7e0000+OT6_PIPLATE+4
+        sta     f:$7e0000+OT6_PIPLATE+6
         rts
 .endproc
 
@@ -1832,7 +1841,13 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:$7e0000+OT6_BPMARK
         and     $01,s
         bne     @pips           ; the action has begun: the spend shows
-        lda     f:$7e0000+OT6_BOOST_REVEALED,x
+        lda     f:$7e0000+OT6_GIFTLATE
+        and     $01,s
+        beq     :+
+        lda     #$ff            ; Relm's gift has not landed: its raise is
+:       clc                     ;   not shown (#580)
+        adc     f:$7e0000+OT6_BOOST_REVEALED,x
+        beq     @pips           ; only the gift's raise was pending
         cmp     #$04
         bcc     :+
         lda     #$03
@@ -1874,7 +1889,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     $01,s           ; an absorb's point, its spell not landed
         dec     a
         sta     $01,s
-:       txa
+:       lda     $01,s           ; a Filch's or a Bestow's points, not landed
+        sec
+        sbc     f:$7e0000+OT6_PIPLATE,x
+        sta     $01,s
+        txa
         lsr
         inc     a
         cmp     f:$7e0000+OT6_PIPPEND

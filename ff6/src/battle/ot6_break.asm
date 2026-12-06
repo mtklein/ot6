@@ -179,7 +179,11 @@ done:   rtl
         trb     OT6_STILLMARK
         trb     OT6_STILLHELD
         trb     OT6_UNDERPAINT
+        trb     OT6_UNDERLATE
+        trb     OT6_STILLLATE
         trb     OT6_PINNING
+        lda     #$00
+        sta     OT6_WEAKLATE-8,y
         rts
 .endproc
 
@@ -1216,10 +1220,17 @@ Ot6ClassMsgTbl:
         jsr     Ot6EvAt
         lda     $3a72           ; the offset this numeral command takes
         sta     OT6_EVQ,x
+        jsr     Ot6HitBit       ; the slot's Underpainting spent by this hit
+        and     OT6_UNDERLATE   ;   (or an earlier one), not shown: bit 7
+        beq     :+              ;   (#580)
+        lda     #$80
+:       pha
         tya
         sec
         sbc     #$08
+        ora     $01,s
         sta     OT6_EVQ+1,x     ; slot offset
+        pla
         jsr     Ot6LiveGauge
         pha
         longa
@@ -1293,7 +1304,7 @@ Ot6ClassMsgTbl:
         phy
         lda     OT6_EVQ+1,x
         longa
-        and     #$00ff
+        and     #$000e
         tay                     ; slot offset
         shorta0
         phx
@@ -1302,8 +1313,14 @@ Ot6ClassMsgTbl:
         tax
         lda     f:Ot6HitBitTbl,x
         plx
-        and     OT6_HOLD
+        bit     OT6_HOLD
         beq     @skip           ; released: a leftover event
+        pha
+        lda     OT6_EVQ+1,x
+        bpl     :+
+        lda     $01,s
+        trb     OT6_UNDERLATE   ; #580: the mark it spent goes with it
+:       pla
         lda     OT6_SHOWN,y
         pha                     ; the gauge shown before this hit
         lda     OT6_EVQ+2,x
@@ -1378,6 +1395,9 @@ Ot6ClassMsgTbl:
         lda     #$00
         sta     OT6_HOLD
 @commit:
+        stz     OT6_UNDERLATE   ; Relm's marks and a changed weakness show
+        stz     OT6_STILLLATE   ;   (#580)
+        jsr     Ot6WeakShown
         stz     OT6_PINNING     ; a pin never outlives its action (#546):
                                 ;   UpdateStatus has run by every script's end
         jsr     Ot6RevealCommit

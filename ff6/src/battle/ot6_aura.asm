@@ -130,6 +130,21 @@
         jml     IncGameTime_ext
 .endproc
 
+; [ a character's pending boost as the player has seen it ]
+; The gift's raise is left out until Relm's Makeup or Masterpiece lands (#580,
+; OT6_GIFTLATE).  in: x = the entity offset, a8, db=$7e.  out: A, and Z from
+; it.  preserves x and y.
+.proc Ot6AuraPend
+        .a8
+        lda     f:Ot6CharBitTbl,x
+        and     OT6_GIFTLATE
+        beq     :+
+        lda     #$ff
+:       clc
+        adc     $3e9d,x
+        rts
+.endproc
+
 .proc Ot6Aura
         .a8
         .i16
@@ -151,7 +166,7 @@
         asl     a
         tay                             ; palette offset (slot * 32)
         shorta0
-        lda     $3e9d,x                 ; this character's pending boost
+        jsr     Ot6AuraPend             ; this character's pending boost
         bne     :+
         jmp     @pop
 :       cmp     #$04
@@ -408,11 +423,11 @@ next:
         and     #$03
         asl     a
         tax
-        lda     $3e9d,x
+        jsr     Ot6AuraPend
         bne     h_have
 h_pick: stz     $3f
         ldx     #$0006
-:       lda     $3e9d,x
+:       jsr     Ot6AuraPend
         cmp     $3f
         bcc     :+
         sta     $3f
@@ -425,7 +440,7 @@ h_pick: stz     $3f
         bne     h_have
         jmp     h_out
 h_have: stx     AW_SLOT2
-        lda     $3e9d,x
+        jsr     Ot6AuraPend
         cmp     #$04
         bcc     :+
         lda     #$03

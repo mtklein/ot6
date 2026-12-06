@@ -595,6 +595,13 @@ OT6_BLADESPELL       := $edd7
 ; codex (Ot6Chip), because the weakness is this body's, not its species'.
 ; Cleared per slot by Ot6SeedShields at every seed.
 OT6_DEBIL            := $edd8   ; 12 bytes
+; #580: the element weaknesses an action has changed and the player has not
+; seen change yet, as a difference: per monster slot (stride 2, in OT6_DEBIL's
+; odd bytes), the bits of $3be0 the shield line still draws the old way.  Set
+; where the weak byte moves (Ot6DebilReveal, Ot6WeakMove), cleared as the
+; battle shows its message (Ot6MsgShown_ext) or the script or action ends
+; (Ot6ShowFlush), and by every seed.
+OT6_WEAKLATE         := OT6_DEBIL + 1
 .assert OT6_DEBIL = OT6_BLADESPELL + 1, error, "the Debilitator mask must follow the RunicBlade state"
 .assert OT6_DEBIL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 
@@ -794,6 +801,18 @@ OT6_GESTURED         := $ef11
 OT6_STILLMARK        := $ef12
 OT6_STILLHELD        := $ef13
 OT6_UNDERPAINT       := $ef14
+; #580: what the boost cells and Relm's marks still show the old way until the
+; action that changed it lands (Ot6ShowFlush, Ot6PipPending).  OT6_PIPLATE:
+; per character (by entity offset, in OT6_TINT's odd bytes), the points a
+; Filch or a Bestow has banked and not shown.  In OT6_TINTELEM's odd bytes:
+; OT6_GIFTLATE, the characters whose gift's raise is not shown (----4321);
+; OT6_UNDERLATE, the monsters whose Underpainting mark has come or gone
+; unshown (slot s = bit s; its spending shows with the hit's own numeral,
+; Ot6EvApply); OT6_STILLLATE, those whose Still Life mark has come unshown.
+OT6_PIPLATE          := OT6_TINT + 1
+OT6_GIFTLATE         := OT6_TINTELEM + 1
+OT6_UNDERLATE        := OT6_TINTELEM + 3
+OT6_STILLLATE        := OT6_TINTELEM + 5
 .assert OT6_TINT = OT6_PIPRR + 1, error, "the painter's state must follow the flush's row turn"
 .assert OT6_TINTELEM = OT6_TINT + 8, error, "the Tint colours must follow the Tint turns"
 .assert OT6_GIFT = OT6_TINTELEM + 8, error, "the gift mask must follow the Tint colours"

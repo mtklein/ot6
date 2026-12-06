@@ -8,6 +8,11 @@ has never seen an earlier version (see the audience rule in
 
 - Scrolling a list (Tools, Blitz, Dance, Magic and the rest) while pressing R
   or L shows each skill once, in order.
+- The weakness a Debilitator adds appears with its message. The points from
+  Filch and Bestow, and Relm's marks and free points, also appear as the move
+  lands.
+- Relm's Painter moves draw the monster they're used on, or nothing on an ally,
+  instead of a flickering orange shape.
 
 ## Saves
 

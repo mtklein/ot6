@@ -153,6 +153,8 @@ CODE_EXT_INC = 1
 .global Ot6EntryExitVeil_ext
 .global Ot6ScriptBegin_ext, Ot6ScriptEnd_ext
 .global Ot6C1Rtl, DrawMagicListText, _c15a17, _c15729, WaitTfrVRAM_far
+.global Ot6SketchGfx_ext, SketchGfxTfr, LoadSketchMonsterGfx, ClearMonsterGfxBuf ; #586
+.global Ot6MsgShown_ext, AttackMsg ; #580: an attack's message shows
 .global Ot6KitNeeded, _c1898f, _c18291, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as
