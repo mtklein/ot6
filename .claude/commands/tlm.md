@@ -221,9 +221,9 @@ release is published:
 - The annotated tag `vX.Y`, main, the release branch and the tag pushed;
   `gh release create` with both assets and the notes; `gh release view`
   shows both (Obtainium installs the APK from there).
-- The booklet builds on px13 (owner, 2026-11-29: the Macs are out for a while, "let's get things working on
-  px13"): tools/manual/build.py finds Chrome for Testing's headless shell under
-  `~/.cache/ot6-chrome/` (unzipped from chrome-for-testing-public; no pip or playwright on px13).
+- The booklet builds on px13 (owner, 2026-11-29: the Macs are out for a while). px13 runs NixOS
+  (from 2026-12-06); its tools come from /etc/nixos/hosts/px13/configuration.nix (Pillow, chromium,
+  poppler_utils, envfs for the Android build-tools' #!/bin/bash scripts; nix-ld for the pinned Mesen).
 - The instruction booklet is in every release (owner, 2026-11-15): rebuilt
   as part of the release commit (`python3 tools/manual/build.py --version X.Y
   --booklet`, docs/manual/ committed before `ninja release`, which puts
@@ -238,6 +238,12 @@ release is published:
   and identify it separately from the latest published release in README.
   Verify the splash, Config display and ROM header show that development
   version. Keep the published release commit, branch, tag and assets at X.Y.
+- Last, clean up (owner, 2026-12-06: "make cleaning up part of our release
+  process"): `python3 tools/cleanup.py` to see what goes, then `--yes`. It
+  keeps the new release's evidence and anything versioned after it, and
+  removes earlier releases' build/attempts, old build/test-runs, release
+  downloads and old release files, unpinned emulator builds, and finished
+  wt/* branches and worktrees, local and remote. Then `tools/status`.
 
 A claimed published release without its tag and GitHub release is drift;
 finish it or roll it back. An explicitly named next development version on
