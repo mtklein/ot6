@@ -223,7 +223,8 @@ release is published:
   shows both (Obtainium installs the APK from there).
 - The booklet builds on px13 (owner, 2026-11-29: the Macs are out for a while). px13 runs NixOS
   (from 2026-12-06); its tools come from /etc/nixos/hosts/px13/configuration.nix (Pillow, chromium,
-  poppler_utils, envfs for the Android build-tools' #!/bin/bash scripts; nix-ld for the pinned Mesen).
+  poppler_utils, envfs for the Android build-tools' #!/bin/bash scripts; nix-ld for the pinned Mesen);
+  tools/manual/build.py finds the system chromium on PATH. All verified 2026-12-06.
 - The instruction booklet is in every release (owner, 2026-11-15): rebuilt
   as part of the release commit (`python3 tools/manual/build.py --version X.Y
   --booklet`, docs/manual/ committed before `ninja release`, which puts
