@@ -608,8 +608,6 @@ one:
   goes, hits once as in FF6, so choose which weapon goes in which hand. A Thief
   Knife in the left hand gets one chance to steal per Fight.
 - The Fixed Dice and the Heal Rod remove no shields.
-- Whoever wears the Dragoon Boots can equip any spear (Umaro cannot). Take
-  the boots off and the spear comes off with them.
 
 ### Bosses that announce a move
 

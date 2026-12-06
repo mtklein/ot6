@@ -932,6 +932,9 @@ for fx in golden_fixtures:
 MUTANTS = {
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #588: the load's spear goes to the bag and stays in the hand too
+    # (its golden edge, below the loop: the run passes, the check refuses it)
+    "spearkeep": ("@takeoff=eaeaeaea", None, None),
     # #587: the off hand takes a boost's swings too (v0.56's rule): the sitting-
     # out load becomes a branch over its rtl
     "offhand": ("@offhand=8001", None, None),
@@ -1115,6 +1118,16 @@ for name, (edit, fx, want) in MUTANTS.items():
            desc=f"golden save {fx} on the mutant {name} (must go red)", pool="side")
     qual.append(out)
     golden_outs.append(out)
+# #588: the Dragoon Boots' spears on spearkeep: LOCKE still holds his after the
+# load, and the check must say so
+w.edge(["build/results/golden/mutant_spearkeep.ok"], "sh",
+       implicit=golden_common + ["build/mutants/spearkeep.sfc", f"{GOLDEN_DIR}/junk/v0.56-boots-spear/manifest.json",
+                                 f"{GOLDEN_DIR}/junk/v0.56-boots-spear/battery.sram"],
+       cmd="OT6_ROM=build/mutants/spearkeep.sfc OT6_DBG=ff6/rom/ff6-en.dbg OT6_GOLDEN_TAG=spearkeep_ "
+           f"nice tools/build/run_golden_save.sh negative {GOLDEN_DIR}/junk/v0.56-boots-spear "
+           "build/results/golden/mutant_spearkeep.ok LOCKE",
+       desc="golden save junk/v0.56-boots-spear on the mutant spearkeep (must be refused)", pool="side")
+qual.append("build/results/golden/mutant_spearkeep.ok")
 
 
 

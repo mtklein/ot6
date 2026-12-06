@@ -1073,8 +1073,7 @@ done:   plp
         longa
         clc
         stz     $ee
-        jsl     Ot6EquipWord    ; equippable characters, with the
-                                ;   Dragoon Boots' spears (#567)
+        lda     f:ItemProp+1,x  ; equippable characters
         ldx     #$0006
 @chr:   bit     $3a20,x         ; actor mask
         bne     :+

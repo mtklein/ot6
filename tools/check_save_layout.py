@@ -387,6 +387,12 @@ def source_uses(src_root, names):
 SPLIT_SHA256 = "44936a8a0a46d99b24fd0b31c1ae846fea8bf86c0d0b0198dae7683ddd1e4c5a"
 
 
+# Rows that moved after that freeze: {species: (four-class bit, the class its row gave up)}.  A v0.50 save's reveal
+# of it migrates to a class the body is no longer weak to, and Ot6SeedShields never draws it.
+#   $0BB Allo Ver (#581): its Dagger was for GAU's fangs; GAU is Blunt, so its row is Curved and Blunt
+SPLIT_MOVED = {0x0BB: (0x04, 0x02)}
+
+
 def split_row_problems(table, rows, floor):
     """Each Ot6ClassSplitTbl byte names only classes its species' row holds (its Ot6ShieldTbl class byte, or with
     no row its floor class): a migrated reveal must land on a weakness the species has.  table: SPECIES*4 bytes;
@@ -396,6 +402,9 @@ def split_row_problems(table, rows, floor):
         hold = rows[sp] if sp in rows else floor[sp]
         for k in range(4):
             b = table[sp * 4 + k]
+            moved = SPLIT_MOVED.get(sp)
+            if moved and moved[0] == 1 << k:
+                b &= ~moved[1]
             if b & ~hold:
                 out.append("%s: Ot6ClassSplitTbl species $%03X, four-class bit $%02X becomes $%02X, which its %s "
                            "($%02X) does not hold" % (ROM, sp, 1 << k, b, "row" if sp in rows else "floor", hold))

@@ -75,8 +75,11 @@ character to be required to get through fights"): at every story stage a
 species' weapon keys must be really held by two or more characters the
 player can field there, or by one the story forces into the party. A
 holder is who really wields the class, not who could equip into it ("it's
-pretty rare anyone will want to be wielding a dagger"). Letting the
-Dragoon Boots' wearer equip a spear is planned on another branch (#567).
+pretty rare anyone will want to be wielding a dagger"). The
+Dragoon Boots lent their wearer any spear from v0.51 to v0.56 (#567); the
+owner took that out after playing it (2026-12-04, #588: "it replaces attack
+with jump too"), and a load returns such a spear to the bag
+(`ot6_spear.asm`).
 **Elements (8):** FF6's native fire, ice, lightning, wind, holy, poison,
 earth, water. That is two more than Octopath's six, which makes the weakness
 matrix larger. Pearl (holy) stands for Octopath's light and poison for its

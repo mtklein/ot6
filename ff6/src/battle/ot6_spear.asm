@@ -1,166 +1,144 @@
 ; ------------------------------------------------------------------------------
-; OT6: the Dragoon Boots' spear permit (#567)
+; OT6: a loaded game's spears go back to the bag when nobody may hold them
+; (#588)
 ;
-; While a character wears the Dragoon Boots, every spear is equippable by
-; that character.  The spears are vanilla's lance group, item ids $1D-$24
-; (Mithril Pike, Trident, Stout Spear, Partisan, Pearl Lance, Gold Lance,
-; Aura Lance, Imp Halberd); the Imp Halberd's own word already names every
-; actor but Umaro.  The permit reaches actors 0-12 (Terra to Gogo): each has
-; a weapon hand under vanilla's rules (Gau's is the Imp Halberd, Gogo's a
-; rod or the like), and Umaro (13), whose Bone Club the game never lets go
-; (the Equip menu is closed to him), gets nothing.  The guests in blocks 14
-; and 15 are left to their vanilla rules.
-;
-; Every check of an item's equip word against a character goes through
-; Ot6EquipWord in place of vanilla's `lda f:ItemProp+1,x`: the Equip menu's
-; lists and Optimum (equip.asm), the shop's marks (shop.asm), the Item
-; menu's "can be used by" names (item.asm) and the battle inventory's
-; per-slot equippability (battle_main.asm LoadItemProp, ot6_thief.asm).
-; Taking the boots off is caught by the relic menu's reequip check
-; (equip.asm CheckReequipRelics, whose body is Ot6ReequipRelics below), which
-; treats the Dragoon Boots as vanilla treats the Genji Glove, Gauntlet and
-; Merit Award.
+; v0.51 to v0.56 let whoever wore the Dragoon Boots equip any spear (#567).
+; The owner, from play (2026-12-04): "let's maybe just remove the idea of
+; dragoon boots allowing spears to equip for now" (the boots turn Fight into
+; Jump, so a spear they lend never swings beside a Genji Glove or anything
+; else).  The equip checks are vanilla's again, and vanilla checks a weapon
+; only as it is equipped: a save from those versions could keep the spear in
+; a hand that may not hold it for good.  So every load looks, once: a spear
+; (the lance group, $1d-$24) in either hand of actors 0-12 that the Equip menu
+; would not offer them goes to the bag, and the hand is empty.  The rule is
+; the menu's own (GetCharEquipMask): the actor's bit of the item's equip word,
+; and bit 15 under a Merit Award or for the revealed Leo (#552).  A save with
+; no such spear is left as it is.
 ; ------------------------------------------------------------------------------
 
-; the permit's data (Ot6EquipWord reads the relic and the last actor; its fast
-; path tests the spear range with the constants below), read by the test harness
-; (tools/tests/lib/ot6_field.lua): the first and last spear, the relic that
-; lends them, and the last actor it reaches.
 OT6_SPEAR_FIRST = ITEM::MITHRIL_PIKE
 OT6_SPEAR_LAST = ITEM::IMP_HALBERD
-Ot6SpearPermit:
-        .byte   OT6_SPEAR_FIRST
-        .byte   OT6_SPEAR_LAST
-        .byte   ITEM::DRAGOONBOOTS
-        .byte   CHAR_PROP::GOGO
 
-; [ an item's equip word, with the spear permit ]
-; jsl in place of `lda f:ItemProp+1,x`.  in: X = the item's ItemProp offset
-; (id * 30), 16-bit index.  out: A (16-bit) = the item's equip word, with
-; the bit of every actor 0-12 who wears the Dragoon Boots added when the
-; item is a spear.  The actor is read from each of the 16 character
-; blocks' first byte, not assumed from the block's place: before the
-; recruits arrive, blocks hold guests (block 2 holds actor $12 at
-; banon_joined).  Callers run a16/i16; any data bank (the char blocks are
-; read long).  Preserves X and Y, and returns carry clear, as vanilla's load
-; left it: LoadItemProp and the thief's stolen-item grant `rol` the carry in
-; as the first seat's bit (seat 3), so the fast path's compares must not hand
-; it back set (#567 follow-up: every weapon and shield past the spears read
-; "cannot" for seat 3 in the battle bag).
-.proc Ot6EquipWord
-        .a16
+; jsr from Ot6CodexLoaded, after vanilla has copied the slot into $1600-$1fff
+; and checked its sum.  a8/i16, any db.  Clobbers a, x and y.
+.proc Ot6SpearReturn
+        .a8
         .i16
-        cpx     #OT6_SPEAR_FIRST * 30   ; the fast path, a few cycles over
-        bcc     @plain                  ;   vanilla's load: every non-spear
-        cpx     #(OT6_SPEAR_LAST + 1) * 30
-        bcc     @slow
-@plain: lda     f:ItemProp+1,x
-        clc                             ; the past-the-spears compare set it
-        rtl
-@slow:  php
-        longai
-        phy
-        phx
-        lda     f:ItemProp+1,x
-        pha                             ; 1,s word, 3,s X, 5,s Y
-@spear: ldy     #16                     ; Y = character blocks to scan
-        ldx     #0                      ; X = the block's offset
-@block: shorta
-        lda     f:$7e1600+$23,x         ; relic 1
-        cmp     f:Ot6SpearPermit+2
-        beq     @wears
-        lda     f:$7e1600+$24,x         ; relic 2
-        cmp     f:Ot6SpearPermit+2
-        bne     @next
-@wears: lda     f:$7e1600,x             ; the block's actor
-        cmp     f:Ot6SpearPermit+3
-        beq     @lend
-        bcs     @next                   ; past the last actor (Umaro, guests)
-@lend:  longa
-        and     #$000f
-        phx
-        tax
-        lda     #1
-:       dex
-        bmi     :+
-        asl
-        bra     :-
-:       plx
-        ora     1,s
-        sta     1,s                     ; the actor's bit into the word
+        ldx     #$0000          ; the character block
+@block: lda     f:$7e1600,x     ; its actor
+        cmp     #CHAR_PROP::GOGO+1
+        bcs     @next           ; Umaro (the Bone Club), a guest
+        jsr     Mask            ; -> y = the equip bits the actor has
+        jsr     Hand
+        inx
+        jsr     Hand            ; the other hand
+        dex
 @next:  longa
         txa
         clc
-        adc     #$0025                  ; next character block
+        adc     #$0025
         tax
-        dey
-        bne     @block
-@done:  pla
+        shorta
+        cpx     #$0250          ; 16 blocks
+        bcc     @block
+Ot6SpearDone:                   ; (tools/tests/save_golden.lua reads the game here)
+        rts
+
+; x = the block, a = its actor -> y = its equip mask.  preserves x.
+Mask:   phx
+        longa
+        and     #$00ff
+        tay
+        lda     #$0001
+:       dey
+        bmi     :+
+        asl
+        bra     :-
+:       pha                     ; [1,s] the mask, [3,s] the block
+        shorta
+        lda     f:$7e1623,x
+        cmp     #ITEM::MERIT_AWARD
+        beq     @heavy
+        lda     f:$7e1624,x
+        cmp     #ITEM::MERIT_AWARD
+        beq     @heavy
+        lda     f:$7e1600,x
+        cmp     #CHAR_PROP::GOGO
+        bne     @mask
+        lda     f:OT6_LEO_FLAG
+        and     #OT6_LEO_BIT
+        beq     @mask
+@heavy: lda     $02,s
+        ora     #$80            ; bit 15
+        sta     $02,s
+@mask:  ply
         plx
+        rts
+
+; x = the block (+1 for the left hand), y = the mask: a spear the mask does
+; not answer goes to the bag.  preserves x and y.
+Hand:   lda     f:$7e161f,x
+        cmp     #OT6_SPEAR_FIRST
+        bcc     @out
+        cmp     #OT6_SPEAR_LAST+1
+        bcs     @out
+        phx
+        phy
+        longa
+        and     #$00ff
+        pha                     ; [1,s] the item, [3,s] the mask, [5,s] the hand
+        asl
+        pha
+        asl
+        asl
+        asl
+        asl                     ; * 32
+        sec
+        sbc     $01,s           ; * 30: its ItemProp record
+        tax
+        pla
+        lda     f:ItemProp+1,x
+        and     $03,s
+        shorta                  ; (sep keeps the 16-bit z)
+        bne     @keep
+        ; the bag: the item's own stack, else the first empty cell
+        ldx     #$0000
+@stack: lda     f:$7e1869,x
+        cmp     $01,s
+        bne     :+
+        lda     f:$7e1969,x
+        beq     :+
+        cmp     #99
+        bcc     @add
+:       inx
+        cpx     #$0100
+        bcc     @stack
+        ldx     #$0000
+@empty: lda     f:$7e1869,x
+        cmp     #$ff
+        beq     @new
+        inx
+        cpx     #$0100
+        bcc     @empty
+        bra     @keep           ; (no cell: more kinds than the game has)
+@new:   lda     $01,s
+        sta     f:$7e1869,x
+        lda     #$00
+@add:   inc     a
+        sta     f:$7e1969,x
+        longa
+        lda     $05,s           ; the hand, empty
+        tax
+        shorta
+        lda     #$ff
+@takeoff:                       ; (mutant_rom.py's seam: the store)
+        sta     f:$7e161f,x
+@keep:  pla
+        pla
         ply
-        plp
-        rtl
-
-.endproc  ; Ot6EquipWord
-
-; ------------------------------------------------------------------------------
-
-; [ check for relics requiring reequip ]
-; jsl from CheckReequipRelics (menu/equip.asm), whose vanilla body this is,
-; with the Dragoon Boots added to vanilla's three relics: on leaving the Relic
-; menu, when the relics changed and the old pair (zb0/zb1, $b0/$b1) or the new
-; one ($0023,y/$0024,y) holds one of Ot6ReequipRelicTbl's, the menu re-equips
-; the character (Optimum, or Empty, by the Config setting), which is how a
-; spear the boots lent comes off with them.  in: Y = the character's data
-; pointer (GetSelCharPropPtr), a8, the menu's direct page and data bank.
-; out: A = 1 to re-equip, else 0.  Preserves X and Y.
-Ot6ReequipRelicTbl:
-        .byte   ITEM::GENJI_GLOVE
-        .byte   ITEM::GAUNTLET
-        .byte   ITEM::MERIT_AWARD
-        .byte   ITEM::DRAGOONBOOTS
-
-.proc Ot6ReequipRelics
-        .a8
-        lda     $0023,y
-        cmp     $b0
-        bne     @changed
-        lda     $0024,y
-        cmp     $b1
-        beq     @no                     ; the relics did not change
-@changed:
-        lda     $b0                     ; the old pair
-        jsr     Listed
-        bcs     @yes
-        lda     $b1
-        jsr     Listed
-        bcs     @yes
-        lda     $0023,y                 ; the new pair
-        jsr     Listed
-        bcs     @yes
-        lda     $0024,y
-        jsr     Listed
-        bcs     @yes
-@no:    lda     #0
-        rtl
-@yes:   lda     #1
-        rtl
-
-; carry set when A (8-bit) is one of Ot6ReequipRelicTbl's relics
-Listed:
-        cmp     f:Ot6ReequipRelicTbl
-        beq     :+
-        cmp     f:Ot6ReequipRelicTbl+1
-        beq     :+
-        cmp     f:Ot6ReequipRelicTbl+2
-        beq     :+
-        cmp     f:Ot6ReequipRelicTbl+3
-        beq     :+
-        clc
-        rts
-:       sec
-        rts
-.endproc  ; Ot6ReequipRelics
+        plx
+@out:   rts
+.endproc
 
 .a8
 .i16

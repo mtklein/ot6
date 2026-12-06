@@ -58,16 +58,8 @@ def item_type(i):
     return item_rec(i)[0] & 0x07
 
 
-# The Dragoon Boots' spear permit (#567, ff6/src/battle/ot6_spear.asm
-# Ot6SpearPermit): spears $1D-$24 for actors 0-12 wearing relic $BF.
-SPEARS, DRAGOON_BOOTS, PERMIT_LAST_ACTOR = range(0x1D, 0x25), 0xBF, 12
-
-
 def equippable_by(i, actor, relics=()):
-    """The per-character equip mask, item_prop +$01, 16-bit, bit N = actor N,
-    and a spear for an actor wearing the Dragoon Boots."""
-    if i in SPEARS and DRAGOON_BOOTS in relics and actor <= PERMIT_LAST_ACTOR:
-        return True
+    """The per-character equip mask, item_prop +$01, 16-bit, bit N = actor N."""
     return bool((int.from_bytes(item_rec(i)[1:3], "little") >> actor) & 1)
 
 
