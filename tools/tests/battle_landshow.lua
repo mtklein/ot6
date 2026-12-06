@@ -119,6 +119,9 @@ emu.addEventCallback(function()
   end
   if W and W.began and not W.over then
     if W.busy == nil then W.busy = false end
+    if W.p.msg and (H.frame == W.began + 30 or (W.landed and H.frame == W.landed + 20)) then
+      H.screenshot("landshow_" .. W.p.name:gsub("%W", "") .. (W.landed and "_lands" or "_begins"))
+    end
     if not W.landed then
       if numeral then W.landed, W.how = H.frame, "numeral"
       elseif msgAt then W.landed, W.how = H.frame, "message"

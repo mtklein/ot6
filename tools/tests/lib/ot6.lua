@@ -5995,8 +5995,15 @@ function M.kitListCheck()
   local function mpIs(c, m) return #mpLine == 2 and mpLine[1] == c and mpLine[2] == m end
   -- (a suite's declared write to the battle MP waives the line while it
   -- stands, and after it until the party window's text has caught up:
-  -- mpWaive "settle" clears itself on the first frame the line agrees)
-  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) then M.kitList.mpWaive = nil end
+  -- mpWaive "settle" clears itself on the first frame the line agrees and
+  -- the graphics' own copy of the pool does, $2E88, which the line is drawn
+  -- from: UpdateCharGfxBuf can have copied the written pool while the screen
+  -- still showed the true one, and the line then shows the write later
+  -- (battle_densekits, build/attempts/wt/v057-playtest/logs/densekits_red.log:
+  -- settled at once, then 20/228 for 8 frames))
+  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
+    M.kitList.mpWaive = nil
+  end
   if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
       or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
