@@ -118,7 +118,7 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 ### Earning and spending
 
 - Each character starts a battle with 1 Boost Point (BP) and gains 1 after
-  each action, up to 5. A character who boosts gains no point that turn.
+  every action they don't boost, up to 5.
 - The dots after a character's name show the points that character holds.
 - While you choose a command, press the R Button to put a point on it: up to
   3, and no more than the character holds. Press the L Button to take one
@@ -361,24 +361,25 @@ Rake, once learned, is always in his list as a sixth.
 ### Relm, Painter (Blunt)
 
 Relm helps the rest of the party. Her Painter command opens a list. She
-joins with Sketch and Portrait.
+joins with Sketch and Makeup.
 
 | Skill | MP | What it does | Learned |
 |---|---|---|---|
 | Sketch | 0 | as in FF6; a boost multiplies the attack she draws | on joining |
-| Portrait | 12 | gives an ally one free point for their next boosted action, even if they hold none | on joining |
+| Makeup | 12 | gives an ally one free point for their next boosted action, even if they hold none | on joining |
 | Tint | 10 | you pick an element; for four of the ally's turns their weapon hits with it | level 18 |
 | Varnish | 14 | the next enemy attack on the ally misses | level 24 |
 | StillLife (Still Life) | 24 | the enemy's next break (or the one it is in) lasts twice as long | Owzer's mansion |
 | Underpnt. (Underpainting) | 28 | the next hit on the enemy's weakness removes two shields | level 36 |
 | Gesture | 30 | the ally takes a turn at once | level 42 |
-| **Mstrpiece** (Masterpiece; ultimate) | 99 | with 3 BP, every other ally gets Portrait's free point | when Strago rejoins |
+| **Mstrpiece** (Masterpiece; ultimate) | 99 | with 3 BP, every other ally gets Makeup's free point | when Strago rejoins |
 
 - Each point you put on Tint, Varnish, StillLife, Underpnt. or Gesture adds
   one target. You pay the MP again for each.
 - A green shield icon marks an enemy with StillLife on it. A green shield
   number marks one with Underpnt. on it.
-- A character with two points and a Portrait can use their ultimate.
+- A character with two points of their own and Makeup's free one can use their
+  ultimate.
 - In the field menu, Skills > Painter shows all eight skills and how each is
   learned.
 - The Fake Mustache turns Painter into Control, as in FF6. While Relm wears

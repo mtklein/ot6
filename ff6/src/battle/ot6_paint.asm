@@ -6,7 +6,10 @@
 ; kit is a Tools-shell list behind the Sketch row, with Sketch as its first
 ; row, so no command slot is spent:
 ;   Sketch      vanilla Sketch
-;   Portrait    an ally's next boosted action counts one point higher (the
+;   Portrait    ("Makeup" on the screen since #585: the owner's name for a
+;               buff on an ally, and one Ultros's portrait line in her first
+;               fight does not point at)
+;               an ally's next boosted action counts one point higher (the
 ;               gift); refuses a boost
 ;   Tint        a second list of the eight colours; the painted allies' weapon
 ;               attacks carry that element for OT6_TINT_TURNS of their turns
@@ -89,7 +92,7 @@ Ot6PaintCostTbl:
 ; the list's names, ten letters each, $e8-$f7, in AttackName's encoding
 Ot6PaintName:
         .byte   $92, $a4, $9e, $ad, $9c, $a1, $ff, $ff, $ff, $ff ; Sketch
-        .byte   $8f, $a8, $ab, $ad, $ab, $9a, $a2, $ad, $ff, $ff ; Portrait
+        .byte   $8c, $9a, $a4, $9e, $ae, $a9, $ff, $ff, $ff, $ff ; Makeup
         .byte   $93, $a2, $a7, $ad, $ff, $ff, $ff, $ff, $ff, $ff ; Tint
         .byte   $95, $9a, $ab, $a7, $a2, $ac, $a1, $ff, $ff, $ff ; Varnish
         .byte   $92, $ad, $a2, $a5, $a5, $8b, $a2, $9f, $9e, $ff ; StillLife
@@ -109,7 +112,7 @@ Ot6PaintName:
 OT6_PAINT_BANLEN = 13
 Ot6PaintBanner:
         .byte   $92, $a4, $9e, $ad, $9c, $a1, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Sketch
-        .byte   $8f, $a8, $ab, $ad, $ab, $9a, $a2, $ad, $ff, $ff, $ff, $ff, $ff ; Portrait
+        .byte   $8c, $9a, $a4, $9e, $ae, $a9, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Makeup
         .byte   $93, $a2, $a7, $ad, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Tint
         .byte   $95, $9a, $ab, $a7, $a2, $ac, $a1, $ff, $ff, $ff, $ff, $ff, $ff ; Varnish
         .byte   $92, $ad, $a2, $a5, $a5, $fe, $8b, $a2, $9f, $9e, $ff, $ff, $ff ; Still Life

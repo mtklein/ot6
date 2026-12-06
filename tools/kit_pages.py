@@ -67,7 +67,7 @@ THIEF = [
 ]
 PAINT = [
     ("Sketch", "Draws an enemy's attack{n}Can glitch: save first", "Known from the start"),
-    ("Portrait", "Ally's next boost: 1 free point{n}Refuses a boost", "Learned when Relm joins"),
+    ("Makeup", "Ally's next boost: 1 free point{n}Refuses a boost", "Learned when Relm joins"),
     ("Tint", "Ally's weapon gets an element{n}4 turns; +1 ally/point", "Learned at level 18"),
     ("Varnish", "The next enemy hit on an ally{n}misses; +1 ally a point", "Learned at level 24"),
     ("Still Life", "A break lasts twice as long{n}Boost: +1 foe a point", "Learned at Owzer's mansion"),

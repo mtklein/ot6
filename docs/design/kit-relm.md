@@ -17,6 +17,12 @@
 > command, renamed 2026-11-21) opens Relm's whole list,
 > not plain Sketch: each command he picks gives its owner's full kit, as far
 > as is reasonable (#547).
+>
+> **Portrait is called Makeup on the screen (owner, 2026-12-04, #585):** "we
+> could perhaps call Portrait Makeup to indicate its a personal buff." In her
+> first fight Ultros is told to ask her for his portrait, which means Sketch.
+> The row is the same and is hers on joining; this document and the code keep
+> the name Portrait.
 
 Status: **built** (v0.47, with #545; `ot6_paint.asm`; designed 2026-11-15). The owner's direction: "As an
 artist, she should have abilities that buff the team, like a bard or
@@ -271,7 +277,7 @@ Every ability is feasible. None needs new art, a new status or save data.
   nine-row cursor table and jump table are copies in the new segment, and
   menu state `$31` (vanilla-unused, as `$30` was for Locke's) runs the page.
 - **Names.** Rows are nine letters to leave the price a gap, as "Mstr.Mark"
-  does: Sketch, Portrait, Tint, Varnish, StillLife, Underpnt., Gesture,
+  does: Sketch, Makeup (Portrait here), Tint, Varnish, StillLife, Underpnt., Gesture,
   Mstrpiece. The banner (13 letters) prints the full names; "Underpainting"
   is exactly 13.
 - **Cost of a new list.** Measured from the thief list it copies: one C1

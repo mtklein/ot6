@@ -932,6 +932,8 @@ for fx in golden_fixtures:
 MUTANTS = {
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #585: the row called Portrait again
+    "oldportrait": ("Ot6PaintName+10=8fa8abadab9aa2adffff", None, None),
     # #586: a Painter row's canvas loaded whatever its subject says
     "canvas": ("Ot6SketchGfx_ext=5c{LoadSketchMonsterGfx}c1", None, None),
     # #580: a display that changes as the battle computes an action, not as it
@@ -1201,6 +1203,8 @@ for tag, t, mutant, want in (
         # own staged-mark assertion also fires)
         ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "has no gauge, but its line"),
         ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "is staged for monster"),
+        # #585: Relm's list on oldportrait
+        ("relmkit_oldportrait", "battle_relmkit", "oldportrait", "RULE makeup"),
         # #573 round three: the price on the cursor's move (battle_mantrarefuse
         # walks SABIN's Blitz list) on kitlag; the Dance list's price and
         # layout (battle_densekits, MOG's list) on danceneeded and dancegap.

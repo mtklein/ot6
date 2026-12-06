@@ -130,6 +130,16 @@ local function onList(p, a)
   for i = 0, 7 do
     seen.cells[i] = { id = H.readByte(0x4005 + i * 3), qty = H.readByte(0x4006 + i * 3) }
   end
+  -- #585: the gift's row as the screen has it, from column 3 of its map line
+  for _, line in ipairs(H.KIT_LINES) do
+    local t = {}
+    for c = 3, 12 do
+      local b = emu.read((line + c) * 2, emu.memType.snesVideoRam)
+      t[#t + 1] = b >= 0x80 and b <= 0x99 and string.char(65 + b - 0x80)
+        or b >= 0x9A and b <= 0xB3 and string.char(97 + b - 0x9A) or ""
+    end
+    seen.names = (seen.names or "") .. "/" .. table.concat(t)
+  end
   H.screenshot("relmkit_list")
 end
 
@@ -203,6 +213,10 @@ local function judge()
       for i = 1, n do if i - 1 == cell then used = true end end
       if not used then H.assertEq(seen.cells[cell].id, 0xFF, string.format("cell %d is empty", cell)) end
     end
+    H.log("[relmkit] the list on the screen: " .. seen.names)
+    H.assertEq(seen.names:find("/Sketch/Makeup/", 1, true) ~= nil, true, "RULE makeup: her list reads Sketch, then "
+      .. "Makeup (#585), so Ultros's portrait line points at Sketch alone")
+    H.assertEq(seen.names:find("Portrait", 1, true), nil, "RULE makeup: no row is called Portrait")
     local p = plan[1]
     H.assertEq(p ~= nil and p.listR0 ~= nil, true, "R was pressed on the Portrait row")
     H.log(string.format("[relmkit] R twice on Portrait: pending %d -> %d", p.listR0, p.listR1))
