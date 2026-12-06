@@ -1092,7 +1092,7 @@ GAU's fangs (a Dagger):
 |---|---|---|---|
 | Anguiform | `$003A` | 2 · katana | a slippery eel, cut by Cyan's blade |
 | Actaneon | `$005E` | 2 · blunt | a shelled crustacean, cracked by Sabin's fists |
-| Aspik | `$0059` | 2 · dagger | a constrictor, bitten through by Gau's fangs |
+| Aspik | `$0059` | 2 · dagger\|blunt | a constrictor, beaten by Gau's bare hands (#581) or opened by a claw |
 
 Vanilla bits are kept (dead or level-locked for this party, live for a
 later party that carries the element); class chips ignore the

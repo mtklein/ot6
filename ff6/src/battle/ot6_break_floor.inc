@@ -196,7 +196,7 @@ OT6_FLOOR_CLASS:
         .byte   OT6_BLUNT   ; 184 Slurm -> row -> BLUNT
         .byte   OT6_SWORD   ; 185 Latimeria -> row -> SWORD
         .byte   OT6_BLUNT   ; 186 StillGoing -> row -> BLUNT
-        .byte   OT6_DAGGER  ; 187 Allo Ver -> row -> DAGGER
+        .byte   OT6_BLUNT   ; 187 Allo Ver -> row -> BLUNT
         .byte   OT6_BLUNT   ; 188 Phase -> row -> BLUNT
         .byte   OT6_SWORD   ; 189 Outsider -> row -> SWORD
         .byte   OT6_SWORD   ; 190 Barb-e -> row -> SWORD
