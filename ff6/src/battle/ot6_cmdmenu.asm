@@ -320,6 +320,7 @@
 ; included, so R and L move it once the rows are restaged), 0 on an empty
 ; row.  It only reads: it runs in the menu update (UpdateMenuState_30 each
 ; frame, through Ot6KitScrollBar; and a row's draw), on the frame the cursor
+; or the boost
 ; moves, as vanilla's Magic and Lore set w7e6178.  (Priced in the battle's
 ; main loop instead, it trailed the cursor by 1-8 frames; priced in the menu
 ; update, it met Ot6Boost's own pricing scratch: R on Pummel stopped raising
@@ -345,11 +346,7 @@
         cmp     #$ff
         beq     @zero
         pla
-        longa
-        and     #$00ff
-        tax
-        shorta
-        lda     f:$7e0000+OT6_LISTPRICE,x
+        jsl     Ot6KitNeedMark  ; its price, or the points it is grey for (#592)
         bra     @set
 @zero:  pla
         lda     #$00

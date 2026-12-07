@@ -8822,9 +8822,10 @@ v_mode_init:
 
 .if LANG_EN
 _c23fcb:
-@3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$87,$8f,$c0,$8d,$9e
-        .byte   $9d,$8c,$8f,$86,$ff              ; ot6: the first spare tile ($1b) is
-                                                ;   the G of a gil row's "GP"
+; ot6: $13 is the B of "1 BP" (#592; FF6's H, which no window names), and the
+; first spare tile, $1b, the G of a gil row's "GP"
+@3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$81,$8f,$c0,$8d,$9e
+        .byte   $9d,$8c,$8f,$86,$ff
 .endif
 
 ; ------------------------------------------------------------------------------
