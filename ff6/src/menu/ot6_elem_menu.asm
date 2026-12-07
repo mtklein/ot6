@@ -124,6 +124,20 @@ Ot6DrawTechName:
         jsl     Ot6MenuTechIcon         ; F0: its element's or type's, after it
         rts
 
+; [ a page under Skills is left ]
+; The help window's two lines and the page titles are in one map, the title's row
+; the lower half of the second line, and the map is laid out only when Skills is
+; entered.  Each page leaves it its own way: FF6's leave their title ("Blitz"
+; after "Espers" read "Blitzs"), Locke's, Relm's and Celes's blank the title's
+; cells and more (the next page's second line was cut: "Boost it like Fir"), and
+; the Rage and Lore pages clear it all (no help line on any page after; the
+; SwdTech page did too, until it had a help line of its own, #592).
+; Laid out again here, on every page's way back to the list; the next page's
+; opening sends it with its title.
+Ot6PageLeft:
+        jsr     _c3a662
+        jmp     PlayCancelSfx
+
 ; what bank F0's half was written against (OT6_MENU_BG2, the colon)
 .assert (wBG2Tiles & $ffff) = $5849, error, "OT6_MENU_BG2 (ot6_elemicon.asm) is wBG2Tiles"
 .assert COLON_CHAR = $c1, error, "Ot6MenuItemIcon compares with COLON_CHAR"

@@ -23,14 +23,14 @@ has never seen an earlier version (see the audience rule in
 - The booklet has tips for the plains Celes crosses alone in the World of Ruin and for Tzen's collapsing house.
 - The list you choose an ally from shows the same Boost Points and arrows as the party window.
 - When a battle ends, nobody keeps glowing: Boost Points raised and not used go back.
+- The descriptions and titles on the Skills pages show in full, whichever page you opened before.
 
-<!-- v0.59 (#592, wt/v059-needs): the five lines below are the next release's, not v0.58's. Take them out of v0.58's notes. -->
+<!-- v0.59 (#592, wt/v059-needs): the four lines below are the next release's, not v0.58's. Take them out of v0.58's notes. -->
 
 - When a skill is greyed because you lack Boost Points, the box beside the list says so: "1 BP Needed", or "3 BP Needed" for an ultimate.
 - Cyan's page under Skills, SwdTech, says what each tech does, how many Boost Points it takes, and which button changes it.
 - Blitzes and SwdTechs show their weapon type in battle too.
 - With Cmd. Set on Short, the command window is whole, and the Boost Points of the character choosing stand in its corner.
-- The descriptions on the Skills pages show in full however often you open them.
 
 <!-- end of v0.59 -->
 
