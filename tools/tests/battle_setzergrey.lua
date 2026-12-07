@@ -189,6 +189,12 @@ H.run({ maxFrames = 200000 }, {
     H.assertEq(#r.costs >= 1 and #r.costs <= 2, true,
       "one or two throws paid (two, unless the first felled the last body)")
     H.assertEq(r.gil0 - r.gil1, r.level * 30 * #r.costs, string.format("it took %d throw(s)' gil", #r.costs))
+    -- #589: the price the side window showed for that row and boost is what its two throws take
+    local shown = (H.kitList.gil or {})["59/1"]
+    H.log(string.format("[grey] the side window's price for Coin Toss at 1 BP: %s GP; %d throw(s) took %d", tostring(shown),
+      #r.costs, r.gil0 - r.gil1))
+    H.assertEq(shown ~= nil and shown * #r.costs // 2, r.gil0 - r.gil1, "the screen's price is what was charged, a throw "
+      .. "for each half of it")
     local want5 = r.gil1 >= r.level * 30
     H.assertEq(#took, want5 and 2 or 1, string.format("step 4 left %d: step 5 (%d) %s", r.gil1, r.level * 30,
       want5 and "is taken too" or "is refused, so one row was taken"))
