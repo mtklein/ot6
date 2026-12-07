@@ -26,7 +26,11 @@
 -- boost, is not counted and the pair is played again in a later battle.
 --   M1 (GOGO, EDGAR, CELES, SHADOW; GOGO's commands Steal, Blitz, Rage)
 --     * overclock: a copy of EDGAR's 0-BP Debilitator, at 3 of GOGO's
---       points, fires twice (Ot6PassTargeted for his seat: 2 passes);
+--       points, fires twice (Ot6PassTargeted for his seat: 2 passes), each
+--       firing adding four weaknesses, or as many as the body had left;
+--     * debil: the number of weaknesses is the copier's boost's (#560): a copy
+--       of EDGAR's 0-BP Debilitator, which adds one, adds two with one of
+--       GOGO's points pending, free of MP, and spends his point;
 --     * blade: a copy of CELES's 0-BP Runic at 3 is a RunicBlade (his
 --       OT6_RUNICBLADE bit when the copy ends);
 --     * assassinate: a copy of SHADOW's 0-BP Shuriken at 3 marks Death on
@@ -62,7 +66,8 @@
 -- (build/attempts/wt/v051-tests/mutants/mutants.py): overclock
 -- (Ot6Overclocks), blade (Ot6BladeRaise), assassin (Ot6AssassinateGate),
 -- ultima (Ot6FoldSteps), study (Ot6StudyCaster); each is red at its own
--- check.  Runs: build/attempts/wt/v051-tests/gogomimic/.
+-- check.  Runs: build/attempts/wt/v051-tests/gogomimic/.  mimicdebil
+-- (configure.py: Ot6DebilSteps counts one whatever the boost) is red at debil.
 --
 -- Lever, for evidence only (the suite runs BURN 0; a lab sets the global
 -- GOGOMIMIC_BURN ahead of the file): the walker fights that many encounters
@@ -418,6 +423,29 @@ local function install()
   emu.addMemoryCallback(function()
     if cur and not cur.ended and (cpu()["cpu.x"] & 0xFF) == cur.seat * 2 then cur.passes = cur.passes + 1 end
   end, emu.callbackType.exec, pt, pt)
+  -- a Debilitator's firing at a body (TargetEffect_56): the elements it has left to take as the firing begins (not
+  -- weak to, not nulled for all by a ForceField), and those the firing adds (Ot6DebilReveal, A = the bit)
+  local function debilAct()
+    if cur and not cur.ended then return cur end
+    if srcOpen and not srcOpen.ended then return srcOpen end
+  end
+  local te, dr = H.sym("TargetEffect_56"), H.sym("Ot6DebilReveal")
+  emu.addMemoryCallback(function()
+    local a, y = debilAct(), cpu()["cpu.y"] & 0xFF
+    if a == nil then return end
+    local left, n = ~(H.readByte(0x3BE0 + y) | H.readByte(0x3EC8)) & 0xFF, 0
+    for b = 0, 7 do n = n + ((left >> b) & 1) end
+    a.debil = a.debil or {}
+    a.debil[#a.debil + 1] = { y = y, left = n, added = 0 }
+  end, emu.callbackType.exec, te, te)
+  emu.addMemoryCallback(function()
+    local a = debilAct()
+    if a == nil or a.debil == nil then return end
+    local d = a.debil[#a.debil]
+    d.added = d.added + 1
+    H.log(string.format("[gogomimic] f%d %s's Debilitator adds weakness $%02X to entity $%02X: %d of this firing", H.frame,
+      a == cur and "GOGO" or NAMES[a.who] or "?", cpu()["cpu.a"] & 0xFF, d.y, d.added))
+  end, emu.callbackType.exec, dr, dr)
   local ag = H.sym("Ot6AssassinateGate")
   -- the monster bodies the copied throw reaches the gate with (its primary target after ChooseTarget, and each
   -- hit): a copy aimed at a fallen body is aimed anew by the engine
@@ -515,6 +543,28 @@ local ROUNDS = {
         check = function(a)
           H.assertEq(a.passes, 2, string.format("M1: GOGO's Mimic of EDGAR's 0-BP Debilitator, copied at 3 of his "
             .. "points, fires twice (Overclock; EDGAR's own ran at %d BP)", got.overclockSrc or -1))
+          H.assertEq(a.debil ~= nil and #a.debil >= 1, true, "M1: and a firing reaches a body")
+          for i, d in ipairs(a.debil) do
+            H.assertEq(d.added, math.min(4, d.left), string.format("M1: firing %d of it adds four weaknesses, one and "
+              .. "one for each of his points, or as many as the body had left (%d)", i, d.left))
+          end
+        end },
+      -- the weaknesses are the copier's boost's (#560): EDGAR's own, at 0 BP, adds one; the copy with one of GOGO's
+      -- points pending adds two to a body that has two left
+      { tag = "debil", owner = EDGAR, cmd = CMD.TOOLS, atk = DEBIL, pend = 1,
+        src = { who = EDGAR, cmd = CMD.TOOLS, row = DEBIL, boost = 0 },
+        counts = function(a) return a.debil ~= nil and a.debil[1].left >= 2 end,
+        check = function(a)
+          local r = a.src[EDGAR]
+          H.assertEq(r ~= nil and r.pend == 0 and r.debil ~= nil and #r.debil == 1 and r.debil[1].added == 1, true,
+            "M1 precondition: EDGAR's own Debilitator ran at 0 BP and added one weakness")
+          H.assertEq(#a.debil, 1, "M1: GOGO's Mimic of EDGAR's 0-BP Debilitator, copied with one of his points "
+            .. "pending, fires once")
+          H.assertEq(a.debil[1].added, 2, string.format("M1: and adds two weaknesses, one and one for his point (the "
+            .. "body had %d left)", a.debil[1].left))
+          H.assertEq(a.mp1, a.mp0, "M1: the copy is free (his MP is unchanged)")
+          H.assertEq(a.bank1, a.bank0 - 1, string.format("M1: and his point is spent, as a boosted copy's is (bank "
+            .. "%d, then %d)", a.bank0, a.bank1))
         end },
       { tag = "blade", owner = CELES, cmd = CMD.RUNIC,
         src = { who = CELES, cmd = CMD.RUNIC, boost = 0, self = true },

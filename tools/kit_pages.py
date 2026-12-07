@@ -89,7 +89,7 @@ RUNE = [
     ("Pearl", "Sword gets pearl; swings once{n}" + RUNE_NO_BOOST, None),
     ("Earth", "Sword gets earth; swings once{n}" + RUNE_NO_BOOST, None),
     ("Water", "Sword gets water; swings once{n}" + RUNE_NO_BOOST, None),
-    ("Break", "With 3 BP: for 3 turns, hits take{n}a shield, weak or not",
+    ("Break Blade", "With 3 BP: for 3 turns, hits take{n}a shield, weak or not",
      "Learned on Floating Continent"),
 ]
 PAGES = {"thief": ("Ot6ThiefPageDescPtrs", "Ot6ThiefPageDescStr", THIEF),

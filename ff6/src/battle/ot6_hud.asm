@@ -1625,6 +1625,13 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ; than buzzing: the menu lingers open for a few frames after every
 ; confirm, so a buzz here would fire on ordinary play and teach the
 ; player that a legal boost had been rejected.
+;
+; L and R together run (escape_set, btlgfx: both held).  A run moves no point:
+; the press that makes both held does nothing of its own and takes back what
+; the first of the two did (OT6_LRMOVE), so the boost stands as it did before
+; the hands went down, whichever button landed first and whether they landed
+; on one tick, on two, or before the window opened.  No press waits to see
+; what follows it: L or R alone acts on its own tick.
 
 .proc Ot6Boost
         .a8
@@ -1660,6 +1667,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         jsr     Ot6CommittedSlot
         bcc     :+
         pla
+        stz     OT6_LRMOVE      ; (an action's boost is no longer L+R's)
         rts                     ; committed: display only
         ; ...and a latched slot spin is committed the same way: the first
         ; reel press latched the spin's tier (Ot6SlotRig -> OT6_SLOTTIER)
@@ -1703,7 +1711,16 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         beq     @held
         inc     $95             ; error buzz: the boost is the list's
 @held:  rts
-@free:  pla
+@free:  lda     $01,s
+        beq     @none           ; no L/R edge
+        lda     OT6_LASTLR+1
+        cmp     #$30            ; a press that leaves both held: a run
+@lrboth:                        ; (mutant_rom.py's seam: the branch)
+        beq     @run
+        stz     OT6_LRMOVE      ; L or R alone: noted if it moves the boost
+        lda     $62ca
+        sta     OT6_LRWHO
+        pla
         bit     #$10            ; R: boost up
         beq     @tryl
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
@@ -1718,7 +1735,36 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         bcs     @deny           ;   action under the cursor at that boost
 @store: sta     OT6_BOOST_REVEALED,y
         inc     $6281           ; ching (spc $2c): boost committed
+        inc     OT6_LRMOVE
         bra     @refold
+; both held: the first one's move is taken back, if this is still the
+; character it was made for
+@run:   pla
+        cmp     #$30            ; both landed on this tick: the last move was
+        beq     @both           ;   some earlier press's, and stands
+@lrback:                        ; (mutant_rom.py's seam: the load)
+        lda     OT6_LRMOVE
+        beq     @held
+        stz     OT6_LRMOVE
+        pha
+        lda     OT6_LRWHO
+        cmp     $62ca
+        bne     @other
+        lda     OT6_BOOST_REVEALED,y
+        sec
+        sbc     $01,s           ; raised: one down; lowered ($ff): one up
+        cmp     #$04            ; (the boost moved by something else since:
+        bcs     @other          ;   never under 0 or over 3)
+        sta     OT6_BOOST_REVEALED,y
+        pla
+        inc     $94             ; cursor click, as L's
+        bra     @refold
+@other: pla
+        rts
+@both:  stz     OT6_LRMOVE
+        rts
+@none:  pla
+        rts
 @deny:  inc     $95             ; error buzz: at cap or out of bp
         bra     @show
 @tryl:  bit     #$20            ; L: boost down
@@ -1728,6 +1774,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         dec     a
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
+        dec     OT6_LRMOVE
 @refold:
         lda     $3018,y         ; #580: an ally's own R or L shows the boost
         trb     OT6_GIFTLATE    ;   as it stands, a gift still landing or not
@@ -1755,7 +1802,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         tya                     ; the boosting character's entity offset
         jsl     Ot6RecheckMagic
 @show:  rts                     ; display is Ot6PipStage's job
-@off:   rts
+@off:   stz     OT6_LRMOVE
+        rts
 .endproc
 
 ; [ is there room for this pending boost? ]  in: A = the pending wanted, y =

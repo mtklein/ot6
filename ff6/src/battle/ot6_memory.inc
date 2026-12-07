@@ -934,5 +934,17 @@ OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
 OT6_BOXHIDE          := OT6_BGMODE+4
 OT6_BOXMAIN          := OT6_BGMODE+5
 .assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
+; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
+; price line for Coin Toss, then Hired Help, seven words each, made as the row
+; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
+; (Ot6NeedLine).  OT6_LRMOVE: what the last L or R alone did to the pending
+; boost ($01 raised it, $ff lowered it, 0 nothing), and OT6_LRWHO the slot it
+; did it to, for Ot6Boost's L+R; OT6_LRMOVE is cleared by InitBP.
+OT6_GILLINE_LEN      = 14
+OT6_GILLINE          := $f100   ; 28 bytes
+OT6_LRMOVE           := OT6_GILLINE+2*OT6_GILLINE_LEN
+OT6_LRWHO            := OT6_LRMOVE+1
+.assert OT6_GILLINE >= OT6_BOXMAIN + 1, error, "the gil lines must follow the name box's bytes"
+.assert OT6_LRWHO + 1 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

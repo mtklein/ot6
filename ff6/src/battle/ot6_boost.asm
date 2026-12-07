@@ -171,6 +171,7 @@
                                         ;   not left to the shadow loop above,
                                         ;   which stops at $ed61
         sta     f:$7e0000+OT6_LASTLR
+        sta     f:$7e0000+OT6_LRMOVE
         sta     f:$7e0000+OT6_BOXOFS    ; #570: no name box is centred yet
                                         ;   (field ram held junk here, which
                                         ;   would split the hdma #2 table)
