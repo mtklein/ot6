@@ -106,6 +106,7 @@ local PIPS = H.sym("Ot6PipCellTbl") & 0x3FFFFF
 local function pipAfter(w)          -- the cell with one point more
   for i = 0, 4 do if H.readRomByte(PIPS + i) == w then return H.readRomByte(PIPS + i + 1) end end
 end
+local owed, paidAt = 0, {}          -- OT6_BPMARK's owed points a frame ago; when a seat's was last shown
 local function otherPip(k, w)
   if k:sub(1, 1) ~= "p" then return false end
   local seat = H.readByte(0x64D6 + tonumber(k:sub(2)))
@@ -113,9 +114,12 @@ local function otherPip(k, w)
   -- the owed point shown: that one step of the cell, once; what the cell
   -- shows from then on is what the action's change is held against (a window
   -- that opened in the action used to excuse the cell for good, and Bestow's
-  -- pip, seen on the merge with #583, was never counted)
-  if (W.owed >> (4 + seat)) & 1 == 1 and (H.readByte(0xEEF1) >> (4 + seat)) & 1 == 0 and w == pipAfter(W.before[k]) then
-    W.owed = W.owed & ~(1 << (4 + seat))
+  -- pip, seen on the merge with #583, was never counted).  A window that
+  -- opened up to eight frames before the action began counts too: the party
+  -- window's cell follows it by a few frames (v0.57's merge: RELM's opened at
+  -- f5538, TERRA's Fire began at f5541, RELM's cell changed at f5542)
+  if paidAt[seat] and paidAt[seat] >= W.began - 8 and w == pipAfter(W.before[k]) then
+    paidAt[seat] = nil
     W.before[k] = w
     return true
   end
@@ -126,12 +130,15 @@ local last = nil      -- the screen a frame ago
 emu.addEventCallback(function()
   if not H.battleActive() then last = nil; return end
   local now = screen()
+  local mark = H.readByte(0xEEF1) >> 4
+  for s = 0, 3 do if (owed & ~mark) >> s & 1 == 1 then paidAt[s] = H.frame end end
+  owed = mark
   local s, m = H.readByte(0x632E), H.readByte(0x7B3D)
   local numeral = (s ~= numS and s ~= 0) or (m ~= numM and m ~= 0)
   numS, numM = s, m
   local busy = H.readByte(0x57BF) ~= 0
   if W and W.armed and not W.began and (H.readByte(0xEEF1) >> W.seat) & 1 == 1 then
-    W.began, W.before, msgAt, starAt, W.busy, W.owed = H.frame, last, nil, nil, false, H.readByte(0xEEF1)
+    W.began, W.before, msgAt, starAt, W.busy = H.frame, last, nil, nil, false
     if W.p.still and W.p.ally and H.readByte(0x32CC + 2 * seatOf(W.p.ally)) ~= 0xFF then W.queued = true end
   end
   if W and W.began and not W.over then

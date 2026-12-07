@@ -556,6 +556,7 @@ local function inParty(c) return (H.readByte(0x1850 + c) & 0x07) == H.readByte(0
 -- snapshot a side takes follows the rows the battle seeded: the opening's
 -- when an Ipooh is on that side, the later one when only VARGAS is.
 local VARGAS = 0x103
+local RVPEND = H.sym("OT6_RVPEND_CLS") & 0xFFFF
 local function vargasAlone()
   local n, v = 0, false
   for s = 0, 5 do
@@ -614,6 +615,19 @@ local function vargas(tag, prep, names)
       return true
     end, 900, tag .. ": the Ipoohs' bodies gone ($3A75 holds VARGAS alone)", 1),
     H.waitFrames(90),
+    -- and the party's own actions played out: one the driver chose, queued or still playing in the snapshot, hit
+    -- VARGAS after the branch had made him forget the class ("blunt weak: ... Ot6ClassMsg loaded []; shown [$47]",
+    -- LOCKE's bare Fight, build/attempts/wt/v057-rc/sixchip_red.log).  The pad is up, so no new one is chosen.
+    (function()
+      local quiet = 0
+      return H.waitUntil(function()
+        local busy = H.readByte(0x57BF) ~= 0
+        for q = 0, 3 do busy = busy or (H.readByte(0x3ED8 + q * 2) ~= 0xFF and H.readByte(0x32CC + q * 2) ~= 0xFF) end
+        for q = 0, 5 do busy = busy or H.readByte(RVPEND + q * 2) ~= 0 end
+        quiet = busy and 0 or quiet + 1
+        return quiet >= 30
+      end, 3600, tag .. ": no action of the party's queued or playing", 1)
+    end)(),
     H.call(function()
       H.log(string.format("[six] %s, the Ipoohs down: %s", tag, formationText()))
       B.lreq = H.requestSaveState()

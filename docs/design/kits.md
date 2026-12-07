@@ -982,8 +982,9 @@ the divine in the eighth:
   weapon is drawn (`Ot6SwingPal_ext`), the hit; no raised sword, and the
   banner stands 32 frames whatever the message speed (`Ot6NameWait_c1`), so
   an unboosted blade turn is a Fight and about 50 frames (124 against 73
-  with one sword at TunnelArmr, 214 to 224 against 161 to 171 with two in
-  Darill's Tomb).  The swing is
+  with one sword at TunnelArmr, 211 against 156 with two in
+  Darill's Tomb, and 247 at two points, which took 293 before #583;
+  `build/attempts/wt/v057-rc/logs/len_late_rc.log`).  The swing is
   an ordinary unboosted Fight (`Ot6BladeCmd` joins `FightAttack` past its
   boost; `Ot6BladeSwing` gives it a fresh Fight's state): one a hand with
   two weapons (#587), the Offering's four a hand, a new target if the one

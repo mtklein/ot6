@@ -187,6 +187,17 @@ end
 local function frame(pad) coroutine.yield(pad or {}) end
 local function idle(n) for _ = 1, n do frame({}) end end
 local function press(btn) for _ = 1, 4 do frame({ [btn] = true }) end idle(10) end
+-- R and L: held until the battle loop has read them (OT6_LASTLR), as it reads
+-- them once a pass, and a pass that loads an ally's or a monster's animation
+-- takes up to seven frames: a four-frame press fell inside one
+local LASTLR = H.sym("OT6_LASTLR") & 0xFFFF
+local function pressLR(btn)
+  local bit, n = btn == "r" and 0x10 or 0x20, 0
+  repeat frame({ [btn] = true }); n = n + 1 until (H.readByte(LASTLR) & bit) ~= 0 or n == 60
+  H.assertEq((H.readByte(LASTLR) & bit) ~= 0, true, "control: the battle loop read " .. btn:upper())
+  repeat frame({}); n = n + 1 until (H.readByte(LASTLR) & bit) == 0 or n == 120
+  idle(10)
+end
 
 -- bring up `slot`'s window for `k`; other members pass their turns
 local function openWindow(k, slot, tag, onFirst)
@@ -463,7 +474,7 @@ local function danceArm(slot)
     local tag = string.format("entry %d (scroll %d, row %d; dance %d)", e, H.readByte(DCOL + slot),
       H.readByte(DROW + slot), H.readByte(DLIST + e))
     setMp(price - 1)
-    press("r")
+    pressLR("r")
     idle(12)
     local refused = H.readByte(0x3E9D + slot * 2)
     H.log(string.format("[densekits] dance-raise: %s, MP %d, pending %d, R -> pending %d (raised price %d)", tag,
@@ -471,14 +482,14 @@ local function danceArm(slot)
     H.assertEq(refused, pb, string.format("RULE dance-raise: on %s R is refused with %d MP, one short of the "
       .. "dance's raised price %d", tag, price - 1, price))
     setMp(price)
-    press("r")
+    pressLR("r")
     idle(12)
     local raised = H.readByte(0x3E9D + slot * 2)
     H.log(string.format("[densekits] dance-raise: %s, MP %d, R -> pending %d, the side window says %d MP Needed",
       tag, price, raised, H.readByte(0x6178)))
     H.assertEq(raised, pb + 1, string.format("RULE dance-raise: on %s R raises with exactly the raised price "
       .. "(%d MP)", tag, price))
-    press("l")
+    pressLR("l")
     idle(12)
     H.assertEq(H.readByte(0x3E9D + slot * 2), pb, "dance-raise: L takes the raise back")
     setMp(mp0)
