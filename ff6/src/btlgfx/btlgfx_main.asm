@@ -10746,7 +10746,10 @@ get_attr_info2:
 .if LANG_EN
 
 EquipListText:
-@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$ff,$04,$21,$0e,$00,$ff,$00
+; ot6 #591: the left hand one cell further left (the $07, which draws nothing,
+; was a blank), and its heading and cursor with it: the icon after a
+; ThunderBlade there lay on the window's edge
+@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$07,$04,$21,$0e,$00,$ff,$00
 
 .else
 
@@ -19848,9 +19851,9 @@ set_scr_line_tfr_poi:
 MagicCursorXPosTbl:
 @8280:  .byte   $08,$50,$70
 
-; equip window cursor x positions
+; equip window cursor x positions (ot6 #591: the left hand's was $78)
 EquipCursorXPosTbl:
-@8283:  .byte   $00,$78
+@8283:  .byte   $00,$70
 
 ; tools list cursor x positions
 ToolsCursorXPosTbl:
@@ -45281,8 +45284,8 @@ MenuText::_9:
 
 ; menu text region $06: "r-hand", "l-hand"
 MenuText::_6:
-@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$09,$8b,$c4,$87,$9a,$a7,$9d
-        .byte   $05,$07,$00
+@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$08,$8b,$c4,$87,$9a,$a7,$9d
+        .byte   $05,$08,$00             ; ot6 #591: was 9 and 7 (EquipListText)
 
 .else
 MenuText::_8:
