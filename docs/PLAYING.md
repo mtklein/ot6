@@ -296,7 +296,7 @@ start.
   one for each element she can cast, at the MP of her cheapest spell of it.
   Boost it as you would the spell: against an enemy weak to fire, a Fire 2
   Blade does 3x damage and a Fire 3 Blade 4x. The boost adds no hits. The
-  element stays on her blade, so after that, boost Fight for more hits.
+  element stays on her blade, so boost Fight on a later turn for more.
 - **Spells by level.** Ice from the start; Cure at 4, Break at 13, Scan at
   18, Safe at 22, Haste at 32.
 - **Later in the story.** After Celes turns on Kefka in the Magitek factory,
