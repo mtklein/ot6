@@ -540,9 +540,17 @@ Ot6LineBaseTbl:
         ; the slot's cell draws the tile only once the flush has uploaded
         ; it (#292); until then it still shows the last one, for a frame
         ; or so.  ask for the upload when the cell holds another tile.
-        cmp     OT6_SHHAVE,x    ; db = $7e here
+        ; the wanted tile is written first, changed or not: an upload asked
+        ; for earlier and still held (a dialogue window, a font re-lay) then
+        ; lands this count.  a count that went 3, 2, 3 while one was held
+        ; left the 2 standing to be uploaded, and since #583 no rebuild of an
+        ; unchanged line put it right.  the nmi may land between any two of
+        ; these: it uploads WANT, sets HAVE to it and drops the bit, and
+        ; every order ends with HAVE = the count
+@shwant:                        ; (mutant_rom.py's seam: the two's order)
+        sta     OT6_SHWANT,x    ; db = $7e here
+        cmp     OT6_SHHAVE,x
         beq     :+
-        sta     OT6_SHWANT,x
         lda     f:Ot6ShieldBitTbl,x
         tsb     OT6_SHPEND
 :       lda     f:Ot6ShieldSlotCellTbl,x

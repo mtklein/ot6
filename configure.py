@@ -1071,6 +1071,9 @@ MUTANTS = {
     "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
     # the fuse's mark drawn as the battle font's own "!", bare on its left
     "fuseplate": ("Ot6FuseTile=1c181c181c181c181c181c001c181c00", None, None),
+    # a shield count's wanted tile written only when the cell holds another: an
+    # older upload still held lands over the count's own
+    "shieldwant": ("@shwant=ddc0edf00a9dc6ed", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
@@ -1254,6 +1257,8 @@ for tag, t, mutant, want in (
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
+        # v0.57: a count that changed and changed back while uploads were held
+        ("hudcount_shieldwant", "battle_hudcount", "shieldwant", "RULE held: no frame after the hold"),
         ("analyze_scanorder", "battle_analyze", "scanorder", "RULE scan-order"),
         # the damage rule as v0.53 set it, each mutant red at its own rule
         ("charweak_weakoff", "battle_charweak", "weakoff", "RULE char-weak"),
