@@ -12,8 +12,9 @@ in column 0 or 1 has no mark cell (the flush's edge rule: the cell would wrap
 into the row above) and a slowed or stopped monster there would show no
 dagger or knife.
 
-This reads every formation from the built ROM and places each monster the
-way the battle does at the open:
+This reads every formation from the built ROM and places each monster it
+holds, the ones a script brings in later too, the way the battle does at the
+open:
 
   - x = (BattleMonsters+8,slot & $f0) >> 1           (mon_data_get)
   - width = the stencil's last drawn column + 1, capped by the formation's
@@ -124,12 +125,29 @@ class Rom:
                 last = c
         return min(last + 1, cap)
 
-    def lines(self, battle):
-        """[(type, slot, monster, x, width, column)] for every placement"""
+    def opening(self, battle):
+        """the slots standing as the battle opens (a mask)"""
+        return self.rom[self.formations + battle * 15 + 1] & 0x3F
+
+    def seats(self, battle):
+        """the slots that hold a monster at all: the opening's, and the ones
+        kept back for an ai script or a battle event to bring in later (the
+        Air Force's Speck)"""
+        f = self.formations + battle * 15
+        high = self.rom[f + 14]
+        out = self.opening(battle)
+        for s in range(6):
+            if self.rom[f + 2 + s] | ((high >> s) & 1) << 8 != 0x1FF:
+                out |= 1 << s
+        return out
+
+    def lines(self, battle, slots=None):
+        """[(type, slot, monster, x, width, column)] for every placement, of
+        the slots in the mask (the opening's when None)"""
         r = self.rom
         f = self.formations + battle * 15
         vmap = r[f] >> 4
-        present = r[f + 1] & 0x3F
+        present = self.opening(battle) if slots is None else slots
         high = r[f + 14]
         types = (r[self.props + battle * 4] ^ 0xF0) >> 4
         out = []
@@ -168,7 +186,7 @@ def model_problems(rom):
 def problems(rom, battles):
     bad = []
     for b in battles:
-        for t, s, m, x, w, col in rom.lines(b):
+        for t, s, m, x, w, col in rom.lines(b, rom.seats(b)):
             if col < MIN_COLUMN:
                 bad.append("battle $%03X %s slot %d monster $%03X: x %d width %d, "
                            "shield line anchored in column %d (the mark cell needs %d)"
@@ -235,8 +253,8 @@ def main():
         print("check_hud_columns:", p)
     if bad or fails:
         sys.exit(1)
-    n = sum(len(rom.lines(b)) for b in reach)
-    lowest = min((col, b) for b in reach for *_, col in rom.lines(b))
+    n = sum(len(rom.lines(b, rom.seats(b))) for b in reach)
+    lowest = min((col, b) for b in reach for *_, col in rom.lines(b, rom.seats(b)))
     unreached = problems(rom, [f for f in range(count) if f not in reach])
     print("check_hud_columns: %d placements over %d reachable formations, leftmost anchor "
           "column %d (battle $%03X; the mark needs %d); the live table agrees (%d lines); "

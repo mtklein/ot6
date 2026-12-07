@@ -1,5 +1,9 @@
 # World of Ruin: Gau (the Veldt, the Veldt cave, Gau's father, Duncan)
 
+> #581 (v0.57): GAU's bare hands and his raging Fight are Blunt. Where this
+> document says his fangs or Dagger for GAU, it describes v0.51 to v0.56. The
+> Veldt cave's lesson stands: GAU alone keys all four bodies, with Blunt.
+
 Milestone v0.33, #269: from the save beside the Falcon south of Narshe
 (`wor-ragnarok-v1`, where the v0.32 route ends) to GAU joined, the Veldt cave
 and its SrBehemoth, SHADOW carried to Thamasa, the father's scene, SABIN's
@@ -124,8 +128,8 @@ Vanilla elements stay.
 | species | where | L / HP | vanilla elements; notes | shields | classes | why |
 |---|---|---|---|---|---|---|
 | Toe Cutter `$08F` | 353 (80+80+80/256) | 36 / 2,500 | weak fire, wind; absorbs ice; Doomsickle | 3 | Dagger, Blunt | a scythed shell: crack or puncture it |
-| Rhyos `$07E` | 353 (16/256) | 36 / 7,191 | none; Giga Volt, Magnitude8, Rage (x2) | 4 | Dagger | an armoured horn (defence 150), the rare body |
-| Allo Ver `$0BB` | the monster chest (6,8) | 19 / 8,000 | weak fire, holy; absorbs poison; Doom, Condemned | 3 | Sword, Dagger | bones |
+| Rhyos `$07E` | 353 (16/256) | 36 / 7,191 | none; Giga Volt, Magnitude8, Rage (x2) | 4 | Dagger, Blunt (#581) | an armoured horn (defence 150), the rare body |
+| Allo Ver `$0BB` | the monster chest (6,8) | 19 / 8,000 | weak fire, holy; absorbs poison; Doom, Condemned | 3 | Curved, Blunt (#581) | bones |
 | SrBehemoth `$119` | event 82 | 43 / 19,000 | weak fire, poison; absorbs ice; Ice 3, Meteo, Pearl | 6 | Dagger, Blunt | the dead beast: horn and bone; Were-Rat's poison |
 
 `battle_breakwor_gau` checks the rows in the built ROM, every formation of

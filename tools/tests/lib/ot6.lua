@@ -4554,9 +4554,9 @@ function M.skillClass(id)
 end
 
 -- The class a character's hand swings: the weapon's (M.weaponClass), except
--- GAU's own body, which is his fangs (Ot6WeaponClass, #566): his empty hand,
+-- GAU's own body, which is Blunt (Ot6WeaponClass, #566, #581): his empty hand,
 -- and either hand while he rages (his hands then hold the rage's graphics
--- code, not an item).  On a ROM without the fangs (no Ot6KitClassTbl) it is
+-- code, not an item).  On a ROM without the rule (no Ot6KitClassTbl) it is
 -- the weapon table's answer, as that ROM plays.
 function M.handClass(char, item, raging)
   if char == 0x0B and (item == 0xFF or raging)
@@ -4594,7 +4594,9 @@ end
 --   hand's battle power is 0, which takes the "jump if no damage" exit.
 --
 -- So a one-weapon character swings 2 + 2*BP times and lands 1 + BP of
--- them; a Genji-glove pair lands all of them, 1 + BP per hand.  The
+-- them.  A Genji-glove pair lands 1 + BP from the first (right) hand and
+-- one from the other: the off hand sits out the swings a boost adds (#587,
+-- Ot6SwingPower).  The
 -- driver wants LANDED hits everywhere -- a chip is per landed hit, and so
 -- is damage -- so the swing count is exposed only under a name that says
 -- what it is, and nothing but the ROM checks calls it.
@@ -4610,8 +4612,8 @@ end
 
 -- Landed hits a boosted Fight makes, (main hand, off hand).  `hands` is
 -- how many of them hold a weapon -- 1 or 2, READ off the character record
--- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: a Genji Glove
--- pair doubles this exactly as it doubles everything else.  It is a count
+-- (M.isWeapon on $1600 + 37*c + $1F/$20), never assumed: with a Genji Glove
+-- pair the off hand adds its one hit at any boost (#587).  It is a count
 -- and not a boolean on purpose, so a caller that still thinks this
 -- function takes `twoWeapons` fails here instead of silently asking for
 -- the one-hand answer.
@@ -4620,7 +4622,9 @@ function M.fightHits(hands, boost)
     "fightHits(hands, boost): hands is the number of ARMED hands, 1 or 2 "
     .. "(got " .. tostring(hands) .. ")")
   boost = boost or 0
-  if hands == 2 then return 1 + boost, 1 + boost end
+  if hands == 2 then
+    return 1 + boost, 1
+  end
   return 1 + boost, 0
 end
 
@@ -5126,6 +5130,7 @@ M.HUD_STAGE, M.HUD_NUMLIFT = 0xEDAA, 0xEE09
 -- is behind the command windows), and how far a line may move off its own
 -- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
 M.HUD_FIELD_ROWS, M.HUD_ROW_MOVES = 19, 3
+M.HUD_FIELD_TOP = 5    -- the first row a line may use: the message box is rows 1-4 (OT6_FIELD_TOP)
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
   local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
@@ -5166,6 +5171,38 @@ function M.hudFind(buf, width, tmpl, ymax)
     end
   end
   return out
+end
+-- M.hudMarkPlate(word): nil when the tile a map word draws reads on any
+-- background by itself, else what is wrong: every pixel of its brightest
+-- colour has its four neighbours inside the tile, each that colour or the
+-- palette's colour 1, and colour 1 is dark (no channel past half).  (The
+-- battle font's own "!" has its shadow on the right only: the Tentacles' gold
+-- took its left edge.)
+function M.hudMarkPlate(word)
+  local vr, ch = emu.memType.snesVideoRam, word & 0x3FF
+  local v, n = {}, 0
+  for r = 0, 7 do
+    local p0, p1 = emu.read(0xA000 + ch * 16 + 2 * r, vr), emu.read(0xA000 + ch * 16 + 2 * r + 1, vr)
+    v[r] = {}
+    for c = 0, 7 do v[r][c] = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1) end
+  end
+  for r = 0, 7 do
+    for c = 0, 7 do
+      if v[r][c] == 3 then
+        n = n + 1
+        for _, d in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+          local q = v[r + d[1]] and v[r + d[1]][c + d[2]]
+          if q ~= 1 and q ~= 3 then return string.format("its pixel at row %d column %d is bare on one side", r, c) end
+        end
+      end
+    end
+  end
+  if n == 0 then return "it draws nothing bright" end
+  local bgr = emu.readWord((((word >> 10) & 7) * 4 + 1) * 2, emu.memType.snesCgRam)
+  if (bgr & 31) > 16 or ((bgr >> 5) & 31) > 16 or ((bgr >> 10) & 31) > 16 then
+    return string.format("its plate's colour $%04X is not dark", bgr)
+  end
+  return nil
 end
 -- M.hudNoGauge(sp): true when the species' Ot6ShieldTbl record (species
 -- word, shields, classes) is 0 shields and no classes, the row a scripted or
@@ -5299,7 +5336,7 @@ function M.hudScreenCheck(buf, width)
           -- cell -2 is the mark's (the dagger, the knife, the fuse's "!");
           -- otherwise it may be a neighbour's line, judged only for a mark
           local drawn = w ~= 0x01EE and (w & 0xFF) ~= 0xFF
-          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x29BE) end
+          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x2978) end
           if drawn then
             bad[#bad + 1] = string.format("monster %d, species $%03X, has no gauge, but its line's cell %d ($%04X) "
               .. "draws $%04X", k, sp, i, cur + i, w)
@@ -5572,8 +5609,9 @@ function M.hudScreenCheck(buf, width)
   -- shown, living monster with a gauge whose lead cell is built (shields,
   -- or Broken: OT6_HUDLEAD not blank) has
   --   * a line (its shadow anchor set),
-  --   * on a field row (rows 0-18; row 19 on is behind the windows: the
-  --     v0.55 Gold Bear's line stood on row 22),
+  --   * on a field row (rows 5-18; row 19 on is behind the windows: the
+  --     v0.55 Gold Bear's line stood on row 22; rows 1-4 are the message
+  --     box's: v0.56's Speck's line lay over "A Speck absorbs magic!"),
   --   * whose cells no other line's cells share (its lead and five cells,
   --     and the mark cell before the lead while that slot's mark is live:
   --     three soldiers 32 px apart in South Figaro, each line erasing its
@@ -5651,6 +5689,9 @@ function M.hudScreenCheck(buf, width)
           bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
             .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
             M.HUD_FIELD_ROWS - 1)
+        elseif sk[3] < M.HUD_FIELD_TOP then
+          bad[#bad + 1] = string.format("monster %d, species $%03X: its line is on row %d, over the message box's "
+            .. "rows (field rows %d-%d)", k, sp, sk[3], M.HUD_FIELD_TOP, M.HUD_FIELD_ROWS - 1)
         else
           for j = 0, 5 do
             local sj = spans[j]
@@ -5873,6 +5914,135 @@ function M.hudScreenWatch()
   end, emu.eventType.endFrame)
 end
 
+-- -------------------------------------------------- a top box on its way up --
+-- M.boxOpenWatch(): every attack-name box (GfxCmd_01, and GfxCmd_11's monster
+-- specials) and attack-message box (GfxCmd_02) of every battle from here on,
+-- read in the pixels on every frame from the command's start to 4 frames
+-- after the box shows.  Vanilla turns bg3 off while the box is made, and the
+-- shield lines with it (v0.57).  Per box, M.boxOpen.log holds { kind, f0,
+-- shown, frames, lines, gone, early, torn, skipped }:
+--   lines  the shield lines found on the screen on the frame before
+--   gone   frames on which one of them was not found (a sprite over its lead
+--          excepted; the screen check's own search, M.hudScreenCheck)
+--   early  frames before the box shows whose picture in the box's place is not
+--          the picture from before (a bare name, a piece of the box)
+--   torn   1 when a name box's first frame is not what it is 4 frames on (a
+--          box without its name, a name out of place); a message's letters
+--          come after its box, as vanilla's, so it is not judged for this
+--   skipped  frames with a sprite in the box's place: early is not judged on
+--          them
+-- A background that moves by itself counts as early and torn: the Tentacles'
+-- room does, every fourth frame late in that fight, before this change too.
+-- Needs M.hudScreenWatch (armed here).
+M.boxOpen = { on = false, log = {} }
+function M.boxOpenWatch()
+  if M.boxOpen.on then return end
+  M.boxOpen.on = true
+  M.hudScreenWatch()
+  local B, cur, last = M.boxOpen, nil, nil
+  local function start(kind)
+    if cur == nil and M.battleActive() then cur = { kind = kind, f0 = M.frame } end
+  end
+  rawAddMemoryCallback(function() start("name") end, emu.callbackType.exec, M.sym("GfxCmd_01"), M.sym("GfxCmd_01"))
+  rawAddMemoryCallback(function() start("special") end, emu.callbackType.exec, M.sym("GfxCmd_11"), M.sym("GfxCmd_11"))
+  rawAddMemoryCallback(function() start("message") end, emu.callbackType.exec, M.sym("GfxCmd_02"), M.sym("GfxCmd_02"))
+  -- the box's place: frame-buffer rows 15-46 (screen 8-39), every second pixel
+  local function region(buf, w)
+    local t, n = {}, 0
+    for y = 15, 46, 2 do
+      for x = 10 + (y >> 1 & 1), 245, 2 do n = n + 1; t[n] = buf[y * w + x + 1] & 0xFFFFFF end
+    end
+    return t
+  end
+  local function differ(a, b)
+    local n = 0
+    for i = 1, #a do if a[i] ~= b[i] then n = n + 1 end end
+    return n
+  end
+  local function spriteThere()
+    local oam = emu.memType.snesSpriteRam
+    for i = 0, 127 do
+      local y = emu.read(i * 4 + 1, oam)
+      if y < 40 or y > 224 then
+        local bits = (emu.read(512 + (i >> 2), oam) >> ((i & 3) * 2)) & 3
+        local x = emu.read(i * 4, oam) - ((bits & 1) * 256)
+        local tall = (bits & 2) ~= 0 and 32 or 16
+        if x > -tall and x < 256 and (y < 40 or y - 256 + tall > 8) then return true end
+      end
+    end
+    return false
+  end
+  rawAddEventCallback(function()
+    if not M.battleActive() then cur, last = nil, nil; return end
+    if not M.frameDrawn() then return end
+    local sum = M.hudScreen.lastFrame == M.frame and M.hudScreen.last or nil
+    if not sum then return end
+    local buf, w = rawGetScreenBuffer(), emu.getScreenSize().width
+    local now = { f = M.frame, pic = region(buf, w), sum = sum, sprite = spriteThere(),
+      main = M.readByte(0x898D) }
+    if cur and not cur.before then
+      -- (the command's own frame can end after it began: the last whole one)
+      cur.before = last or now
+      cur.frames, cur.lines, cur.gone, cur.early, cur.skipped, cur.torn = 0, 0, 0, 0, 0, 0
+      for k = 0, 5 do if cur.before.sum.found and cur.before.sum.found[k] then cur.lines = cur.lines + 1 end end
+      cur.want = cur.before.sum.found or {}
+    end
+    if cur then
+      cur.frames = cur.frames + 1
+      local miss
+      for k in pairs(cur.want) do
+        local r = sum.hidden[k]
+        if not (sum.found and sum.found[k]) and r ~= "sprite-over" and r ~= nil then miss = k .. "=" .. r end
+      end
+      if miss then
+        cur.gone = cur.gone + 1
+        cur.why = cur.why or string.format("f%d line %s", M.frame, miss)
+      end
+      -- the box is on the screen from the frame after bg1 comes back
+      if not cur.off and (now.main & 1) == 0 then cur.off = true end
+      local d = differ(cur.before.pic, now.pic)
+      if not cur.shown then
+        if cur.off and (last and (last.main & 1) == 1) and d > 900 then
+          cur.shown, cur.first = M.frame, now.pic
+        elseif now.sprite or cur.before.sprite then cur.skipped = cur.skipped + 1
+        elseif d > 0 and not (cur.off and (now.main & 1) == 1 and d > 900) then
+          cur.early = cur.early + 1
+          cur.whyEarly = cur.whyEarly or string.format("f%d %d pixels", M.frame, d)
+        elseif d > 900 then cur.shown, cur.first = M.frame, now.pic end
+      elseif M.frame >= cur.shown + 4 then
+        if cur.kind ~= "message" and not now.sprite then
+          local t = differ(cur.first, now.pic)
+          if t > 0 then cur.torn = 1; cur.whyTorn = t .. " pixels" end
+        end
+        B.log[#B.log + 1] = cur
+        M.log(string.format("[boxopen] $%03X %s f%d, shown f%d: %d frames, %d line(s) up before it, gone on %d%s, early %d%s, "
+          .. "torn %d%s, skipped %d", M.hudScreen.form or 0, cur.kind, cur.f0, cur.shown, cur.frames, cur.lines, cur.gone,
+          cur.why and " (" .. cur.why .. ")" or "", cur.early, cur.whyEarly and " (" .. cur.whyEarly .. ")" or "", cur.torn,
+          cur.whyTorn and " (" .. cur.whyTorn .. ")" or "", cur.skipped))
+        cur = nil
+      end
+      if cur and M.frame > cur.f0 + 120 then
+        M.log(string.format("[boxopen] f%d %s: no box seen in 120 frames, not judged", cur.f0, cur.kind)); cur = nil
+      end
+    end
+    last = now
+  end, emu.eventType.endFrame)
+end
+-- the boxes' totals, by kind: { n, withLines, gone, early, torn, judged }
+function M.boxOpenTotals()
+  local t = {}
+  for _, c in ipairs(M.boxOpen.log) do
+    local k = t[c.kind] or { n = 0, withLines = 0, gone = 0, early = 0, torn = 0, judged = 0, most = 0 }
+    t[c.kind] = k
+    k.n = k.n + 1
+    if c.lines > 0 then k.withLines = k.withLines + 1 end
+    k.most = math.max(k.most, c.lines)
+    if c.skipped == 0 then k.judged = k.judged + 1 end
+    k.gone, k.early, k.torn = k.gone + c.gone, k.early + c.early, k.torn + c.torn
+  end
+  return t
+end
+
 -- ------------------------------------------------ the kit window's layout --
 -- #573 (owner, 2026-11-30: "doing it like lore will be fine"): the tools
 -- shell's lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the
@@ -5949,6 +6119,13 @@ function M.kitListCheck()
     end
   end
   local mode = dance and 0xDA or M.readByte(0x6168)
+  -- #579: the four rows are the entries scroll .. scroll+3 (once a list that
+  -- replaced another in the same window, Relm's colours, has been drawn)
+  if M.kitRows.mode ~= mode then M.kitRows.mode, M.kitRows.since = mode, M.frame end
+  if M.frame - M.kitRows.since >= 8 then
+    local r = M.kitRows.check(mode, a)
+    if r then bad[#bad + 1] = r end
+  end
   local e = dance and M.danceEntry(a) or M.kitEntry(a)
   local id = e < 8 and (dance and M.readByte(0x267E + e) or M.readByte(0x4005 + e * 3)) or 0xFF
   local need = M.readByte(0x6178)
@@ -5984,8 +6161,15 @@ function M.kitListCheck()
   local function mpIs(c, m) return #mpLine == 2 and mpLine[1] == c and mpLine[2] == m end
   -- (a suite's declared write to the battle MP waives the line while it
   -- stands, and after it until the party window's text has caught up:
-  -- mpWaive "settle" clears itself on the first frame the line agrees)
-  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) then M.kitList.mpWaive = nil end
+  -- mpWaive "settle" clears itself on the first frame the line agrees and
+  -- the graphics' own copy of the pool does, $2E88, which the line is drawn
+  -- from: UpdateCharGfxBuf can have copied the written pool while the screen
+  -- still showed the true one, and the line then shows the write later
+  -- (battle_densekits, build/attempts/wt/v057-playtest/logs/densekits_red.log:
+  -- settled at once, then 20/228 for 8 frames))
+  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
+    M.kitList.mpWaive = nil
+  end
   if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
       or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
@@ -6058,6 +6242,116 @@ function M.kitListCheck()
   end
 
   return bad, sum
+end
+-- #579: what the list window shows, top to bottom, is the list's entries in
+-- order, scroll .. scroll+3, on every frame it is up, a scroll's own frames
+-- included (there a fifth row is partly in view: the one leaving or coming).
+-- The window's five map lines (M.KIT_LINES) are a ring a scroll walks one
+-- line at a time; which line each of the window's 48 scanlines shows is BG3's
+-- own scroll there (the HDMA table, w7e4d51 + $32, four bytes a scanline, $60
+-- at the open's first), not the game's ring counter.  Each shown line's text
+-- must be the name of its entry (blank past the list's end): a Tool's from
+-- ItemName, a Blitz's or Setzer's from AttackName, a SwdTech's from
+-- BushidoName, the thief's, Relm's and the Rune Knight's from their own
+-- tables (a boosted blade reads as its tier), a dance's from DanceName, a
+-- spell's (two a row) from MagicName, a boosted one's as its tier.
+M.kitRows = {}
+function M.kitRows.names(mode, id)
+  local out = {}
+  local function add(sym, size, rec)
+    local t = {}
+    for k = 0, size - 1 do t[#t + 1] = M.readRomByte((sym & 0x3FFFFF) + size * rec + k) end
+    out[#out + 1] = t
+  end
+  if id == 0xFF then return { {} } end
+  if mode == 0xDA then add(M.sym("DanceName"), 12, id)
+  elseif mode == 0x0E then
+    local names = { id }
+    local tbl = M.sym("Ot6FoldTbl") & 0x3FFFFF
+    for f = 0, 7 do
+      if M.readRomByte(tbl + 3 * f) == id then
+        names = { id, M.readRomByte(tbl + 3 * f + 1), M.readRomByte(tbl + 3 * f + 2) }
+        if f == 0 then names[4] = 0x14 end       -- Terra's fourth: Ultima
+      end
+    end
+    for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n) end
+  elseif mode == 0 then add(M.sym("ItemName"), 13, id)
+  elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
+  elseif mode == 7 then
+    add(M.sym("Ot6RuneName"), 10, id - 0xC8)
+    if id >= 0xD1 and id <= 0xD4 then
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1))
+      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1) + 1)
+    end
+  elseif mode == 5 or mode == 6 then add(M.sym("Ot6PaintName"), 10, id - 0xE8)
+  elseif mode == 3 then
+    for r = 0, 7 do
+      if M.readRomByte((M.sym("Ot6ThiefRowTbl") & 0x3FFFFF) + 5 * r) == id then
+        add(M.sym("Ot6ThiefName"), 10, r)
+      end
+    end
+  else add(M.sym("AttackName"), 10, id - 0x51) end
+  return out
+end
+-- the map lines in the window, top to bottom, by BG3's scroll
+function M.kitRows.shown()
+  local out, last = {}, nil
+  for y = 0, 47 do
+    local q = (y + M.readWord(0x4D51 + 0x32 + 4 * y) - 0x60) % 80
+    local line = q // 16
+    if line ~= last then out[#out + 1] = line; last = line end
+  end
+  return out
+end
+-- does map line `line` show row `row` of the list?
+function M.kitRows.lineIs(mode, a, line, row)
+  local vr = emu.memType.snesVideoRam
+  local function cell(id, c0, c1)
+    for _, name in ipairs(M.kitRows.names(mode, id)) do
+      local same = true
+      for c = c0, c1 do
+        local got = emu.read((M.KIT_LINES[line + 1] + c) * 2, vr)
+        local want = name[c - c0 + 1] or 0xFF
+        if got ~= want and not (want == 0xFF and got == 0xEE) then same = false break end
+      end
+      if same then return true end
+    end
+    return false
+  end
+  if mode == 0x0E then
+    local base = 0x208E + a * 0x13C
+    local function id(i) return i < 54 and M.readByte(base + (1 + i) * 4) or 0xFF end
+    return cell(id(2 * row), 3, 9) and cell(id(2 * row + 1), 12, 18)
+  end
+  local id = 0xFF
+  if row < 8 then id = mode == 0xDA and M.readByte(0x267E + row) or M.readByte(0x4005 + row * 3) end
+  return cell(id, 3, 19)
+end
+-- mode: w7e6168's (the tools shell), $DA the Dance list, $0E Magic.
+-- moving: "down"/"up" on a scroll's frames.  Returns the violation or nil.
+function M.kitRows.check(mode, a, moving)
+  local scroll = M.readByte((mode == 0xDA and 0x8937 or mode == 0x0E and 0x8913 or 0x895F) + a)
+  local lines = M.kitRows.shown()
+  -- at rest the window's top line is the scroll's row.  On a scroll's
+  -- frames, while a fifth line is in view, it is the row leaving (down) or
+  -- coming (up); on the frame the scroll is taken BG3 has not moved yet (four
+  -- lines in view), and the window still shows the frame before's rows
+  local first, K = scroll, M.kitRows
+  local taken = moving and K.last and K.at == M.frame - 1 and scroll ~= K.last and #lines == 4
+  if taken then first = K.last elseif moving == "down" and #lines == 5 then first = scroll - 1 end
+  K.last, K.at = scroll, M.frame
+  local bad = {}
+  for i, line in ipairs(lines) do
+    if not M.kitRows.lineIs(mode, a, line, first + i - 1) then
+      local t = {}
+      for c = 3, 19 do t[#t + 1] = string.format("%02X", emu.read((M.KIT_LINES[line + 1] + c) * 2,
+        emu.memType.snesVideoRam)) end
+      bad[#bad + 1] = string.format("window row %d (map line %d) does not show list row %d: %s", i - 1, line,
+        first + i - 1, table.concat(t, " "))
+    end
+  end
+  if #bad == 0 then return nil end
+  return string.format("scroll %d%s: %s", scroll, moving and (" moving " .. moving) or "", table.concat(bad, "; "))
 end
 -- Check every frame the kit window or the Dance list rests open (menu state
 -- $30 or $21, 8 frames in,
@@ -8476,7 +8770,7 @@ local BATTLE = {
   -- since #563 Runic opens the Rune Knight's list ($05 -> $2E -> $01 -> $30,
   -- the Tools shell, w7e6168 = 7): Runic $D0 its first row, a blade row
   -- $D1 + element bit for each element the caster can cast, Break Blade $D9;
-  -- a row's A goes on to that same latched target select
+  -- Runic's A goes on to that same latched target select, a blade's and Break Blade's to Fight's cursor (#582)
   RUNE_RUNIC = 0xD0, RUNE_BLADE = 0xD1, RUNE_BREAK = 0xD9,
   CMD_MORPH = 0x03,
   -- SETZER's Slot (probe_slot.lua, deleted in bd50a973; last version at f1f26173): A on Slot $05 -> $06 (OpenSlotWindow)
@@ -8819,21 +9113,33 @@ end
 -- that hand's chips per hit -- a chip is per landed hit, and the half of
 -- a one-weapon character's swings that the empty hand takes lands
 -- nothing (M.fightHits, #235).  LOCKE's Genji pair of ThunderBlade
--- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 3 hits, six
--- chips on a slash|pierce-weak gauge -- Nerapa's five, in one action;
+-- (slash, bolt) and Assassin (pierce) at 2 BP lands 3 + 1 hits (#587),
+-- four chips on a slash|pierce-weak gauge;
 -- one of those blades alone at 2 BP swings six times and lands three.
 -- A hand whose weapon's element the slot's body absorbs chips nothing: the hit heals it (M.absorbedHand).
+-- The element on the blade (#563, OT6_RUNE: a blade row's or a Runic absorb's) joins each hit on a body it bites
+-- (M.runeBites), and under Break Blade (OT6_BREAKBLADE) every landed hit takes a shield whatever the keys.
 local function fightChips(actor, slot, boost)
   local r, l = handsOf(actor)
   local mainHits, offHits = M.fightHits(l ~= nil and 2 or 1, boost)
   local ch = M.readByte(BATTLE.BCHID + actor * 2)
   local raging = (M.readByte(BATTLE.ST4 + actor * 2) & 0x01) ~= 0
+  if M.readByte(0xEDA2 + actor * 2) ~= 0 then return mainHits + offHits end
+  local rune = M.runeBites(M.readByte(0xED8F + actor * 2), slot)
   local n = M.absorbedHand(slot, r) and 0
-    or mainHits * hitChips(slot, M.handClass(ch, r, raging), M.weaponElement(r))
+    or mainHits * hitChips(slot, M.handClass(ch, r, raging), M.weaponElement(r) | rune)
   if l and not M.absorbedHand(slot, l) then
-    n = n + offHits * hitChips(slot, M.handClass(ch, l, raging), M.weaponElement(l))
+    n = n + offHits * hitChips(slot, M.handClass(ch, l, raging), M.weaponElement(l) | rune)
   end
   return n
+end
+-- which of these elements the body in monster slot `slot` takes double from on a runed blade (Ot6RuneBites: weak,
+-- and neither absorbed, nulled, halved nor under a ForceField)
+function M.runeBites(elems, slot)
+  if elems == 0 then return 0 end
+  local y = 8 + slot * 2
+  return elems & M.readByte(0x3BE0 + y) & ~(M.readByte(0x3BCC + y) | M.readByte(0x3BCD + y) | M.readByte(0x3BE1 + y)
+    | M.readByte(0x3EC8)) & 0xFF
 end
 -- whether monster slot `slot`'s body absorbs the element of weapon `item` (M.weaponElement): such a Fight heals it
 -- and chips nothing (the Intangir absorbs every element, and EDGAR's Blizzard and SABIN's Poison Claw Fought it 137
@@ -10603,8 +10909,8 @@ end
 -- fightChips -> hitChips, which reads RV_CLASS / RV_ELEM (BATTLE.RV_CLASS /
 -- RV_ELEM, the bytes the HUD draws), so an unrevealed axis counts for
 -- nothing -- the driver aims at a key it can SEE, exactly as a blind player
--- does, and a Genji Glove pair counts twice because fightChips already
--- doubles it.  makePlan hands this to a plain Fight as plan.aim, and the
+-- does, and a Genji Glove pair's off hand counts its one hit because
+-- fightChips already does (#587).  makePlan hands this to a plain Fight as plan.aim, and the
 -- ST_TGT steer aims the cursor there through the focus graph.
 --
 -- Returns nil wherever there is nothing to steer for, leaving the engine's
@@ -11435,6 +11741,75 @@ function Driver:lockeMug(actor, plan)
            reason = "mug", finish = plan.reason == "finish" or nil }
 end
 
+-- The blade rows a member's RuneKnt list offers (#563, Ot6RuneListOpen): by element bit index, the cheapest price
+-- of a spell of that element in its battle Magic list ($302C, rows 1-54), as M.battleSpellPrice charges it at 0 BP.
+function M.bladePrices(actor)
+  local p, t, MP = M.readWord(0x302C + actor * 2), {}, M.sym("MagicProp") & 0x3FFFFF
+  for i = 1, 54 do
+    local id = M.readByte(p + i * 4)
+    if id < 0x36 then
+      local el = M.readRomByte(MP + id * 14 + 1)
+      for e = 0, 7 do
+        if el & (1 << e) ~= 0 then
+          local c = M.battleSpellPrice(actor, id, 0)
+          if t[e] == nil or c < t[e] then t[e] = c end
+        end
+      end
+    end
+  end
+  return t
+end
+
+-- A blade row in place of CELES's Fight (#582): the row arms the element and swings once with it, so against a body
+-- whose weakness to it shows, an unboosted blade does what a 1-BP Fight does, takes a shield, keeps the point, and
+-- leaves every later Fight of hers x2 and a shield a hit (fightChips above counts it then, so the keyed rule
+-- boosts those).  Taken when her Fight would take no shield there (no class or element of hers keys it) and:
+--   * the body shows a weakness (RV_ELEM) to an element she has a row for that bites it, not on her blade now;
+--   * the body will stand past this turn and the next: its HP is over twice what her planned Fight takes at the
+--     last measured hit (dmgHit); with no hit measured yet, only in an event battle;
+--   * it is not Broken under a plan of two points or more (three hits now beat one at x2);
+--   * the pool keeps nukeFloor after the row's price, and she is not Muted.
+-- A Fight with a job of its own (a kill, a fuse's break, an ally cured of Muddle, a target contract, a pressed boost)
+-- is left alone.  CELES_BLADE_OFF (a global a lab sets ahead of the lib's run) turns it off, the control arm.
+-- (GOGO's windows are Mimic's and his own lines': CELES only.)
+function Driver:celesBlade(actor, plan)
+  if plan == nil or plan.kind ~= "fight" or plan.ally or rawget(_G, "CELES_BLADE_OFF") or self.opts.blade == false
+     or M.readByte(BATTLE.BCHID + actor * 2) ~= 6 or plan.targetContract or plan.exactBoost or plan.boostWant
+     or plan.reason == "finish" or plan.reason == "fuse_break" or self.skillDead[BATTLE.CMD_RUNIC] then
+    return plan
+  end
+  local row, slot = cmdRow(actor, BATTLE.CMD_RUNIC), self:fightAimOf(plan)
+  if row == nil or slot == nil or not monAlive(slot) or (M.readByte(0x3EE5 + actor * 2) & 0x08) ~= 0 then return plan end
+  local b = plan.boostLeft or 0
+  local broken = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0
+  if (broken and b >= 2) or M.readByte(0xEDA2 + actor * 2) ~= 0 or fightChips(actor, slot, 0) > 0
+     or M.runeBites(M.readByte(0xED8F + actor * 2), slot) ~= 0 then
+    return plan
+  end
+  local hp, dh = M.readWord(BATTLE.MON_HP + slot * 2), self.dmgHit[actor]
+  if dh ~= nil and (dh.per or 0) > 0 then
+    local _, l = handsOf(actor)
+    local mainHits, offHits = M.fightHits(l ~= nil and 2 or 1, b)
+    if hp <= 2 * dh.per * (mainHits + offHits) * (broken and 4 or 1) then return plan end
+  elseif M.readByte(M.RANDBTL) ~= 0 then
+    return plan
+  end
+  local shown, pool = M.readByte(BATTLE.RV_ELEM + slot * 2), M.readWord(BATTLE.CURMP + actor * 2)
+  local best, price
+  for e, c in pairs(M.bladePrices(actor)) do
+    if shown & (1 << e) ~= 0 and M.runeBites(1 << e, slot) ~= 0 and pool - c >= self:nukeFloor(actor)
+       and (price == nil or c < price or (c == price and e < best)) then
+      best, price = e, c
+    end
+  end
+  if best == nil then return plan end
+  M.log(string.format("[%s] actor=%d CELES blade row $%02X (%d MP of %d) on slot %d (%d HP, %d shield(s)): it shows the "
+    .. "weakness, and her Fight at %d BP keys nothing there (#582)", self.tag or "fight", actor,
+    BATTLE.RUNE_BLADE + best, price, pool, slot, hp, M.readByte(BATTLE.SH_CUR + slot * 2), b))
+  return { kind = "skill", cmd = BATTLE.CMD_RUNIC, skill = BATTLE.RUNE_BLADE + best, row = row, boostLeft = 0,
+           aim = slot, aimHard = plan.aimHard, reason = "blade" }
+end
+
 -- RELM's list behind Sketch (#538; docs/design/kit-relm.md section 5).  The
 -- rows' ids, the switches and levels that teach them (Ot6PaintRowTbl), and
 -- their base MP (Ot6PaintCostTbl).
@@ -11443,7 +11818,7 @@ BATTLE.RELM = { CMD = 0x0D, SKETCH = 0xE8, PORTRAIT = 0xE9, TINT = 0xEA, VARNISH
   SW = { [0xE9] = 0x02E8, [0xEC] = 0x0240, [0xEF] = 0x00BA },
   LV = { [0xEA] = 18, [0xEB] = 24, [0xED] = 36, [0xEE] = 42 },
   PRICE = { [0xE9] = 12, [0xEA] = 10, [0xEB] = 14, [0xEC] = 24, [0xED] = 28, [0xEE] = 30, [0xEF] = 99 },
-  NAME = { [0xE9] = "Portrait", [0xEA] = "Tint", [0xEB] = "Varnish", [0xEC] = "Still Life", [0xED] = "Underpainting",
+  NAME = { [0xE9] = "Makeup", [0xEA] = "Tint", [0xEB] = "Varnish", [0xEC] = "Still Life", [0xED] = "Underpainting",
     [0xEE] = "Gesture", [0xEF] = "Masterpiece" },
   GIFT = 0xEF0E, VARNISH_MASK = 0xEF0F, GESTURED = 0xEF11, STILLMARK = 0xEF12, STILLHELD = 0xEF13,
   UNDERPAINT = 0xEF14, TINT_TURNS = 0xEEFE }
@@ -14453,6 +14828,7 @@ function Driver:makePlan(actor)
   plan = self:zingerPlan(actor, plan)
   plan = self:studyHoldPlan(actor, plan)
   plan = self:fusePlan(actor, plan)
+  plan = self:celesBlade(actor, plan)
   plan = self:policyPlan(actor, plan)
   if plan then plan.raceBoost = plan.boostLeft or 0 end
   self:sayTurn(actor, plan)
@@ -20760,7 +21136,7 @@ end
 -- (tools/state_write_waivers.txt), and every staging goes through it.
 function M.fuseWatch(species, write)
   local W = { species = species, on = false, turns = {}, cmds = {}, breaks = {}, snuffs = {}, marks = {},
-    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x29BE }
+    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x2978 }
   local SHADOWL, FUSE = 0x7EECF1, 0x7EED46
   function W.slot()
     for s = 0, 5 do
@@ -21411,6 +21787,7 @@ function M.fuseCases(cfg)
           standing()
           M.assertEq(markOn(), true, string.format("%s: the lit-fuse mark stands before the shield emblem (VRAM "
             .. "$%04X at the anchor - 2)", tag, W.FUSE_WORD))
+          M.assertEq(M.hudMarkPlate(W.FUSE_WORD), nil, "RULE plate: " .. tag .. ": the mark is dark all round its \"!\"")
           M.assertEq(W.litBit(), true, tag .. ": OT6_FUSE's lit bit is set for the boss's slot")
           local l = C.lines[#C.lines]
           l.markF = M.frame

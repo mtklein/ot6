@@ -32,7 +32,7 @@
 -- In each the list is read with no boost pending, and its rows are the same
 -- with Imp left out of her spells (Break took Imp's place at 13 in her
 -- natural magic; a save from before still holds Imp, which has no element).
--- Asserted in each: the list's cells ($4005 + 3i: id, price, flags $02; read
+-- Asserted in each: the list's cells ($4005 + 3i: id, price, flags: the target cursor; read
 -- top to bottom, one per row since #573) are exactly the rows the suite
 -- computes from her live battle Magic list and the ROM's MagicProp (+1 the
 -- elements, +5 the MP, through her Gold Hairpin or Economizer as Ot6SpellMP
@@ -222,8 +222,9 @@ local function common(n, what)
     .. "battle Magic list at its cheapest spell's price, in bit order, and Break Blade when learned (switch $0266 %d, "
     .. "$00A4 %d)", n, what, sw(0x0266), sw(0x00A4)))
   for i, f in ipairs(r.flags) do
-    H.assertEq(f, 0x02, string.format("%d (%s): row %d ($%02X) takes the caster's own cursor (flags $02)", n, what, i,
-      r.got[i][1]))
+    -- (the target cursor: the caster's own for Runic, Fight's for a row that swings, #582)
+    H.assertEq(f, r.got[i][1] == ROW_RUNIC and 0x02 or 0x41, string.format("%d (%s): row %d ($%02X)'s target cursor: "
+      .. "her own for Runic ($02), Fight's for a blade ($41)", n, what, i, r.got[i][1]))
   end
   local names = {}
   for _, row in ipairs(r.got) do
@@ -278,6 +279,9 @@ local steps = {
   end),
 
   -- 2. Ifrit on her
+  -- (care first, as a player would: the Skills menu refuses a member who is wounded, petrified or a Zombie, and
+  -- on v0.57's line battle 2 left SABIN a Zombie, build/attempts/wt/v057-rc/spellblade_esper_red.log)
+  H.fieldCare({ tag = "sbe: care before Ifrit goes on", threshold = 0.95 }),
   H.equipEsper(function() return posOf(CELES) end, IFRIT, { tag = "sbe: Ifrit -> CELES" }),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "sbe: control after the menu", 5),
   listed(2),
@@ -295,6 +299,7 @@ local steps = {
   end),
 
   -- 3. no esper on her
+  H.fieldCare({ tag = "sbe: care before Ifrit comes off", threshold = 0.95 }),
   H.equipEsper(function() return posOf(other) end, IFRIT, { tag = "sbe: Ifrit off CELES" }),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "sbe: control after the menu", 5),
   H.call(function() H.assertEq(worn(CELES), 0xFF, "3: CELES wears no esper (Ifrit went to another member)") end),

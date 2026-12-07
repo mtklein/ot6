@@ -69,7 +69,7 @@ until the body's script restores it.
 |---|---|---|---|---|---|---|
 | AirForce `$113` | 0 | 8000 | 150 / 120 / 12 | 35 | **8**, Ranged | `$84` bolt \| water |
 | Laser Gun `$145` | 2 | 3300 | 130 / 140 / 9 | 30 | 3, Ranged | `$84` |
-| Speck `$146` | 3 | 420 | 230 / 160 / 10 | 15 | 1, all six | `$84` |
+| Speck `$146` | 3 | 420 | 230 / 160 / 10 | 15 | 1, all six | `$00` (vanilla `$84`, v0.57) |
 | MissileBay `$147` | 4 | 3000 | 135 / 150 / 8 | 20 | 3, Ranged | `$84` |
 
 The class cells are today's rows.  When the lab ran the body, the gun and

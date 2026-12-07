@@ -520,6 +520,9 @@ OT6_HUDSTAGE         := $edaa   ; 12 bytes
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151), and how
 ; far apart two lines' anchors stand on one row (six cells and the mark cell)
+; The first row a line may use: the message box (attack names, battle text) is
+; rows 1-4 and a line draws over it
+OT6_FIELD_TOP        := 5
 OT6_FIELD_ROWS       := 19
 OT6_LINE_GAP         := 7
 .assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
@@ -595,6 +598,13 @@ OT6_BLADESPELL       := $edd7
 ; codex (Ot6Chip), because the weakness is this body's, not its species'.
 ; Cleared per slot by Ot6SeedShields at every seed.
 OT6_DEBIL            := $edd8   ; 12 bytes
+; #580: the element weaknesses an action has changed and the player has not
+; seen change yet, as a difference: per monster slot (stride 2, in OT6_DEBIL's
+; odd bytes), the bits of $3be0 the shield line still draws the old way.  Set
+; where the weak byte moves (Ot6DebilReveal, Ot6WeakMove), cleared as the
+; battle shows its message (Ot6MsgShown_ext) or the script or action ends
+; (Ot6ShowFlush), and by every seed.
+OT6_WEAKLATE         := OT6_DEBIL + 1
 .assert OT6_DEBIL = OT6_BLADESPELL + 1, error, "the Debilitator mask must follow the RunicBlade state"
 .assert OT6_DEBIL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 
@@ -794,6 +804,23 @@ OT6_GESTURED         := $ef11
 OT6_STILLMARK        := $ef12
 OT6_STILLHELD        := $ef13
 OT6_UNDERPAINT       := $ef14
+; #580: what the boost cells and Relm's marks still show the old way until the
+; action that changed it lands (Ot6ShowFlush, Ot6PipPending).  OT6_PIPLATE:
+; per character (by entity offset, in OT6_TINT's odd bytes), the points a
+; Filch or a Bestow has banked and not shown.  In OT6_TINTELEM's odd bytes:
+; OT6_GIFTLATE, the characters whose gift's raise is not shown (----4321);
+; OT6_UNDERLATE, the monsters whose Underpainting mark has come or gone
+; unshown (slot s = bit s; its spending shows with the hit's own numeral,
+; Ot6EvApply); OT6_STILLLATE, those whose Still Life mark has come unshown.
+OT6_PIPLATE          := OT6_TINT + 1
+OT6_GIFTLATE         := OT6_TINTELEM + 1
+OT6_UNDERLATE        := OT6_TINTELEM + 3
+OT6_STILLLATE        := OT6_TINTELEM + 5
+; #587: the passes of the Fight now resolving that a boost added, two a point
+; (Ot6FightBoost): the count runs down, so a pass with $3a70 below this is one
+; of them, and the off hand sits it out (Ot6SwingPower).  OT6_TINTELEM's last
+; odd byte; cleared with OT6_PASSRETARGET at every action's start and end.
+OT6_EXTRASW          := OT6_TINTELEM + 7
 .assert OT6_TINT = OT6_PIPRR + 1, error, "the painter's state must follow the flush's row turn"
 .assert OT6_TINTELEM = OT6_TINT + 8, error, "the Tint colours must follow the Tint turns"
 .assert OT6_GIFT = OT6_TINTELEM + 8, error, "the gift mask must follow the Tint colours"
@@ -844,4 +871,68 @@ OT6_REFLCASTER       := $ef1e
 OT6_RUNEADD          := $ef1f
 .assert OT6_RUNEADD = OT6_REFLCASTER + 1, error, "the rune's added bits must follow the bounce's caster"
 .assert OT6_RUNEADD <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
+
+; What the HUD last drew from (#583, ot6_hud.asm "what is rebuilt when").
+; The main loop used to rebuild every shield line, search every line's row
+; and stage every boost cell on every tick: 71 of the ~110 scanlines six
+; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
+; tick compares the state the display is made from with the copies here and
+; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
+; writes these.  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; The range $ef20-$f11f is the rest of the free range named above.
+OT6_LK               := $ef20
+OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
+                                        ;   drawn ^ $ff, revealed elements
+OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
+OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
+                                        ;   OT6_WEAKLATE (even bytes)
+OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
+OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
+                                        ;   sprite's column, its last row
+OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
+                                        ;   _UNDERPAINT
+OT6_LK_PLACE         := OT6_LK+63       ; nonzero: the lines' rows are to be
+                                        ;   searched on the next quiet tick
+OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
+OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
+OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage
+OT6_PK               := OT6_LK+67       ; 8 words: what the boost cells were
+                                        ;   staged from (Ot6PipStage)
+OT6_PK_FORCE         := OT6_PK+16       ; the last tick staged every row
+OT6_PK_PULSE         := OT6_PK+17       ; its pulsing character, + 1 (0 none)
+OT6_LK_SIZE          = 98               ; (even: InitBP clears words, and the
+                                        ;   halo's budget below with them)
+OT6_LK_LATE          := OT6_LK+92       ; 2 words: OT6_UNDERLATE, _STILLLATE
+.assert OT6_LK = OT6_RUNEADD + 1, error, "the HUD's keys must follow the rune's added bits"
+; The halo's standing budget (#583, ot6_aura.asm).  NMI only, as the aura's
+; scratch is: the main loop never touches these, nor the NMI those above.
+OT6_HALO             := OT6_PK_PULSE+1
+OT6_HALO_SLOT        := OT6_HALO+0      ; whose budget it is: the character's
+                                        ;   slot + 1, 0 none yet
+OT6_HALO_TOP         := OT6_HALO+1      ; copies its top half's fullest band has
+OT6_HALO_BOT         := OT6_HALO+2      ;   room for, and its bottom half's
+OT6_HALO_END         := OT6_HALO+3      ; the frame's sprites ($71) as that
+                                        ;   count began
+OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
+                                        ;   (entry * 4; 0 = start a new one)
+OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
+OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
+.assert OT6_HALO_Y + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear the halo's row"
+.assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
+.assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
+.assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"
+; The battlefield's $2105-$2108 values as the NMI's flush last saw them
+; (Ot6BgHudFlush_ext): the two battlefield entries of hdma #3's tables
+; (btlgfx_main.asm _c2d11e, _c2d12e) read these, not w7e896f.  Written by the
+; flush on every NMI, before the NMI turns hdma on, so never read unwritten.
+OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
+.assert OT6_BGMODE + 4 <= $f120, error, "the bg mode's copy exceeds the free range ($f120+ is PushMode7Vars')"
+; An attack's name box on its way up (ot6_namebox.asm).  OT6_BOXHIDE: nonzero
+; from the box's open to its show: its text rows are hidden while bg1, the
+; box, is off.  Written by the main loop, read by the NMI; zeroed by InitBP.
+; OT6_BOXMAIN: the main screen's layers (w7e898d) to show the box with.
+OT6_BOXHIDE          := OT6_BGMODE+4
+OT6_BOXMAIN          := OT6_BGMODE+5
+.assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
+.assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

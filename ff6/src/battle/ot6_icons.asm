@@ -70,6 +70,8 @@
         sta     f:$7e0000+OT6_SHHAVE,x  ; OT6_SHHAVE and OT6_SHWANT
         bne     :-
         sta     f:$7e0000+OT6_SHPEND
+        lda     #$ff                    ; #583: and the builder looks at every
+        sta     f:$7e0000+OT6_LK_PAINT  ;   line again (no mask is $ff)
         jsr     Ot6LoadElemIcons
         jsr     Ot6LoadBgGlyphsA
         jsr     Ot6LoadBgGlyphsB

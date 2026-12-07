@@ -202,7 +202,7 @@ end
 --   Sabin  claws / fists + Blitz       the MetalKnuckle $53 he joins with, bare fists $FF, Pummel $5D (an
 --                                      edged claw, a katana's class under the six, is a shop trip)
 --   Cyan   katanas + all 8 SwdTechs    the Ashura $2B, Dispatch $55
---   Gau    his own body               H.handClass: his empty hand and his raging Fight (his fangs, #566;
+--   Gau    his own body               H.handClass: his empty hand and his raging Fight (Blunt, #581;
 --                                      bare fists and bludgeon under the four classes)
 -- Every class is read from the built ROM (Ot6WeapClassTbl, Ot6SkillClassTbl, Ot6KitClassTbl).
 local W, SK = H.weaponClass, H.skillClass
@@ -297,7 +297,7 @@ do
     .. "which is why one class alone is legitimate here")
   -- and that a party can pay it.  Under the four classes SABIN or GAU brought
   -- bludgeon for free, five of the six parties (the sixth bought a Flail).  Under
-  -- the six GAU's own body is his fangs (dagger), so a one-class row of what
+  -- the six GAU's own body is blunt (#581), so a one-class row of what
   -- bludgeon became has one holder among the picks: SABIN's knuckle and blitzes
   -- if it is blunt, EDGAR's AutoCrossbow if it is ranged, and either way the
   -- three parties with him (the claim recomputed, #566; the other three buy

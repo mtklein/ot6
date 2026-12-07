@@ -339,7 +339,7 @@
       <tr><th style="width:0.75in">Type</th><th>Weapons and skills</th></tr>
       <tr><td class="k">Sword</td><td>straight swords; Edgar's Chain Saw</td></tr>
       <tr><td class="k">Spear</td><td>spears; Edgar's Drill</td></tr>
-      <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws, Gau's fangs; Locke's Trickshot and Dismantle</td></tr>
+      <tr><td class="k">Dagger</td><td>daggers, ninja blades, claws; Locke's Trickshot and Dismantle</td></tr>
       <tr><td class="k">Curved</td><td>curved swords (Cyan's katanas, RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar); Cyan's SwdTech</td></tr>
       <tr><td class="k">Ranged</td><td>anything thrown or shot: stars, skeans, darts, cards, dice, boomerangs; the AutoCrossbow; Coin Toss</td></tr>
       <tr><td class="k">Blunt</td><td>fists, knuckles, rods, brushes, flails, clubs; Pummel, Suplex, Bum Rush; Umaro's Charge and Throw</td></tr>
@@ -373,7 +373,7 @@
     <h2>Earning</h2>
     <ul>
       <li>Each character starts a battle with 1 Boost Point (BP).</li>
-      <li>A character gains 1 BP after each action, up to 5. A character who boosts gains no point that turn.</li>
+      <li>A character gains 1 BP after every action they don't boost, up to 5.</li>
     </ul>
     <h2>Spending</h2>
     <ul>
@@ -398,7 +398,7 @@
     <h2>What a point buys</h2>
     <table class="compact">
       <tr><th style="width:2.2in">You boost</th><th>A point buys</th></tr>
-      <tr><td>Fight, Mug, Capture</td><td>one more hit with each weapon in hand, for no MP</td></tr>
+      <tr><td>Fight, Mug, Capture</td><td>one more hit per point, for no MP; with two weapons (Genji Glove), all from the right hand's</td></tr>
       <tr><td>Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste</td><td>the next stronger spell: one point casts Fire 2, two points Fire 3. A third adds nothing. You pay the MP of the spell you cast.</td></tr>
       <tr><td>An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item</td><td>double the number for 1 point, 4&times; for 2, 8&times; for 3</td></tr>
       <tr><td>Steal, Slot, Rage, the start of a Dance</td><td>better odds; the third point makes it certain</td></tr>
@@ -560,18 +560,21 @@
         <li><b>The element on her blade.</b> When Runic absorbs a spell with an element, her blade takes that
           element for the rest of the battle, and its icon shows beside her name. Her weapon hits then do double
           damage to any enemy weak to that element, and each removes a shield. On other enemies it does nothing.</li>
-        <li><b>Blades.</b> The rows after Runic put an element on her blade directly, one for each element she can
-          cast. A blade takes her turn and the MP of her cheapest spell of that element. Boost it as you would the spell: a Fire 2 Blade does 3&times; damage and a Fire 3 Blade
-          4&times;.</li>
+        <li><b>Blades.</b> Each row after Runic puts that element on her blade and swings once at the enemy you
+          pick. She has one for each element she can cast, at the MP of her cheapest spell of it. Boost it as you
+          would the spell: against an enemy weak to fire, a Fire 2 Blade does 3&times; damage and a Fire 3 Blade
+          4&times;. The boost adds no hits. The element stays on her blade, so boost Fight on a later turn for
+          more.</li>
         <li><b>Spells by level.</b> Ice from the start; Cure at 4, Break at 13, Scan at 18, Safe at 22, Haste at 32.
           As with Terra, a curved sword makes her Fight Curved.</li>
         <li><b>&#9733; Break Blade.</b> Learned on the Floating Continent, when Celes turns her sword on Kefka. With
-          3 BP, for 99 MP: for three of her turns, every hit of her weapon removes a shield from any enemy.</li>
+          3 BP, for 99 MP: she swings once, and that hit and every hit of her weapon for her next three turns
+          removes a shield from any enemy.</li>
       </ul>
       <div class="clear"></div>
       <div class="tip" data-label="TIP">
         <p>Runic absorbs your own side's spells too, healing included: while it is up, heal with items. An ally's
-        Fire, cast while it is up, gives her a Fire Blade.</p>
+        Fire, cast while it is up, puts fire on her blade.</p>
       </div>
     </div>
   </div>
@@ -729,7 +732,7 @@
       </table>
     </div>
     <div class="char">
-      <div class="charhead"><img class="portrait" src="img/portrait_gau.png" alt=""><span class="name">Gau</span><span class="job">Beast Tamer</span><span class="arms">Dagger</span></div>
+      <div class="charhead"><img class="portrait" src="img/portrait_gau.png" alt=""><span class="name">Gau</span><span class="job">Beast Tamer</span><span class="arms">Blunt</span></div>
       <figure class="fig-right" style="width:1.7in"><img class="shot" src="img/gau.png" alt="">
         <figcaption>Skills, then Rage: the eight rages Gau takes into battle.</figcaption></figure>
       <ul>
@@ -739,7 +742,7 @@
           the rage's special move, half the time each.</li>
         <li><b>Boost</b> makes the special likelier: 3 turns in 4 with 1 point, 15 in 16 with 2, every turn with 3.
           It adds no damage.</li>
-        <li><b>Fangs.</b> His bare hands, and his Fight in a rage, are Dagger.</li>
+        <li><b>Fight.</b> His bare hands, and his Fight in a rage, are Blunt.</li>
         <li><b>Leap.</b> On the Veldt, Leap replaces Fight. It costs nothing and takes no boost.</li>
         <li>Gau can equip Espers. He has no ultimate.</li>
       </ul>
@@ -769,11 +772,11 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_relm.png" alt=""><span class="name">Relm</span><span class="job">Painter</span><span class="arms">Blunt</span></div>
       <p class="small">Relm helps the rest of the party. Her Painter command opens a list; she joins with Sketch
-      and Portrait. Brushes are Blunt.</p>
+      and Makeup. Brushes are Blunt.</p>
       <table class="compact">
         <tr><th style="width:1.3in">Skill</th><th class="n" style="width:0.35in">MP</th><th>What it does</th><th style="width:0.85in">Learned</th></tr>
         <tr><td class="k">Sketch</td><td class="n">0</td><td>as in FF6; a boost multiplies the attack she draws</td><td>on joining</td></tr>
-        <tr><td class="k">Portrait</td><td class="n">12</td><td>an ally's next boosted action gets a free point</td><td>on joining</td></tr>
+        <tr><td class="k">Makeup</td><td class="n">12</td><td>an ally's next boosted action gets a free point</td><td>on joining</td></tr>
         <tr><td class="k">Tint</td><td class="n">10</td><td>for four turns the ally's weapon hits with the element you pick</td><td>level 18</td></tr>
         <tr><td class="k">Varnish</td><td class="n">14</td><td>the next enemy attack on the ally misses</td><td>level 24</td></tr>
         <tr><td class="k">StillLife (Still Life)</td><td class="n">24</td><td>the enemy's break lasts twice as long</td><td>Owzer's mansion</td></tr>
@@ -935,7 +938,7 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2061, ff6/src/battle/monster_prop.dat species $155 (weak bolt, absorbs water); docs/design/bosses-wob.md:459-520 (El Nino damage is a doc measurement) -->
     </div>
     <div class="area"><h3>The Serpent Trench</h3>
-      <p>Anguiforms take Curved (or Bolt); Actaneons Blunt or Fire, Aspiks Dagger or Fire. All three absorb Water.</p>
+      <p>Anguiforms take Curved (or Bolt); Actaneons Blunt or Fire, Aspiks Dagger, Blunt or Fire. All three absorb Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2120, ff6/src/battle/ot6_hud.asm:2122, ff6/src/battle/ot6_hud.asm:2124, ff6/src/battle/monster_prop.dat species $03a, $05e, $059 (absorb water); docs/design/bosses-wob.md:743-765; "Nikeah has no fights": no pool found for it in sub_battle_group.dat, UNVERIFIED by name -->
     </div>
     <div class="area"><h3>Zozo</h3>
@@ -986,8 +989,8 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2257, ff6/src/battle/ot6_hud.asm:2259, ff6/src/battle/ot6_hud.asm:2265, ff6/src/battle/ot6_hud.asm:2267, ff6/src/battle/ot6_hud.asm:2274, ff6/src/battle/ot6_hud.asm:2545; sub_battle_group.dat maps 393 and 394 (groups 123, 112); docs/design/break-coverage-wob.md:223-236 -->
       <p class="boss"><b>Ultros and Chupon (airship deck).</b> Ultros has seven shields (Sword, Ranged, Fire, Bolt, Poison), Chupon four (Ranged, Ice, Water). Spend your Boost Points early: Chupon's Sneeze removes a character.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2282, ff6/src/battle/ot6_break.asm:262, ff6/src/battle/ot6_hud.asm:2284, ff6/src/battle/monster_prop.dat species $168, $12f; docs/design/bosses-wob.md:983-1025 -->
-      <p class="boss"><b>The Air Force</b>, the Empire's flying machine, fought from the airship's deck after Ultros and Chupon. Eight shields; Ranged (the AutoCrossbow), Bolt and Water break it. Once its Laser Gun and MissileBay fall, the Speck is left: any weapon breaks its one shield.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:2286, ff6/src/battle/ot6_hud.asm:2288, ff6/src/battle/ot6_hud.asm:2290, ff6/src/battle/ot6_hud.asm:2292, ff6/src/battle/monster_prop.dat species $113; docs/design/bosses-wob.md:1027-1056 (the Launcher cancel is from the doc only: UNVERIFIED in source) -->
+      <p class="boss"><b>The Air Force</b>, the Empire's flying machine, fought from the airship's deck after Ultros and Chupon. Eight shields; Ranged (the AutoCrossbow), Bolt and Water break it. When its Laser Gun falls, it launches a Speck that absorbs all magic. Any weapon breaks the Speck's one shield.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:2286, ff6/src/battle/ot6_hud.asm:2288, ff6/src/battle/ot6_hud.asm:2290, ff6/src/battle/ot6_hud.asm:2292, ff6/src/battle/monster_prop.dat species $113, $146 (+30, Runic); ff6/src/battle/ai_script.asm _275 (if_battle_switch_set 0, set as the gun dies); docs/design/bosses-wob.md:1027-1056 (the Launcher cancel is from the doc only: UNVERIFIED in source) -->
       <p class="boss"><b>AtmaWeapon</b>, guarding the way to the statues. Eleven shields; Sword, Dagger, Fire, Ice and Bolt all work. Save up Boost Points, break it, then spend them while it is down.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2295, ff6/src/battle/ot6_break.asm:252 (fire|ice|bolt add), docs/design/bosses-wob.md:1059-1081 (the Flare Star wind-up is from the doc only: UNVERIFIED in source) -->
       <p class="boss"><b>Nerapa</b>, in your way as you escape. Five shields; Sword, Dagger, Ice, Bolt and Pearl break it. It absorbs Fire.</p>

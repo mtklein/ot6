@@ -19,6 +19,13 @@
 --   count is taken at IncGameTime_ext's entry inside the NMI, the call the
 --   restore replaces, against the NMI's entry bytes, so the red half reads
 --   a real change there too.
+--
+--   SYNTHETIC (declared, state_write_waivers.txt): as each NMI's save returns
+--   (Ot6FramePost_ext's second instruction) the eight bytes are written to
+--   the complement of the save, standing for NMI work that uses them all.
+--   Whether the fold alone changes a byte is the draw's: it stores a 0 or a 1,
+--   and since #583 the main thread seldom leaves anything else there ("12 fold
+--   calls inside an NMI, 0 NMIs whose work changed the scratch", v0.57).
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/worldmap_narshe.mss.lua"
 
@@ -81,6 +88,12 @@ local function watchOn()
   W.refs[#W.refs + 1] = { emu.addMemoryCallback(function()
     if (W.inNmi or 0) > 0 then W.foldWrites = W.foldWrites + 1 end
   end, emu.callbackType.exec, fold, fold), fold }
+  local saved = H.sym("Ot6FramePost_ext") + 3     -- past its jsr Ot6NmiScratchSave
+  H.assertEq(H.readRomByte((saved - 3) & 0x3FFFFF), 0x20, "Ot6FramePost_ext opens with the jsr of the save")
+  W.refs[#W.refs + 1] = { emu.addMemoryCallback(function()
+    if (W.inNmi or 0) == 0 then return end
+    for i = 0, SCR_N - 1 do H.writeByte(SCR - 0x7E0000 + i, H.readByte(NMISCR + i) ~ 0xFF) end
+  end, emu.callbackType.exec, saved, saved), saved }
   -- the third: a real change for the bracket to undo.  At the restore's
   -- entry the scratch is compared with the save it is about to put back;
   -- on a ROM without the restore, at IncGameTime_ext inside the NMI, with

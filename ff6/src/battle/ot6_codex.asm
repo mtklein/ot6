@@ -500,6 +500,7 @@ SlotAt: lda     5,s             ; the destination slot (under the phx/phy)
                                 ;   (A = the slot; Ot6CodexEnsure clobbers A)
 LoadEnsure:                     ; (mutant_rom.py's seam: a load's ensure)
         jsr     Ot6CodexEnsure
+        jsr     Ot6SpearReturn  ; #588: a spear in a hand that may not hold it
         plp
         rtl
 .endproc

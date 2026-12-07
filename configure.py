@@ -930,6 +930,39 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
+    "listring": ("Ot6RestageRing=eaeaea", None, None),
+    # #588: the load's spear goes to the bag and stays in the hand too
+    # (its golden edge, below the loop: the run passes, the check refuses it)
+    "spearkeep": ("@takeoff=eaeaeaea", None, None),
+    # #587: the off hand takes a boost's swings too (v0.56's rule): the sitting-
+    # out load becomes a branch over its rtl
+    "offhand": ("@offhand=8001", None, None),
+    # #585: the row called Portrait again
+    "oldportrait": ("Ot6PaintName+10=8fa8abadab9aa2adffff", None, None),
+    # #586: a Painter row on an ally plays Sketch's canvas, whose subject is
+    # then no monster
+    "canvas": ("@allyrow=eaea", None, None),
+    # the painter's effects on an ally (ot6_paintfx.asm): the sprite never takes
+    # its own palette back; what the skill did shows at the script's end; the
+    # second star waits for frame 120; the brush's tiles loaded over the star's
+    "paintkeep": ("AnimCmd_80_3c", None, None),
+    # a Painter row or a Bestow on an ally aimed by Sketch's and Steal's own
+    # rules again (Ot6AllyTargets returns at once), and Bestow alone
+    "repick": ("Ot6AllyTargets=6b", None, None),
+    "bestowpick": ("@bestowaim=eaeaeaea", None, None),
+    "paintlate": ("Ot6PaintLands", None, None),
+    "paintlong": ("Ot6PaintStarB+4=78", None, None),
+    "painttiles": ("Ot6PaintLoad..Ot6PaintThreads/a00028=a00026", None, None),
+    # #580: a display that changes as the battle computes an action, not as it
+    # lands: the Debilitator's weakness; a Filch's or a Bestow's points; the
+    # arrow of Relm's gift; her Still Life's and Underpainting's green (each
+    # the store that holds it back, OT6_WEAKLATE, _PIPLATE, _GIFTLATE,
+    # _UNDERLATE and _STILLLATE)
+    "landweak": ("@weaklate=eaeaea", None, None),
+    "landpip": ("Ot6Filch..Ot6BestowAnyAlly/9dffee=eaeaea Ot6Bestow..Ot6Trickshot/99ffee=eaeaea", None, None),
+    "landgift": ("Ot6GiftGive..Ot6GiftSpend/0c07ef=eaeaea", None, None),
+    "landpaint": ("Ot6PaintApply..Ot6ElemBitTbl/0c09ef=eaeaea Ot6PaintApply..Ot6ElemBitTbl/0c0bef=eaeaea", None, None),
     # no signing: the junk save's first save is unsigned
     "nosign": ("Ot6SaveSign", "junk/v0.44-wor-cyan", "the saved block is signed"),
     # the signature alone counts as signed: version 0 is raised in place, and
@@ -970,12 +1003,12 @@ MUTANTS = {
     "nomask": ("SixMask=eaeaea", None, None),
     # #566, the six classes' negatives (below, and the six_classes check):
     # the Mithril Pike's class byte a sword's; katana drawing the sword's
-    # glyph cell; a sword's reveal showing the daggers' line; Ot6WeaponClass's
-    # test for GAU (cmp #CHAR::GAU, its operand) comparing against SABIN
+    # glyph cell; a sword's reveal showing the daggers' line; GAU's own
+    # body Dagger (Ot6WeaponClass's `lda #OT6_CLS_FANG`, #581)
     "sixpike": ("Ot6WeapClassTbl+29=01", None, None),
     "sixglyph": ("Ot6ClassGlyphTbl+4=d9", None, None),
     "sixmsg": ("Ot6ClassMsgTbl=46", None, None),
-    "sixgau": ("Ot6WeaponClass+27=05", None, None),
+    "sixgau": ("Ot6WeaponClass..Ot6ItemClass/68faa904=68faa902", None, None),
     # #571 (the trial of Octopath's numbers, which the owner did not keep):
     # Spear and Dagger swapped in the one weakness order (the table bytes 13,
     # 9 written 9, 13); Scan's messages back in vanilla's bit order for
@@ -986,7 +1019,7 @@ MUTANTS = {
     "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
-    "flushveil": ("@flushveil+4=0000", None, None),
+    "flushveil": ("@flushveil+7=0000", None, None),
     # #573, the opening's HUD on the screen: the scroll veil's two loads
     # dropped (lines ride an animation's bg3 scroll, A1); a numeral's line
     # test always "no line" (digits land on the gauge, A5); the edge clamp's
@@ -1010,7 +1043,49 @@ MUTANTS = {
     # v0.56: the blade's sign synced on every main-loop tick, not as the
     # absorb lands (@seenedge's bcc two nops): the v0.55 timing
     "runeseen": ("@seenedge=eaea", None, None),
+    # #582: a blade row's swing: dropped (Ot6BladeCmd's beq a bra: the refused
+    # row's raised sword); taken on
+    # a refused row too (the beq two nops); through FightAttack's count, so
+    # the boost adds swings; without the element (Ot6RuneSwing notes
+    # nothing); and no sign as the swing is drawn
+    "bladenoswing": ("@bladego=80", None, None),
+    "blademute": ("@bladego=eaea", None, None),
+    "bladeboost": ("@bladeon=20{Ot6FightCount}", None, None),
+    "bladenorune": ("Ot6RuneSwing", None, None),
+    "bladesign": ("Ot6BladeSign=eaeaea", None, None),
+    # #582: the names coloured with no sign put back (the Def. window's white
+    # sign)
+    "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
+    # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
+    # nops): the Speck's line over the message box
+    "toprow": ("@rowtop=80 @trytop=eaea", None, None),
+    # the Speck weak to Bolt and Water again (monster_prop.dat +25)
+    "speckweak": ("MonsterProp+10457=84", None, None),
+    # points raised for a lost turn kept (Ot6LostTurn returns at once), and
+    # dropped inside the character's own action too (its bne two nops)
+    "lostturn": ("Ot6LostTurn=6b", None, None),
+    "lostbegun": ("@begun=eaea", None, None),
+    # the field's two hdma loads of $2105 from w7e896f again: a tile mode
+    # flipped mid-frame under lines still in the map
+    "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
+    # the fuse's mark drawn as the battle font's own "!", bare on its left
+    "fuseplate": ("Ot6FuseTile=1c181c181c181c181c181c001c181c00", None, None),
+    # a shield count's wanted tile written only when the cell holds another: an
+    # older upload still held lands over the count's own
+    "shieldwant": ("@shwant=ddc0edf00a9dc6ed", None, None),
+    # the top box's opens with bg3 off again ($12): every line blinks; and the
+    # name never hidden (@boxhide's beq a bra): it shows before its box
+    "boxlayers": ("@boxopen+1=12 Ot6MsgBoxOpen+1=12", None, None),
+    "boxhide": ("@boxhide=80", None, None),
+    # a Condemned count's outline left in the glow's colour
+    "condemnglow": ("@condemn+1=0000", None, None),
+    # #583: every shield line rebuilt and placed on every tick again (the
+    # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
+    "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
+    # #583: the halo's budget counted whole on every frame again (the step's
+    # three groups of sprites made 33, past the last)
+    "halowhole": ("h_haloStep+1=21", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
     "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
@@ -1061,8 +1136,11 @@ MUTANTS = {
     # rebuild's start (the six stores into OT6_HUDSTAGE pointed back at the
     # shadow line and the lead cell), so a flush that lands inside the
     # rebuild paints the line blank while the others show
+    # (#583: a line is rebuilt only when it changes, so the mutant also
+    # rebuilds every line on every tick, or a flush seldom lands inside one)
     "hudstage": ("@hudstage=9ff5ec7e @hudstage+4=9ff7ec7e @hudstage+8=9ff9ec7e "
-                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea", None, None),
+                 "@hudstage+12=9ffbec7e @hudstage+16=9ffdec7e @hudstage+20=992ceeea "
+                 "@linekey=80 @placekey=eaea", None, None),
     # #573 point 3: a body with no gauge (Terra's flashback soldiers) draws a
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
@@ -1097,6 +1175,16 @@ for name, (edit, fx, want) in MUTANTS.items():
            desc=f"golden save {fx} on the mutant {name} (must go red)", pool="side")
     qual.append(out)
     golden_outs.append(out)
+# #588: the Dragoon Boots' spears on spearkeep: LOCKE still holds his after the
+# load, and the check must say so
+w.edge(["build/results/golden/mutant_spearkeep.ok"], "sh",
+       implicit=golden_common + ["build/mutants/spearkeep.sfc", f"{GOLDEN_DIR}/junk/v0.56-boots-spear/manifest.json",
+                                 f"{GOLDEN_DIR}/junk/v0.56-boots-spear/battery.sram"],
+       cmd="OT6_ROM=build/mutants/spearkeep.sfc OT6_DBG=ff6/rom/ff6-en.dbg OT6_GOLDEN_TAG=spearkeep_ "
+           f"nice tools/build/run_golden_save.sh negative {GOLDEN_DIR}/junk/v0.56-boots-spear "
+           "build/results/golden/mutant_spearkeep.ok LOCKE",
+       desc="golden save junk/v0.56-boots-spear on the mutant spearkeep (must be refused)", pool="side")
+qual.append("build/results/golden/mutant_spearkeep.ok")
 
 
 
@@ -1162,23 +1250,27 @@ for tag, fx, mutant, want in (
 # #566: the six-class suites on their mutants, each red for the reason
 # named: battle_sixhud where katana draws the sword's cell, battle_sixchip
 # where a sword's first reveal loads the daggers' line, battle_sixgau where
-# the fangs are SABIN's.  Screenshots and
+# GAU's body is a dagger.  Screenshots and
 # states go to the run's own directory, not over the real suites' shots.
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
-        # (either bare hand's check is the mutant's: GAU's or SABIN's, whichever
-        # Fight the draw deals first; both name the fangs as GAU's)
-        ("sixgau_sixgau", "battle_sixgau", "sixgau", "the fangs are GAU's"),
+        # (his bare Fight's check or his raging one's, whichever the draw deals
+        # first)
+        ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
+        # v0.57: a count that changed and changed back while uploads were held
+        ("hudcount_shieldwant", "battle_hudcount", "shieldwant", "RULE held: no frame after the hold"),
         ("analyze_scanorder", "battle_analyze", "scanorder", "RULE scan-order"),
         # the damage rule as v0.53 set it, each mutant red at its own rule
         ("charweak_weakoff", "battle_charweak", "weakoff", "RULE char-weak"),
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
+        # #573 A1: the lines ride a critical hit's scroll on hudscroll
+        ("hudscroll_hudscroll", "battle_hudscroll", "hudscroll", "RULE scroll:"),
         ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
         # #573 point 3: the flashback's soldiers held to no HUD at all on the
         # screen watch (battle_flashmark runs it), a gauge or a mark brought back
@@ -1188,6 +1280,8 @@ for tag, t, mutant, want in (
         # own staged-mark assertion also fires)
         ("flashmark_nogaugelead", "battle_flashmark", "nogaugelead", "has no gauge, but its line"),
         ("flashmark_nogaugemark", "battle_flashmark", "nogaugemark", "is staged for monster"),
+        # #585: Relm's list on oldportrait
+        ("relmkit_oldportrait", "battle_relmkit", "oldportrait", "RULE makeup"),
         # #573 round three: the price on the cursor's move (battle_mantrarefuse
         # walks SABIN's Blitz list) on kitlag; the Dance list's price and
         # layout (battle_densekits, MOG's list) on danceneeded and dancegap.
@@ -1225,10 +1319,11 @@ for tag, t, mutant, want in (
 # #573: the opening's Vargas leg (Mt. Kolts's summit fights, formation $01C
 # among them, then Vargas, SABIN alone at the end) played on each HUD mutant
 # must fail its shield lines' screen watch (OT6_HUDSCREEN, gen_vargas): the
-# scroll veil gone (A1), the numeral's line test gone (A5), the emptied
-# party row's blank gone (A4).  It Continues the summit capture the Kolts
+# numeral's line test gone (A5), the emptied party row's blank gone (A4).  (The
+# scroll veil's mutant has battle_hudscroll: the scroll comes with a critical
+# hit, which the leg's draw may not deal.)  It Continues the summit capture the Kolts
 # leg made, publishes nothing, and its screenshots stay in its own directory.
-for mutant in ("hudscroll", "pipgone", "hudstage"):
+for mutant in ("pipgone", "hudstage"):
     t, tag = "gen_vargas", f"vargas_{mutant}"
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
@@ -1261,19 +1356,71 @@ for tag, t, mutant, want in (
         # v0.55 RC review: a hit on five or more targets (EDGAR's volley on
         # five Rhobites, the formation staged) on masslift: its numerals on the lines
         ("massnum_masslift", "battle_massnum", "masslift", "RULE mass-lift"),
+        # #583: battle_framerate (the opening's field, formation $227 staged):
+        # six lines rebuilt on every tick drop frames with a list open; a
+        # halo budget counted whole on every frame drops more with an aura up
+        ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
+        ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
         # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
         # the battle type staged) on hudrows: the bear's line behind the windows
         ("hudrows_hudrows", "battle_hudrows", "hudrows", "INVARIANT: in the front attack"),
+        # v0.57: the Air Force's Speck (battle_speck) on toprow: its line over
+        # the message box; on speckweak: weak to the magic it absorbs
+        ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
+        ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # points raised for a turn that is lost (battle_lostturn), each at its
+        # own case
+        ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
+        ("lostturn_lostbegun", "battle_lostturn", "lostbegun", "RULE back: acting:"),
+        # a tile mode flipped mid-frame (battle_hudanim16's last part)
+        ("hudanim16_bgmode", "battle_hudanim16", "bgmode", "RULE flip:"),
+        # the fuse's "!" on its plate (Dullahan, fought from the field:
+        # a battle's own entry state holds the tiles already)
+        ("dullahan_fuseplate", "battle_dullahan", "fuseplate", "RULE plate:"),
+        # the top box on its way up
+        ("boxopen_boxlayers", "battle_boxopen", "boxlayers", "RULE lines: five Slurms"),
+        ("boxopen_boxhide", "battle_boxopen", "boxhide", "RULE early: five Slurms"),
+        # a Condemned count in the boost glow
+        ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
+        # #582: the same suite on bladesign: a blade row's sign after its hit
+        ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
+        ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
+        # #582: a blade row's swing, each mutant red at its own rule
+        ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
+        ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),
+        ("bladeswing_boost", "battle_bladeswing", "bladeboost", "RULE boost: case 3 (boost, 1 BP): the swings"),
+        ("bladeswing_mute", "battle_bladeswing", "blademute", "RULE mute: case 10 (mute, 0 BP): the swings"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale
         ("walletmp_kitgap", "battle_walletmp", "kitgap", "the kit window's layout"),
-        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout")):
+        ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
+        # #579: every converted list scrolled and boosted, on listring
+        ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #587: a boosted two-weapon Fight on offhand
+        ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
+        # #586: the five Slurms' Makeup on canvas
+        ("paintcanvas_canvas", "battle_paintcanvas", "canvas", "RULE canvas"),
+        # the painter's effects on an ally, each at its own rule
+        ("paintally_paintkeep", "battle_paintally", "paintkeep", "RULE palette"),
+        ("paintally_landgift", "battle_paintally", "landgift", "RULE star: slurms, Makeup: nothing shows before"),
+        ("paintally_paintlate", "battle_paintally", "paintlate", "RULE star: slurms, Makeup: seat"),
+        ("paintally_paintlong", "battle_paintally", "paintlong", "RULE length"),
+        ("paintally_painttiles", "battle_paintally", "painttiles", "RULE tiles"),
+        ("paintally_canvas", "battle_paintally", "canvas", "RULE stray"),
+        # Tritoch, who answers a Sketch, and a Painter row on an ally
+        ("allytarget_repick", "battle_allytarget", "repick", "RULE counter: Makeup: Tritoch does not run"),
+        ("allytarget_bestowpick", "battle_allytarget", "bestowpick", "RULE counter: Bestow on an ally in Retort"),
+        # #580: each display's own mutant, red at its own action
+        ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
+        ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),
+        ("landshow_landgift", "battle_landshow", "landgift", "RULE early: Makeup"),
+        ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

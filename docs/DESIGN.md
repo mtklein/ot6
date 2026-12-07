@@ -42,11 +42,11 @@ touches vanilla behavior where a pillar requires it.
 | Edgar | Machinist | Spear (Ranged: the AutoCrossbow; Sword: the Chain Saw) | — | seven Tools, learned by acquisition; divine: Overclock. Air Anchor is a findable extra |
 | Sabin | Monk | Blunt (fists, knuckles), Dagger (claws) | Fire/Wind/Holy | the 8 Blitzes, selected from a menu |
 | Cyan | Samurai | Katana | Wind | the 8 SwdTech, priced in BP (see below) |
-| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; a boost climbs the spell's line: Fire 2 Blade, Fire 3 Blade), and her weapon's hits carry that element onto enemies weak to it, x2, x3 or x4 by the tier; divine: Break Blade, her Break spell on the blade (three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
-| Gau | Beast Tamer | Dagger (his fangs) | varies by rage | Rage learned without limit on the Veldt, 8 equipped (see below); no divine (a varied set needs none; owner, 2026-11-15) |
+| Celes | Rune Knight | Sword, Katana (a curved sword) | Ice | RuneKnt, a list like Locke's: Runic (signature; a spell it absorbs leaves its element on her blade for the battle; RunicBlade at a full boost, a fold), a blade row for each element she can cast (her own spells and her esper's; it arms her blade and swings once, #582; a boost climbs the spell's line, Fire 2 Blade, Fire 3 Blade, and adds no swing), and her weapon's hits carry that element onto enemies weak to it, x2, x3 or x4 by the tier; divine: Break Blade, her Break spell on the blade (its own swing and three turns of hits that each take a shield); + spells. Built ([kits.md](design/kits.md) "Celes", #563) |
+| Gau | Beast Tamer | Blunt (his bare hands) | varies by rage | Rage learned without limit on the Veldt, 8 equipped (see below); no divine (a varied set needs none; owner, 2026-11-15) |
 | Setzer | Gambler/Merchant | Ranged (cards, dice, darts) | — | Slot from the start (signature), with Coin Toss and Hired Help (paid in gil) behind it; divine: Jackpot, a Fixed-Dice triple, never Slot itself (kits.md) |
 | Strago | Scholar | Blunt (rod) | varies by lore | Lores (five equipped), Aqua Rake as the free row; **Analyze** (Scan: reveals every weakness of a species), always his, 3 MP; divine: Study, his Scan at a full boost, which learns every lore the monsters present could cast; Bserk, learned by watching a monster inflict Berserk (kits.md) |
-| Relm | Painter | Blunt (brush) | — | Sketch (signature) with the party's buffs behind it, a list like Locke's: Portrait (a free boost point), Tint (an ally's weapon carries the colour she picks), Varnish (the next enemy hit misses), Still Life (a break lasts twice as long), Underpainting (the next weakness hit takes two shields), Gesture (an ally's turn now); divine: Masterpiece (every other ally's free point). Built ([kit-relm.md](design/kit-relm.md), #538) |
+| Relm | Painter | Blunt (brush) | — | Sketch (signature) with the party's buffs behind it, a list like Locke's: Makeup (a free boost point), Tint (an ally's weapon carries the colour she picks), Varnish (the next enemy hit misses), Still Life (a break lasts twice as long), Underpainting (the next weakness hit takes two shields), Gesture (an ally's turn now); divine: Masterpiece (every other ally's free point). Built ([kit-relm.md](design/kit-relm.md), #538) |
 | Shadow | Assassin | Dagger (ninja blade), Ranged (Throw) | Fire/Lightning/Water (the skeans) | Throw (signature) over the eight throwing items, learned by acquisition as Edgar's Tools are: three stars, three skeans (Ranged and an element), the smoke (Image) and the exit (Vanish), whose boost buys reach (kits.md "Shadow"); divine: Assassinate, at a full 3-BP boost (kits.md "Divines"): the hit of his that breaks an enemy kills it outright, as does a hit on one already Broken; a boss is only Broken. Every throw hobbles (Slows) an enemy and pins (Stops, 8 ticks) a Slowed one ([kit-shadow-pin.md](design/kit-shadow-pin.md), #546) |
 | Mog | Dancer | Spear | varies by dance | the 8 Dances, verbatim; no divine for now (kits.md "Divines") |
 | Umaro | Berserker | Blunt (club, fists) | Ice | takes no orders; four arms (Fight, Charge, Throw, Storm); divine: Storm, ice on every enemy, on a dump of all three points (kits.md "Umaro") |
@@ -54,7 +54,7 @@ touches vanilla behavior where a pillar requires it.
 
 **Break classes (6),** after Octopath's six, in Octopath's order: Sword (the
 straight swords), Spear (spears and lances; Octopath's polearm), Dagger
-(daggers, ninja blades, claws, Gau's fangs), Katana (katanas, the five curved
+(daggers, ninja blades, claws), Katana (katanas, the five curved
 swords; Octopath's axe), Ranged (what is thrown or shot: stars, skeans,
 darts, cards, dice, coins, boomerangs, the AutoCrossbow; Octopath's bow) and
 Blunt (fists, knuckles, rods, brushes, flails, clubs; Octopath's staff),
@@ -75,8 +75,11 @@ character to be required to get through fights"): at every story stage a
 species' weapon keys must be really held by two or more characters the
 player can field there, or by one the story forces into the party. A
 holder is who really wields the class, not who could equip into it ("it's
-pretty rare anyone will want to be wielding a dagger"). Letting the
-Dragoon Boots' wearer equip a spear is planned on another branch (#567).
+pretty rare anyone will want to be wielding a dagger"). The
+Dragoon Boots lent their wearer any spear from v0.51 to v0.56 (#567); the
+owner took that out after playing it (2026-12-04, #588: "it replaces attack
+with jump too"), and a load returns such a spear to the bag
+(`ot6_spear.asm`).
 **Elements (8):** FF6's native fire, ice, lightning, wind, holy, poison,
 earth, water. That is two more than Octopath's six, which makes the weakness
 matrix larger. Pearl (holy) stands for Octopath's light and poison for its
@@ -261,6 +264,21 @@ at an edge keeps all six cells; a damage numeral on a monster rests just
 above that monster's line (`Ot6NumLift_ext`) rather than on it. The
 opening's legs hold every battle frame to this on the screen itself
 (`H.hudScreenWatch`, tools/tests/README.md).
+What is rebuilt when (#583). The battle loop must finish its work between
+two vblanks or the whole battle slows, so each tick compares what the display
+is made from with what it last drew from (`OT6_LK`, `OT6_PK`) and redoes only
+what moved: a line's cells when its gauge, weaknesses, reveals or paint
+changed; the search for every line's row when a shown sprite moved, a line
+came or went or the map base changed, held while a battle script runs; the
+boost cells when a bank, a pending boost or a row's character changed, and the
+pulsing one every tick. Nothing has to remember to invalidate: the comparison
+finds a change on the tick that used to redraw it. The flush still writes
+every line on every NMI. The boost halo's sprite budget is counted twelve
+sprites a frame (whole while its character moves up or down) and stands until
+the next count; sprites gained since, and two more while an attack plays, take
+its room at once. `battle_framerate` bounds
+the dropped frames with six enemies up: 15-17% in a fight (vanilla 13-14%,
+v0.56 39-41%), none with a list open (v0.56 up to half).
 
 **Sources of chip by character.** This is what makes party composition a
 puzzle: weapon attacks chip by weapon class; spells chip by element; each

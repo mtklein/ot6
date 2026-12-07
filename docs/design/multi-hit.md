@@ -85,8 +85,8 @@ and four chips. The control guard, authored class-weak to nothing, kept all
 six shields.
 
 Two consequences. Per hit is confirmed as the rule for the whole `$3a70`
-family, and 1 BP buys 1 extra chip with a single weapon (2 with a Genji
-pair), which §7 uses as the price to compare against.
+family, and 1 BP buys 1 extra chip, with one weapon or a Genji pair (#587;
+2 with a pair through v0.56), which §7 uses as the price to compare against.
 
 ### 1.2 The cap is the break window, and excess hits convert
 
@@ -627,7 +627,7 @@ ROM; the beat is red on a ROM with a one-frame beat.
 It is not.  The reason is a measured bound rather than a judgement call.
 
 The cheapest chip is free. `Ot6FightBoost` grants +2 swings per BP, which is
-+1 landed chip per BP with one weapon and +2 with a Genji pair (§1.1), and BP
++1 landed chip per BP (§1.1), and BP
 costs no MP. The cheapest chip in OT6 is therefore 0 MP, so a
 priced ability cannot be too strong on MP-per-chip alone. What it can do is
 make BP-spending pointless, and that is the test.

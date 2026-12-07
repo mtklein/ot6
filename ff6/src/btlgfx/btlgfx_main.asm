@@ -9876,7 +9876,7 @@ command_window_close:
         jsr     _c150fb
         jsr     GetCharMenuOrder
         lda     #$21
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         clr_a
         jsr     _c15165
         inc     w7e7bee
@@ -10146,7 +10146,7 @@ command_window_data_set:
 ; controlling a monster
 @47ee:  jsr     GetCharMenuOrder
         lda     #$29
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         lda     #$01
         jsr     _c14704
         lda     #$20
@@ -10189,7 +10189,7 @@ command_window_data_set:
 ; window mode
 @4830:  jsr     GetCharMenuOrder
         lda     #$29
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         lda     #$01
         jsr     _c14704
         lda     #$04
@@ -22971,15 +22971,12 @@ GfxCmd_11:
         sta     w7e57d5,y
         lda     #$01
         sta     w7e62ac
-        lda     w7e898d
-        pha
-        lda     #$12
-        sta     w7e898d
-        jsr     DrawDlgText
-        jsr     _c19887
+        jsl     Ot6SpecialBoxOpen_ext   ; ot6: same size, was `lda w7e898d /
+        nop5                            ;   pha / lda #$12 / sta w7e898d`, and
+        jsr     DrawDlgText             ;   `pla / sta w7e898d` below: as
+        jsr     _c19887                 ;   GfxCmd_01's
         jsr     TfrBG1Tiles
-        pla
-        sta     w7e898d
+        jsl     Ot6NameBoxShow_ext
         lda     #$20
         jsr     WaitA       ; wait 32 frames
         lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
@@ -23019,8 +23016,10 @@ GfxCmd_01:
         lda     ($76),y     ; attack number
         pha
         phx
-        lda     #$12
-        sta     w7e898d       ; enable sprites and bg2 only on main screen
+        jsl     Ot6NameBoxOpen_ext      ; ot6: same size, was `lda #$12 / sta
+        nop                             ;   w7e898d`: bg3 stays on (the shield
+                                        ;   lines), the name hidden until the
+                                        ;   box shows (ot6_namebox.asm)
         lda     #$0c                    ; narrow message window
         jsr     InitMsgWindow
         jsr     _c19961
@@ -23042,9 +23041,9 @@ GfxCmd_01:
         jsr     DrawDlgText
         jsr     _c19887
         jsr     TfrBG1Tiles
-        lda     #$17
-        sta     w7e898d
-        jsr     _c198a7
+        jsl     Ot6NameBoxShow_ext      ; ot6: same size, was `lda #$17 / sta
+        nop                             ;   w7e898d`: the box and its name
+        jsr     Ot6NameWait_c1  ; ot6 #582: _c198a7, or a blade row's 32 frames
         lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
@@ -23110,7 +23109,8 @@ GfxCmd_10:
 GfxCmd_02:
 @9855:  lda     w7e898d
         pha
-        lda     #$12
+Ot6MsgBoxOpen:                  ; (mutant_rom.py's seam: +1 the layers)
+        lda     #$16      ; ot6: the text layer stays on while the box is made (was $12)
         sta     w7e898d
         jsr     InitWideMsgWindow
         jsr     GetAttackMsgPtr
@@ -23221,8 +23221,8 @@ InitMsgWindow:
 ; [ get pointer to attack message ]
 
 GetAttackMsgPtr:
-@98fe:  lda     #^AttackMsg
-        sta     w7e88d9
+@98fe:  jsl     Ot6MsgShown_ext ; ot6 #580: `lda #^AttackMsg / sta w7e88d9`,
+        nop                     ;   and a weakness the action added shows now
         ldy     #1
         lda     ($76),y
         longa
@@ -27749,12 +27749,9 @@ CmdAnim_08:
 ; [ attack command $0d: sketch ]
 
 CmdAnim_0d:
-@b9e8:  inc     w7eecbb
-        jsr     InitCmdAnim
-        lda     #$25
-        jsr     _c1b890
-        jsr     _c1b86b
-        rts
+@b9e8:  jml     f:Ot6PaintAnim  ; ot6: same size; a painter row on an ally
+        .res    11, $ea         ;   has its own effect, everything else is
+                                ;   vanilla's canvas (ot6_paintfx.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -29702,8 +29699,8 @@ ExecAnimScript:
         inx
         cpx     #$000c
         bne     @c798
-        ldx     #$0100
-        stx     w7e43f5       ; set bg1 horizontal scroll position to $0100 (hdma data)
+        jsl     Ot6AnimScroll ; ot6: same size, was `ldx #$0100 / stx w7e43f5`:
+        nop2                  ;   x = 0 for an effect that moved no layer
         stx     w7e64b4       ; set bg1 horizontal scroll position to $0100
         stx     w7e4af5       ; set bg3 horizontal scroll position to $0100 (hdma data)
         clr_ax
@@ -29820,8 +29817,8 @@ bg_main_magic_anim3:
 ; [ battle animation command $c7: animation commands for battle events ]
 
 AnimCmd_c7:
-@c873:  jsl     ExecEventAnimCmd
-        rts
+@c873:  jsl     Ot6EventAnimCmd ; ot6: ExecEventAnimCmd, and the painter's
+        rts                     ;   three commands past it (ot6_paintfx.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -38851,8 +38848,8 @@ BattleEventCmd_02:
 
 ; ------------------------------------------------------------------------------
 
-; ot6 #563 (celes's kit): two stubs at the segment's end, so that nothing
-; before them moves (the bank's NMI code addresses are pinned).
+; ot6 #563 (celes's kit): four stubs at the segment's end, so that
+; nothing before them moves (the bank's NMI code addresses are pinned).
 ;
 ; Runic is the first row of the Rune Knight's list, the twin of the thief
 ; submenu.  OpenCmdMenuTbl[$0b] hits this stub; bank $f0 fills wItemList with
@@ -38867,6 +38864,30 @@ _c1_rune_open:
 ; returns to InitWeaponAnim.
 Ot6SwingPal_c1:
         jml     Ot6SwingPal_ext
+
+; The names' colours set (_c14780: white, the active character's yellow),
+; which takes the name buffer's sixth cell with them: a rune's sign there gets
+; its own colour back before the window is composed from the buffer.  The
+; Def. and Row windows show that copy, where the sign stood white.
+Ot6NameAttr_c1:
+        jsr     _c14780
+Ot6NameSigns:                   ; (mutant_rom.py's seam: the jsl)
+        jsl     Ot6SignsStage
+        rts
+
+; How long an attack's name stands: the Config message speed's wait (_c198a7,
+; 32 to 144 frames), but 32 for a blade row or Break Blade (#582; the queued
+; command is RuneKnt's, whose stance shows no name): the swing it goes on to
+; is a whole Fight, and the player has just picked the name from a list.
+; 32 is the fastest setting's, and what a monster special's name always
+; takes (GfxCmd_11).
+Ot6NameWait_c1:
+        lda     $3a7c
+        cmp     #$0b
+        beq     :+
+        jmp     _c198a7
+:       lda     #$20
+        jmp     WaitA
 
 ; ------------------------------------------------------------------------------
 
@@ -41835,15 +41856,8 @@ DrawCondemnNumDigit:
         .a16
 @bfe9:  tay
         plx
-        lda     #$0010
-        sta     $14
-@bff0:  lda     $0000,y     ; copy to condemned numeral
-        sta     a:$0000,x
-        inx2
-        iny2
-        dec     $14
-        bne     @bff0
-        rts
+        jsl     Ot6CondemnDigit ; ot6: copy to condemned numeral, its outline
+        rts                     ;   kept dark while its character glows
         .a8
 
 ; ------------------------------------------------------------------------------
@@ -43280,9 +43294,9 @@ _c2d10e:
 ; hdma #3 table, slot (+++$2105)
 _c2d11e:
 @d11e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $0c
         .word   w7e8973
         .byte   $30
@@ -43294,9 +43308,9 @@ _c2d11e:
 ; hdma #3 table, normal (+++$2105)
 _c2d12e:
 @d12e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $49
         .word   w7e8973
         .byte   $00

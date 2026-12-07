@@ -17,6 +17,8 @@ CODE_EXT_INC = 1
 .global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals
 .global Ot6NumLift_ext  ; #573 a numeral above its target's shield line
+.global Ot6NameBoxOpen_ext, Ot6SpecialBoxOpen_ext, Ot6NameBoxShow_ext
+.global Ot6CondemnDigit     ; a Condemned count readable in the boost glow
 .global Ot6GfxCmdFold_ext       ; #554: a folded strike's beat (ot6_hitcount)
 .global Ot6WindowOpenNames_ext  ; #548: a window's open stages the names (ot6_hud)
 .global DrawCharNames, NextGfxCmdData   ; btlgfx, for those two (jsr_c1)
@@ -40,6 +42,8 @@ CODE_EXT_INC = 1
 .global Ot6ThiefName             ;   the later thief rows' 10-letter list names
 .global Ot6RuneListOpen          ; #563 celes's kit: runic -> tools-shell list
 .global Ot6RuneExec              ;   Cmd_0b's execute-side dispatch (the rows)
+.global Ot6SignsStage            ;   the four rows' signs put back in the name buffer
+.global Ot6BladeSwing            ;   #582: ... and the one Fight a blade row goes on to
 .global Ot6TargetPre             ;   CalcTargetDmg: the rune joins a weak body's hit
 .global Ot6RuneWeakMul           ;   ... and its tier multiplies it
 .global Ot6SwingPal_ext          ;   InitWeaponAnim: the swing's colour
@@ -153,7 +157,12 @@ CODE_EXT_INC = 1
 .global Ot6EntryExitVeil_ext
 .global Ot6ScriptBegin_ext, Ot6ScriptEnd_ext
 .global Ot6C1Rtl, DrawMagicListText, _c15a17, _c15729, WaitTfrVRAM_far
-.global Ot6KitNeeded, _c1898f, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
+.global Ot6PaintAnim, Ot6EventAnimCmd, ExecEventAnimCmd, Ot6AnimScroll ; the painter's effects on an ally (ot6_paintfx.asm)
+.global InitCmdAnim, LoadAnimGfxProp, LoadAnimGfx3bpp, InitSpriteAnimFrames, LoadSpriteAnimFrames
+.global LoadSpriteAnimPal, CreateThread, ExecAnimScript, GetAttackerID, AttackAnimFrames
+.global _c19917, _c1ab43, _c1ab8b, _c1b86b, _c1b890
+.global Ot6MsgShown_ext, AttackMsg ; #580: an attack's message shows
+.global Ot6KitNeeded, _c1898f, _c18291, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as
                                 ;   DrawMagicListText is for the magic list
@@ -206,9 +215,6 @@ OT6_LEO_SWITCH = $00e0
 OT6_LEO_FLAG := $7e1e80 + (OT6_LEO_SWITCH >> 3)
 OT6_LEO_BIT = 1 << (OT6_LEO_SWITCH & 7)
 .global Ot6LeoReveal, Ot6LeoBattleRow, Ot6LeoActorMask
-; #567: an item's equip word with the Dragoon Boots' spear permit
-; (battle/ot6_spear.asm), for every equippability check, menu and battle
-.global Ot6EquipWord, Ot6SpearPermit, Ot6ReequipRelics, Ot6ReequipRelicTbl
 .global Ot6EsperVictory, Ot6VictoryNext ; #552 piece F: a revealed Leo earns at
                                  ;   victory (ot6_esper.asm; the loop's next member)
 .global Ot6FieldLeoMagic         ; #552 piece F: his own stone's spells in the

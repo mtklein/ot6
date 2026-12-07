@@ -276,7 +276,10 @@ None is moved or re-encoded.
   not, and the slot's codex page is ensured (`Ot6CodexEnsure`): an O9 page
   is left alone, an O8 page has its class table rewritten for the six
   classes and is signed O9, an O7 codex is cloned into all three slots and
-  each clone rewritten, and any other page is zeroed and signed.
+  each clone rewritten, and any other page is zeroed and signed. Last,
+  in the WRAM block, a spear in a hand that may not hold it goes to the bag
+  (`Ot6SpearReturn`, #588: v0.51 to v0.56 lent spears to the Dragoon Boots'
+  wearer); the battery takes it at the next save.
 - **Reload after a game over.** `LoadSavedGame` runs `Ot6CodexLoaded`,
   the same call.
 - **Battle and field.** Every touch of the active page ensures it first
@@ -467,7 +470,10 @@ differed; the v0.28-v0.44 golden saves hold a few) becomes nothing.
   mean under v0.51's rows. It moves with the rows until v0.51 is published
   (`split.py` rewrites it) and never after, even when a species' row does:
   a changed row is a content change, and the mask above keeps it honest.
-  `check_save_layout.py` pins its sha256 (`SPLIT_SHA256`) as that freeze.
+  `check_save_layout.py` pins its sha256 (`SPLIT_SHA256`) as that freeze, and
+  lists the rows that have given up a class since (`SPLIT_MOVED`): Allo Ver's
+  Dagger (#581, v0.57), so a v0.50 save that knew its bludgeon weakness finds
+  it again as Blunt.
 - **Old tools' names.** The harness's checkpoint layout tag stays
   `ot6-codex-o8-v1` (`OT6_CHECKPOINT_LAYOUT`, each checkpoint's
   `persistent_layout`): it names the family of batteries a step can

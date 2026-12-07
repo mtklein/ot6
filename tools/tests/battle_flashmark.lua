@@ -24,7 +24,7 @@ local STATE = "build/states/moogle_entry.mss.lua"
 local SOLDIER = 0x179
 local STOP = 0x10
 local MARKCELL, SHADOWL = 0x7EEF16, 0x7EECF1
-local MARK_WORDS = { [0x21D8] = "the dagger", [0x2174] = "the knife", [0x29BE] = "the fuse's !" }
+local MARK_WORDS = { [0x21D8] = "the dagger", [0x2174] = "the knife", [0x2978] = "the fuse's !" }
 
 local watching, frames = false, 0
 local seen = {}     -- per slot: { stopped = frames Stopped, anchored = frames Stopped with a live anchor }

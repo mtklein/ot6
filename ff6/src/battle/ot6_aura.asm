@@ -43,7 +43,7 @@
 ; and v032-boost-aura-2/): with no boost pending anywhere, four loads and a
 ; branch (the aura's part of the hook is at most 22 cycles); with any, ~420
 ; for the glow per boosting character (averaged over its one frame in four)
-; and ~4,500 for the halo, against an NMI of ~21,000-24,500 in a ~45,200-cycle
+; and about 1,800 for the halo (4,500 before #583), against an NMI of ~21,000-24,500 in a ~45,200-cycle
 ; frame.  The scratch bracket below adds about 150 more on every unpaused
 ; NMI, boost or not: 79 for Ot6NmiScratchSave with its jsr and 71 for
 ; Ot6NmiScratchRestore_ext before its jml (counted from the opcode cycle
@@ -62,7 +62,9 @@
         beq     :+
         jsr     Ot6Aura
         jsr     Ot6AuraHalo
-:       jmp     Ot6RestageGate_ext      ; rtl's back to the C1 frame loop
+        jmp     Ot6RestageGate_ext      ; rtl's back to the C1 frame loop
+:       stz     OT6_HALO_SLOT           ; no halo: the next counts its own budget
+        jmp     Ot6RestageGate_ext
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -130,6 +132,21 @@
         jml     IncGameTime_ext
 .endproc
 
+; [ a character's pending boost as the player has seen it ]
+; The gift's raise is left out until Relm's Makeup or Masterpiece lands (#580,
+; OT6_GIFTLATE).  in: x = the entity offset, a8, db=$7e.  out: A, and Z from
+; it.  preserves x and y.
+.proc Ot6AuraPend
+        .a8
+        lda     f:Ot6CharBitTbl,x
+        and     OT6_GIFTLATE
+        beq     :+
+        lda     #$ff
+:       clc
+        adc     $3e9d,x
+        rts
+.endproc
+
 .proc Ot6Aura
         .a8
         .i16
@@ -151,7 +168,7 @@
         asl     a
         tay                             ; palette offset (slot * 32)
         shorta0
-        lda     $3e9d,x                 ; this character's pending boost
+        jsr     Ot6AuraPend             ; this character's pending boost
         bne     :+
         jmp     @pop
 :       cmp     #$04
@@ -245,6 +262,63 @@
 .endproc
 
 ;------------------------------------------------------------------------------
+; [ a Condemned count's digit stays readable in the glow ]
+;
+; The count over a Condemned character's head is drawn into the character's
+; own body tiles (_c136e2), so its outline is colour 1 and took the glow:
+; near-white digits ringed in bright yellow, and the halo's copies thickened
+; the ring.  While its character has a boost pending, the digit's outline is
+; drawn in colour 3 instead, a dark shade in every battle palette; with none,
+; it is vanilla's.  The main loop draws a character's digits anew every 16
+; frames (UpdateCondemnNum), so the outline changes within that of the R.
+; Nothing is added to the NMI.
+;
+; jsl from DrawCondemnNumDigit, in place of its copy loop: a16/i16, db=$7f,
+; y = the numeral's tile (4bpp), x = the digit's place in the character's
+; numeral buffer ($c200 + slot * $40, + $100 the mirrored one).  out: x and y
+; past their tiles; clobbers a and $14, as the loop did.
+.proc Ot6CondemnDigit
+        .a16
+        .i16
+        phx
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and     #$0006                  ; its character's entity offset
+        tax
+        lda     f:$7e0000+OT6_BP_CLASS,x
+        plx
+        and     #$ff00                  ; the pending boost
+        beq     @plain
+@condemn:                               ; (mutant_rom.py's seam: +1 the mask)
+        lda     #$ff00
+@plain: sta     $14                     ; colour 1 -> 3: plane 1 |= plane 0
+        .repeat 8, I
+        lda     a:2*I,y                 ; planes 0 and 1
+        xba
+        and     $14
+        ora     a:2*I,y
+        sta     a:2*I,x
+        .endrepeat
+        .repeat 8, I
+        lda     a:16+2*I,y              ; planes 2 and 3
+        sta     a:16+2*I,x
+        .endrepeat
+        txa
+        clc
+        adc     #$0020
+        tax
+        tya
+        clc
+        adc     #$0020
+        tay
+        rtl
+.endproc
+
+;------------------------------------------------------------------------------
 ; [ boost aura: the halo ]
 ;
 ; The glow above recolours the sprite's outline colour (colour 1, which FF6's
@@ -253,7 +327,7 @@
 ; sprites, offset by a pixel, BEHIND the character (higher OAM index = lower
 ; priority among sprites), so what shows of them is a ring of the copies'
 ; edge pixels -- colour 1, the glowing outline -- just outside the
-; character's own.  More boost, more copies (Ot6HaloOff):
+; character's own.  More boost, more copies (Ot6HaloRunTbl):
 ;   top half (head):    1 BP left, right; 2 BP + up; 3 BP + two up,
 ;                       up-left, up-right (the glow rises off the head)
 ;   bottom half (feet): 1 BP left, right; 2-3 BP + down
@@ -277,15 +351,24 @@
 ;     body -- adds its slivers (16x16 = 2, 32x32 = 4) to the 16-line bands
 ;     it touches; a half then gets n copies only while its fullest band
 ;     + 2n <= 34.  A band's count is at least the count on any one of its
-;     lines, so no line the halo touches ends above 34 whatever else is on
-;     screen, and a band already full gets no copies.  (34 slivers is at
-;     most 17 sprites, under the 32-sprite limit.)
+;     lines, so a line the halo touches stays at 34, and a band already full
+;     gets no copies.  (34 slivers is at most 17 sprites, under the
+;     32-sprite limit);
+;   * the count is spread over frames (#583: whole on every frame it took 16
+;     scanlines, and fights with an aura up dropped twice the frames):
+;     OT6_HALO_STEP groups of four sprites each, whole at once for a new halo
+;     or boost and while its character moves up or down.  The last finished count stands meanwhile, less a copy
+;     for each sprite the frame has gained since, and for two more while a
+;     battle script runs.  So no line goes past 34 on a field that stands
+;     still; while an attack throws several sprites onto the halo's lines
+;     between two counts one can, for as long as a count takes.  Measured over
+;     15 boosted fights of 3,600 frames: 6 frames, by one 16x16 sprite
+;     (build/attempts/wt/v057-framerate/band.txt).
 ; The budget stops at line $97: FF6 parks nine 32x32 sprites from $97 down
 ; (OAM entries 115-123) to overflow those lines on purpose and hide what
-; goes behind the menu window, so they are no budget of ours.  Cost (CPU
-; cycles in the NMI, of a ~45,200-cycle frame; build/attempts/wt/
-; v032-boost-aura-2/): ~3,100 for the band scan and ~1,300 for the copies,
-; whatever the number of boosting characters.
+; goes behind the menu window, so they are no budget of ours.  Cost: about
+; 10 scanlines of the NMI (25 before #583), whatever the number of boosting
+; characters.
 ;
 ; Copies, not new graphics: the sprite VRAM is spoken for (characters $2000,
 ; animations $2400-$2dff, numerals/status $2e00, monsters $3000) and so is
@@ -317,8 +400,7 @@ AW_HIDX  = OT6_AURAWORK+18              ; the high-table byte being read
 AW_LO    = OT6_AURAWORK+20              ; a half's copies' first row
 AW_HI    = OT6_AURAWORK+22              ; ... and last
 AW_NMAX  = OT6_AURAWORK+24              ; copies wanted, then fitting
-AW_X     = OT6_AURAWORK+26              ; Ot6HaloOff index: first, past last
-AW_ENDX  = OT6_AURAWORK+28
+AW_X     = OT6_AURAWORK+26              ; the half's run in Ot6HaloRunTbl
 AW_SUM   = OT6_AURAWORK+30              ; the fullest band's slivers
 AW_B0    = OT6_AURAWORK+32              ; a half's bands, first and last
 AW_B1    = OT6_AURAWORK+34
@@ -327,11 +409,14 @@ AW_HB    = OT6_AURAWORK+38
 AW_XY    = OT6_AURAWORK+40              ; the source's (y << 8) | x
 AW_TA    = OT6_AURAWORK+42              ; ... and its tile | attr << 8
 AW_HIST  = OT6_AURAWORK+44              ; slivers per 16-line band, bytes
-; (AW_Y..AW_TA, written before they are read in every Ot6HaloCopies, are
+; (AW_Y..AW_TA, written before they are read in every Ot6HaloHalf, are
 ; also the damage numeral's lift's scratch, OT6_NUMLIFT: both NMI-only, the
 ; lift done before this runs; ot6_memory.inc)
 .assert OT6_NUMLIFT = AW_Y && OT6_NUMLIFT + 8 = AW_HIST, error, "the numeral lift's scratch must be the aura's copy temporaries"
+; (AW_WLO, AW_WHI, AW_HIDX and AW_HIST stand from frame to frame while a
+; count runs, OT6_HALO_AT)
 OT6_AURABANDS = 12                      ; bands 0-11: lines $00-$bf (+1 pad)
+OT6_HALO_STEP = 3                       ; groups of four sprites a frame
 
 ; one OAM entry of the band scan, at y + K: if its rows touch the window,
 ; its slivers go into the 16-line bands it touches.  a8 (b = 0)/i16.
@@ -408,11 +493,11 @@ next:
         and     #$03
         asl     a
         tax
-        lda     $3e9d,x
+        jsr     Ot6AuraPend
         bne     h_have
 h_pick: stz     $3f
         ldx     #$0006
-:       lda     $3e9d,x
+:       jsr     Ot6AuraPend
         cmp     $3f
         bcc     :+
         sta     $3f
@@ -425,7 +510,7 @@ h_pick: stz     $3f
         bne     h_have
         jmp     h_out
 h_have: stx     AW_SLOT2
-        lda     $3e9d,x
+        jsr     Ot6AuraPend
         cmp     #$04
         bcc     :+
         lda     #$03
@@ -488,7 +573,43 @@ h_found:
         lda     AW_TOP
         bne     :+
         jmp     h_out
-:       tay
+:       shorta0
+        ; the budget is this character's at this boost: go on with the count,
+        ; OT6_HALO_STEP groups of four sprites this frame.  a new one (another
+        ; character or boost, or a body that has moved up or down onto other
+        ; lines) is counted whole at once.
+        lda     AW_LEVEL
+        asl     a
+        asl     a
+        asl     a
+        ora     AW_SLOT2                ; level << 3 | slot * 2: never 0
+        cmp     OT6_HALO_SLOT
+        bne     :+
+        ldy     AW_TOP
+        lda     $0301,y
+        cmp     OT6_HALO_Y
+        beq     h_mine
+        lda     OT6_HALO_SLOT
+:       sta     OT6_HALO_SLOT
+        ldy     AW_TOP
+        lda     $0301,y
+        sta     OT6_HALO_Y
+        stz     OT6_HALO_AT
+        stz     OT6_HALO_AT+1
+        lda     #$21                    ; (32 groups, and one for the end)
+        bra     h_count
+h_mine:
+h_haloStep:                             ; (mutant_rom.py's seam: +1 the step)
+        lda     #OT6_HALO_STEP
+h_count:
+        sta     $3f
+        ldy     OT6_HALO_AT
+        beq     :+
+        jmp     h_step
+:       lda     $71
+        sta     OT6_HALO_NEW
+        longa
+        ldy     AW_TOP
         lda     $0301,y                 ; the window: the top half's copies'
         and     #$00ff                  ;   first row (y - 2) ...
         sec
@@ -545,9 +666,13 @@ h_step: cpy     AW_END
         adc     #$0010
         tay
         shorta0
+        dec     $3f
+        beq     :+
         jmp     h_step
+:       sty     OT6_HALO_AT             ; the rest on the next frames
+        jmp     h_draw
 h_grant:
-        longa
+        longa                           ; every sprite counted: the room
         ldy     AW_TOP                  ; the top half: rows y - 2 .. y + 15
         lda     $0301,y
         and     #$00ff
@@ -561,12 +686,11 @@ h_grant:
         sta     AW_HI
         ldx     AW_LEVEL
         lda     f:Ot6HaloTopN-1,x
-        and     #$00ff
-        sta     AW_NMAX
-        stz     AW_X
-        jsr     Ot6HaloHalf
+        jsr     Ot6HaloRoom
+        sta     OT6_HALO_TOP            ; (and OT6_HALO_BOT, set next)
+        lda     #$0000
         ldy     AW_BOT                  ; the bottom half: rows y .. y + 16
-        beq     h_out
+        beq     :+
         lda     $0301,y
         and     #$00ff
         sta     AW_LO
@@ -575,10 +699,48 @@ h_grant:
         sta     AW_HI
         ldx     AW_LEVEL
         lda     f:Ot6HaloBotN-1,x
-        and     #$00ff
+        jsr     Ot6HaloRoom
+:       shorta
+        sta     OT6_HALO_BOT
+        lda     OT6_HALO_NEW
+        sta     OT6_HALO_END
+        stz     OT6_HALO_AT             ; and the next count starts over
+        stz     OT6_HALO_AT+1
+h_draw: shorta0
+        ; sprites the frame has gained since the count, or since its fewest
+        ; after it (one gone and another come is a new one): each may be a
+        ; 16x16 on these lines, so each takes a copy's room (2 slivers) at
+        ; once
+        lda     $71
+        cmp     OT6_HALO_NEW
+        bcs     :+
+        sta     OT6_HALO_NEW
+:       sec
+        sbc     OT6_HALO_END
+        bcs     :+
+        lda     $71
+        sta     OT6_HALO_END
+        lda     #$00
+:       sta     $3f
+        lda     OT6_SCRIPTBUSY          ; and while a battle script moves
+        beq     :+                      ;   sprites about, two more: one may
+        inc     $3f                     ;   come onto these lines between
+        inc     $3f                     ;   two counts
+:
+        ldx     AW_LEVEL
+        lda     f:Ot6HaloTopN-1,x       ; the copies wanted,
         sta     AW_NMAX
-        lda     #OT6_HALOBOT
-        sta     AW_X
+        lda     OT6_HALO_TOP            ;   and the room
+        ldx     #$0000                  ; the top half's run
+        ldy     AW_TOP
+        jsr     Ot6HaloHalf
+        ldy     AW_BOT
+        beq     h_out
+        ldx     AW_LEVEL
+        lda     f:Ot6HaloBotN-1,x
+        sta     AW_NMAX
+        lda     OT6_HALO_BOT
+        ldx     #OT6_HALOBOT
         jsr     Ot6HaloHalf
 h_out:  shorta0
         ply
@@ -592,13 +754,16 @@ Ot6Band16:
         .byte   I >> 4
         .endrepeat
 
-; one half: y = its entry * 4, rows AW_LO..AW_HI (inclusive) its copies
-; cover, AW_NMAX copies wanted from Ot6HaloOff index AW_X.  The fullest band
-; those rows touch sets how many fit (2 slivers each, 34 a line); those are
-; placed and their slivers added to the bands.  a16/i16.  clobbers a, x, y.
-.proc Ot6HaloHalf
+; the room one half has: rows AW_LO..AW_HI (inclusive) are those its copies
+; cover, a (low byte) the copies it wants.  Out: a = the copies the fullest
+; band those rows touch has room for (2 slivers each, 34 a line; 0-17), and
+; the slivers of those it will take added to the bands, for the other half.
+; a16/i16.  clobbers x.
+.proc Ot6HaloRoom
         .a16
         .i16
+        and     #$00ff
+        sta     AW_NMAX
         lda     AW_LO                   ; bands: 16 lines each
         lsr     a
         lsr     a
@@ -633,26 +798,12 @@ Ot6Band16:
         bcs     :+
         lda     #$0000
 :       lsr     a
+        pha                             ; the room
         cmp     AW_NMAX
         bcc     :+
         lda     AW_NMAX
-:       sta     AW_NMAX                 ; the copies that fit
-        beq     @none
-        asl     a
-        clc
-        adc     AW_X
-        sta     AW_ENDX
-        lda     $71                     ; (count what Ot6HaloCopies places)
-        and     #$00ff
-        pha
-        jsr     Ot6HaloCopies
-        lda     $71
-        and     #$00ff
-        sec
-        sbc     $01,s
-        asl     a                       ; slivers a line gained
+:       asl     a                       ; the copies' slivers
         sta     AW_SUM
-        pla
         ldx     AW_B0
 :       lda     AW_HIST,x               ; (a byte count: the add never
         clc                             ;   carries into the next band's)
@@ -661,11 +812,14 @@ Ot6Band16:
         cpx     AW_B1
         inx
         bcc     :-
-@none:  rts
+        pla
+        rts
 .endproc
 
-; append copies of the OAM entry at y (entry * 4) at Ot6HaloOff's offsets
-; [AW_X, AW_ENDX), at $71 onward, stopping short of entry 112.
+; one half drawn: y = its entry * 4, a = its room, AW_NMAX (byte) the copies
+; it wants, x = 0 for the top half or OT6_HALOBOT, $3f the sprites gained
+; since the count.  The copies of the OAM entry at y are appended at $71
+; onward, stopping short of entry 112.
 ;
 ; Characters are small (16x16) sprites well inside the screen, so the high
 ; table (x bit 8, size) is all zeroes for them and for their copies, and
@@ -673,12 +827,40 @@ Ot6Band16:
 ; high-table writes.  An entry that is large, has x bit 8 set or sits within
 ; three pixels of either edge (where a pixel's shift could wrap x) gets no
 ; copies rather than a slower path.  With x in 3..252 and y below $97, a
-; copy's position is one 16-bit add of (dy << 8) + dx to (y << 8) | x.
+; copy's position is one 16-bit add of (dy << 8) + dx to (y << 8) | x.  The
+; copies are written straight (ot6_halo_copy, jumped into at the count).
 ;
-; a16/i16, db=$7e.  clobbers a, x, y.
-.proc Ot6HaloCopies
-        .a16
+; a8 (b = 0)/i16, db=$7e.  clobbers a, x, y.
+.macro ot6_halo_copy N, OFS
+        lda     AW_XY
+        clc
+        adc     #OFS
+        sta     $0300+4*N,y             ; x, y
+        lda     AW_TA
+        sta     $0302+4*N,y             ; tile, attr
+.endmacro
+
+.proc Ot6HaloHalf
+        .a8
         .i16
+        sec
+        sbc     $3f
+        bcc     @none
+        beq     @none
+        cmp     AW_NMAX
+        bcc     :+
+        lda     AW_NMAX
+:       sta     AW_NMAX                 ; the copies to draw, 1-6,
+        lda     #112                    ;   as far as entry 111 (112 on are
+        sec                             ;   not ours to fill)
+        sbc     $71
+        bcc     @none
+        beq     @none
+        cmp     AW_NMAX
+        bcs     :+
+        sta     AW_NMAX
+:       stx     AW_X
+        longa
         tya
         lsr     a
         lsr     a
@@ -692,52 +874,71 @@ Ot6Band16:
         and     #$0003
         tax
         lda     f:Ot6HiX,x              ; x bit 8 | size: both must be clear
-        and     #$00ff
-        sta     AW_Y
-        asl     a
-        ora     AW_Y
         and     AW_HB
-        bne     @done                   ; large or x >= 256: no halo
+        and     #$00ff
+        bne     @wide                   ; large or x >= 256: no halo
         lda     $0300,y                 ; (y << 8) | x
         sta     AW_XY
         and     #$00ff
         cmp     #$0003
-        bcc     @done                   ; at an edge: no halo
+        bcc     @wide                   ; at an edge: no halo
         cmp     #$00fd
-        bcs     @done
+        bcs     @wide
         lda     $0302,y
         sta     AW_TA                   ; tile | attr: copied as they are
+        lda     AW_NMAX
+        and     #$00ff
+        asl     a
+        clc
+        adc     AW_X
+        tax                             ; the run, and how much of it
         lda     $71
         and     #$00ff
         asl     a
         asl     a
         tay                             ; the first destination * 4
-        ldx     AW_X
-@copy:  cpx     AW_ENDX
-        bcs     @end                    ; this half's copies all placed
-        cpy     #$01c0
-        bcs     @end                    ; entries 112+ are not ours to fill
-        lda     AW_XY
-        clc
-        adc     f:Ot6HaloOff,x
-        sta     $0300,y                 ; x, y
-        lda     AW_TA
-        sta     $0302,y                 ; tile, attr
-        iny
-        iny
-        iny
-        iny
-        inx
-        inx
-        bra     @copy
-@end:   tya
-        lsr     a
-        lsr     a
-        shorta
-        sta     $71                     ; the next free entry
-        longa
-@done:  rts
+        jmp     (.loword(Ot6HaloRunTbl)-2,x)
+@wide:  shorta0
+@none:  rts
 .endproc
+
+; a level uses the first n of its half's run, in OAM order.  The top half's
+; move up only, the bottom half's down only (see the block comment).
+        .a16
+        .i16
+Ot6HaloTop6:
+        ot6_halo_copy 5, $ff01          ; up-right
+Ot6HaloTop5:
+        ot6_halo_copy 4, $feff          ; up-left
+Ot6HaloTop4:
+        ot6_halo_copy 3, $fe00          ; two up
+Ot6HaloTop3:
+        ot6_halo_copy 2, $ff00          ; up
+Ot6HaloTop2:
+        ot6_halo_copy 1, $0001          ; right
+Ot6HaloTop1:
+        ot6_halo_copy 0, $ffff          ; left
+Ot6HaloRunEnd:
+        shorta0
+        lda     AW_NMAX
+        clc
+        adc     $71
+        sta     $71                     ; the next free entry
+        rts
+        .a16
+Ot6HaloBot3:
+        ot6_halo_copy 2, $0100          ; down
+Ot6HaloBot2:
+        ot6_halo_copy 1, $0001          ; right
+Ot6HaloBot1:
+        ot6_halo_copy 0, $ffff          ; left
+        bra     Ot6HaloRunEnd
+        .a8
+
+Ot6HaloRunTbl:
+        .addr   Ot6HaloTop1, Ot6HaloTop2, Ot6HaloTop3, Ot6HaloTop4, Ot6HaloTop5, Ot6HaloTop6
+OT6_HALOBOT = * - Ot6HaloRunTbl
+        .addr   Ot6HaloBot1, Ot6HaloBot2, Ot6HaloBot3
 
 ; copies a half at 1/2/3 BP (before the budget)
 Ot6HaloTopN:
@@ -745,22 +946,9 @@ Ot6HaloTopN:
 Ot6HaloBotN:
         .byte   2, 3, 3
 
-; x-bit-8 mask for an entry's position within its high-table byte (its size
-; bit is the next one up)
+; x-bit-8 and size bits for an entry's position within its high-table byte
 Ot6HiX:
-        .byte   $01, $04, $10, $40
-
-; halo offsets as 16-bit (dy << 8) + dx deltas to (y << 8) | x; a level
-; uses the first n of its half's run.  The top half's move up only, the
-; bottom half's down only (see the block comment).
-Ot6HaloOff:
-        .word   $ffff, $0001            ; top: left, right
-        .word   $ff00                   ;   up
-        .word   $fe00                   ;   two up
-        .word   $feff, $ff01            ;   up-left, up-right
-OT6_HALOBOT = * - Ot6HaloOff
-        .word   $ffff, $0001            ; bottom: left, right
-        .word   $0100                   ;   down
+        .byte   $03, $0c, $30, $c0
 
 ; intensity over the 8-step pulse: a triangle
 Ot6AuraTri:

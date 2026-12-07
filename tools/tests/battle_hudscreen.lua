@@ -19,10 +19,9 @@
 -- scroll veil's case), frames with a numeral on a monster.
 -- Mutants (configure.py): numline (the numeral not held above its line;
 -- the seam @numline) goes red here at the invariant (hudscreen_numline).
--- hudscroll (the scroll veil's two loads dropped; the seam @flushscroll) is
--- registered red on the Vargas leg (vargas_hudscroll), where the Cirpius's
--- scroll is met; the guards' beams scroll bg3 too, but this fight's red run
--- is numline's.  A hit on five or more targets has its own suite
+-- hudscroll (the scroll veil's two loads dropped; the seam @flushscroll) has
+-- battle_hudscroll, where every hit is critical and scrolls bg3 in 8x8 mode;
+-- the guards' beams scroll it in 16x16 mode, which another test veils.  A hit on five or more targets has its own suite
 -- (battle_massnum, mutant masslift).
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"

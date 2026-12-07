@@ -302,7 +302,8 @@ local function runeModel(s, boost)
   local cells = {}
   for c = 0, 7 do cells[c] = "FF" end
   for k, row in ipairs(m.rows) do
-    cells[k - 1] = string.format("%02X.%02X.02", row[1], row[2])
+    -- (the target cursor: his own for Runic, Fight's for a row that swings, #582)
+    cells[k - 1] = string.format("%02X.%02X.%02X", row[1], row[2], row[1] == RUNE_RUNIC and 0x02 or 0x41)
   end
   m.cells = table.concat(cells, " ", 0, 7)
   return m

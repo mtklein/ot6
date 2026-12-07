@@ -174,6 +174,7 @@
         sta     f:$7e0000+OT6_BOXOFS    ; #570: no name box is centred yet
                                         ;   (field ram held junk here, which
                                         ;   would split the hdma #2 table)
+        sta     f:$7e0000+OT6_BOXHIDE   ; nor is one opening
         sta     f:$7e0000+OT6_PIPCUR    ; #544: the retired live cell's words
         sta     f:$7e0000+OT6_PIPPREV   ;   held the field's junk into the
         sta     f:$7e0000+OT6_PIPCELL   ;   battle, and v0.45's painter blanked
@@ -188,6 +189,12 @@
         inx                             ; zeroed above), read before written
         cpx     #$0022                  ; after power-on (uninit_waivers.txt)
         bcc     @clr3
+        ldx     #$0000          ; #583: no line drawn, nothing staged yet
+@clr4:  sta     f:$7e0000+OT6_LK,x
+        inx
+        inx
+        cpx     #OT6_LK_SIZE
+        bcc     @clr4
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr
                                         ;   loop covered them)
@@ -726,8 +733,13 @@ ended:  jml     Ot6BladeEnd     ; the stance ends, and a RunicBlade with it
 ; called from FightAttack right after the vanilla swing count lands in
 ; $3a70 (1, or 7 with offering). swings alternate hands and empty-hand
 ; swings whiff, so +2 swings per pending bp = +1 real hit for a
-; one-weapon character, and a genji-glove pair swings both hands
-; again, doubling the bonus as it doubles everything else.
+; one-weapon character.  With two weapons (a Genji Glove, Crusader's rank 5)
+; the added swings are the first hand's alone (#587; owner, 2026-12-04: "boost
+; the first hand, but the shield hand doesn't get boosts"): the off hand keeps
+; vanilla's swings (one, or the Offering's four) and sits the added pairs out
+; as an empty hand does (OT6_EXTRASW, Ot6SwingPower below).  Which weapon that
+; is is the player's, by the hand they equip it in.  Capture and Mug (Cmd_06)
+; run here too, so the rule is theirs; so is a Mimic's copy of any of them.
 ;
 ; A Rage never swings extra (owner ruling, "boost pays once"): its boost
 ; bought the coin's certainty (Ot6RageCoin, OT6_RAGETIER) and nothing else.
@@ -775,8 +787,36 @@ spend:  asl                     ; two swings per bp
         clc
         adc     $3a70
         sta     $3a70
+        lda     OT6_BOOST_REVEALED,x
+        asl
+        sta     OT6_EXTRASW     ; #587: the last 2 * bp passes are the boost's
         jsl     Ot6PassesAdded  ; #545: passes stay on the aim (ot6_passes.asm)
 done:   rtl
+.endproc
+
+; [ a weapon swing's battle power, 0 for a swing the off hand sits out (#587) ]
+;
+; jsl from ExecAttack for its `lda $11a6`, right after _c2299f loaded the
+; swinging hand; the caller's `jeq` skips a pass with no power, as it does an
+; empty hand's.  The off hand sits out the passes a boost added while the
+; first hand holds a weapon ($3b68, its battle power, is 0 for an empty hand
+; or a shield beside one); a weapon held alone takes the boost in either hand.
+; Passes alternate, $3a70 even = the left hand.
+; a8/i8, db=$7e, x = the attacker.  out: A and Z.  preserves X and Y.
+.proc Ot6SwingPower
+        .a8
+        lda     $3a70
+        cmp     OT6_EXTRASW
+        bcs     @full           ; one of vanilla's passes (or no Fight's boost)
+        lsr
+        bcs     @full           ; the first hand's
+        lda     $3b68,x
+        beq     @full           ; no weapon there: the other is the only one
+@offhand:                       ; (mutant_rom.py's seam: the load)
+        lda     #$00
+        rtl
+@full:  lda     $11a6
+        rtl
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -815,8 +855,8 @@ done:   rtl
 ;            ot6_memory.inc for the numbers and the logs.
 ;   how much -- the whole bank, capped at 3 because Ot6Boost caps every spend
 ;            at 3 while the bank caps at 5.  Three pips is +6 swings, so 4
-;            landed hits with one weapon and 8 with a Genji pair -- four or
-;            eight shield-chip opportunities off one provoked swing.  It
+;            landed hits with one weapon and 5 with a Genji pair (#587) --
+;            four or five shield-chip opportunities off one provoked swing.  It
 ;            costs BP and no MP: Fight is free, Ot6BoostDmg exempts command
 ;            $00/$06 from the damage multiplier, and Ot6AbilityCost and
 ;            Ot6QueueFold both ran at queue time, long before this.
@@ -1471,6 +1511,47 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         ora     #$80            ; the "recheck enabled magic" request
         sta     $3204,x
         rtl
+.endproc
+
+; [ a character loses the turn: the points raised for it go back ]
+;
+; jsl from CancelAction (battle_main.asm), where vanilla closes the window of
+; a character who cannot act, after each action's animation: fallen,
+; petrified, a zombie, asleep, muddled, berserk, held (Seize), charmed,
+; hidden or thrown out of the fight, or whose Control ended.  Points raised
+; with R and no command chosen had nobody to take them back, so a character
+; felled at the open window kept the glow and the arrow, and after a revive
+; the next command opened already boosted.  The bank never paid for them
+; (Ot6ActionEnd charges it), so dropping the pending boost returns every one;
+; a Makeup's gift is raised again when the window next opens (Ot6UnctlClear).
+; Left alone:
+;   * a command already chosen (Ot6CommittedSlot: in the command list or the
+;     confirm ring; a Jump in the air among them).  Its tier was bought with
+;     these points.  A fall, a petrify or a sleep empties the list before
+;     this runs (RemoveAllActions, AfterAction2), so a command lost that way
+;     is no longer committed and its points go back here too;
+;   * the character's own action still resolving (OT6_BPMARK's begun bit: the
+;     caster a counter or a reflected spell fells): Ot6ActionEnd charges it.
+;
+; a8, either index width; x = the character's entity offset; db=$7e.
+; Preserves x and y; clobbers a.
+.proc Ot6LostTurn
+        .a8
+        lda     OT6_BOOST_REVEALED,x
+        beq     @out
+        php
+        longi
+        .i16
+        txa
+        lsr                     ; the character slot
+        jsr     Ot6CommittedSlot
+        bcs     @keep
+        lda     f:Ot6CharBitTbl,x
+        and     f:$7e0000+OT6_BPMARK
+@begun: bne     @keep           ; (mutant_rom.py's seam: +0 the bne)
+        jsl     Ot6KeepBoost
+@keep:  plp
+@out:   rtl
 .endproc
 
 ; [ a command with no boost reward: the boost raised for it is dropped ]

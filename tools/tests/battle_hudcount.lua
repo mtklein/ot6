@@ -26,6 +26,15 @@
 -- before the Floating Continent.  It shows the two-numeral tile drawn and
 -- exercises the change path (a new count uploads a new tile).  It is a
 -- mechanism check of the drawing, not play.  Screenshot hudcount_11_synthetic.
+--
+-- And a SYNTHETIC one, v0.57's review: uploads are held while a dialogue
+-- window is up ($64D5), and the count goes 11, 10, 11 under the hold
+-- (declared, as above).  The 10's upload had been asked for and stood; it
+-- landed after the hold, and since #583 an unchanged line is not rebuilt, so
+-- the monster showed 10 for good.  RULE held: on 60 frames the line shows
+-- after the hold, its tile is 11's, and 11 is on the screen.  Mutant
+-- shieldwant (configure.py: the wanted count written only when it differs) red
+-- there.
 
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -95,6 +104,31 @@ local function check(n, tag)
     string.format("%s: the tile for %d is not the tile for 6", tag, n))
 end
 
+-- the held case: the count written by frame from the hold's start, the hold
+-- (w7e64d5, a dialogue window's latch, which the flush uploads no tile under)
+-- over the two changes, then every frame the line shows
+local HELD = { on = false, f = 0, n = 0, bad = 0, seen = 0 }
+emu.addEventCallback(function() if HELD.on then H.requestRender() end end, emu.eventType.startFrame)
+emu.addEventCallback(function()
+  if not HELD.on or HELD.n >= 60 then return end
+  HELD.f = HELD.f + 1
+  local bg3 = (H.readByte(0x898D) & 4) ~= 0
+  if HELD.f == 1 then H.writeByte(0x64D5, 1); H.writeByte(SHIELD_CUR + slot * 2, 10)
+  elseif HELD.f == 10 then
+    HELD.asked = (H.readByte(0xEDCC) >> slot) & 1 == 1 and tostring(H.readByte(0xEDC6 + slot)) or "nothing"
+    H.writeByte(SHIELD_CUR + slot * 2, 11)
+  elseif HELD.f == 20 then H.writeByte(0x64D5, 0)
+  elseif HELD.f > 24 and lineDrawn(slot) and H.frameDrawn() and bg3 and HELD.bg3 then   -- (bg3 on this frame and the last)
+    HELD.n = HELD.n + 1
+    local addr, word = line(slot)
+    if hex(tileBytes(word & 0xFF)) ~= hex(romTile(11)) then HELD.bad = HELD.bad + 1 end
+    for _, m in ipairs(H.hudFind(emu.getScreenBuffer(), emu.getScreenSize().width, H.hudTemplate(word), 159)) do
+      if math.abs(m[1] - (addr & 31) * 8) <= 1 then HELD.seen = HELD.seen + 1; break end
+    end
+  end
+  HELD.bg3 = bg3
+end, emu.eventType.endFrame)
+
 H.run({ maxFrames = 40000 }, {
   H.waitFrames(350),
   H.repeatN(5, { H.pressButtons({ "start" }, 8), H.waitFrames(25) }),
@@ -148,4 +182,19 @@ H.run({ maxFrames = 40000 }, {
   end, 600, "the slot's cell holds the tile for 11", 1),
   H.waitFrames(4),
   H.call(function() check(11, "11_synthetic") end),
+
+  -- SYNTHETIC: a count that changes and changes back while uploads are held
+  -- (see the header)
+  H.call(function() HELD.on = true end),
+  H.waitUntil(function() return HELD.n >= 60 end, 400, "the line read on 60 frames after the hold", 1),
+  H.call(function()
+    H.log(string.format("[hudcount] held: the count 11, 10, 11 while uploads were held (asked for %s); then the line "
+      .. "shown on %d frames, %d of them with another count's tile; 11's digits found on the screen on %d",
+      HELD.asked, HELD.n, HELD.bad, HELD.seen))
+    H.assertEq(HELD.asked, "10", "control: the change to 10 asked for its tile, and the hold kept it waiting")
+    H.assertEq(HELD.bad, 0, "RULE held: no frame after the hold shows another count than the 11 the monster has")
+    H.assertEq(HELD.seen, HELD.n, "RULE held: the 11 is on the screen on every one")
+  end),
+  H.call(function() check(11, "11_held") end),
+  H.waitFrames(2),
 })

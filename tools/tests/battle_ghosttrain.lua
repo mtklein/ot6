@@ -36,6 +36,20 @@ local STATE = "build/states/train_b68_entry.mss.lua"
 
 local TRAIN = 0x106
 
+-- No member takes Muddle (DECLARED, the battle's own immunity mask, $331D bit 5 clear).  Evil Toot's status is a
+-- draw, and a muddled member's action is the engine's: on v0.57's line CYAN used Slash in the outside case's window.
+-- Slash takes half the target's HP and the Broken doubling makes that all of it, whatever HP is held ("cmd=07
+-- atk=02 dmg=1300 hp=2600 brk=14", then 2600 -> 0).  v0.56's ROM does the same (build/attempts/wt/v057-rc/
+-- ghosttrain_red.log, logs/slashb_v056.log, logs/slashb_v057.log).
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for s = 0, 3 do
+    if H.readByte(0x3ED8 + s * 2) ~= 0xFF and (H.readByte(0x331D + s * 2) & 0x20) ~= 0 then
+      WRITE.byte(0x331D + s * 2, H.readByte(0x331D + s * 2) & 0xDF)
+    end
+  end
+end, emu.eventType.endFrame)
+
 -- The cap: its run ended at f34,113 on the merged ROM (wt/v051-tg-wob1), and at f72,927 on wt/v053-whelk-vanilla's
 -- replay, whose draw gave the train its ordinary turns (the count toward the toot) rarely: its monster timer stood at
 -- 15 or more on most of its turns, so Acid Rain's block took them (the unbroken case's arming took 15 of its turns;

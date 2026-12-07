@@ -1092,7 +1092,7 @@ GAU's fangs (a Dagger):
 |---|---|---|---|
 | Anguiform | `$003A` | 2 · katana | a slippery eel, cut by Cyan's blade |
 | Actaneon | `$005E` | 2 · blunt | a shelled crustacean, cracked by Sabin's fists |
-| Aspik | `$0059` | 2 · dagger | a constrictor, bitten through by Gau's fangs |
+| Aspik | `$0059` | 2 · dagger\|blunt | a constrictor, beaten by Gau's bare hands (#581) or opened by a claw |
 
 Vanilla bits are kept (dead or level-locked for this party, live for a
 later party that carries the element); class chips ignore the
@@ -1602,16 +1602,17 @@ Same three, straight from the deck.
 | AirForce | 8 | bolt, water + ranged |
 | Laser Gun | 3 | bolt, water + ranged |
 | MissileBay | 3 | bolt, water + ranged |
-| Speck | 1 | bolt, water + any weapon class |
+| Speck | 1 | any weapon class |
 
-(Decoded, not recalled: all four parts share one vanilla byte —
-`monster_prop.dat` +25 = **`$84` = bolt|water** on `$113`, `$145`, `$147`
+(Decoded, not recalled: in vanilla all four parts share one byte —
+`monster_prop.dat` +25 = `$84` = bolt|water on `$113`, `$145`, `$147`
 and `$146` alike, with +23/+24 both `$00`, so the assembly absorbs and
-nulls nothing. The Speck's row is the one that differs: it is
-bolt|water-weak like the rest, but the authored answer is still one
-shield and any weapon class (all six: with Intangir, the one row
-whose count of weapon weaknesses the six-class split changed), because
-the Speck's purpose is to absorb spells.)
+nulls nothing. The Speck's row is the one that differs. Its purpose is to
+absorb spells (+30 bit 1, a monster's Runic, standing from the launch), so
+its +25 is `$00` here: with vanilla's byte a Bolt fed it, took its shield
+and announced "Weak against bolt" (v0.57). The answer is one shield and any
+weapon class: all six, with Intangir the one row whose count of weapon
+weaknesses the six-class split changed. `battle_speck`.)
 
 - **Telegraph:** the missile bay racks and locks → **Launcher**
   barrage. Breaking the *bay* cancels it; breaking the body does not.
@@ -1650,7 +1651,7 @@ the Speck's purpose is to absorb spells.)
   Launcher's hits fall at random: on the damage run it took 75% of
   TERRA's HP and 96% of EDGAR's and missed LOCKE
   (`build/attempts/wt/v052-tg-wob3/H-dmg2/`).
-- **Break story:** kill both pods and it deploys the Speck, which
+- **Break story:** kill the Laser Gun and it deploys the Speck, which
   absorbs every spell you cast. That is vanilla behaviour and is
   preserved whole ✦. The answer is the Speck's single shield: any
   weapon in the game breaks it instantly, and the ×2 window then kills

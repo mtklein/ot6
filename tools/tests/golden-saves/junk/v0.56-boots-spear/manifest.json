@@ -1,0 +1,12 @@
+{
+  "schema": "ot6.sram-checkpoint/v1",
+  "payload": "battery.sram",
+  "slot": 3,
+  "persistent_layout": "ot6-codex-o8-v1",
+  "size": 32768,
+  "sha256": "3ed1ca94c9615853633aca381d400cebd58c28f5a4598be6b3b8f34dbf36efd9",
+  "provenance": "a synthetic fixture for the Dragoon Boots' spear permit's end (#588), not a release save: golden-saves/v0.56/wor-kt-plates-v1 with slot 3's LOCKE in the Dragoon Boots holding a Gold Lance, CELES in them holding a Trident in her left hand, and GOGO in a Merit Award holding a Partisan, and the slot's checksum; nothing else differs (tools/golden_saves.py synthetic rebuilds it)",
+  "golden": {
+    "esper": "signed"
+  }
+}

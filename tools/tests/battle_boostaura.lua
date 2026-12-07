@@ -14,9 +14,16 @@
 --     copies against a per-16-line-band sliver budget (fullest band + 2n <=
 --     34; lines from $97 down are left alone), so what a frame owes depends
 --     on the draw (which monsters, where they stand, who is in the party).
---     This suite computes the owed count from that frame's own OAM by the
---     rule (expectedCopies), asserts the frame has exactly that many, and
---     that the copies never take a line above $97 past 34 slivers;
+--     The ROM counts the bands a few sprites a frame (#583) and draws by the
+--     last finished count, so this suite computes the owed count from each
+--     frame's own OAM by the rule (expectedCopies), keeps the last SPAN
+--     frames' (two counts: at most 33 groups of sprites, 3 a frame), and
+--     asserts that a frame never has more copies than the rule granted on
+--     one of them, has exactly the rule's count once the sprites have stood
+--     still that long with no battle script running (one that runs keeps a
+--     copy's room free a half), and that the copies never take a line above $97 past
+--     34 slivers on any frame of the menu's, nor in the action but for one
+--     sprite thrown there between two counts;
 --     battle_auraband is the mechanism test that crowds the lines on
 --     purpose.
 -- With no boost pending both are absent: two body sprites, and colour 1 is
@@ -34,6 +41,7 @@ local PRISTINE = 0x7E81AD                  -- w7e81ad: unaltered char palettes
 local FLOOR = 0x97                      -- the budget stops here (FF6 overflows lines below it on purpose)
 local TOPN, BOTN = { 2, 3, 6 }, { 2, 3, 3 } -- Ot6HaloTopN, Ot6HaloBotN: copies a half wants at 1/2/3 BP
 local actor
+local stillSeen = 0                        -- frames held to the rule's exact count: some must be
 local copiesSeen = 0                       -- halo copies seen over the run: the halo must show somewhere
 local function pend(s) return H.readByte(0x3e9d + s * 2) end
 -- the actor's Fight row, and a menu step that presses `btn()` (tapped: 4
@@ -193,8 +201,33 @@ local function snap()
     local over = all[l] - math.max(34, own[l])
     if over > worst then worst, wl = over, l end
   end
+  local others = 0                         -- the frame's own sprites ($71's count)
+  for i = 8, 111 do if not copy[i] and e[i].y < 0xe0 then others = others + 1 end end
   return { n = n + ncopy, want = nt and (2 + nt + nb) or nil, level = level,
-           over = worst, overLine = wl }
+           over = worst, overLine = wl, others = others, busy = H.readByte(0x57BF) ~= 0 }  -- OT6_SCRIPTBUSY
+end
+
+-- the last SPAN frames' owed counts at the boost now pending, newest last:
+-- what a standing count may have been made from
+local SPAN = 24
+local recent, cur = {}, nil
+emu.addEventCallback(function()
+  if actor == nil or not H.battleActive() or pend(actor) == 0 then recent, cur = {}, nil return end
+  cur = snap()
+  if recent[1] and recent[1].level ~= cur.level then recent = {} end
+  recent[#recent + 1] = cur
+  if #recent > SPAN then table.remove(recent, 1) end
+  local top, steady = 0, true
+  for _, f in ipairs(recent) do
+    top = math.max(top, f.want or 0)
+    if f.want ~= cur.want or f.others ~= cur.others or f.busy then steady = false end
+  end
+  cur.top, cur.steady = top, steady and #recent == SPAN
+end, emu.eventType.endFrame)
+-- does a frame's count follow the rule?  (nil: a body is out of OAM)
+local function granted(f)
+  if f.want == nil then return nil end
+  return f.n <= f.top and (not f.steady or f.n == f.want)
 end
 
 -- sample `n` frames; returns per-frame body counts and colour-1 values
@@ -202,9 +235,9 @@ local samples
 local function sample(n)
   return H.repeatN(n, {
     H.call(function()
-      local f = snap()
+      local f = cur or snap()
       samples[#samples + 1] = { n = f.n, want = f.want, over = f.over, overLine = f.overLine,
-        c1 = colour1(actor), pend = pend(actor), bp = bp(actor) }
+        top = f.top or 2, steady = f.steady, c1 = colour1(actor), pend = pend(actor), bp = bp(actor) }
     end),
     H.waitFrames(1),
   })
@@ -234,12 +267,14 @@ end
 local function checkLevel(level, what)
   return H.call(function()
     local row, seen, distinct = nil, {}, 0
-    local lo, hi, short = 99, 0, 0
+    local lo, hi, short, still = 99, 0, 0, 0
     for k, s in ipairs(samples) do
       H.assertEq(s.pend, level, what .. ": pending boost held (frame " .. k .. ")")
       H.assertEq(s.want ~= nil, true, string.format("%s: both body sprites are in OAM (frame %d)", what, k))
-      H.assertEq(s.n, s.want, string.format("%s: body sprites + halo copies at %d BP, as the scanline "
-        .. "budget grants them from this frame's OAM (frame %d)", what, level, k))
+      H.assertEq(granted(s), true, string.format("%s: body sprites + halo copies at %d BP as the scanline "
+        .. "budget grants them (frame %d: %d; this frame's OAM grants %d, the last %d frames' up to %d, %s)",
+        what, level, k, s.n, s.want, SPAN, s.top, s.steady and "steady" or "moving"))
+      if s.steady then still = still + 1 end
       H.assertEq(s.over, 0, string.format("%s: the copies keep every line above $%02X inside 34 slivers "
         .. "(frame %d, line %d)", what, FLOOR, k, s.overLine))
       copiesSeen = copiesSeen + (s.n - 2)
@@ -256,9 +291,10 @@ local function checkLevel(level, what)
       error(string.format("%s: the glow does not pulse at %d BP (one colour over %d frames)",
         what, level, #samples), 0)
     end
-    H.log(string.format("[aura] %s: %d BP, %d..%d sprites (the budget granted exactly that every frame; "
-      .. "%d of %d frames trimmed from the uncrowded %d), %d outline colours",
-      what, level, lo, hi, short, #samples, 2 + TOPN[level] + BOTN[level], distinct))
+    stillSeen = stillSeen + still
+    H.log(string.format("[aura] %s: %d BP, %d..%d sprites (within the budget every frame, exactly its count on "
+      .. "the %d steady ones; %d of %d frames trimmed from the uncrowded %d), %d outline colours",
+      what, level, lo, hi, still, short, #samples, 2 + TOPN[level] + BOTN[level], distinct))
   end)
 end
 
@@ -394,22 +430,27 @@ H.run({ maxFrames = 40000 }, {
   startSample(),
   H.driveUntil(function() return bp(actor) == 0 end, 1200, {
     H.call(function()
-      local f = snap()
+      local f = cur or snap()
       samples[#samples + 1] = { n = f.n, want = f.want, over = f.over, overLine = f.overLine,
-        c1 = colour1(actor), pend = pend(actor) }
+        top = f.top or 2, steady = f.steady, c1 = colour1(actor), pend = pend(actor) }
     end),
   }, "the boosted Fight charges its 3 BP"),
   H.call(function()
-    local held, exact, bad = 0, 0, nil
+    local held, exact, bad, late = 0, 0, nil, 0
     for k, s in ipairs(samples) do
       if s.pend == 3 then
         held = held + 1
-        if s.want ~= nil and s.n == s.want and s.over == 0 then exact = exact + 1
-        else bad = bad or string.format("frame %d: %d sprites, the budget grants %s, %d slivers over on line %d",
-          k, s.n, tostring(s.want), s.over or -1, s.overLine or -1) end
+        -- an attack can throw a sprite onto the halo's lines between two
+        -- counts (measured: one 16x16, 2 slivers, 6 frames in 54,000): at
+        -- most that, for at most one count's frames
+        local passing = not s.steady and s.over == 2 and s.want ~= nil and late < SPAN // 2
+        if passing then late = late + 1 end
+        if granted(s) and (s.over == 0 or passing) then exact = exact + 1
+        else bad = bad or string.format("frame %d: %d sprites, the budget grants %s (up to %d over %d frames), "
+          .. "%d slivers over on line %d", k, s.n, tostring(s.want), s.top, SPAN, s.over or -1, s.overLine or -1) end
       end
     end
-    H.log(string.format("[aura] boosted Fight: %d frames with 3 BP pending, %d of them with exactly the "
+    H.log(string.format("[aura] boosted Fight: %d frames with 3 BP pending, %d of them with "
       .. "copies the budget grants", held, exact))
     if held < 30 then error(string.format("only %d frames with 3 BP pending in the boosted action", held), 0) end
     -- (a frame with an actor body out of OAM -- want nil -- is not a halo frame: the pose the
@@ -436,6 +477,7 @@ H.run({ maxFrames = 40000 }, {
     -- some frame of the run wore a halo: a build with no halo owes the same 2 sprites only
     -- where every line is crowded, and no draw crowds every level's lines for the whole run
     H.assertEq(copiesSeen > 0, true, "the halo shows: copies were drawn in some frame of the run")
+    H.assertEq(stillSeen > 0, true, "some level frames stood still long enough to hold the count to the rule exactly")
     H.log(string.format("[aura] %d halo copies seen over the run's level frames", copiesSeen))
   end),
 })

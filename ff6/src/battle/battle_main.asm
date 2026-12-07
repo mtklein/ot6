@@ -1564,6 +1564,7 @@ _cancelcommand:
         jsr     ClearFlag0       ; clear flags in $3aa0
         cpx     #$08
         bcs     _09cd       ; return if a monster
+        jsl     Ot6LostTurn ; ot6: the points raised for no command go back
         txa
         lsr
         sta     $10         ; character index
@@ -3532,6 +3533,7 @@ _1610:  cpy     #$08
 
 FightAttack:
 _161b:  tyx
+Ot6FightCount:                          ; ot6 #582: (the bladeboost mutant)
         lda     $3c58,x
         lsr
         lda     #$01
@@ -3539,7 +3541,8 @@ _161b:  tyx
         lda     #$07
 @1626:  sta     $3a70
         jsl     Ot6FightBoost           ; ot6: boosted fight swings again
-        jsr     CheckTargetsPresent
+Ot6FightOn:                             ; ot6 #582: a blade row's swing joins
+        jsr     CheckTargetsPresent     ;   here (Ot6BladeCmd)
         jsr     _c23865
         lda     #$02
         trb     $b2
@@ -4217,14 +4220,50 @@ Cmd_0b:
 @195b:  tyx
         jsr     _c2298a
         jsl     Ot6RuneExec     ; ot6 #563: Runic is the first row of the Rune
-        bcs     :+              ;   Knight's list; carry set = a blade row or
+        bcs     Ot6BladeCmd     ;   Knight's list; carry set = a blade row or
                                 ;   Break Blade, run in bank F0 (no stance)
         lda     $3e4c,x     ; set $3e4c.2 (runic)
         ora     #$04
         sta     $3e4c,x
         jsl     Ot6RunicRaise   ; ot6: and boost buys the stance a duration
                                 ;   -- on reactive verbs, boost buys duration
-:       jmp     ExecSelfAttack
+        jmp     ExecSelfAttack
+
+; [ ot6 #582: a blade row (or Break Blade): its banner, then one Fight ]
+
+; A = 0: refused (Mute, the MP, a divine short of its boost): nothing swings,
+; and the action is Runic's own pass (the banner, the raised sword, the MP's
+; fizzle).  Otherwise the banner goes into the script and the action goes on
+; as a Fight at the body the player aimed at, from FightAttack's tail, past
+; the boost (it bought the blade's tier, not swings).  The row's price is
+; still staged ($3a4c): the Fight's first pass pays it before it lands.  No
+; raised sword in between: a blade turn is a Fight and its banner.  $3a7c
+; reads Fight while it swings, so a monster that answers a Fight answers this
+; one, and Runic again after it, for the Mimic's copy and the action's end.
+; $3a30, a refused row's aim again after its self pass, is what a Mimic's
+; copy of it is aimed at; a Fight leaves its own.  ot6_rune.asm, Ot6BladeSwing.
+Ot6BladeCmd:
+        cmp     #$00
+@bladego:                       ; (mutant_rom.py's seam: the beq)
+        beq     @refused
+        jsr     ShowAttackName
+        jsl     Ot6BladeSwing
+@bladeon:                       ; (and the jsr)
+        jsr     Ot6FightOn
+        lda     #$0b
+        sta     $3a7c
+        rts
+@refused:
+        longa
+        lda     $b8
+        pha                     ; the aim
+        shorta
+        jsr     ExecSelfAttack
+        longa
+        pla
+        sta     $3a30
+        shorta
+@done:  rts
 
 ; ------------------------------------------------------------------------------
 
@@ -6504,6 +6543,7 @@ _initanima:
         stz     $3a72       ; clear battle script command queue pointer
         stz     $3a70       ; clear number of attacks (0 = 1 attack)
         stz     OT6_PASSRETARGET ; ot6: and no passes OT6 added (ot6_passes.asm)
+        stz     OT6_EXTRASW     ; ot6 #587: nor swings a boost added
         longa
         stz     $3a32       ; clear pointer to battle script data
         stz     $3a34       ; clear counter for damage variables
@@ -8403,7 +8443,8 @@ ExecAttack:
         inc
         lsr
         jsr     _c2299f
-        lda     $11a6
+        jsl     Ot6SwingPower   ; ot6 #587: `lda $11a6`, or 0 for the off hand
+                                ;   on a swing a boost added
         jeq     @3275       ; jump if no damage
         lda     $b5
         cmp     #$06
@@ -9752,7 +9793,7 @@ TargetEffect_26:
 @3989:  clr_a
         lda     #$ff
         jsr     RandBit
-        sta     $3be0,y
+        jsl     Ot6WeakMove     ; ot6 #580: `sta $3be0,y`, drawn as it lands
         not_a
         sta     $3bcd,y
         jsr     RandBit
@@ -14637,8 +14678,8 @@ LoadItemProp:
         bcs     @5546
         longa_clc
         stz     $ee
-        jsl     Ot6EquipWord     ; equippable characters (ot6 #567: with
-        ldx     #$0006           ;   the Dragoon Boots' spears)
+        lda     f:ItemProp+1,x   ; equippable characters
+        ldx     #$0006
 @5533:  bit     $3a20,x     ; actor mask
         bne     @5539       ; branch if character can equip this item
         sec

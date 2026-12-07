@@ -1,13 +1,14 @@
 -- @suite savestate=gau_joined slow
--- battle_sixgau.lua -- GAU's own body is his fangs: his bare-handed Fight and
--- his raging plain attack carry Dagger, while SABIN's bare hand is Blunt
--- (#566, the regrouping of 2026-11-23).
+-- battle_sixgau.lua -- GAU's own body is Blunt: his bare-handed Fight and his
+-- raging plain attack carry it, as SABIN's bare hand does (#581, owner,
+-- 2026-12-04: "i think that should just be blunt like pummel"; v0.51-v0.56
+-- called them his fangs, Dagger).
 --
 -- Ot6WeaponClass (ot6_break.asm) loads a swing's class from the swinging
 -- hand's item through Ot6WeapClassTbl, where the empty hand ($FF) is Blunt.
 -- GAU is the exception: his empty hand, and either hand while he rages (his
 -- hands then hold the rage monster's graphics code, SetRage, not an item),
--- load OT6_CLS_FANG, Dagger.
+-- load OT6_CLS_FANG, Blunt.
 --
 -- Boots gau_joined (SABIN, CYAN and GAU on the Veldt; GAU joins bare-handed)
 -- and plays, through the real menus:
@@ -17,7 +18,7 @@
 --      others Defend;
 --   2. GAU picks Rage, and in its list a rage whose monster's hand code
 --      (MonsterProp+26, what SetRage puts in his hands) is not $FF and is
---      not a Dagger by the item table -- chosen from the rages he knows
+--      not Blunt by the item table -- chosen from the rages he knows
 --      ($1D2C) and the ROM, the d-pad steered to it by the list's cursor
 --      cells -- so the empty-hand rule and the item table would both give
 --      another class; the party Defends while he rages, until a plain attack
@@ -26,10 +27,10 @@
 -- Read at the ROM's own store: every write of the attack's class byte
 -- (OT6_ATKCLASS) made from inside Ot6WeaponClass, with the swinging entity,
 -- its hand's item and whether it rages.  Asserted:
---   a. GAU's bare-handed swings (hand $FF, not raging) each load Dagger $02;
+--   a. GAU's bare-handed swings (hand $FF, not raging) each load Blunt $04;
 --   b. SABIN's bare-handed swings (hand $FF) each load Blunt $04, which is
---      Ot6WeapClassTbl[$FF]: the same empty hand, the other class;
---   c. GAU's raging swings each load Dagger $02, with his hand holding the
+--      Ot6WeapClassTbl[$FF];
+--   c. GAU's raging swings each load Blunt $04, with his hand holding the
 --      rage's code, for which the item table says another class;
 --   d. every other swing seen loads its hand's Ot6WeapClassTbl byte.
 --
@@ -53,12 +54,13 @@
 --
 -- What it relies on other suites for: that a Dagger hit chips a Dagger-weak
 -- body (battle_sixchip); GAU's rows on and off the Veldt (battle_gaufight).
--- Mutants (build/attempts/wt/v051-six-classes/newsuites/): the GAU test
--- comparing against SABIN; the raging test removed.
+-- Mutant sixgau (configure.py: his body Dagger, the v0.56 class) red at a. or
+-- c., whichever swing the draw deals first; the test for GAU himself is
+-- tools/check_six_classes.py's.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/gau_joined.mss.lua"
 
-local DAGGER, BLUNT = 0x02, 0x04          -- the design: GAU's fangs, an empty hand
+local BLUNT = 0x04                        -- the design: GAU's own body, and an empty hand
 local SABIN, GAU = 0x05, 0x0B
 local CMD_FIGHT, CMD_RAGE = 0x00, 0x10
 local MENU, ACTOR, MSTATE, ST_RAGE = 0x7BCA, 0x62CA, 0x7BC2, 0x1E
@@ -120,7 +122,7 @@ local function arm()
 end
 
 -- the rage to pick: the first he knows whose monster's hand code is an item
--- of another class than Dagger.  The list shows the known rages in id order,
+-- of another class than Blunt.  The list shows the known rages in id order,
 -- two columns.  -> index in the list, species, code
 local function pickRage()
   local mp, tbl, k = H.sym("MonsterProp") & 0x3FFFFF, H.sym("Ot6WeapClassTbl") & 0x3FFFFF, 0
@@ -128,7 +130,7 @@ local function pickRage()
     if (H.readByte(0x1D2C + (sp >> 3)) >> (sp & 7)) & 1 == 1 then
       local code = H.readRomByte(mp + sp * 32 + 26)
       local cls = H.readRomByte(tbl + code)
-      if code ~= 0xFF and cls ~= DAGGER and cls ~= 0 then return k, sp, code end
+      if code ~= 0xFF and cls ~= BLUNT and cls ~= 0 then return k, sp, code end
       k = k + 1
     end
   end
@@ -272,11 +274,11 @@ local steps = {
     H.assertEq(inParty(GAU) and inParty(SABIN), true, "gau_joined's party holds GAU and SABIN")
     H.assertEq(hand(GAU), 0xFF, "GAU joins bare-handed (he equips no weapon)")
     H.assertEq(H.weaponClass(0xFF), BLUNT, "Ot6WeapClassTbl[$FF], the empty hand, is Blunt")
-    H.assertEq(H.kitClass("fang"), DAGGER, "Ot6KitClassTbl's fang byte is Dagger")
+    H.assertEq(H.kitClass("fang") ~= nil, true, "Ot6KitClassTbl holds GAU's own class")
     H.log(string.format("[sixgau] SABIN's weapon ($%02X) goes back to the bag through Equip -> Rmove", hand(SABIN)))
     RAGE.k, RAGE.sp, RAGE.code = pickRage()
     H.assertEq(RAGE.k ~= nil, true, "GAU knows a rage whose monster's hand code is an item of another class than "
-      .. "Dagger (the rages gen_sabin_gau's Veldt battles left him)")
+      .. "Blunt (the rages gen_sabin_gau's Veldt battles left him)")
     H.log(string.format("[sixgau] the rage: entry %d of his list, species $%03X, hand code $%02X (the item table: "
       .. "class $%02X)", RAGE.k, RAGE.sp, RAGE.code, H.weaponClass(RAGE.code)))
   end),
@@ -295,12 +297,12 @@ steps[#steps + 1] = H.call(function()
     n[w.kind] = n[w.kind] + 1
     local what = string.format("f%d c%d hand $%02X", w.f, w.c, w.item)
     if w.kind == "gau bare" then
-      H.assertEq(w.class, DAGGER, "GAU's bare-handed Fight carries Dagger: the fangs are GAU's, his empty hand (" .. what .. ")")
+      H.assertEq(w.class, BLUNT, "RULE gau-blunt: GAU's bare hand is Blunt (" .. what .. ")")
     elseif w.kind == "gau raging" then
       H.assertEq(w.item, RAGE.code, "raging, GAU's hand holds the chosen rage's code (" .. what .. ")")
-      H.assertEq(w.class, DAGGER, "GAU's raging plain attack carries Dagger, whatever his hand holds (" .. what .. ")")
+      H.assertEq(w.class, BLUNT, "RULE gau-blunt: GAU's raging plain attack is Blunt, whatever his hand holds (" .. what .. ")")
     elseif w.kind == "sabin bare" then
-      H.assertEq(w.class, BLUNT, "SABIN's bare hand carries Blunt: the fangs are GAU's alone (" .. what .. ")")
+      H.assertEq(w.class, BLUNT, "SABIN's bare hand carries Blunt (" .. what .. ")")
     else
       H.assertEq(w.class, H.readRomByte(tbl + w.item), "any other swing carries its hand's Ot6WeapClassTbl byte ("
         .. what .. ")")
@@ -309,7 +311,7 @@ steps[#steps + 1] = H.call(function()
   H.assertEq(n["gau bare"] >= 1, true, "a bare-handed Fight of GAU's was seen")
   H.assertEq(n["sabin bare"] >= 1, true, "a bare-handed Fight of SABIN's was seen")
   H.assertEq(n["gau raging"] >= 1, true, "a raging plain attack of GAU's was seen within four battles")
-  H.log(string.format("[sixgau] swings: GAU bare %d (Dagger), SABIN bare %d (Blunt), GAU raging %d (Dagger), "
+  H.log(string.format("[sixgau] swings: GAU bare %d, SABIN bare %d, GAU raging %d (all Blunt), "
     .. "others %d (their hands' table bytes)", n["gau bare"], n["sabin bare"], n["gau raging"], n.other))
   H.log("[sixgau] PASS")
 end)

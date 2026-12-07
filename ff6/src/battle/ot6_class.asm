@@ -34,7 +34,9 @@ OT6_NULLBRK := $80              ; property, not a class: high damage that
 OT6_CLS_THIEF = OT6_DAGGER      ; Trickshot and Dismantle (Mug swings the weapon in hand)
 OT6_CLS_COIN  = OT6_RANGED      ; Coin Toss and a character's GP Rain
 OT6_CLS_CLUB  = OT6_BLUNT      ; Umaro's Charge and Throw
-OT6_CLS_FANG  = OT6_DAGGER      ; Gau's own body: his bare hand, and his raging Fight
+OT6_CLS_FANG  = OT6_BLUNT       ; Gau's own body: his bare hand, and his raging Fight
+                                ;   (#581, owner 2026-12-04: "that should just be blunt like
+                                ;   pummel"; Dagger, his fangs, v0.51-v0.56)
 
 .segment "ot6_code"
 
@@ -60,7 +62,7 @@ OT6_CLS_FANG  = OT6_DAGGER      ; Gau's own body: his bare hand, and his raging 
 ;     daggers"), so sabin with a claw holds a second class.  the curved,
 ;     single-edged swords are katana (regalcutlass, flame sabre, falchion,
 ;     soul sabre, scimitar); every other sword is sword. umaro needs no special case; gau's empty
-;     hand is his fangs, dagger, in Ot6WeaponClass (OT6_CLS_FANG).
+;     hand, and his hands while he rages, are his own body, blunt, in Ot6WeaponClass (OT6_CLS_FANG).
 ;   - dried meat is $fe and "empty" is $ff in equipment slots; only $ff
 ;     ever appears in a hand.
 
@@ -230,7 +232,7 @@ Ot6SkillClassTbl:
 ; the harness reads these (tools/tests/lib/ot6.lua M.kitClass) so its key
 ; model follows the ROM: +0 a thief's hit, +1 the coins, +2 Umaro's club,
 ; +3 the classes a hire may swing (Ot6HireClass: the first the target is
-; weak to, in bit order), +4 Gau's fangs
+; weak to, in bit order), +4 Gau's own body
 Ot6KitClassTbl:
         .byte   OT6_CLS_THIEF, OT6_CLS_COIN, OT6_CLS_CLUB, OT6_CLASSES, OT6_CLS_FANG
 

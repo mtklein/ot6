@@ -77,9 +77,10 @@ power, write like a human (owner, 2026-09-30).
   boosted Fight restores vanilla pace. Break and boost are levers, not
   rules like "never boost the shield strip" or "never nuke before the
   break"; try the options and measure.
-- **Relics matter**, the Genji Glove especially: a pair doubles the hits
-  that land on a boosted Fight, so it usually belongs on the main
-  boost-Fighter. Readiness-audit flags (an empty relic slot with a spare in
+- **Relics matter**, the Genji Glove especially: the second
+  weapon adds a hit to every Fight, boosted or not (a boost's own hits come
+  from the right hand's weapon, #587), so put the stronger or better-keyed
+  weapon in the right hand. Readiness-audit flags (an empty relic slot with a spare in
   the bag, a better weapon on offer) are worth acting on.
 - **Buy power with gil** (owner, 2026-10-13). At a shop with weapons or
   armor, upgrade the seated party the way a player would, keeping the
