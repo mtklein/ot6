@@ -1894,199 +1894,123 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ; overlap of a tap under a button kept down.  15 frames, a quarter second, is
 ; past both.  Fast typists' two hands strike 109 ms apart (SD 18); 8 frames,
 ; 133 ms, takes two presses meant as one for a pair.
-; Frames are counted in the nmi (Ot6LrFrames): the loop's reads are late or
-; missing while the battle is busy.
+; Who pressed what is found in the nmi, each frame (Ot6LrFrames), as the Control
+; Pad's presses are taken (UpdateMenuState): the loop comes round every 9 to 18
+; frames while the battle is busy, and a tap between two of its passes was lost.
+; The points are moved here, on the loop, whose pricing and spell-list code an
+; nmi must not enter; the presses wait in OT6_LRQ, in order.
 OT6_RUN_FRAMES = 15
 OT6_RUN_JOIN   = 8
 
 .proc Ot6Boost
         .a8
         .i16
-        lda     $7bca           ; battle menu open?
-        jeq     @off
-        ; edge-detect L/R from the held-buttons byte
-        lda     $0a
-        and     #$30            ; held L/R bits
-        ldy     OT6_LRSHUT      ; (with OT6_LRSHUT+1, always 0)
-        beq     @read
-        stz     OT6_LRSHUT      ; the window has just opened
-        cmp     #$30
-@lropen:                        ; (mutant_rom.py's seam: the branch)
-        bne     @read
-        sta     OT6_LASTLR      ; both held already: no press of this window's
-@read:  sta     OT6_LASTLR+1    ; scratch: held ($57d3)
-        eor     OT6_LASTLR      ; changed since last frame
-        and     OT6_LASTLR+1    ; & held = newly pressed
-        pha
-        lda     OT6_LASTLR+1
-        sta     OT6_LASTLR      ; remember for next frame
-        ; active character -> entity offset in y
-        lda     $62ca
-        longa
-        and     #$0003
-        asl
-        tay
-        shorta0
-        pla
-        ; the action is committed once the actor has a command-list
-        ; pointer: the tier is already frozen, so a spend here would be
-        ; charged and buy nothing. display only from that point on.
-        ; the $32cc + $2bae-ring test lives in Ot6CommittedSlot, because
-        ; the live pip painter needs the same answer per row and the two
-        ; readings must not diverge.
-        pha
-        lda     $62ca
-        and     #$03
-        jsr     Ot6CommittedSlot
-        bcc     :+
-        pla
-        stz     OT6_LRPAIR      ; (a press not taken here starts no pair)
-        rts                     ; committed: display only
-        ; ...and a latched slot spin is committed the same way: the first
-        ; reel press latched the spin's tier (Ot6SlotRig -> OT6_SLOTTIER)
-        ; and Ot6SlotCommit re-banks that latch at the queue write, so an
-        ; L/R edge mid-spin changes nothing the reels or the charge will
-        ; see. input goes fully inert from the first press: no bank, no
-        ; sound.
-:       lda     $7bc2           ; menu state $08 = the reel spin
-        cmp     #$08
+@next:  lda     OT6_LRTAIL
+        cmp     OT6_LRHEAD
         bne     :+
-        lda     $7b92           ; reel-1 press latch: the spin has begun
-        beq     :+
-        pla
-@lrreel:                        ; (mutant_rom.py's seam: the store)
-        stz     OT6_LRPAIR
-        rts                     ; latched spin: display only, silently
-:       pla
-        ; #555: at the target select of an action picked from a list (a
-        ; spell, a lore, a summon, a kit row, a dance, an item), the boost
-        ; is the one the list showed when the row was picked: its name, its
-        ; price and its grey are drawn there and nowhere else, and the list
-        ; stays on screen through the target select unchanged.  So L and R
-        ; leave the pending boost alone here.  On a spell that can be spread
-        ; over a group (MANUAL | MULTI_TARGET) they are vanilla's spread
-        ; keys, and moving the boost with them cast a tier the list did not
-        ; show: Fire 3 picked at 2 points, spread with L, cast Fire 2 for
-        ; one (the owner, v0.47).  There they are silent; elsewhere R or L
-        ; buzzes, as any refused boost does.  An action picked straight off
-        ; the command window (Fight, Capture...) has no list and keeps L/R.
-        pha
-        lda     $7bc2
-        cmp     #$38            ; target select
-        bne     @free
-        lda     OT6_MENU_RETURN ; the state it returns to: the picking list
-        cmp     #$05            ;   ($05, the command window: no list)
-        beq     @free
-@lrexit:                        ; (mutant_rom.py's seam: the store)
-        stz     OT6_LRPAIR      ; the boost is the list's: no pair starts or
-        pla                     ;   ends here
-        and     #$30
-        beq     @held           ; no L/R edge
-        lda     OT6_MENU_FLAGS  ; the pick's targeting flags
-        and     #$21
-        cmp     #$21            ; MANUAL | MULTI_TARGET: L/R spread it
-        beq     @held
-        inc     $95             ; error buzz: the boost is the list's
-@held:  rts
-@free:  lda     $01,s
-        beq     @still          ; no L/R edge
-        cmp     #$30
-@lrboth:                        ; (mutant_rom.py's seam: the branch)
-        beq     @both           ; both on one read: a run, and no point moves
-        lda     OT6_LASTLR+1
-        cmp     #$30
-        beq     @join
-        lda     OT6_BOOST_REVEALED,y
-        sta     OT6_LRBACK      ; L or R alone: perhaps a pair's first
-        lda     #$01
-        sta     OT6_LRPAIR
+        rts                     ; nothing pressed
+:       inc     OT6_LRTAIL
+        longa
+        and     #$0007
+        tax
+        shorta0
+        lda     OT6_LRQ,x
+        pha                     ; [$01,s] the press
+        and     #$0c
+        cmp     #OT6_LR_RUN
+        beq     @run
+        lda     $01,s
+        jsr     @slot           ; y = whose window it was made in
+@lrlate:                        ; (mutant_rom.py's seam: the branch)
+        bcs     @late
+        lda     $01,s
+        and     #$0c
+        cmp     #OT6_LR_NEAR
+        bne     @here
+        tya                     ; the second of one gesture: back to before
+        cmp     OT6_LRWHO       ;   the first, if that was the same
+        bne     @here           ;   character's and nothing has moved the
+        lda     OT6_BOOST_REVEALED,y    ;   points between them
+        cmp     OT6_LRLEFT
+        beq     @press
+@here:  lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRBACK
 @press: tya
         sta     OT6_LRWHO
         pla
         phy
-        jsr     @act            ; the press, as ever
+        jsr     @act
         ply
         lda     OT6_BOOST_REVEALED,y
         sta     OT6_LRLEFT
-        rts
-; the second of the two goes down: back to before the first if the two are one
-; gesture, the same character's and nothing else between them, else to here
-@join:  lda     OT6_LRPAIR
-        cmp     #$01
-        bne     @here
-        tya
-        cmp     OT6_LRWHO
-        bne     @here
-        lda     OT6_BOOST_REVEALED,y
-        cmp     OT6_LRLEFT
-        bne     @here
-        lda     $01,s
-        bit     #$10
-        bne     :+
-        lda     OT6_RHELD       ; R was first
-        sec
-        sbc     OT6_LHELD
-        bra     @gap
-:       lda     OT6_LHELD       ; L was
-        sec
-        sbc     OT6_RHELD
-@gap:   bcc     @here
-@lrjoin:                        ; (mutant_rom.py's seam: +1 the time)
-        cmp     #OT6_RUN_JOIN+1
-        bcc     :+
-@here:  lda     OT6_BOOST_REVEALED,y
-        sta     OT6_LRBACK
-:       lda     #$02
-        sta     OT6_LRPAIR
-        bra     @press
-@both:  pla
-        stz     OT6_LRPAIR
-        rts
-; no press: has a pair stayed down long enough to be a run?  The points are
-; its character's, whoever's window is up now, unless the action is committed
-; or something else has moved them since.
-@still: pla
-        lda     OT6_LRPAIR
-        cmp     #$02
-        bne     @out
-@lrtime:                        ; (mutant_rom.py's seam: +1 and +8 the time)
-        lda     #OT6_RUN_FRAMES-1
-        cmp     OT6_RHELD
-        bcs     @out
-        lda     #OT6_RUN_FRAMES-1
-        cmp     OT6_LHELD
-        bcs     @out
-        stz     OT6_LRPAIR
+        bra     @next
+; the action is committed (the tier is frozen: a point would be charged and buy
+; nothing) or the turn is gone: the press is too
+@late:  pla
+        lda     #$ff
+        sta     OT6_LRWHO       ; nor does a run go back to what was before it
+        bra     @next
+; the pair has been down long enough to be a run.  The points are its
+; character's, whoever's window is up now, unless something else has moved them
+@run:   pla
         lda     OT6_LRWHO
-        longa
-        and     #$0006
-        tay
-        shorta0
-        tya
+        bmi     @next
         lsr
-        jsr     Ot6CommittedSlot
-        bcs     @out
+        jsr     @slot
+        bcs     @next
         lda     OT6_BOOST_REVEALED,y
         cmp     OT6_LRLEFT
-        bne     @out
+        bne     @next
         cmp     OT6_LRBACK
-        beq     @out
+        beq     @next
         lda     OT6_LRBACK
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click, as L's
-        jmp     @refold
-@out:   rts
+        jsr     @refold
+        jmp     @next
+; A's low bits, a slot -> y, its entity offset; carry set: no longer waiting for
+; a command ($4001, the menu queue; Ot6CommittedSlot)
+@slot:  and     #$03
+        longa
+        and     #$00ff
+        tay
+        asl
+        pha
+        shorta0
+        lda     $4001,y
+        cmp     #$ff
+        beq     :+              ; (carry set)
+        tya
+        jsr     Ot6CommittedSlot
+:       ply
+        rts
+; Z clear: y is not the character whose window is up
+@theirs:
+        tya
+        lsr
+        eor     $62ca
+        and     #$03
+        rts
 @act:
         bit     #$10            ; R: boost up
         beq     @tryl
+        jsr     @theirs
+        bne     :+              ; another's window is up: no row of his
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
         bcs     @deny           ;   on (Filch, Bestow, a status cure...)
+:
         lda     OT6_BOOST_REVEALED,y
         inc     a
         cmp     #$04            ; spend at most 3
         bcs     @deny
         jsr     Ot6BoostRoom    ; and never past the bank, plus a Portrait
         bcc     @deny           ;   gift held (#538)
+        pha
+        jsr     @theirs
+        beq     :+
+        pla
+        bra     @store
+:       pla
         jsl     Ot6RaiseUnpaid  ; #555: nor past what the MP pays for the
         bcs     @deny           ;   action under the cursor at that boost
 @store: sta     OT6_BOOST_REVEALED,y
@@ -2128,51 +2052,202 @@ OT6_RUN_JOIN   = 8
         tya                     ; the boosting character's entity offset
         jsl     Ot6RecheckMagic
 @show:  rts                     ; display is Ot6PipStage's job
-@off:   stz     OT6_LRPAIR
-        lda     #$01
-        sta     OT6_LRSHUT
-        rts
 .endproc
 
-; [ how long L and R have been down, in frames ]
-; jsr from Ot6FramePost_ext, in the nmi: OT6_RHELD and OT6_LHELD, up to 255,
-; from the buttons the nmi before this one read.  A let-go ends what Ot6Boost
-; keeps of a pair here, not at the loop's next read, which can come after
-; another press.  The nmi only clears OT6_LRPAIR.  a8, db=$7e.  Clobbers A.
+; [ L and R, each frame ]
+; jsl from UpdateCtrl (btlgfx), the battle nmi's last work, as soon as the pad is
+; read.  Counts the frames each button has been down (OT6_RHELD, OT6_LHELD, to
+; 255), and queues each press made while a window takes boosts, once, for
+; Ot6Boost: alone, or joining the other button near or far (OT6_RUN_JOIN), and
+; the moment a pair has been down OT6_RUN_FRAMES frames.  Both landing on one
+; frame queue nothing, nor does a press
+;   * with the battle paused or no window open: one still down alone as it opens
+;     is the window's, both down are no press;
+;   * after the actor's confirm (Ot6CommittedSlot), in a spin under way, or at
+;     the target select of a row picked from a list, whose boost is the list's.
+; OT6_LRPAIR and OT6_LASTLR (the buttons last seen) are this proc's alone.  The
+; presses wait in OT6_LRQ; a ninth would be lost (the loop's longest gap holds
+; five of a person's fastest).
+; a8/i16, db=$7e, d=0.  Clobbers a; out a8, B = 0.
+OT6_LR_ALONE    = $00
+OT6_LR_NEAR     = $04
+OT6_LR_FAR      = $08
+OT6_LR_RUN      = $0c
 .proc Ot6LrFrames
         .a8
+        .i16
         lda     $0a
         and     #$30
-        bne     :+
+        bne     @down
         stz     OT6_RHELD
         stz     OT6_LHELD
+        stz     OT6_LASTLR
 @lrgone:                        ; (mutant_rom.py's seams: the two stores)
         stz     OT6_LRPAIR      ; neither is down: no first, no pair
-        rts
-:       cmp     #$30
-        beq     @both
+        rtl
+@down:  pha                     ; the buttons down
         bit     #$10
-        beq     @l
+        bne     :+
+        stz     OT6_RHELD
+        bra     @l
+:       inc     OT6_RHELD
+        bne     @l
+        dec     OT6_RHELD
+@l:     bit     #$20
+        bne     :+
         stz     OT6_LHELD
-        bra     @one
-@l:     stz     OT6_RHELD
-@one:   pha
+        bra     @open
+:       inc     OT6_LHELD
+        bne     @open
+        dec     OT6_LHELD
+@open:  lda     $62ab           ; paused?
+@lrpause:                       ; (mutant_rom.py's seam: the branch)
+        bne     @shut
+        lda     $7bca           ; a window open?
+        bne     @seen
+@shut:  stz     OT6_LRPAIR
+        pla
+        cmp     #$30
+@lropen:                        ; (mutant_rom.py's seam: the branch)
+        bne     :+
+        sta     OT6_LASTLR      ; both: no press of the window to come
+        rtl
+:       and     OT6_LASTLR      ; one let go is seen, one pressed is not yet
+        sta     OT6_LASTLR
+        rtl
+@seen:  lda     $01,s
+        cmp     #$30
+        beq     @edge
         lda     OT6_LRPAIR
         cmp     #$02
-        bne     @kept
+        bne     @edge
 @lrone: stz     OT6_LRPAIR      ; one of the pair let go
-@kept:  pla
-@both:  bit     #$10
-        beq     :+
-        inc     OT6_RHELD
+@edge:  lda     $01,s
+        eor     OT6_LASTLR
+        and     $01,s
+        pha                     ; [$01,s] newly down, [$02,s] down
+        lda     $02,s
+        sta     OT6_LASTLR
+        lda     $01,s
+        ora     OT6_LRPAIR
+        beq     @done           ; a button held on: nothing to find
+        lda     $62ca
+        and     #$03
+        jsr     Ot6CommittedSlot
+        bcs     @none
+        lda     $7bc2           ; menu state $08 = the reel spin
+        cmp     #$08
         bne     :+
-        dec     OT6_RHELD
-:       bit     #$20
-        beq     :+
-        inc     OT6_LHELD
+        lda     $7b92           ; reel-1 press latch: the spin has begun
+        beq     @takes
+@lrreel:                        ; (mutant_rom.py's seam: the store)
+        stz     OT6_LRPAIR
+        bra     @done
+:       cmp     #$38            ; target select
+        bne     @takes
+        lda     OT6_MENU_RETURN ; the state it returns to: the picking list
+        cmp     #$05            ;   ($05, the command window: no list)
+        beq     @takes
+        ; #555: at the target select of an action picked from a list (a
+        ; spell, a lore, a summon, a kit row, a dance, an item), the boost
+        ; is the one the list showed when the row was picked: its name, its
+        ; price and its grey are drawn there and nowhere else, and the list
+        ; stays on screen through the target select unchanged.  So L and R
+        ; leave the pending boost alone here.  On a spell that can be spread
+        ; over a group (MANUAL | MULTI_TARGET) they are vanilla's spread
+        ; keys, and moving the boost with them cast a tier the list did not
+        ; show: Fire 3 picked at 2 points, spread with L, cast Fire 2 for
+        ; one (the owner, v0.47).  There they are silent; elsewhere R or L
+        ; buzzes, as any refused boost does.  An action picked straight off
+        ; the command window (Fight, Capture...) has no list and keeps L/R.
+@lrexit:                        ; (mutant_rom.py's seam: the store)
+        stz     OT6_LRPAIR
+        lda     $01,s
+        beq     @done           ; no press
+        lda     OT6_MENU_FLAGS  ; the pick's targeting flags
+        and     #$21
+        cmp     #$21            ; MANUAL | MULTI_TARGET: L/R spread it
+        beq     @done
+        inc     $95             ; error buzz: the boost is the list's
+        bra     @done
+@none:
+@lrnone:                        ; (and its third)
+        stz     OT6_LRPAIR
+@done:  pla
+        pla
+        rtl
+@takes: lda     $01,s
+        beq     @still
+        cmp     #$30
+@lrboth:                        ; (mutant_rom.py's seam: the branch)
+        beq     @none           ; both on one frame: a run, and no point moves
+        lda     $02,s
+        cmp     #$30
+        beq     @join
+        lda     #$01
+        sta     OT6_LRPAIR      ; L or R alone: perhaps a pair's first
+        lda     #OT6_LR_ALONE
+        bra     @queue
+@join:  lda     OT6_LRPAIR
+        cmp     #$01
+        bne     @far
+        lda     $01,s
+        bit     #$10
         bne     :+
-        dec     OT6_LHELD
-:       rts
+        lda     OT6_RHELD       ; R was first
+        sec
+        sbc     OT6_LHELD
+        bra     @lrjoin
+:       lda     OT6_LHELD       ; L was
+        sec
+        sbc     OT6_RHELD
+@lrjoin:                        ; (mutant_rom.py's seam: +1 the time)
+        cmp     #OT6_RUN_JOIN+1
+        bcs     @far
+        lda     #$02
+        sta     OT6_LRPAIR
+        lda     #OT6_LR_NEAR
+        bra     @queue
+@far:   lda     #$02
+        sta     OT6_LRPAIR
+        lda     #OT6_LR_FAR
+        bra     @queue
+@still: lda     OT6_LRPAIR      ; no press: has a pair become a run?
+        cmp     #$02
+        bne     @done
+@lrtime:                        ; (mutant_rom.py's seam: +1 and +8 the time)
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_RHELD
+        bcs     @done
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_LHELD
+        bcs     @done
+        stz     OT6_LRPAIR
+        lda     #OT6_LR_RUN
+@queue: ora     $01,s
+        sta     $01,s
+        lda     $62ca
+        and     #$03
+        ora     $01,s
+        sta     $01,s           ; the press, whole
+        lda     OT6_LRHEAD
+        sec
+        sbc     OT6_LRTAIL
+@lrroom:                        ; (mutant_rom.py's seam: +1 the room)
+        cmp     #$08
+        bcs     @done           ; (full)
+        phx
+        lda     OT6_LRHEAD
+        longa
+        and     #$0007
+        tax
+        shorta0
+        lda     $03,s
+        sta     OT6_LRQ,x
+        plx
+@lrlatch:                       ; (mutant_rom.py's seam: the count)
+        inc     OT6_LRHEAD
+        jmp     @done
 .endproc
 
 ; [ is there room for this pending boost? ]  in: A = the pending wanted, y =
@@ -2790,6 +2865,9 @@ Ot6PipRowAddr:
         beq     @hold           ;   request waits the three frames out
         cmp     #$18
         beq     @hold
+        cmp     #$38            ; target select: for the list a B goes back to
+@lrstage:                       ; (mutant_rom.py's seam: the branch)
+        beq     @hold           ;   (a press made there, taken after its A)
         jmp     @drop
 @hold:  lda     f:$7e0000+OT6_RESTAGE
         bmi     @idle           ; not started: keep it as it is
