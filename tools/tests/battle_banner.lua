@@ -25,7 +25,7 @@
 -- is inserted before the battle NMI in btlgfx_main.asm, and the smoke test
 -- below fails if the hooks go quiet):
 --   $C10BA7 BattleNMI entry   $C10C17 flush jsl   $C10C1B flush return
---   $C10CA4 first instruction after sta hINIDISP
+--   Ot6ScreenOn, the first instruction after sta hINIDISP (Ot6RasterPost_ext)
 
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"
@@ -63,7 +63,7 @@ end, emu.callbackType.exec, 0xC10C1B, 0xC10C1B)
 
 emu.addMemoryCallback(function()
   if armed and cur then cur.id = sl() end
-end, emu.callbackType.exec, 0xC10CA4, 0xC10CA4)
+end, emu.callbackType.exec, H.sym("Ot6ScreenOn"), H.sym("Ot6ScreenOn"))
 
 -- VRAM word at a bg3 tilemap word address (byte access, lo|hi)
 local function vramWord(wordAddr)

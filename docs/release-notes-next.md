@@ -7,6 +7,7 @@ has never seen an earlier version (see the audience rule in
 ## What's changed
 
 - The line under an enemy shows every weakness it has. AtmaWeapon, Nerapa, Ultros on the airship and some others have five or more, and the fifth had no place to appear.
+- Shields and weaknesses stay in view while attacks play, from the first Magitek beam on. Only an effect that covers them, such as the Bio Blaster's cloud, hides them.
 - An enemy standing at the right edge of the screen shows its whole line.
 
 ## Saves

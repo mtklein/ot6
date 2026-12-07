@@ -211,7 +211,7 @@ emu.addMemoryCallback(function()                -- the instruction after the NMI
   local line = emu.getState()["ppu.scanline"]
   if line < 225 or line > 261 then W.late = (W.late or 0) + 1 end
   W.post = math.max(W.post, line)
-end, emu.callbackType.exec, 0xC10CA4, 0xC10CA4)
+end, emu.callbackType.exec, H.sym("Ot6ScreenOn"), H.sym("Ot6ScreenOn"))
 
 local function say(rule, fmt, ...)
   W.bad[rule] = (W.bad[rule] or 0) + 1

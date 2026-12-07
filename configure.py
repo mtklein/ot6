@@ -1099,6 +1099,12 @@ MUTANTS = {
     # #572: a numeral's lift takes every line for six cells (@numwide's bne two
     # nops)
     "numwide": ("@numwide=eaea", None, None),
+    # #590: the battlefield never divided: every line hidden for an effect's
+    # length again (Ot6RasterVeil's first test always true)
+    "rasteroff": ("@rasteron=a9ff00", None, None),
+    # #590: no bg3 picture is seen to reach a line's row (the mask's two stores
+    # made stz): the line cuts through it
+    "rastercut": ("@rowsdrawn+3=9c @rowsdrawn+9=9c", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
@@ -1394,6 +1400,9 @@ for tag, t, mutant, want in (
         ("weakcells_veilonce", "battle_weakcells", "veilonce", "RULE nmi:"),
         ("weakcells_numwide", "battle_weakcells", "numwide", "RULE busy:"),
         ("landshow_widegrow", "battle_landshow", "widegrow", "RULE late: Debilitator, a fifth weakness"),
+        # #590: the lines while an attack plays
+        ("effectlines_rasteroff", "battle_effectlines", "rasteroff", "RULE shown: Fire Beam"),
+        ("effectlines_rastercut", "battle_effectlines", "rastercut", "RULE same: Fire Beam"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),

@@ -233,7 +233,12 @@ OT6_MARK_STATUS = STATUS3::SLOW | STATUS3::STOP | STATUS3::HASTE
         jsr     Ot6FuseMark     ;   by turns with the trap's, if both
         bra     @store
 @none:  lda     #$00
-@store: sta     OT6_MARKCELL,x
+@store: cmp     OT6_MARKCELL,x
+        beq     @kept
+        sta     OT6_MARKCELL,x
+        lda     f:Ot6HitBitTbl,x
+        tsb     OT6_RT_COPY     ; #590: and in the lines' other map
+@kept:
         plx
         pla
         rts

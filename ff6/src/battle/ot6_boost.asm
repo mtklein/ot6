@@ -201,6 +201,15 @@
         inx
         cpx     #OT6_WIDEBLOCK_SIZE
         bcc     @clr5
+        ldx     #$0000          ; #590: bg3 whole, its tables to be laid out
+@clr6:  sta     f:$7e0000+OT6_RT_SCROLL,x
+        inx
+        inx
+        cpx     #OT6_RT_FREE-OT6_RT_SCROLL+1
+        bcc     @clr6
+        lda     #64
+        sta     f:$7e0000+OT6_RT_SCROLL+2
+        lda     #$0000
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr
                                         ;   loop covered them)

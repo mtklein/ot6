@@ -316,6 +316,7 @@
         lda     #$0000
         sta     OT6_SHADOW,x
         jsr     Ot6HudReplace   ; its neighbours may take their own rows
+        jsr     Ot6RasterStale
         shorta
 @off:   jmp     @next
 
@@ -439,6 +440,7 @@
         cpy     #$000c
         bcc     @place
 @placed:
+        jsr     Ot6RasterTick   ; #590: the lines while an attack plays
         clr_a                   ; b = 0
         jsr     Ot6Boost        ; l/r boost input
         jsr     Ot6RevealPoll   ; a numeral appeared? commit the reveals
@@ -793,7 +795,15 @@ Ot6LineBaseTbl:
         lsr
         tax                     ; the shadow line base again
 @narrow:
-        shorta0
+        tya                     ; #590: and in the lines' other map
+        lsr
+        phx
+        tax
+        shorta
+        lda     f:Ot6ShownBitTbl,x
+        tsb     OT6_RT_COPY
+        plx
+        clr_a
         rts
 .endproc
 
@@ -1006,6 +1016,7 @@ Ot6LineBaseTbl:
         pla
         cmp     OT6_SHADOW,x
         beq     @keep           ; unchanged: write nothing at all
+        jsr     Ot6RasterStale
         sta     OT6_SHADOW,x    ; adopt (atomic word: the enable
                                 ;   is still the commit; the
                                 ;   nmi flush can fire mid-frame,
@@ -1022,7 +1033,11 @@ Ot6LineBaseTbl:
         lda     #$0000          ; six cells
         bra     @setw
 :       sta     OT6_WIDEANY
-@setw:  sta     OT6_WIDE,x
+@setw:  cmp     OT6_WIDE,x
+        beq     :+
+        sta     OT6_WIDE,x
+        jsr     Ot6RasterStale
+:
         txa
         lsr
         tax
@@ -1477,6 +1492,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; six Vectaurs: 10 of 1800 frames, up to line 1).  A line that moves or
         ; ends meanwhile is set right when the veil lifts (prev is kept).
         pha                             ; [1,s] the veil
+        jsr     Ot6RasterVeil           ; #590: the lines by scanline instead
+        lda     $01,s
         beq     @unveil
         lda     OT6_VEILED
 @veilonce:                              ; (mutant_rom.py's seam: +0 the beq)
@@ -1589,6 +1606,12 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         stx     hVMDATAL
         sty     hVMDATAL
 @pdone: shorta0
+        ; #590: a job on the lines' other map, with vblank to spare
+        lda     f:$7e0000+OT6_RT_COPY
+        beq     @out
+        jsr     @late
+        bcs     @out
+        jsr     Ot6RasterCopy
 @out:   plb
         ply
         plx

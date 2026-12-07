@@ -5158,9 +5158,25 @@ function M.hudCell(k, i)
   if i > M.hudLast(k) then return 0x21FF end
   return M.readWord(0xEFBE + 28 * k + 2 + 2 * i)
 end
--- M.hudMapWord(k, i): the word the map has at line k's cell i (-1 the lead).
--- While the lines are hidden, a word there that is not the line's own is an
--- effect's, and reads as vanilla's fill
+-- #590: while an effect has bg3, the lines stand in a map of their own (a
+-- field cell's address + M.HUD_RT_VRAM), shown on their own rows by hdma
+-- (OT6_RT_ON), a row at a time (OT6_RT_SHOWN, by the row's number among
+-- OT6_RT_ROW's).  M.hudEffectRow(k): is line k's row shown so on this frame?
+M.HUD_RT_STATE = 0xEDBA
+M.HUD_RT_ON, M.HUD_RT_ROWS, M.HUD_RT_SHOWN, M.HUD_RT_ROW, M.HUD_RT_VRAM = 0xEDAE, 0xEDBB, 0xEDBC, 0xF0E7, 0x2900
+function M.hudEffectRow(k)
+  if M.readByte(M.HUD_RT_ON) == 0 then return false end
+  local cur = M.hudAt(k)
+  if cur == 0 then return false end
+  local row = (((cur - ((M.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) - M.HUD_FIELD_TOP
+  for b = 0, M.readByte(M.HUD_RT_ROWS) - 1 do
+    if M.readByte(M.HUD_RT_ROW + b) >> 4 == row then return (M.readByte(M.HUD_RT_SHOWN) >> b) & 1 == 1 end
+  end
+  return false
+end
+-- M.hudMapWord(k, i): the word the field's map has at line k's cell i (-1 the
+-- lead).  While the lines are hidden, a word there that is not the line's own
+-- is an effect's, and reads as vanilla's fill
 function M.hudMapWord(k, i)
   local w = emu.readWord((M.hudAt(k) + i) * 2, emu.memType.snesVideoRam)
   if M.hudVeiled() and w ~= (i < 0 and M.readWord(M.HUD_LEADS + 2 * k) or M.hudCell(k, i)) then return 0x01EE end
@@ -5327,6 +5343,11 @@ function M.hudScreenCheck(buf, width)
         bad[#bad + 1] = string.format("line %d ($%04X) is partly hidden: %d cells veiled, %d drawn", k, cur, fill, drawn)
       end
       local lw = M.hudMapWord(k, -1)
+      if M.hudEffectRow(k) then
+        lw = emu.readWord((cur - 1 + M.HUD_RT_VRAM) * 2, vr)
+        sum.effect = sum.effect or {}
+        sum.effect[k] = true
+      end
       if lw ~= 0x01EE and (lw & 0xFF) ~= 0xFF then leads[lw] = true end
     end
   end
@@ -5478,7 +5499,7 @@ function M.hudScreenCheck(buf, width)
       -- had been caught only when a scroll carried a lead out of every
       -- monster's box, which depends on the fight the draw deals (v0.56's
       -- gen_vargas met none)
-      if sum.scrolled then
+      if sum.scrolled and not (owner and sum.effect and sum.effect[owner]) then
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) shows at screen (%d,%d) while the field's bg3 "
           .. "is scrolled ($%04X,$%04X): the scroll veil did not hide it", lw, x, y, M.readWord(0x4af5),
           M.readWord(0x4af7))

@@ -1693,8 +1693,9 @@ BattleNMI:
         jsr     _c10373
         jsr     _c10347       ; update hdma #7
         jsr     _c103fb
-        lda     w7ee9c4
-        sta     f:hM7A
+        jsl     Ot6Mode7_ext  ; ot6 #590: same size, was `lda w7ee9c4 / sta
+        bra     @m7done       ;   f:hM7A`: all twelve writes, in mode 7 only
+        nop
         lda     w7ee9c4+1
         sta     f:hM7A
         lda     w7ee9c6
@@ -1717,6 +1718,7 @@ BattleNMI:
         sta     f:hM7Y
         lda     w7ee9ce+1
         sta     f:hM7Y
+@m7done:
         longa
         lda     #$f708
         sta     f:hWH0
@@ -1731,7 +1733,9 @@ BattleNMI:
 @0c95:  lda     w7ee9f9       ; screen brightness
 @0c98:  bne     @0c9c       ; branch if 0 brightness
         ora     #$80        ; screen off
-@0c9c:  sta     f:hINIDISP
+@0c9c:  jsl     Ot6RasterPost_ext       ; ot6 #590: same size, was `sta
+                              ;   f:hINIDISP`: that, then the shield lines' rows
+                              ;   while an attack plays
         jsr     _c107ea       ;
         jsr     CheckPause
         bcs     @0d03       ; branch if battle is paused
@@ -29800,8 +29804,9 @@ bg_main_magic_anim3:
         adc     wAnimThread::w7e74d0,x     ; y offset
         sta     w7e7b2b       ; bg3 vertical scroll position
         shorta0
-        lda     #$7f
-        sta     w7e7b26+2       ; tile data pointer bank
+        jsl     Ot6Bg3Frame_ext ; ot6 #590: same size, was `lda #$7f / sta
+        nop                     ;   w7e7b26+2` (the pointer's bank): and which
+                                ;   rows the picture fills
         lda     #$01
         sta     w7e7b21       ; enable b3 animation tile data update
         rts

@@ -514,7 +514,34 @@ OT6_NOACTION         := $eda9
 OT6_SHHAVE           := $edc0   ; 6 bytes
 OT6_SHWANT           := $edc6   ; 6 bytes
 OT6_SHPEND           := $edcc
-; ($edaa-$edb5, the hud builder's stage until v0.58, are free: OT6_HUDSTAGE)
+; #590, the shield lines while an attack plays (ot6_raster.asm): its state, in
+; what was the hud builder's stage until v0.58 and the free bytes after it, and
+; its tables, after the wide lines.
+;   _SCROLL  the lines' rows' bg3 scroll: h 0, v 64 (InitBP; their map is eight
+;            rows down)
+;   _ON      hdma reads our tables (nmi)
+;   _ALL     the effect has drawn in other quarters of its map: it has every
+;            row (main loop sets, nmi clears)
+;   _PIC     the bg3 picture _NEW was made from; _NEW its 8-pixel rows (main
+;            loop); _MASK the rows the map has drawn now (nmi)
+;   _STATE   0 to be laid out, 1 the lines' map being filled, 2 ready, 3 no
+;            line stands
+;   _ROWS    the field rows with a line, 0-6; _SHOWN those that are shown as
+;            the line's, bit by number (nmi)
+;   _COPY    jobs on the lines' map (Ot6RasterCopy)
+OT6_RT_SCROLL        := $edaa   ; 2 words
+OT6_RT_ON            := $edae
+OT6_RT_ALL           := $edaf
+OT6_RT_PIC           := $edb0   ; word
+OT6_RT_NEW           := $edb2   ; 2 words
+OT6_RT_MASK          := $edb6   ; 2 words
+OT6_RT_STATE         := $edba
+OT6_RT_ROWS          := $edbb
+OT6_RT_SHOWN         := $edbc
+OT6_RT_COPY          := $edbd
+OT6_RT_FREE          := $edbe   ; $edbe-$edbf free
+.assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
+.assert OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is
@@ -967,6 +994,18 @@ OT6_WIDE             := OT6_WIDECELLS+OT6_LINE_MAX
 OT6_WIDE_STRIDE      = OT6_LINE_MAX+2
 .assert OT6_WIDE_STRIDE = 2 * 14, error, "a wide line's record is at twice its shadow line's offset"
 OT6_WIDEBLOCK_SIZE   = 28 + OT6_LINE_MAX + 6 * OT6_WIDE_STRIDE
-.assert OT6_WIDEBLOCK + OT6_WIDEBLOCK_SIZE <= $f120, error, "the wide lines exceed the free range ($f120+ is PushMode7Vars')"
+; #590: the three hdma tables (six rows and the battlefield around them are
+; thirteen spans at most, then the windows' and the end byte), each row with a
+; line (its number from OT6_FIELD_TOP in the high nibble, its span's in the
+; low), and what the lines' rows read ($2105-$2108, $2109-$210c).  They end
+; before $f0fa, the menus' (wt/v058-menus)
+OT6_RT_TABLE         = 13*3+3+1
+OT6_RT2              := OT6_WIDEBLOCK+OT6_WIDEBLOCK_SIZE
+OT6_RT3              := OT6_RT2+OT6_RT_TABLE
+OT6_RT6              := OT6_RT3+OT6_RT_TABLE
+OT6_RT_ROW           := OT6_RT6+OT6_RT_TABLE    ; 6 bytes
+OT6_RT_MODE          := OT6_RT_ROW+6            ; 4 bytes
+OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
+.assert OT6_RT_SC + 4 <= $f0fa, error, "the raster's tables run into $f0fa, the menus'"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

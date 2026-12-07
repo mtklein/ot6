@@ -287,8 +287,8 @@ emu.addMemoryCallback(function()
   if H.readByte(0x46) ~= 0 or H.readByte(0x47) == 0 then N.dropped = N.dropped + 1 end
 end, emu.callbackType.exec, nmi, nmi)
 -- the points battle_banner reads (bank C1): the flush's call and return, and
--- the first instruction after the INIDISP write
-for key, a in pairs({ flush = 0xC10C1B, show = 0xC10CA4 }) do
+-- the first instruction after the INIDISP write (Ot6RasterPost_ext)
+for key, a in pairs({ flush = 0xC10C1B, show = H.sym("Ot6ScreenOn") }) do
   emu.addMemoryCallback(function()
     if not N then return end
     local v = line()
