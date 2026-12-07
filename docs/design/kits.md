@@ -989,6 +989,24 @@ the divine in the eighth:
   swings nothing.  Bserk and Muddle never pick a blade: she Fights, or
   raises the plain stance.  `battle_bladeswing`; the sign's timing,
   `battle_runesign`.
+  Measured, one action on a shielded body, damage / shields taken, the mean
+  of eight (staged bodies, her own gear; `build/attempts/wt/v057-celes/`
+  `lab_early.txt`, `lab_late.txt`).  Early is TunnelArmr, level 13, one
+  MithrilBlade; late is Darill's Tomb, level 33, two swords.  Through v0.56
+  every blade cell was 0 / 0.
+
+  | | early, weak | early, not weak | late, weak | late, not weak |
+  |---|---|---|---|---|
+  | Fight, 0 / 1 / 2 / 3 points | 37/0, 72/0, 110/0, 150/0 | 36/0, 72/0, 110/0, 156/0 | 419/0, 655/0, 876/0, 1171/0 | 422/0, 648/0, 886/0, 1094/0 |
+  | Ice Blade, 0 / 1 / 2 points | 71/1, 105/1, 162/1 | 36/0, 35/0, 40/0 | 875/2, 1357/2, 1710/2 | 394/0, 461/0, 481/0 |
+  | Fight with ice on, 0 / 1 / 2 / 3 | 74/1, 146/2, 221/3, 302/4 | as Fight | 824/2, 1300/3, 1740/4, 2290/5 | as Fight |
+  | Break Blade | | | 460/2 | 464/2 |
+
+  Arming pays its turn on a weak body (two turns, a blade then a 2-point
+  Fight: 292 damage and 4 shields early, against 147 and none for Fights
+  alone and 221 and 3 in v0.56), and boosted Fight stays the better use of
+  points everywhere the element does not bite, and the way to take shields
+  once it is on.
 - **The window has eight cells** (the Tools shell does not scroll): Runic,
   Break Blade and six blades.  Celes never has more (Ice and one esper's
   spells); a Gogo whose seated party holds all seven elements player magic
