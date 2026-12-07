@@ -4962,6 +4962,8 @@ M.seqStep = seqStep
 --     of Ot6FontIcons;
 --   * the fixed-art hud cells: Ot6BgGlyphCellTbl names the cell of each
 --     tile of Ot6BgGlyphData, which follows it directly;
+--   * the icons over clouds and the window's signs (#589): Ot6PlateCellTbl
+--     names the cell of each tile of Ot6PlateGlyphs;
 --   * the six shield-count cells (#292): monster slot s's cell
 --     (Ot6ShieldSlotCellTbl) holds the Ot6ShieldGlyphs tile for the count its
 --     last upload named (OT6_SHHAVE).  A slot with nothing uploaded (0)
@@ -4982,6 +4984,11 @@ function M.ot6FontCells()
   end
   for k = 0, bg - bgCells - 1 do
     cells[emu.read(bgCells + k, rom)] = { rom = bg + k * 16, tag = "hud glyph" }
+  end
+  local plates = M.sym("Ot6PlateGlyphs") & 0x3FFFFF
+  local plateCells = M.sym("Ot6PlateCellTbl") & 0x3FFFFF
+  for k = 0, 9 do
+    cells[emu.read(plateCells + k, rom)] = { rom = plates + k * 16, tag = "edged icon or window sign" }
   end
   local have = M.sym("OT6_SHHAVE")
   local slotCells = M.sym("Ot6ShieldSlotCellTbl") & 0x3FFFFF
@@ -5013,6 +5020,8 @@ function M.ot6ClaimedChars()
   for a = cells, data - 1 do set[emu.read(a, rom)] = true end
   local slots = M.sym("Ot6ShieldSlotCellTbl") & 0x3FFFFF
   for k = 0, 5 do set[emu.read(slots + k, rom)] = true end
+  local plates = M.sym("Ot6PlateCellTbl") & 0x3FFFFF
+  for k = 0, 7 do set[emu.read(plates + k, rom)] = true end
   return set
 end
 

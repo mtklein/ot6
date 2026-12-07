@@ -205,7 +205,7 @@
 @clr6:  sta     f:$7e0000+OT6_RT_SCROLL,x
         inx
         inx
-        cpx     #OT6_RT_FREE-OT6_RT_SCROLL+1
+        cpx     #OT6_RT_FREE-OT6_RT_SCROLL
         bcc     @clr6
         lda     #64
         sta     f:$7e0000+OT6_RT_SCROLL+2

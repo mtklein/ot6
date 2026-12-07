@@ -73,6 +73,7 @@
         lda     #$ff                    ; #583: and the builder looks at every
         sta     f:$7e0000+OT6_LK_PAINT  ;   line again (no mask is $ff)
         jsr     Ot6LoadElemIcons
+        jsr     Ot6LoadPlateGlyphs
         jsr     Ot6LoadBgGlyphsA
         jsr     Ot6LoadBgGlyphsB
         plb
@@ -121,6 +122,58 @@
         shorta
         rts
 .endproc
+
+; [ re-lay slice: the icons over clouds and the window's signs (#589) ]
+
+; ten tiles (160 bytes).  a8/i16, db = $00, vmainc $80. exits a8. clobbers a/x/y.
+.proc Ot6LoadPlateGlyphs
+        .a8
+        .i16
+        ldx     #$0000
+        ldy     #$0000          ; the tile
+@tile:  phx
+        tyx
+        lda     f:Ot6PlateCellTbl,x
+        plx
+        longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        clc
+        adc     #$5800
+        sta     hVMADDL
+        .repeat 8, i
+        lda     f:Ot6PlateGlyphs+2*i,x
+        sta     hVMDATAL
+        .endrepeat
+        txa
+        clc
+        adc     #$0010
+        tax
+        shorta
+        iny
+        cpy     #OT6_PLATES
+        bcc     @tile
+        rts
+.endproc
+
+; their cells, blank in the font and named by no battle tilemap: the six types
+; (Ot6ClassGlyphTbl's order), wind, any weapon; Ice's sign, Water's
+OT6_PLATES      = 10
+OT6_PLATE_WIND  = $7c
+OT6_PLATE_ANY   = $7d
+OT6_SIGN_ICE    = $7e
+OT6_SIGN_WATER  = $7f
+Ot6PlateCellTbl:
+        .byte   $6e,$6f,$70,$63,$7a,$7b,OT6_PLATE_WIND,OT6_PLATE_ANY
+        .byte   OT6_SIGN_ICE,OT6_SIGN_WATER
+.assert * - Ot6PlateCellTbl = OT6_PLATES, error, "a cell for each"
+
+; an element's sign beside a name in the party window (#563): its icon, but
+; Ice's and Water's, blue on the window's blue, have a light rim there (#589)
+Ot6SignGlyphTbl:
+        .byte   $eb,OT6_SIGN_ICE,$ed,$64,$ef,$fb,$fc,OT6_SIGN_WATER
 
 ; element bit (fire $01 .. water $80) -> small font glyph/tile code.
 ; the weakness strip draws from this same table.

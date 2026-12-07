@@ -290,7 +290,26 @@
         tsb     OT6_LK_MARKS
         lda     a:$201e
         sta     OT6_LK_SHOWN
-        ldy     #$0000          ; monster slot offset
+        ; #589: a battle over clouds (the airship's deck, the sky the Air
+        ; Force is met in) draws the white icons edged in black
+        lda     $ecb8           ; w7eecb8, the battle background
+        cmp     OT6_LK_BG
+        beq     @sky
+        sta     OT6_LK_BG
+        ldx     #$0003
+:       cmp     f:Ot6CloudBgTbl,x
+        beq     :+
+        dex
+        bpl     :-
+        lda     #$00            ; (a background's number is never 0 in the
+        bra     :++             ;   table: 0 is "no clouds")
+:       lda     #$01
+:
+@clouds:                        ; (mutant_rom.py's seam: +0 the store)
+        sta     OT6_CLOUDS
+        lda     #$ff            ; every line is drawn again (no mask is $ff)
+        sta     OT6_LK_PAINT
+@sky:   ldy     #$0000          ; monster slot offset
         bra     @slot
 
         ; a line is drawn for a monster that is present ($3aa8) and shown.
@@ -671,8 +690,12 @@ Ot6LineBaseTbl:
         lda     $3ea5,y
         and     #OT6_CLASSES
         beq     @anyq
+        lda     OT6_CLOUDS
         longa
+        bne     :+
         lda     #($21 << 8) | OT6_ANYWEAPON
+        bra     @anyw
+:       lda     #($21 << 8) | OT6_PLATE_ANY     ; over clouds (#589)
         bra     @anyw
 @anyq:  longa
         lda     #(OT6_QMARK_ATTR << 8) | OT6_QMARK      ; '?' in grey
@@ -712,8 +735,19 @@ Ot6LineBaseTbl:
         cpx     #$0008
         bcs     @tg
         lda     f:Ot6ElemGlyphTbl,x
+        cpx     #$0004          ; wind, the one white element
+        bne     @w
+        lda     OT6_CLOUDS
+        beq     :+
+        lda     #OT6_PLATE_WIND
         bra     @w
-@tg:    lda     f:Ot6ClassGlyphTbl-8,x
+:       lda     f:Ot6ElemGlyphTbl,x
+        bra     @w
+@tg:    lda     OT6_CLOUDS      ; over clouds (#589): the white icons edged in
+        bne     :+              ;   black
+        lda     f:Ot6ClassGlyphTbl-8,x
+        bra     @w
+:       lda     f:Ot6PlateCellTbl-8,x
 @w:     longa
         bra     @put
         .a8
@@ -1102,7 +1136,7 @@ Ot6RowTryEnd:
 ; reserves two buffers, w7e5755,128 and w7e57d5,128, both vanilla's.
 ; vanilla's writes into the $5755 buffer stop at $576b, so the OT6 strip
 ; from $57b6 up is clear. Below $576b is not. See OT6_SHADOW.
-OT6_RELAY_STAGES := 3           ; icons, glyphs x2 (~128b each)
+OT6_RELAY_STAGES := 4           ; icons x2, glyphs x2 (128-160b each)
 
 ; the strip $57ba-$57bf (between OT6_FONTDIRTY and OT6_SPECIES,
 ; inside the m2 trace-verified free range). InitBP's @clr loop deliberately
@@ -1264,6 +1298,11 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
 .ident(.sprintf("@fs%d", k)):
 .endmacro
 
+; the backgrounds with clouds where the lines stand (gfx/battle_bg.inc): CLOUDS,
+; AIRSHIP_CENTER, AIRSHIP_WOR, AIRSHIP_WOB
+Ot6CloudBgTbl:
+        .byte   $07,$25,$29,$30
+
 ; a veiled wide line's cells (#572)
 Ot6HudFill:
         .repeat OT6_LINE_MAX/2
@@ -1317,10 +1356,14 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:$7e0000+OT6_FONTDIRTY
         dec     a
         sta     f:$7e0000+OT6_FONTDIRTY
-        beq     @s0             ; a = stage 2..0, most visible first
+        beq     @s0             ; a = stage 3..0, most visible first
         cmp     #$01
         beq     @s1
-        jsr     Ot6LoadElemIcons        ; 2: menu element icons
+        cmp     #$02
+        beq     @s2
+        jsr     Ot6LoadElemIcons        ; 3: menu element icons
+        bra     @nofont
+@s2:    jsr     Ot6LoadPlateGlyphs      ; 2: the icons over clouds, the signs
         bra     @nofont
 @s1:    jsr     Ot6LoadBgGlyphsA        ; 1: hud shield glyphs
         bra     @nofont

@@ -1056,6 +1056,10 @@ MUTANTS = {
     # #582: the names coloured with no sign put back (the Def. window's white
     # sign)
     "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
+    # #589: Ice's sign the list's blue icon again; and no background has clouds
+    # (@clouds' store made stz)
+    "signblue": ("Ot6SignGlyphTbl+1=ec", None, None),
+    "clouds": ("@clouds=9c", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
     # nops): the Speck's line over the message box
@@ -1423,6 +1427,8 @@ for tag, t, mutant, want in (
         # #582: the same suite on bladesign: a blade row's sign after its hit
         ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
         ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
+        ("runesign_signblue", "battle_runesign", "signblue", "RULE rim: the ice sign"),
+        ("clouds_clouds", "battle_clouds", "clouds", "RULE edged: over the sky"),
         # #582: a blade row's swing, each mutant red at its own rule
         ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
         ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),

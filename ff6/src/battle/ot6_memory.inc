@@ -539,7 +539,11 @@ OT6_RT_STATE         := $edba
 OT6_RT_ROWS          := $edbb
 OT6_RT_SHOWN         := $edbc
 OT6_RT_COPY          := $edbd
-OT6_RT_FREE          := $edbe   ; $edbe-$edbf free
+; #589: the battle background the lines were drawn for, and whether it has
+; clouds behind them (main loop; InitBP clears both with the raster's)
+OT6_LK_BG            := $edbe
+OT6_CLOUDS           := $edbf
+OT6_RT_FREE          := $edc0
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
 .assert OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
