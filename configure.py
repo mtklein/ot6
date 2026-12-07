@@ -1019,7 +1019,7 @@ MUTANTS = {
     "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
-    "flushveil": ("@flushveil+4=0000", None, None),
+    "flushveil": ("@flushveil+7=0000", None, None),
     # #573, the opening's HUD on the screen: the scroll veil's two loads
     # dropped (lines ride an animation's bg3 scroll, A1); a numeral's line
     # test always "no line" (digits land on the gauge, A5); the edge clamp's
@@ -1066,6 +1066,9 @@ MUTANTS = {
     # dropped inside the character's own action too (its bne two nops)
     "lostturn": ("Ot6LostTurn=6b", None, None),
     "lostbegun": ("@begun=eaea", None, None),
+    # the field's two hdma loads of $2105 from w7e896f again: a tile mode
+    # flipped mid-frame under lines still in the map
+    "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1355,6 +1358,8 @@ for tag, t, mutant, want in (
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
         ("lostturn_lostbegun", "battle_lostturn", "lostbegun", "RULE back: acting:"),
+        # a tile mode flipped mid-frame (battle_hudanim16's last part)
+        ("hudanim16_bgmode", "battle_hudanim16", "bgmode", "RULE flip:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),

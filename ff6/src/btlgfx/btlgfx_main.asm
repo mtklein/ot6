@@ -43301,9 +43301,9 @@ _c2d10e:
 ; hdma #3 table, slot (+++$2105)
 _c2d11e:
 @d11e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $0c
         .word   w7e8973
         .byte   $30
@@ -43315,9 +43315,9 @@ _c2d11e:
 ; hdma #3 table, normal (+++$2105)
 _c2d12e:
 @d12e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $49
         .word   w7e8973
         .byte   $00

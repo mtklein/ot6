@@ -921,5 +921,11 @@ OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
 .assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
 .assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"
+; The battlefield's $2105-$2108 values as the NMI's flush last saw them
+; (Ot6BgHudFlush_ext): the two battlefield entries of hdma #3's tables
+; (btlgfx_main.asm _c2d11e, _c2d12e) read these, not w7e896f.  Written by the
+; flush on every NMI, before the NMI turns hdma on, so never read unwritten.
+OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
+.assert OT6_BGMODE + 4 <= $f120, error, "the bg mode's copy exceeds the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

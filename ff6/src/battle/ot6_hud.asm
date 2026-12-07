@@ -1296,11 +1296,21 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; effect's scroll window would paint doubled break-icon blocks
         ; flanked by neighbour-tile bars over and around the monsters.
         ; while the bit is up, hold the veil: $01ee is the word vanilla wants
-        ; in every cell it did not draw itself, in both tile modes.  the
-        ; main loop can flip $896f mid-frame between our nmi reads; the
-        ; exposure is bounded at one partial frame at effect onset.
+        ; in every cell it did not draw itself, in both tile modes.
+        ;
+        ; the main loop flips $896f in the middle of a frame, and hdma #3
+        ; loads $2105 from it at the field's line 0 and again at line 100: a
+        ; flip above line 100 put the rest of that frame in 16x16 tiles with
+        ; the lines still in the map (the Tentacles: the second body's line
+        ; doubled out to x=224 on the last field row for a frame).  so the
+        ; field's two loads read a copy taken here, OT6_BGMODE: a frame is
+        ; shown in the tile mode its veil was chosen for.
+@bgmode:                                ; (mutant_rom.py's seam)
+        lda     $8971
+        sta     OT6_BGMODE+2
 @flushveil:                             ; (mutant_rom.py's seam: the
-        lda     $896f                   ;   16x16 test's mask, +4)
+        lda     $896f                   ;   16x16 test's mask, +7)
+        sta     OT6_BGMODE
         and     #$0040                  ; battlefield $2105 shadow: bg3
                                         ;   tile size 16x16?
         ora     OT6_HUDVEIL             ; an entry/exit veil (low byte)

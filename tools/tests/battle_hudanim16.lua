@@ -28,6 +28,21 @@
 --     painted rather than the lines being disabled); the dialogue latch
 --     $64D5 stays 0 the whole run, which is the no-dialogue clause; the
 --     hud is present before and after; glyphCanary at the end.
+--
+-- And the frame the mode flips in.  The main loop writes $896F at any moment,
+-- and the field's hdma loads $2105 at line 0 and again at line 100, so a flip
+-- above line 100 drew the rest of that frame doubled with the lines still in
+-- the map: the Tentacles' second body's line stood at x=224 on the last field
+-- row for a frame (battle_tentacles on v0.57's candidate, f22297).  The hdma
+-- reads the copy the flush takes (OT6_BGMODE).  DECLARED: after the watch, on
+-- a quiet field, bit 6 is written into $896F between the flush and line 100
+-- (at Ot6FramePost_ext, which the NMI reaches after it), as an animation's
+-- init writes it, and taken out three frames later; four times.
+--   RULE flip: the frame the flip lands in shows every line's lead where the
+--     frame before had it, and no other (read in the pixels, H.hudFind).
+--   Controls: the write above line 100 or in the vblank before it; a line's
+--     lead below line 100; the lines veiled on the frame after.
+-- Mutant bgmode (configure.py: the hdma's two loads of $896F itself) red there.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/kolts_cave.mss.lua"
 local VR  = emu.memType.snesVideoRam
@@ -108,6 +123,69 @@ local function driveMenus()
     return {"a"}
   end
   return {"a"}
+end
+
+-- --------------------------------------------- the frame a flip lands in --
+local FL = { log = {} }
+emu.addMemoryCallback(function()
+  if FL.want == "on" then
+    -- declared staging (tools/state_write_waivers.txt): an animation's flip
+    H.writeByte(0x896f, H.readByte(0x896f) | 0x40)
+    FL.want, FL.line = nil, emu.getState()["ppu.scanline"]
+  elseif FL.want == "off" then
+    H.writeByte(0x896f, H.readByte(0x896f) & 0xBF)
+    FL.want = nil
+  end
+end, emu.callbackType.exec, H.sym("Ot6FramePost_ext"), H.sym("Ot6FramePost_ext"))
+-- every shield emblem on the screen, as "x,y" words
+local function leads()
+  local t, low = {}, false
+  for _, m in ipairs(H.hudFind(emu.getScreenBuffer(), emu.getScreenSize().width, H.hudTemplate(0x2171), 159)) do
+    t[#t + 1] = m[1] .. "," .. m[2]
+    if m[2] >= 108 then low = true end    -- (the buffer is the picture 7 rows down)
+  end
+  table.sort(t)
+  return table.concat(t, " "), low
+end
+local quiet = 0
+emu.addEventCallback(function() if FL.on then H.requestRender() end end, emu.eventType.startFrame)
+emu.addEventCallback(function()
+  if not FL.on or not H.frameDrawn() then return end
+  if FL.state == nil then
+    local busy = H.readByte(0x57BF) ~= 0 or H.readByte(0x57BE) ~= 0 or H.readByte(0x896f) ~= 0x09
+    quiet = busy and 0 or quiet + 1
+    if quiet >= 12 then
+      FL.before, FL.low = leads()
+      if FL.before ~= "" then FL.want, FL.line, FL.state = "on", nil, 0 end
+    end
+    return
+  end
+  if not FL.line then return end                       -- the write has not come yet
+  FL.state = FL.state + 1
+  if FL.state == 1 then FL.f, FL.seen = H.frame, (leads())
+  elseif FL.state == 2 then FL.after = (leads())
+  elseif FL.state == 3 then FL.want = "off"
+  elseif FL.state == 8 then
+    FL.log[#FL.log + 1] = { at = FL.line, f = FL.f, before = FL.before, seen = FL.seen, after = FL.after, low = FL.low }
+    FL.state, quiet = nil, 0
+    if #FL.log >= 4 then FL.on = false end
+  end
+end, emu.eventType.endFrame)
+local function flips()
+  return H.seqStep({
+    H.call(function() H.setPad({}); FL.on = true end),
+    H.waitUntil(function() return #FL.log >= 4 end, 4000, "four flips on a quiet field", 1),
+    H.call(function()
+      for i, r in ipairs(FL.log) do
+        H.log(string.format("[hudanim16] flip %d at line %d: the leads before {%s}, on the flip's frame f%d {%s}, the "
+          .. "frame after {%s}", i, r.at, r.before, r.f, r.seen, r.after))
+        H.assertEq(r.at >= 225 or r.at < 100, true, "control: the flip came after the flush and above line 100")
+        H.assertEq(r.low, true, "control: a line's lead stands below line 100")
+        H.assertEq(r.seen, r.before, "RULE flip: the frame the flip lands in shows every line where it was")
+        H.assertEq(r.after, "", "control: and the next frame veils them")
+      end
+    end),
+  })
 end
 
 H.run({ maxFrames = 40000 }, {
@@ -206,4 +284,7 @@ H.run({ maxFrames = 40000 }, {
     H.glyphCanary()
     H.screenshot("hudanim16_settled")
   end),
+
+  -- the frame a flip lands in
+  flips(),
 })
