@@ -182,6 +182,7 @@
         lda     #$7e
         pha
         plb
+        jsr     Ot6NoFoeSet
         jsr     Ot6ShowFlush
         jsr     Ot6PipPending   ; and a deferred point shows (#540)
         plb
@@ -2113,6 +2114,9 @@ OT6_RUN_JOIN   = 8
 @act:
         bit     #$10            ; R: boost up
         beq     @tryl
+        lda     OT6_NOFOE       ; the fight is over: nothing to raise for
+@overdeny:                      ; (mutant_rom.py's seam: the bmi)
+        bmi     @deny
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
         bcs     @deny           ;   on (Filch, Bestow, a status cure...)
         lda     OT6_BOOST_REVEALED,y
@@ -2360,7 +2364,17 @@ OT6_RUN_JOIN   = 8
         phy
         jsr     Ot6BpWindowSeen ; a window open: its earned point shows
         clr_a                   ; b = 0
-        lda     OT6_PIPLIVE
+        lda     $3a77
+        bne     @foe
+        lda     OT6_SCRIPTBUSY
+        bne     @foes
+        jsr     Ot6NoFoeSet     ; no enemy is left standing
+        bra     @foes
+@foe:   lda     OT6_NOFOE
+        lsr
+        bcc     @foes
+        jsr     Ot6NoFoeClear   ; one stands again
+@foes:  lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
         lda     OT6_DEFBOX
         beq     :+
@@ -2627,6 +2641,30 @@ OT6_ALLYBUF = $8d13 + 64
         rtl
 .endproc
 
+; [ no enemy is left standing ]
+; $3a77, the battle's count of the enemies in the fight.  It is made anew after an
+; action's script, so the last one's fall has been seen by then; but another script
+; may run already, so it is asked on a tick with none and as each one ends.  One that
+; comes, or comes back, counts from the next tick.  a8, db = $7e.  clobber a.
+.proc Ot6NoFoeSet
+        .a8
+        lda     $3a77
+@nofoe:                         ; (mutant_rom.py's seam: the bne)
+        bne     @out
+        lda     #$01
+        tsb     OT6_NOFOE
+        bne     @out            ; (so already)
+        sta     OT6_PK_FORCE    ; every name's cell is staged again
+@out:   rts
+.endproc
+.proc Ot6NoFoeClear
+        .a8
+        lda     #$01
+        trb     OT6_NOFOE
+        sta     OT6_PK_FORCE
+        rts
+.endproc
+
 ; [ stage one name row's boost cell, and the rune's sign beside its name ]
 ; x = menu row * 2.  a8/i16, db=$7e, b = 0.  preserves x; clobbers a and y.
 .proc Ot6PipRow
@@ -2772,6 +2810,8 @@ OT6_ALLYBUF = $8d13 + 64
         lda     f:$7e0000+OT6_BPMARK
         and     $01,s
         bne     @pips           ; the action has begun: the spend shows
+        lda     f:$7e0000+OT6_NOFOE
+        bne     @pips           ; no enemy stands: nothing raised is shown
         lda     f:$7e0000+OT6_GIFTLATE
         and     $01,s
         beq     :+

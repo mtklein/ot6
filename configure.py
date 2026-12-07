@@ -1159,6 +1159,10 @@ MUTANTS = {
     "scenenone": ("@sceneid=a9ff", None, None),
     "ranaway": ("@ranaway=eaeaeaea", None, None),
     "sceneall": ("@scenetest=80", None, None),
+    # raised points shown with no enemy left standing (the bne a bra); and R taken
+    # after the fight was called over (the bmi, nops)
+    "nofoe": ("@nofoe=80", None, None),
+    "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
     "fledline": ("@bodies=eaeaea", None, None),
     # a line stays while its body is thrown off its place (the beq a bra)
@@ -1503,8 +1507,10 @@ for tag, t, mutant, want in (
         ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),
         ("pipcopy_pipdef", "battle_pipcopy", "pipdef", "RULE short: nothing is painted"),
         ("pipcopy_pipallies", "battle_pipcopy", "pipallies", "RULE sent:"),
-        ("fightover_fightover", "battle_fightover", "fightover", "RULE glow: victory"),
-        ("fightover_scenenone", "battle_fightover", "scenenone", "RULE glow: raft"),
+        ("fightover_fightover", "battle_fightover", "fightover", "RULE held: victory"),
+        ("fightover_scenenone", "battle_fightover", "scenenone", "RULE held: raft"),
+        ("fightover_nofoe", "battle_fightover", "nofoe", "RULE glow: lines"),
+        ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
         ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
