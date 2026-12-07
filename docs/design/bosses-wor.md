@@ -448,7 +448,7 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | "Dirt Dragon got mad!" with 50 Gs -> Quake. **Built** | 6 |
 | 19 | Dream Stooges | A trio with jobs: Curley raises the fallen, Larry runs and comes back, and Delta Hit comes only while all three stand | stays vanilla | 4 each |
 | 20 | Wrexsoul | He hides inside a party member; only felling the host brings him out | stays vanilla | 6 (SoulSavers 2) |
-| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | its own Slow -> Rippler, a turn later (7.1) | 6 -> 8 |
+| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | "Blue Dragon eyes your Haste!" with its own Slow -> Rippler. **Built** | 6 |
 | 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | stays vanilla: "KatanaSoul's power up!" | 6 |
 | 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | stays vanilla: WallChange -> the matching tier-3 spell | 6 |
 | 24 | Inferno, Striker, Rough | Proposed (Octopath): the arms guard the engine, whose gauge is shut while an arm stands; the arms regrow on a clock | none; gets the guarding arms (7.1) | 6 (arms 3) |
@@ -574,8 +574,8 @@ By the body's role in its fight, not its level:
    is a lab, not an edit. **Unit D (section 1.6)**, by lab: the Storm
    Dragon 10 growing to 14, the Ice Dragon kept at 6, the Red Dragon 8
    (blocks 6, 7, 14). **Unit F**: the Dirt Dragon kept at 6 (block 18). The
-   ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), then Blue, Gold
-   and Skull with units G and H.
+   ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), 6 (Blue, unit G,
+   block 21), then Gold and Skull with unit H.
 2. **Atma has fewer shields (10) than the AtmaWeapon it rematches (11).**
    Its row comment calls it "the atmaweapon's row, the rematch"
    (`ot6_hud.asm:3455-3458`). Proposed 12.
@@ -1901,13 +1901,45 @@ Rippler exchanges the caster's statuses with the target's.
 the member's Haste for its Slow, and whatever else that member wears. The
 party's own preparation is what it takes.
 
-**What it gets** (section 7.1): a `wait` between its Slow on itself and
-Rippler, so the theft is a move the party sees coming and a break can stop.
-Today both happen in one turn. Break it in between and it keeps its Slow
-with nothing traded. Stays verbatim: CleanSweep's clock, the Aqua Rake
-phase under 16,384.
+**What it gets, and built** (section 7.1; `battle_bluedrgn`): the theft is
+seen coming. On a turn when a member is Hasted (and it has neither Haste nor
+Safe itself, once a rotation: vanilla's conditions) it says "Blue Dragon eyes
+your Haste!" (battle dialogue `$A9`), glows and Slows itself; its next turn is
+Rippler (`Ot6FuseBlue`). A `wait` alone would have shown a dragon Slowing
+itself for no reason, so it speaks. Choices made in the building:
 
-**Shields.** 6; proposed 8.
+- **Whom it robs.** The first Hasted seat, as vanilla's four blocks picked. If
+  nobody is Hasted by then (the member fell, or the party took the Haste off),
+  any standing member, so an announced Rippler always comes.
+- **After a break** it keeps its Slow and nothing is traded; it runs its
+  rotation of two turns before it may try again (the cancel clears monster
+  switch 2 and leaves 1, vanilla's "once a rotation").
+- **The party's other answers** are vanilla's rules: Dispel takes a stolen
+  Haste off it, and a dragon given Haste in between has nothing to take.
+- **Rippler can miss**, as in vanilla: it rolls against magic block. In the
+  labs 12 of 22 landed, 3 of 10 on CELES behind her shield and 9 of 12 on
+  CYAN. Left alone: the hit rules are not this unit's, and the spell is also
+  STRAGO's Lore.
+
+It was immune to Berserk, Mute and Imp already. Stays verbatim: CleanSweep's
+clock, both rotations, the counter.
+
+**Shields.** 6, kept by lab; the survey proposed 8. Every fight was won, at
+ten distinct battle keys an arm, and nobody fell:
+
+| arm | won | frames, least / median / most | broken in the fuse |
+|---|---|---|---|
+| the script before, nobody Hasted (the line's play) | 10 of 10 | 3,249 / 3,967 / 4,745 | |
+| the script before, CELES casting Haste | 10 of 10 | 5,948 / 6,907 / 8,439 | |
+| announced, 6 shields, CELES casting Haste | 10 of 10 | 5,730 / 6,572 / 7,507 | 6 |
+| announced, 8 shields, the same | 10 of 10 | 6,430 / 7,417 / 9,317 | 2 |
+
+From a full gauge, a party that saves its points and begins at the line broke
+it in time on 5 of 10 keys with six shields and on 3 of 10 with eight: its
+Slow gives the party four to six actions. The party: CELES 55, RELM 56, CYAN
+44, TERRA 56 in the line's gear; nobody absorbs, nulls or halves water, nobody
+is immune to Slow, nobody wears a Haste relic
+(`build/attempts/wt/v058-bosses2/blue/lab/`).
 
 **Break story.** CYAN's katana keys it; the two swords do not. Bolt from
 the Maduin or Tritoch wearer. CYAN returns from his dream with every SwdTech.
@@ -2565,7 +2597,7 @@ key, before and after.
 | D (**built**, section 1.6) | Storm, Ice and Red Dragons | the growing gauge; a rotation fuse; a clock reset by the break | `battle_stormdrgn`, `battle_icedragon`, `battle_reddragon` |
 | E (**built**, block 13) | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
-| G | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | a turn between its Slow and Rippler; its shields by lab | `battle_bluedrgn` |
+| G (**built**, block 21) | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | its Slow announces Rippler; its shields by lab | `battle_bluedrgn` |
 | H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
 | I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
 | J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |

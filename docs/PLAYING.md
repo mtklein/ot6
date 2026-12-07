@@ -659,6 +659,7 @@ World of Ruin:
 | Ice Dragon | one of the eight dragons, on Narshe's cliffs | "The air goes still!" | Absolute 0, a turn later, when one of your characters is Frozen at its turn. Thaw the character with Fire first and it does not start. |
 | Red Dragon | one of the eight dragons, in the Phoenix Cave | "Its scales turn white!" | Flare Star on its next turn |
 | Dirt Drgn (the Dirt Dragon) | one of the eight dragons, on the Opera House stage | "Dirt Dragon got mad!" | It pulls everyone down with 50 Gs, then casts Quake on its next turn. Quake misses a floating character, so you can also cast Float again in between. A Cherub Down keeps its wearer floating through 50 Gs. |
+| Blue Drgn (the Blue Dragon) | one of the eight dragons, in the Ancient Castle | "Blue Dragon eyes your Haste!" | It Slows itself, then casts Rippler on its next turn to trade its Slow for a character's Haste. With nobody Hasted it does not try. |
 | Gold Drgn (the Gold Dragon) | one of the eight dragons, in Kefka's Tower | "Gold Dragon begins to store energy!" | Bolt 3 |
 | Atma | the guardian inside Kefka's Tower | "Unknown light surrounded Atma!" | Ultima |
 | Kefka | the last battle, at the top of his tower | "The end comes…beyond chaos." | Goner. He announces it again on his first turn after a break. |

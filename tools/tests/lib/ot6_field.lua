@@ -13096,3 +13096,45 @@ function M.kefkaTowerKit(K, fight)
   end
   return T
 end
+
+-- M.touchWanderer(o, maxFrames, what): (gen_wor_ancient's, moved here for battle_bluedrgn) walk to a wandering object
+-- (the Blue Dragon) and touch it (A, facing it, from a neighbouring tile) until its battle opens: each
+-- aligned frame the way to a tile beside it is planned again from its live tile; when no tile beside it can be
+-- reached (it stands in a nook), the party waits on the reachable tile nearest it until it steps out
+function M.touchWanderer(o, maxFrames, what)
+  local ph, said = 0, -1000
+  return M.withReset(M.driveUntil(function() return M.battleLoadStarted() end, maxFrames, {
+    M.call(function()
+      ph = (ph + 1) % 8
+      if M.dialogWaiting() then M.setPad(ph < 4 and { "a" } or {}); return end
+      if not (M.hasControl() and M.tileAligned()) then M.setPad({}); return end
+      local ox, oy, px, py = M.objX(o), M.objY(o), M.fieldX(), M.fieldY()
+      local dx, dy = ox - px, oy - py
+      if M.frame - said >= 240 then
+        said = M.frame
+        M.log(string.format("[dragon] %s: f%d it stands at (%d,%d), the party at (%d,%d)", what, M.frame, ox, oy, px, py))
+      end
+      if math.abs(dx) + math.abs(dy) == 1 then
+        local dir = dx == 1 and "right" or dx == -1 and "left" or dy == 1 and "down" or "up"
+        M.setPad(ph < 4 and { "a", dir } or { dir })
+        return
+      end
+      local best
+      for _, n in ipairs({ { ox, oy + 1 }, { ox - 1, oy }, { ox + 1, oy }, { ox, oy - 1 } }) do
+        local p = M.bfsPath(n[1], n[2])
+        if p and (best == nil or #p < #best) then best = p end
+      end
+      if best == nil then
+        local reach, bt, bd, bk = M.bfsReach(nil, nil, nil, {}), nil, 1e9, nil
+        for k in pairs(reach) do
+          local x, y = k & 0xFF, k >> 8
+          local d = math.abs(x - ox) + math.abs(y - oy)
+          -- a tie goes to the smaller y, then x (k = y << 8 | x), not to pairs()'s order
+          if d < bd or (d == bd and k < bk) then bt, bd, bk = { x, y }, d, k end
+        end
+        if bt and not (bt[1] == px and bt[2] == py) then best = M.bfsPath(bt[1], bt[2]) end
+      end
+      if best and #best > 0 then M.setPad({ [M.movePress(best[1])] = true }) else M.setPad({}) end
+    end),
+  }, what), function() ph, said = 0, -1000 end)
+end

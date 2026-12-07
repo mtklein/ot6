@@ -7988,7 +7988,45 @@ AIScript::_337:
 ; ------------------------------------------------------------------------------
 
 ; blue drgn
+; OT6 (bosses-wor.md block 21, #561): the theft is announced, and a break stops it.  Vanilla Slowed itself and cast Rippler on a
+; Hasted member in the same turn, so the player saw a Slow and a lost Haste and not the trade.  Now that turn says "Blue
+; Dragon eyes your Haste!" (battle dialogue $A9), glows and Slows itself, and sets monster switch 2; Rippler is its next
+; turn: the fire blocks, which stand first (ahead of CleanSweep's clock), take that turn whatever the statuses read then.
+; They pick as vanilla's four blocks did, the first seat that is Hasted; if nobody is by then (the Hasted member fell, or
+; the Haste was dispelled), one standing member at random, so the announced move always comes.  Switch 1, vanilla's "once a
+; rotation", is set with the announce.  A break in between clears switch 2 (Ot6FuseTbl) and leaves switch 1: the dragon keeps
+; its Slow, nothing is traded, and it runs its rotation before it can try again.  CleanSweep, both rotations and the counter
+; are vanilla's.
 AIScript::_338:
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_1, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_1
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_2, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_2
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_3, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_3
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_4, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_4
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2         ; ot6: nobody is Hasted any more
+                clr_monster_switch 2
+                set_target RAND_CHAR
+                attack RIPPLER
+                end_if
         if_monster_switch_clr 0
                 attack CLEANSWEEP
                 set_monster_switch 0
@@ -7998,44 +8036,18 @@ AIScript::_338:
                 attack CLEANSWEEP
                 end_if
         if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_1, HASTE
+        if_status_set ALL_CHARS, HASTE  ; ot6: (one block for vanilla's four, a seat each)
         if_status_clr SELF, HASTE
         if_status_clr SELF, PROTECT
+                set_monster_switch 1
+                set_monster_switch 2    ; ot6: the fire blocks (above) take its next turn
+                dlg $a9
+; Blue Dragon eyes your Haste!
+                short_glow MONSTER_1
                 set_target SELF
                 attack SLOW
-                set_target CHAR_SLOT_1
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_2, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_2
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_3, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_3
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_4, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_4
-                attack RIPPLER
-                set_monster_switch 1
+                wait
+Ot6FuseBlue:                    ; the fuse is lit here (Ot6FuseTbl's row)
                 end_if
         if_hp SELF, 16384
                 set_target NOTHING
