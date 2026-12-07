@@ -11,6 +11,14 @@
 --   filch     LOCKE Filches Striker's last shield: Striker is Broken, Inferno goes from 6 to 4, LOCKE keeps one point beside the
 --             turn's own, and "Inferno's arm gives way!" is shown.
 --   ice       CELES's Ice, Rough's weakness, takes its last shield: the same.
+--   slain     her Ice carries a Death that takes (DECLARED: the pending status $3DD4 as UpdateStatus begins, where CYAN's Scimitar puts
+--             its own): Rough, its shields on and HP left, is slain outright; Inferno goes from 6 to 4, once, with the line, and its
+--             shield line draws the loss by the time the line is up.  It is back and has stood 600 frames: nothing more was taken.
+--   stone     the same with Petrify.
+--   paid      Rough Broken first (DECLARED: its gauge 0 and its break running), then slain: nothing is taken and nothing said.
+--   area      her Ice lands on all three (DECLARED: its targets; Ice a weakness of each, unknown; both arms' gauges 1): two arms give way in
+--             one attack and a third body teaches "Weak against ice".  The line shown is the arms', Inferno has lost two for each arm and
+--             one for the Ice, and its shield line draws it by the time the line is up.
 -- Mutants: build/attempts/wt/v058-bosses2/inferno2/mutants.txt.  A mechanism test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/atma_entry.mss.lua"
@@ -28,6 +36,7 @@ end
 local function up(s) return H.readByte(0x3A75) & (1 << s) ~= 0 end
 
 local staged, held, acts, msgs, cur = false, false, {}, {}, nil
+local curse, gives, area = nil, 0, false             -- a status to land on Rough in the next cast; arms that gave way
 local function close()
   if cur then cur.sh1, cur.bp1, cur.f1 = H.readByte(SH + 8), H.readByte(BP + 2 * cur.seat), H.frame; cur = nil end
 end
@@ -40,11 +49,24 @@ local function watch()
       cur = { f = H.frame, seat = x // 2, cmd = H.readByte(0xB5), mons = H.readByte(0xB9), sh0 = H.readByte(SH + 8),
         bp0 = H.readByte(BP + x) }
       acts[#acts + 1] = cur
+      if area and cur.cmd == 0x02 and cur.seat == seatOf(CELES) then area = false; setByte(0xB9, 0x0B) end
     end
   end, emu.callbackType.exec, d, d)
+  -- (Ot6MsgShown_ext is the routine's first call: watched past it, at the pointer's read, the gauge reads as it is drawn)
   local show = H.sym("GetAttackMsgPtr")
-  emu.addMemoryCallback(function() msgs[#msgs + 1] = { f = H.frame, id = H.readByte(H.readWord(0x76) + 1) } end,
-    emu.callbackType.exec, show, show)
+  emu.addMemoryCallback(function()
+    msgs[#msgs + 1] = { f = H.frame, id = H.readByte(H.readWord(0x76) + 1),
+      drawn = H.readByte(0x7EEE4D) & 1 == 1 and H.readByte(0x7EEE41) or H.readByte(SH + 8), live = H.readByte(SH + 8) }
+  end, emu.callbackType.exec, show + 5, show + 5)
+  local us = H.sym("UpdateStatus")
+  emu.addMemoryCallback(function()
+    if curse and cur and cur.cmd == 0x02 and cur.seat == seatOf(CELES) then
+      setByte(0x3DD4 + E(3), H.readByte(0x3DD4 + E(3)) | curse)
+      curse = nil
+    end
+  end, emu.callbackType.exec, us, us)
+  local g = H.sym("Ot6ArmGives")
+  emu.addMemoryCallback(function() if emu.getState()["cpu.y"] & 0xFF ~= 8 then gives = gives + 1 end end, emu.callbackType.exec, g, g)
   emu.addEventCallback(function()
     if not held or not H.battleActive() then return end
     setWord(0x3A44, 0)
@@ -91,9 +113,48 @@ local function act(name, entry)
   })
 end
 local S = {}
+-- her Ice with a status that takes Rough outright; then Rough back on the field, and 600 frames more
+local function lethal(name, status, broken)
+  local ice = { who = CELES, cmd = 0x02, spell = ICE, boost = 0, slot = 3 }
+  return H.seqStep({
+    H.fuseRestore(S, "take " .. name),
+    H.call(function()
+      cur, curse, gives, msgs = nil, status, 0, {}
+      H.log(string.format("[take] %s: DECLARED: status 1 $%02X lands on Rough with the cast%s", name, status,
+        broken and "; Rough Broken first (gauge 0, its break running)" or ""))
+      if broken then setByte(SH + E(3), 0); setByte(TICKS + E(3), 14) end
+    end),
+    act(name, ice),
+    H.lazy(function()
+      local t0, down, back = H.frame, false, nil
+      return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 9600, giveUp = function()
+        if not up(3) then down, back = true, nil elseif down and back == nil then back = H.frame end
+        A.back = back ~= nil and H.frame - back >= 600
+        return A.back or H.frame - t0 >= 9000
+      end })
+    end),
+    H.call(function()
+      local a, n = A.act, 0
+      H.assertEq(curse == nil and A.back, true, "take " .. name .. ": Rough went down and came back, and 600 frames passed")
+      for _, m in ipairs(msgs) do
+        if m.id == ARM_LINE then
+          n = n + 1
+          H.assertEq(m.drawn, m.live, "take " .. name .. ": Inferno's shield line draws the loss by the time the line is up")
+        end
+      end
+      local want = broken and 0 or 1
+      H.log(string.format("[take] %s: gave way %d time(s), the line %d; Inferno's shields %d at the cast, %d now", name, gives, n,
+        a.sh0, H.readByte(SH + 8)))
+      H.assertEq(gives, want, "take " .. name .. ": the arm gave way " .. (broken and "no second time" or "once"))
+      H.assertEq(n, want, "take " .. name .. ": \"Inferno's arm gives way!\" was shown " .. (broken and "no time" or "once"))
+      H.assertEq(a.sh0 - H.readByte(SH + 8), 2 * want, "take " .. name .. ": " .. (broken and "nothing" or "two shields") .. " left Inferno")
+      H.log("[take] PASS " .. name)
+    end),
+  })
+end
 
--- The cap: 14 keys ended under 2,900 frames (build/attempts/wt/v058-bosses2/inferno2/suite/); 10,000 is about 3x.
-H.run({ maxFrames = 10000 }, {
+-- The cap: the first key ended at 17,289 frames; 60,000 is about 3x.
+H.run({ maxFrames = 60000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "field control below Atma", 1),
   H.call(function()
@@ -142,7 +203,38 @@ H.run({ maxFrames = 10000 }, {
     H.assertEq(string.format("%d %d", a.sh0, a.sh1), "6 4", "take ice: and two shields left Inferno with it")
     H.assertEq(a.msg, true, "take ice: \"Inferno's arm gives way!\" was shown")
     H.log("[take] PASS ice")
-    held = false
   end),
-  H.logStep("[take] PASS: Filch and Ice on an arm take shields off Inferno"),
+
+  lethal("slain", 0x80, false),
+  lethal("stone", 0x40, false),
+  lethal("paid", 0x80, true),
+
+  H.fuseRestore(S, "take area"),
+  H.call(function()
+    cur, curse, gives, msgs, area = nil, nil, 0, {}, true
+    for _, s in ipairs({ 0, 1, 3 }) do
+      setByte(0x3BE0 + E(s), 0x02); setByte(0x3BCC + E(s), 0); setByte(0x3E89 + E(s), 0)
+    end
+    setByte(SH + E(1), 1); setByte(SH + E(3), 1)
+    H.log("[take] area: DECLARED: Ice on all three bodies, a weakness of each and not yet known; both arms' gauges to 1")
+  end),
+  act("area", { who = CELES, cmd = 0x02, spell = ICE, boost = 0, slot = 3 }),
+  H.call(function()
+    local n, t = 0, {}
+    for _, m in ipairs(msgs) do
+      t[#t + 1] = string.format("$%02X", m.id)
+      if m.id == ARM_LINE then
+        n = n + 1
+        H.assertEq(m.drawn, m.live, "take area: Inferno's shield line draws the loss by the time the line is up")
+      end
+    end
+    H.log(string.format("[take] area: the arms gave way %d times; messages %s; Inferno's shields %d -> %d", gives, table.concat(t, " "),
+      A.act.sh0, A.act.sh1))
+    H.assertEq(gives, 2, "take area: both arms gave way")
+    H.assertEq(string.format("%d %d", A.act.sh0, A.act.sh1), "6 1", "take area: two shields for each arm and one for the Ice")
+    H.assertEq(n, 1, "take area: the line shown for the attack is \"Inferno's arm gives way!\"")
+    H.log("[take] PASS area")
+  end),
+  H.call(function() held = false end),
+  H.logStep("[take] PASS: a take, an element, a death, stone and an area hit on an arm each take shields off Inferno once"),
 })

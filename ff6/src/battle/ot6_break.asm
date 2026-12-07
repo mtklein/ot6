@@ -1824,6 +1824,9 @@ Ot6HitBitTbl:
 ; where there is nothing to take: a body absent, fallen, already Broken.
 OT6_ARM_TAKES   = 2             ; by lab
 OT6_MSG_ARM     = $4c           ; "Inferno's arm gives way!"
+OT6_HITBRK_ARM  = $80           ; OT6_HITBRK above its six slot bits: an arm
+                                ;   gave way in this attack (Ot6ActionEnd
+                                ;   clears the byte)
 
 ; [ the body's gauge is shown with the hit on its arm ]
 ; jsr from Ot6EvApply.  y = the slot offset (0, 2..10) of a monster the hit
@@ -1881,11 +1884,39 @@ OT6_MSG_ARM     = $4c           ; "Inferno's arm gives way!"
         rts
 .endproc
 
+; [ the arm's line comes up: the body's gauge is shown by then ]
+; jsr from Ot6MsgShown_ext, every attack message.  A fall with no damage
+; numeral of its own (slain, stone), or two arms at once, has no hit to ride
+; (Ot6ArmShown above): its loss shows with the line.  a8, db=$7e, $76 = the
+; script command, as GetAttackMsgPtr reads it.  preserves x/y/b; clobbers a.
+.proc Ot6ArmMsg
+        .a8
+        php
+        longi
+        phy
+        xba
+        pha
+        ldy     #$0001
+        lda     ($76),y
+        cmp     #OT6_MSG_ARM
+        bne     @out
+        ldy     #$0000
+@slot:  jsr     Ot6ArmShown     ; (only an arm's slot does anything)
+        iny2
+        cpy     #$000c
+        bcc     @slot
+@out:   pla
+        xba
+        ply
+        plp
+        rts
+.endproc
+
 ; [ the blow that fells an arm breaks it ]
 ; jsl from ExecAttack once an attack's damage and statuses are in and before
 ; its message is read, so "Inferno's arm gives way!" closes the same attack.
-; An arm of Ot6ArmTbl on the field with no HP, not Broken, loses all its
-; shields by Ot6TakeShields: a break like any other, which the arm's return
+; An arm of Ot6ArmTbl that stood when the attack began and is now at 0 HP,
+; wounded or stone, not Broken, loses all its shields by Ot6TakeShields: a break like any other, which the arm's return
 ; renews (Ot6Arrive).  a8, db=$7e, any index width.  preserves a/x/y and p.
 .proc Ot6ArmFell
         .a8
@@ -1912,11 +1943,19 @@ OT6_MSG_ARM     = $4c           ; "Inferno's arm gives way!"
         tax
         bra     @row
 @arm:   lda     $3bf4,y
-        bne     @next           ; it stands
-        shorta
-        lda     $3aa0,y
+        shorta                  ; (plain sep: z is the load's)
+        beq     @down
+        lda     $3ee4,y         ; slain outright (its HP goes to 0 only as it
+        and     #$c0            ;   dies: CYAN's Scimitar) or stone
+        beq     @next           ; it stands
+@down:  lda     $3aa0,y
         lsr
         bcc     @next           ; not on the field
+        lda     $3019,y
+        and     $3a75
+        beq     @next           ; down before this attack: an arm between its
+                                ;   fall and its return is wounded with a
+                                ;   fresh gauge, and has paid
         lda     OT6_BROKEN_TICKS,y
         bne     @next           ; Broken before it fell: paid
         lda     #$3f
@@ -1924,6 +1963,12 @@ OT6_MSG_ARM     = $4c           ; "Inferno's arm gives way!"
         jsr     Ot6HitUnbroke
         bra     @next
 @out:   shorta
+        lda     #OT6_HITBRK_ARM ; an arm gave way in this attack: its line is
+        trb     OT6_HITBRK      ;   the one shown, over a weakness another
+        beq     :+              ;   target of the same attack taught
+        lda     #OT6_MSG_ARM
+        sta     $3401
+:
         ply
         plx
         pla
@@ -1984,8 +2029,8 @@ Ot6ArmTbl:
         jsr     Ot6TakeShields
         jsr     Ot6HitUnbroke   ; no hit rode it: a later one in this action
                                 ;   finds the body Broken
-        lda     #OT6_MSG_ARM
-        sta     $3401
+        lda     #OT6_HITBRK_ARM
+        tsb     OT6_HITBRK      ; its line, at the attack's end (Ot6ArmFell)
 @out:   plp
         ply
         plx
