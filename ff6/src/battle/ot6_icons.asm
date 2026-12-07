@@ -224,7 +224,7 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 ; they cannot step outside the font.
 ;
 ; What it costs, per menu open: eight tiles.  The 4bpp pass writes 8 data
-; words + 8 zero words each = 128 word writes; the 2bpp pass 8 each = 64.
+; words + 8 colour words each = 128 word writes; the 2bpp pass 8 each = 64.
 ; The font expansions they hook into write 4096 and 3072 words respectively
 ; (and LoadFontGfx4bpp then streams 2048 more for WindowGfx before our hook
 ; runs at all), so this is +3.1% and +2.1% of an upload already happening, and
@@ -264,10 +264,8 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
         adc     #$5000
         sta     hVMADDL
         jsr     Ot6MenuIconArt  ; the tile's eight art words (exits a16)
-        ldy     #$0008
-:       stz     hVMDATAL        ; bitplanes 2/3: the art is 2bpp, as
-        dey                     ;   vanilla's own expansion leaves them
-        bne     :-              ;   (menu_gfx.asm:164)
+        jsr     Ot6MenuIconHue  ; bitplanes 2/3: which four of the palette's
+                                ;   colours (#591)
         shorta
         inx
         cpx     #$0008
@@ -320,6 +318,42 @@ Ot6MenuIconCell:
         lda     f:Ot6ElemGlyphTbl,x
         and     #$00ff
         rts
+
+; x = icon index -> the tile's other two bitplanes to hVMDATAL: every dot of
+; the art has the two low bits of the icon's colour (Ot6MenuElemPalTbl), and
+; the clear ones stay clear, so BG1 draws the icon in the colours BG3 does.
+; a16, x preserved; clobbers a, y.
+Ot6MenuIconHue:
+        .a16
+        .i16
+        phx
+        lda     f:Ot6MenuElemPalTbl,x
+        and     #$0003
+        asl
+        phx
+        tax
+        lda     f:Ot6HueMaskTbl,x
+        plx
+        pha                     ; [1,s] the bitplanes the colour sets
+        txa
+        asl4
+        tax                     ; the art
+        ldy     #$0008
+:       lda     f:Ot6FontIcons,x
+        xba
+        ora     f:Ot6FontIcons,x ; both bytes: the row's dots
+        and     $01,s
+        sta     hVMDATAL
+        inx2
+        dey
+        bne     :-
+        pla
+        plx
+        rts
+
+; a colour's low two bits -> the bitplanes they set (plane 2 low, 3 high)
+Ot6HueMaskTbl:
+        .word   $0000,$00ff,$ff00,$ffff
 
 ; x = icon index -> the icon's eight art words to hVMDATAL.  a16, x preserved.
 Ot6MenuIconArt:
@@ -442,7 +476,11 @@ Ot6MenuIconArt:
         phx
         lda     OT6_SCR_COLS    ; element index 0-7
         tax                     ; (b = 0 here, so tax is safe)
-        lda     f:Ot6ElemPalTbl,x
+        cpx     #$0008
+        bcs     :+              ; (a weapon type's row)
+        lda     f:Ot6SignGlyphTbl,x ; Ice's and Water's with a light rim, for
+        sta     OT6_SCR_BIT     ;   the blue window (#589, #591)
+:       lda     f:Ot6ElemPalTbl,x
         plx
         sta     OT6_SCR_COLS    ; palette bits for this element
         pla                     ; caller attr ...
@@ -481,15 +519,6 @@ Ot6ElemPalTbl:
         .byte   0 << 2          ; katana: white
         .byte   0 << 2          ; spear: white
 
-; generic battle lists ($2c already holds a global ability id)
-.proc Ot6ListIcon_ext
-        .a8
-        .i16
-        lda     $2c
-        jsr     Ot6ListIconCommon
-        rtl
-.endproc
-
 ; magitek list: $2c is a local index into the magitek attacks (base $83)
 .proc Ot6MagitekIcon_ext
         .a8
@@ -508,8 +537,10 @@ Ot6ElemPalTbl:
         lda     $2c
         clc
         adc     #$8b
+        jsr     Ot6ListIconPair ; Aqua Rake's two (ot6_elemicon.asm)
+        bcs     :+
         jsr     Ot6ListIconCommon
-        rtl
+:       rtl
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -538,7 +569,7 @@ Ot6ElemPalTbl:
         xba
         lda     a:$7bc2         ; battle menu state under update
         cmp     #$2e            ; $2e = the tools window staging its rows
-        bne     @out
+        bne     @elem
         phx
         lda     $2c             ; the item id the row just named
         longa
@@ -556,7 +587,7 @@ Ot6ElemPalTbl:
                                 ; would fall through on a classless tool and
                                 ; @bit would spin on a zero OT6_SCR_BIT
                                 ; forever.
-        beq     @out            ; classless tool: nothing to teach
+        beq     @elem           ; classless tool: an element, or nothing
         bmi     @out            ; null-break: teaches nothing, shows nothing
         sta     OT6_SCR_BIT
         phx
@@ -589,6 +620,8 @@ Ot6ElemPalTbl:
 @out:   pla
         xba                     ; restore b for the caller
         rtl
+@elem:  jsr     Ot6ItemListElem ; #591: what the item hits with, after its
+        bra     @out            ;   name (ot6_elemicon.asm); moves y on
 .endproc
 
 ; ------------------------------------------------------------------------------

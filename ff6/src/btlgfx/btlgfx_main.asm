@@ -15320,7 +15320,7 @@ ListTextCmd_0f:
         bne     @65a8
         lda     w7e6168             ; ot6: an empty blitz cell must blank the
         beq     :+                  ;   whole attack-name column -- MagicName's
-        lda     #AttackName::ITEM_SIZE  ;   narrower blank would leave the right
+        lda     #AttackName::ITEM_SIZE+1 ;  narrower blank would leave the right
         jmp     _c166a5             ;   of the cell stale.  spell rows (flag 0)
 :       lda     #MagicName::ITEM_SIZE   ;   keep the vanilla width.
         jmp     _c166a5
@@ -15329,7 +15329,7 @@ ListTextCmd_0f:
 .if LANG_EN
         cmp     #$51
         bcc     @65cc
-        jsl     Ot6KitListName  ; ot6: a kit list whose names are not in
+        jsl     Ot6KitListElem  ; ot6: a kit list whose names are not in
         bcc     @atkname        ;   AttackName draws them in bank F0: SwdTech's
         rts                     ;   from BushidoName (bushido mode), Locke's
                                 ;   later rows from Ot6ThiefName (thief mode).
@@ -15370,6 +15370,11 @@ ListTextCmd_0f:
         dec     $40
         bne     @65db
         rts
+.if LANG_EN
+@65e8:  jsl     Ot6SpellListName ; ot6 #591: the name, its element's icon in
+        rts                     ;   the dot's place (bank F0)
+        .res    19, $ea         ; (the old body's bytes)
+.else
 @65e8:  lda     #MagicName::ITEM_SIZE
         sta     $2e
         sta     $40
@@ -15381,6 +15386,7 @@ ListTextCmd_0f:
         dec     $40
         bne     @65f3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -15467,7 +15473,13 @@ ListTextCmd_1a:
         bne     @668d
         lda     #$08
         jmp     _c166a5
-@668d:  lda     #$08
+@668d:
+.if LANG_EN
+        jsl     Ot6EsperListName ; ot6 #591: the name and its attack's element
+        rts
+        .res    19, $ea         ; (the old body's bytes)
+.else
+        lda     #$08
         sta     $2e
         sta     $40
         jsr     Mult8NoHW
@@ -15478,6 +15490,7 @@ ListTextCmd_1a:
         dec     $40
         bne     @6698
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

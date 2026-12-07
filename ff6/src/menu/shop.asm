@@ -838,7 +838,7 @@ _c3b986:
 .endif
         tax
         shorta
-        jsr     DrawNum5
+        jsr     Ot6ShopRowPrice         ; ot6 #591: DrawNum5, then the icon
         inc     $e6
 @b9e4:  ldy     $f1
         iny
@@ -1035,8 +1035,8 @@ _c3baba:
         jsr     _c3bc84
         jsr     _c3bca8
         jsr     _c3bfc2
-        jsr     LoadItemName
-        jsr     DrawPosTextBuf
+        jsr     Ot6ShopQtyName          ; ot6 #591: LoadItemName, DrawPosTextBuf
+        nop3                            ;   and the element's icon
         lda     #$01
         sta     zSelIndex
         jmp     _c3bbae
@@ -1050,8 +1050,8 @@ _c3bad3:
         jsr     _c3bf66
         jsr     DrawSellItemStat
         jsr     _c3bfcb
-        jsr     LoadItemName
-        jsr     DrawPosTextBuf
+        jsr     Ot6ShopQtyName          ; ot6 #591: LoadItemName, DrawPosTextBuf
+        nop3                            ;   and the element's icon
         lda     #$01
         sta     zSelIndex
         jmp     _c3bbb7

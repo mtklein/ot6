@@ -974,7 +974,8 @@ _c34fc4:
         sta     hWMDATA
 .endif
         stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6SpellRowName         ; ot6 #591: DrawPosTextBuf, and the
+                                        ;   element's icon in the dot's place
 @501a:  clr_a
         lda     $e5
         tax
@@ -1029,7 +1030,7 @@ _c34fc4:
         lda     #$cd
         sta     hWMDATA
 @5082:  stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6SpellRowName         ; ot6 #591
 @5088:  lda     #$24
         sta     zTextColor
         jsr     _c350ec
@@ -1400,7 +1401,7 @@ _c35275:
         lda     $f9
         sta     hWMDATA
         stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6LoreRowName          ; ot6 #591: ... and its element's icon
 .if LANG_EN
 @52c0:  ldy     #$000e
 .else
@@ -1867,7 +1868,7 @@ _c35509:
         lda     $f9
         sta     hWMDATA
         stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6EsperRowName         ; ot6 #591: ... and its element's icon
 @555d:  ldy     #$000c
         ldx     #$9e8b
         stx     hWMADDL
@@ -2044,7 +2045,7 @@ Ot6BlitzPageDraw:
         jsl     Ot6SkillIconGlyph       ; F0: A = element glyph, else the
                                         ;   break-class glyph, else $ff
         ldx     #OT6_BLITZ_ICON_COL
-        jsr     Ot6BlitzDrawIcon
+        jsr     Ot6BlitzIcon            ; #591: an element's in its colour
         lda     $e2
         clc
         adc     #OT6_BLITZ_ATK0
@@ -3413,7 +3414,7 @@ DrawGenjuMagicName:
         dey
         bne     @5b03
         stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6GrantedSpellName     ; ot6 #591: ... and its element's icon
 .endif
 
 DrawItemMagicName:
@@ -3445,7 +3446,7 @@ DrawItemMagicName:
         lda     $f9
         sta     hWMDATA
         stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6GrantedSpellName     ; ot6 #591
 
 ; empty magic slot
 .if LANG_EN

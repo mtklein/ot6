@@ -432,8 +432,8 @@ DrawItemListRow:
         lda     ze5                     ; position in inventory
         tay
         jsr     LoadListItemName
-        jsr     DrawPosTextBuf
-
+        jsr     Ot6ItemRowName          ; ot6 #591: DrawPosTextBuf, and the
+                                        ;   element's icon after the name
 .if LANG_EN
 
         jmp     LoadItemTypeName
