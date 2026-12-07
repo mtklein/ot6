@@ -118,8 +118,9 @@
 ; vblank. shadow at OT6_SHADOW, 6 lines x 14 bytes:
 ;   +0  vram word address of the line's first cell (0 = line disabled)
 ;   +2  five tilemap words (glyph | attr << 8)
-; monsters: [shield emblem][shield count][up to 4 weakness slots:
-; elements, then weapon classes, revealed icon or '?' on both axes]
+; monsters: [shield emblem][shield count][a cell a weakness, in the one order
+; (Ot6WeakOrderTbl): its icon once revealed, or '?'].  the shadow holds the
+; first four; a line with more is whole in OT6_WIDECELLS too (#572).
 ; (#397: the emblem is the line's lead cell, OT6_HUDLEAD, written at the
 ; anchor minus one; a broken monster shows the broken shield there and an
 ; empty count cell). entities animate and drift, so each line remembers
@@ -342,8 +343,11 @@
         lda     $3e41,y         ; OT6_SHIELD_MAX + 8
         cmp     OT6_LK_MAX,y
         bne     @build
-        lda     $3be8,y         ; element weaknesses, as the player has seen
-        eor     OT6_WEAKLATE,y  ;   them (#580)
+        lda     $3bd4,y         ; element weaknesses, less what the body
+@absorbkey:                     ; (mutant_rom.py's seam: +0 the eor)
+        eor     #$ff            ;   absorbs (#572: below), as the player has
+        and     $3be8,y         ;   seen them (#580)
+        eor     OT6_WEAKLATE,y
         cmp     OT6_LK_ELEM,y
         bne     @build
         longa
@@ -372,13 +376,13 @@
 @next:  iny
         iny
         cpy     #$000c
-        bcc     @slot
+        jcc     @slot
         bra     @lines
+@held:  lda     OT6_SHOWN,y
+        bra     @have
 @dead:  lda     #$40            ; the line draws empty
         bra     @have
 @broke: lda     #$80
-        bra     @have
-@held:  lda     OT6_SHOWN,y
         bra     @have
 @mark:  lda     OT6_LK_GR,y
         eor     #$ff            ; the gauge drawn
@@ -398,7 +402,10 @@
         sta     OT6_LK_GR+1,y
         lda     $3e41,y
         sta     OT6_LK_MAX,y
-        lda     $3be8,y
+        lda     $3bd4,y
+@absorbset:                     ; (mutant_rom.py's seam: +0 the eor)
+        eor     #$ff
+        and     $3be8,y
         eor     OT6_WEAKLATE,y
         sta     OT6_LK_ELEM,y
         longa
@@ -412,8 +419,16 @@
 @placekey:                      ; (mutant_rom.py's seam: +0 the beq)
         beq     @placed
         lda     OT6_SCRIPTBUSY
-        bne     @placed         ; hold: the next quiet tick places them
-        stz     OT6_LK_PLACE
+        beq     @quiet
+        ; a script runs: hold, the next quiet tick places them.  But a line
+        ; that only grew (#572: a Debilitator's weakness, shown with its
+        ; message) is placed now, from where the sprites last stood quiet
+        ; (OT6_LK_POS)
+        lda     OT6_LK_PLACE
+        cmp     #$02
+@grow:                          ; (mutant_rom.py's seam: +0 the bne)
+        bne     @placed
+@quiet: stz     OT6_LK_PLACE
         ldy     #$0000
 @place: lda     OT6_LK_GR,y
         beq     :+              ; no line
@@ -464,7 +479,7 @@
         pha
         shorta
         lda     #$01
-        sta     OT6_LK_PLACE    ; (db = $7e)
+        tsb     OT6_LK_PLACE    ; (db = $7e)
         longa
         pla
         rts
@@ -497,6 +512,7 @@ Ot6LineBaseTbl:
         ; blank the five cell words, rebuild below. the anchor word at +0
         ; is only committed at the very end (and only when it changes):
         ; the NMI flush can fire mid-rebuild, so the enable is the commit.
+        stz     $3ed2           ; the weakness cells claimed so far, x2
         longa
         lda     #$21ff          ; (#573: into the stage, OT6_HUDSTAGE, and
 @hudstage:                      ; (mutant_rom.py's seam: the six stores)
@@ -505,7 +521,10 @@ Ot6LineBaseTbl:
         sta     f:$7e0000+OT6_HUDSTAGE+4        ;   in place, a flush that fell
         sta     f:$7e0000+OT6_HUDSTAGE+6        ;   inside the rebuild painted
         sta     f:$7e0000+OT6_HUDSTAGE+8        ;   the line blank for a frame)
-        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell too
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD     ; the lead cell too
+        .repeat ::OT6_WEAK_MAX-4, i               ; and a wide line's others
+        sta     f:$7e0000+OT6_HUDSTAGE+10+2*i
+        .endrepeat
         shorta0
         ; the shield gauge (#397): the lead cell and cell 0.  shielded: the
         ; emblem (fixed cell $71) in the lead cell and the slot's count tile
@@ -565,7 +584,7 @@ Ot6LineBaseTbl:
         lda     #OT6_BROKEN_ATTR ; broken: the slot's cell in the lead cell,
         xba                     ;   palette 7; cell 0 stays empty
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
         bra     @slots
 @pbroke:
@@ -575,7 +594,7 @@ Ot6LineBaseTbl:
         xba                     ;   holds the break or waits on the next
         pla
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
         bra     @slots
 @gauge: lda     OT6_UNDERPAINT  ; #538: anything painted on a shield line?
@@ -587,7 +606,7 @@ Ot6LineBaseTbl:
         longa                   ; a = attr << 8 | the slot's cell
         sta     f:$7e0000+OT6_HUDSTAGE+0        ; cell 0: the count tile
         lda     #(OT6_GAUGE_ATTR << 8) | OT6_EMBLEM
-        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell: the emblem
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD     ; the lead cell: the emblem
         shorta0
         bra     @slots
 @pgauge:
@@ -603,21 +622,23 @@ Ot6LineBaseTbl:
         xba
         lda     #OT6_EMBLEM
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
-        ; weakness slots into cells 1-4, in Octopath's fixed order (#571):
+        ; weakness slots into cells 1 on, in Octopath's fixed order (#571):
         ; one draw-order table (Ot6WeakOrderTbl, ot6_icons.asm) names the
         ; fourteen keys, the weapon types first, then the elements, and the
         ; same table orders every other place a row is shown.  A key the
         ; body is weak to claims the next cell: its icon once revealed, else
-        ; a grey '?'.  A fifth weakness is truncated, the deliberate cap: the
-        ; row is five cells wide (the shadow strip has no room for more
-        ; without moving the $57c0+ occupants).  A body every type breaks
+        ; a grey '?'.  Every weakness has a cell (#572: until v0.58 the line
+        ; stopped at four, and the AtmaWeapon's fifth, bolt, had none).  An
+        ; element the body also absorbs is no weakness: the hit heals it and
+        ; chips nothing, so its '?' could never open (the Anemone's bolt; the
+        ; Girl of the final battle, weak to all eight and absorbing all
+        ; eight).  A body every type breaks
         ; (the Intangir, the Speck) shows one cell for the six at the first
         ; type's place, the any-weapon mark (#566), '?' until any type of it
         ; is revealed.
-@slots: phx                     ; [1,s] the line's base, for the cap test
-        stz     $3ed2           ; the cells claimed so far, x2
+@slots: phx                     ; [1,s] the line's base
         ; v0.56: a body with no gauge (its Ot6ShieldTbl row: no shields, no
         ; types) shows no weakness either (#573 point 3): the naked Merchant
         ; in South Figaro (B.Day Suit, $13B, weak to an element) showed a
@@ -633,9 +654,8 @@ Ot6LineBaseTbl:
         ; are spent, so a body weak to two keys walks to its second and no
         ; further (the walk runs for every live line on every frame of the
         ; battle loop, whose budget is close to full)
-        lda     $3be8,y
-        eor     OT6_WEAKLATE,y  ; #580: as the player has seen them
-        sta     $3ecf           ; elements still to draw
+        lda     OT6_LK_ELEM,y   ; as the player has seen them (#580), less
+        sta     $3ecf           ;   the absorbed: elements still to draw
         lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
         and     #OT6_CLASSES
         sta     $3ece           ; types still to draw
@@ -661,8 +681,9 @@ Ot6LineBaseTbl:
         ora     $3ecf
         jeq     @edone          ; every weak key drawn
         lda     $3ed2
-        cmp     #$08
-        jcs     @edone          ; four cells claimed: the line is full
+@weakcap:                       ; (mutant_rom.py's seam: +1 the cap)
+        cmp     #OT6_WEAK_MAX*2
+        jcs     @edone          ; the line is full (no body has more)
         phx
         lda     f:Ot6WeakOrderTbl,x
         tax                     ; the key (b is 0)
@@ -724,8 +745,54 @@ Ot6LineBaseTbl:
         sta     f:$7e0000+OT6_SHADOW+10,x
         lda     f:$7e0000+OT6_HUDSTAGE+8
         sta     f:$7e0000+OT6_SHADOW+12,x
-        lda     f:$7e0000+OT6_HUDSTAGE+10
+        lda     f:$7e0000+OT6_HUDSTAGE_LEAD
         sta     OT6_HUDLEAD,y   ; (db = $7e here)
+        ; the line's width (#572), never less than it has in the map already:
+        ; a line that loses a weakness (WallChange) draws its end blank, and
+        ; takes its own width when it next comes up
+        lda     $3ed2
+        and     #$00ff
+        clc
+        adc     #$0004          ; the lead cell and the count
+        cmp     #OT6_LINE_MIN
+        bcs     :+
+        lda     #OT6_LINE_MIN
+:       phx                     ; [3,s] the shadow line base
+        pha                     ; [1,s] the width wanted
+        lda     OT6_SHADOW,x
+        bne     @up
+        lda     OT6_WPREV,y     ; no line now: what is still to be blanked
+        bra     @max
+@up:    txa
+        asl
+        tax
+        lda     OT6_WIDE,x
+@max:   cmp     $01,s
+        bcc     :+
+        sta     $01,s
+:       pla
+        sta     OT6_LINEW,y
+        plx
+        cmp     #OT6_LINE_MIN+1
+        bcc     @narrow
+        txa
+        asl
+        tax
+        lda     OT6_LINEW,y
+        cmp     OT6_WIDE,x
+        beq     @wide
+        lda     #$0002          ; wider than it is drawn: it is placed again
+        tsb     OT6_LK_PLACE
+@wide:  lda     OT6_HUDSTAGE_LEAD       ; the line whole, its lead first
+        sta     OT6_WIDECELLS,x
+        .repeat ::OT6_WEAK_MAX+1, i
+        lda     OT6_HUDSTAGE+2*i
+        sta     OT6_WIDECELLS+2+2*i,x
+        .endrepeat
+        txa
+        lsr
+        tax                     ; the shadow line base again
+@narrow:
         shorta0
         rts
 .endproc
@@ -760,9 +827,9 @@ Ot6LineBaseTbl:
         ; the cells' stage (copied into the lines already) is this anchor's
         ; scratch: +0 the line's own row * 8, +2 the column
         ; (word), +4 the try (word), +6 the candidate anchor (word)
-        lda     $804b,y
-        sec
-        sbc     $8057,y         ; strip the live priority shift: the
+        ; (#572: row and column as the last quiet tick read them, OT6_LK_POS:
+        ; on a quiet tick this one, while a script runs the resting ones)
+        lda     OT6_LK_POS+1,y  ; $804b less the live priority shift: the
                                 ;   sprite's last row, as drawn
         clc
 @rowadd:                        ; (mutant_rom.py's seam: +1 the round-up)
@@ -789,24 +856,26 @@ Ot6LineBaseTbl:
         bcs     :+
         lda     #OT6_FIELD_TOP*8
 :       sta     OT6_HUDSTAGE+0  ; the line's own row * 8
-        lda     $800f,y
+        lda     OT6_LK_POS,y    ; $800f, the sprite's centre
         lsr
         lsr
         lsr
         dec                     ; the anchor column, -1..30
         ; #573: all six cells on the screen.  the lead cell is the anchor's
         ; left neighbour and the last cell four past it, so the anchor is
-        ; held to columns 2..27: a monster at the right edge (a back
+        ; held to columns 2..26: a monster at the right edge (a back
         ; attack's, or a pincer's) has its line shifted left rather than
-        ; clipped at x=255 and wrapped into the next row, one at the left
+        ; clipped (the battle screen masks its right 8 pixels, column 31,
+        ; too: at anchor 27, as until v0.58, the fourth weakness was behind
+        ; the mask) or wrapped into the next row, one at the left
         ; edge shifted right rather than losing its emblem to the row above
         ; or to the battle screen's masked left 8 pixels (column 0: round
         ; two's battle_hudedge saw the emblem gone at anchor 1).
 @clamp:                         ; (mutant_rom.py's seam: +0 the cmp)
-        cmp     #$1c
-        bcc     @cmin           ; 0..27
+        cmp     #$1b
+        bcc     @cmin           ; 0..26
         bmi     @clo            ; -1 ($ff)
-        lda     #$1b            ; 28..30: column 27
+        lda     #$1a            ; 27..30: column 26
         bra     @cok
 @cmin:  cmp     #$02
 @clampmin:                      ; (mutant_rom.py's seam: +0 the bcs)
@@ -814,6 +883,22 @@ Ot6LineBaseTbl:
 @clo:   lda     #$02            ; -1 to 1: column 2
 @cok:   sta     OT6_HUDSTAGE+2
         stz     OT6_HUDSTAGE+3  ; the column, a word
+        longa
+        lda     OT6_LINEW,y
+        lsr
+        sta     OT6_HUDSTAGE+8  ; the line's cells
+        cmp     #OT6_LINE_MIN/2+1
+        bcc     @colok
+        ; #572: a wide line's last cell is on the screen too: the more cells,
+        ; the further left its anchor is held (column 32 less the cells)
+        eor     #$ffff
+        sec
+        adc     #32
+        cmp     OT6_HUDSTAGE+2
+@wideclamp:                     ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @colok
+        sta     OT6_HUDSTAGE+2
+@colok: shorta
         ; v0.56 Gold Bear: no two lines overlap.  monsters stand 32 px apart and a line
         ; is six cells (48 px) and writes all six every frame, so a line
         ; drawn next to another's erased its neighbour's emblem and count
@@ -822,12 +907,14 @@ Ot6LineBaseTbl:
         ; below, three above that stays on the field and stands clear of
         ; every lower slot's line: lower slots are placed first in this
         ; same pass, so the order is fixed and a line moves only when a
-        ; neighbour's does (one enters, dies, or moves).  Clear is seven
-        ; cells apart on one row (the six cells and the trap's mark cell
-        ; before the lead, #546); with every anchor in columns 2..27, two
-        ; anchors on different rows are at least 32 - 25 = 7 words apart, so
-        ; one test of the anchors' distance covers both rows and columns.
-        ; If no try is clear, the line keeps its own row.
+        ; neighbour's does (one enters, dies, moves or grows).  Clear is, on
+        ; one row, more than the left line's cells apart (seven for a line of
+        ; six: the trap's mark cell stands before the right one's lead, #546).
+        ; every line's mark cell is in column 0 or later and its last cell in
+        ; column 30 or before, so anchors on different rows are always that
+        ; far apart, and one test of their distance covers rows and columns.
+        ; If no try is clear, the line keeps its own row (no formation comes
+        ; to that, whatever Debilitators add: tools/check_hud_rows.py).
         longa
         stz     OT6_HUDSTAGE+4
 @try:   ldx     OT6_HUDSTAGE+4
@@ -847,25 +934,36 @@ Ot6LineBaseTbl:
         clc
         adc     OT6_MAPBASE
         sta     OT6_HUDSTAGE+6          ; the candidate anchor
+        phy
         ldx     #$0000
+        ldy     #$0000                  ; the lower slot's offset
 @low:   txa
-        cmp     $01,s
+        cmp     $03,s
         bcs     @take                   ; every lower slot's line is clear
         lda     OT6_SHADOW,x
         beq     @lnext                  ; that slot has no line
         sec
         sbc     OT6_HUDSTAGE+6
-        bpl     :+
+        bpl     @right
         eor     #$ffff
         inc
-:       cmp     #OT6_LINE_GAP
-@clear:                                 ; (mutant_rom.py's seam: +0 the bcc)
-        bcc     @next                   ; too close: the next try
-@lnext: txa
+        sta     OT6_HUDSTAGE+10         ; it stands left: its cells count
+        lda     OT6_LINEW,y
+        lsr
+        bra     @far
+@right: sta     OT6_HUDSTAGE+10
+        lda     OT6_HUDSTAGE+8          ; this line does: its own count
+@far:   cmp     OT6_HUDSTAGE+10
+@clear:                                 ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @close                  ; too close: the next try
+@lnext: iny
+        iny
+        txa
         clc
         adc     #$000e
         tax
         bra     @low
+@close: ply
 @next:  lda     OT6_HUDSTAGE+4
         inc
         inc
@@ -881,11 +979,12 @@ Ot6LineBaseTbl:
         clc
         adc     OT6_MAPBASE
         bra     @have
-@take:  lda     OT6_HUDSTAGE+6
+@take:  ply
+        lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
         ; v0.56 review: an anchor off the field map is never committed.
         ; Every anchor the search above makes is in rows 5-18, columns
-        ; 2-27; one that is not was made from corrupted scratch (the
+        ; 2-26 (fewer for a wide line); one that is not was made from corrupted scratch (the
         ; numeral lift's NMI shared this stage until the review: $015F,
         ; below the map, sent the flush's six cells outside bg3's map),
         ; and the flush has no range check of its own (its NMI budget has
@@ -900,8 +999,10 @@ Ot6LineBaseTbl:
         and     #$001f
         cmp     #$0002
         bcc     @unfit          ; column 0 or 1
-        cmp     #$001c
-        bcs     @unfit          ; column 28 on: cells past column 31
+        asl                     ; (carry 0)
+        adc     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN+26*2+1
+        bcs     @unfit          ; its cells past column 30
         pla
         cmp     OT6_SHADOW,x
         beq     @keep           ; unchanged: write nothing at all
@@ -910,10 +1011,25 @@ Ot6LineBaseTbl:
                                 ;   nmi flush can fire mid-frame,
                                 ;   and the flush's prev/cur pass
                                 ;   blanks the vacated cells)
-@keep:  shorta0
+@keep:  ; and the width to draw it at (#572), after its place: a flush between
+        ; the two stores draws a grown line's first cells in the new place
+        txa
+        asl
+        tax
+        lda     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN+1
+        bcs     :+
+        lda     #$0000          ; six cells
+        bra     @setw
+:       sta     OT6_WIDEANY
+@setw:  sta     OT6_WIDE,x
+        txa
+        lsr
+        tax
+@out:   shorta0
         rts
 @unfit: pla
-        bra     @keep
+        bra     @out
 .endproc
 
 ; monster slot (0-5) -> its bit in the $201e "monsters shown" mask. slot s is
@@ -1066,12 +1182,13 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
 .macro ot6_flush_line k
         lda     OT6_SHADOW+14*k         ; cur
         ora     OT6_SHADOW+14*k+2       ; prev
-        beq     .ident(.sprintf("@fs%d", k))    ; never drawn: nothing to do
+        jeq     .ident(.sprintf("@fs%d", k))    ; never drawn: nothing to do
         lda     OT6_SHADOW+14*k+2
         beq     .ident(.sprintf("@fw%d", k))
         cmp     OT6_SHADOW+14*k         ; moved?
         beq     .ident(.sprintf("@fw%d", k))
         ldx     #14*k                   ; one-shot: blank the old cells,
+        ldy     #2*k
         jsr     @trans                  ;   gated
         bcs     .ident(.sprintf("@fs%d", k))    ; too late: hold prev, redo
                                         ;   the whole transition next nmi
@@ -1087,16 +1204,12 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         dec     a                       ; no: the address of the lead cell
         sta     z:OT6_DP_VMADD
 .ident(.sprintf("@fq%d", k)):
+        lda     OT6_WIDE+OT6_WIDE_STRIDE*k      ; more than four weaknesses
+        bne     .ident(.sprintf("@fx%d", k))    ;   (#572)?
         lda     $03,s                   ; the veil
         bne     .ident(.sprintf("@fv%d", k))
-        ; the lead cell.  a line anchored in column 0 would put it in the
-        ; last column of the row above, so there it is vanilla's fill word
-        lda     OT6_SHADOW+14*k
-        and     #$001f
-        beq     .ident(.sprintf("@fe%d", k))
-        lda     OT6_HUDLEAD+2*k
-.ident(.sprintf("@fl%d", k)):
-        sta     z:OT6_DP_VMDATA
+        lda     OT6_HUDLEAD+2*k         ; the lead cell (an anchor is never in
+        sta     z:OT6_DP_VMDATA         ;   column 0: Ot6HudPlace @anchorfit)
         lda     OT6_SHADOW+14*k+4
         sta     z:OT6_DP_VMDATA
         lda     OT6_SHADOW+14*k+6
@@ -1108,9 +1221,18 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         lda     OT6_SHADOW+14*k+12
         sta     z:OT6_DP_VMDATA
         bra     .ident(.sprintf("@fs%d", k))
-.ident(.sprintf("@fe%d", k)):
-        lda     #$01ee
-        bra     .ident(.sprintf("@fl%d", k))
+.ident(.sprintf("@fx%d", k)):           ; a wide line, whole, by dma (the
+        sta     f:hDMA7::SIZE           ;   channel is set up before the
+        sta     OT6_WPREV+2*k           ;   lines): what six cells cost by hand
+        lda     $03,s                   ; the veil
+        bne     :+
+        lda     #.loword(OT6_WIDECELLS+OT6_WIDE_STRIDE*k)
+        bra     :++
+:       lda     #.loword(Ot6HudFill)    ; veiled: vanilla's fill, as below
+:       sta     f:hDMA7::ADDR
+        lda     #BIT_7                  ; (a16: hHDMAEN takes 0, which it
+        sta     f:hMDMAEN               ;   holds until _c103fb, later in
+        bra     .ident(.sprintf("@fs%d", k))    ;   this nmi)
 .ident(.sprintf("@fm%d", k)):
         ldx     #14*k                   ; the mark cell (#546) and the
         ldy     #2*k                    ;   address of the lead cell
@@ -1126,6 +1248,12 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         sta     z:OT6_DP_VMDATA
 .ident(.sprintf("@fs%d", k)):
 .endmacro
+
+; a veiled wide line's cells (#572)
+Ot6HudFill:
+        .repeat OT6_LINE_MAX/2
+        .word   $01ee
+        .endrepeat
 
 ; the flush's line loop addresses the vram ports as direct page (d = $2100)
 OT6_DP_VMADD    = .lobyte(hVMADDL)
@@ -1246,7 +1374,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ;
         ; each line is six cells (#397): the lead cell (OT6_HUDLEAD, the
         ; shield gauge's emblem) at the anchor minus one, then the shadow's
-        ; five.  x walks the shadow lines, y the matching slot offsets.
+        ; five; with more than four weaknesses, up to thirteen (#572).  x walks the shadow lines, y the matching slot offsets.
         ;
         ; the loop's cost is the battle nmi's margin (#571, battle_banner):
         ; vanilla's own transfers before this flush can take 31.7 of
@@ -1340,7 +1468,39 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ora     $4af5                   ;   scroll loads, +0 and +3)
         ora     $4af7
         and     #$00ff                  ;   (the four are bytes)
+        ; under a veil the fill is written once, not on every nmi (#572): the
+        ; nmi holds the screen in forced blank (_c10a16), so the write always
+        ; lands, and from then on only vanilla writes those cells, the fill or
+        ; its own effect.  An effect's frames are the nmi's longest (vanilla's
+        ; transfers can end at line 257), and six veiled lines rewritten then
+        ; put the INIDISP and hdma writes after this flush past vblank (v0.57,
+        ; six Vectaurs: 10 of 1800 frames, up to line 1).  A line that moves or
+        ; ends meanwhile is set right when the veil lifts (prev is kept).
         pha                             ; [1,s] the veil
+        beq     @unveil
+        lda     OT6_VEILED
+@veilonce:                              ; (mutant_rom.py's seam: +0 the beq)
+        beq     @veil1
+        pla
+        jmp     @noline
+@unveil:
+        stz     OT6_VEILED
+        bra     :+
+@veil1: inc     OT6_VEILED
+:       ; #572: a wide line in this battle?  dma channel 7, the nmi's own, is
+        ; set up once for all of them: words to $2118, from the lines' bank,
+        ; or the fill's under a veil
+        lda     OT6_WIDEANY
+        beq     @nodma
+        lda     #(<hVMDATAL << 8) | $01
+        sta     f:hDMA7::CTRL           ; and HREG
+        lda     $01,s
+        beq     :+
+        lda     #^Ot6HudFill
+        bra     :++
+:       lda     #$007e
+:       sta     f:hDMA7::ADDR_B         ; (and SIZE's low byte, which each
+@nodma:                                 ;   line sets)
         ; any mark live (OT6_MARKCELL, 6 bytes) or shown (OT6_MARKSHOWN,
         ; the byte after them): four words cover the seven bytes
         lda     OT6_MARKCELL
@@ -1356,6 +1516,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ot6_flush_line 5
         pla                     ; the marks
         pla                     ; the veil
+@noline:
         pld                     ; d = 0
         plb                     ; db = 0
         shorta0
@@ -1525,8 +1686,9 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 @l1:    rts
 ; local: a line's one-shot transition (a move, or a disable): blank the cells
 ; it held, gated on the live v counter.  a16, d = $2100, db = $7e, x = the
-; shadow line base.  Out: carry set = too late, nothing written (the caller
-; holds prev, so the whole transition is redone next nmi).  Clobbers a.
+; shadow line base, y = the slot offset.  Out: carry set = too late, nothing
+; written (the caller holds prev, so the whole transition is redone next nmi).
+; Clobbers a, x.
 @trans: sep     #$20
         .a8
         jsr     @late                   ; (long-addressed: any d and db)
@@ -1571,6 +1733,20 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     z:OT6_DP_VMDATA
         sta     z:OT6_DP_VMDATA
         sta     z:OT6_DP_VMDATA
+        lda     OT6_WPREV,y             ; #572: a wide line's other cells
+@widetail:                              ; (mutant_rom.py's seam: +0 the beq)
+        beq     @tblank
+        lsr
+        sec
+        sbc     #OT6_LINE_MIN/2
+        tax
+        lda     #$01ee
+:       sta     z:OT6_DP_VMDATA
+        dex
+        bne     :-
+        txa
+        sta     OT6_WPREV,y             ; nothing of it is left in the map
+@tblank:
         clc
 @tdone: rts
 ; local: a line's mark cell, with marks in play: @mark's walk, in the flush's

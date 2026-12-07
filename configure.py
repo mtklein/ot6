@@ -1031,12 +1031,12 @@ MUTANTS = {
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
-    "hudclamp": ("@clamp+1=ff @anchorfit=8010", None, None),
+    "hudclamp": ("@clamp+1=ff @anchorfit=8014", None, None),
     # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
     # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
     # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
     # (@clear's bcc two nops)
-    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8010", None, None),
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8014", None, None),
     # v0.56: a body with no gauge draws its weaknesses' cells again (the
     # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
     "nogaugeweak": ("@nogaugeweak=80", None, None),
@@ -1083,21 +1083,37 @@ MUTANTS = {
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
+    # #572: every weakness its cell.  A line stops at four again; a wide line
+    # that ends leaves its tail in the map (@widetail's beq a bra); one at the
+    # right edge is held as if it had six cells (@wideclamp's bcs a bra, and
+    # the commit's range test jumped over); an absorbed element gets a cell
+    # (both `eor #$ff` made `lda #$ff`: nothing absorbed); a line that grew
+    # waits for the script's end (@grow's bne a bra); and a veiled line's fill
+    # written on every nmi again (@veilonce's beq a bra)
+    "fourcells": ("@weakcap+1=08", None, None),
+    "widetail": ("@widetail=80", None, None),
+    "wideclamp": ("@wideclamp=80 @anchorfit=8014", None, None),
+    "absorbcell": ("@absorbkey=a9ff @absorbset=a9ff", None, None),
+    "widegrow": ("@grow=80", None, None),
+    "veilonce": ("@veilonce=80", None, None),
+    # #572: a numeral's lift takes every line for six cells (@numwide's bne two
+    # nops)
+    "numwide": ("@numwide=eaea", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
-    "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
+    "hudclampmin": ("@clampmin=80 @anchorfit=8014", None, None),
     # (each of the three placement mutants above also jumps over the
     # commit's range test, @anchorfit's bra: v0.56's review made the builder
     # refuse an anchor off the field, which would hide their bad lines)
     # v0.56 review: the numeral lift's scratch back on the hud builder's
     # stage (its four words' addresses, OT6_NUMLIFT+0..+6 = $7EEE09..,
-    # rewritten OT6_HUDSTAGE+0..+6 = $7EEDAA.., in Ot6NumLift_ext up to
+    # rewritten OT6_HUDSTAGE+0..+6 = $7EEFA4.., in Ot6NumLift_ext up to
     # @liftend): the lift, inside the NMI, writes the main loop's scratch
-    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=aaed7e Ot6NumLift_ext..@liftend/0bee7e=aced7e "
-                   "Ot6NumLift_ext..@liftend/0dee7e=aeed7e Ot6NumLift_ext..@liftend/0fee7e=b0ed7e", None, None),
+    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=a4ef7e Ot6NumLift_ext..@liftend/0bee7e=a6ef7e "
+                   "Ot6NumLift_ext..@liftend/0dee7e=a8ef7e Ot6NumLift_ext..@liftend/0fee7e=aaef7e", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
     # column 1, under the cursor (Lore's rows start in column 3)
@@ -1370,6 +1386,14 @@ for tag, t, mutant, want in (
         # the message box; on speckweak: weak to the magic it absorbs
         ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
         ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # #572: every weakness its cell, each mutant at its own rule
+        ("weakcells_fourcells", "battle_weakcells", "fourcells", "RULE atma: the line shows a cell for each"),
+        ("weakcells_widetail", "battle_weakcells", "widetail", "RULE tail:"),
+        ("weakcells_wideclamp", "battle_weakcells", "wideclamp", "RULE edge:"),
+        ("weakcells_absorbcell", "battle_weakcells", "absorbcell", "RULE absorb:"),
+        ("weakcells_veilonce", "battle_weakcells", "veilonce", "RULE nmi:"),
+        ("weakcells_numwide", "battle_weakcells", "numwide", "RULE busy:"),
+        ("landshow_widegrow", "battle_landshow", "widegrow", "RULE late: Debilitator, a fifth weakness"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),

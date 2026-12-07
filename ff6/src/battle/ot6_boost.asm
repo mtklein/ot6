@@ -195,6 +195,12 @@
         inx
         cpx     #OT6_LK_SIZE
         bcc     @clr4
+        ldx     #$0000          ; #572: no wide line either
+@clr5:  sta     f:$7e0000+OT6_WIDEBLOCK,x
+        inx
+        inx
+        cpx     #OT6_WIDEBLOCK_SIZE
+        bcc     @clr5
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr
                                         ;   loop covered them)

@@ -13,7 +13,7 @@
 -- Three fixtures, each into a random battle on its map, where a script of
 -- actions is played through the menus (H.kitBattle), one at a time, everyone
 -- else Defending.  For each, every monster's shield line (lead, count and its
--- uploaded tile, the four weakness cells) and every party row's boost cell
+-- uploaded tile, the weakness cells) and every party row's boost cell
 -- are read from VRAM on every frame from the action's beginning:
 --   RULE early: until the action lands (its first numeral, its message, a
 --     Painter effect's star (Ot6PaintLands; battle_paintally holds the star
@@ -32,7 +32,7 @@
 -- before each action, the party's points set to 1 before the first, and
 -- Relm's rows and Terra's Break learned.
 -- Mutants (configure.py): landweak, landpip, landgift, landpaint, each red at
--- RULE early on its own action.
+-- RULE early on its own action; widegrow at RULE late on the fifth weakness.
 local H = dofile("tools/tests/lib/ot6.lua")
 local R = H.BATTLE_RELM
 local TERRA, LOCKE, EDGAR, STRAGO, RELM = 0x00, 0x01, 0x04, 0x07, 0x08
@@ -45,6 +45,10 @@ local FIXTURES = {
   { state = "build/states/wor_tomb_b1_hunt_b1.mss.lua", tag = "tomb", acts = {
     { name = "Debilitator", who = EDGAR, cmd = 0x09, row = 0xA7, stage = { 5, 0x01, 0x01, 0x01, 0x01 }, what = "line",
       msg = true },
+    -- #572: the line is full at four cells, and the fifth opens with the message too, the line placed again while
+    -- the script still runs (the target's types and Fire come first in the order, so the added one is the fifth)
+    { name = "Debilitator, a fifth weakness", who = EDGAR, cmd = 0x09, row = 0xA7,
+      stage = { 5, 0x07, 0x01, 0x07, 0x01 }, what = "line", msg = true },
   } },
   { state = "build/states/wob_esper_mtn_hunt.mss.lua", tag = "mountain", acts = {
     { name = "Filch", who = LOCKE, cmd = 0x05, row = 0x57, stage = { 5, 0x01, 0x01, 0, 0 }, what = "pip", line = true },
@@ -76,13 +80,16 @@ end
 
 -- ------------------------------------------------------------- the screen
 -- { key = word }: "m<slot>:<cell>" a line's cells (-1 the lead, 0 the count
--- with the tile uploaded for it, 1-4 the weaknesses), "p<row>" a boost cell
+-- with the tile uploaded for it, 1 on the weaknesses), "p<row>" a boost cell.
+-- While the lines are hidden (OT6_VEILED) their cells are blank, or hold what
+-- the effect draws there itself
 local function screen()
   local t = {}
+  local veiled = H.hudVeiled()
   for m = 0, 5 do
     local a = H.readWord(H.shadowLine(m))
     if a ~= 0 then
-      for c = -1, 4 do t["m" .. m .. ":" .. c] = emu.readWord((a + c) * 2, VR) end
+      for c = -1, H.hudLast(m) do t["m" .. m .. ":" .. c] = veiled and 0x01EE or emu.readWord((a + c) * 2, VR) end
       t["m" .. m .. ":tile"] = H.readByte(0xEDC0 + m)
     end
   end
@@ -92,6 +99,12 @@ local function screen()
   return t
 end
 local function blank(w) local lo = w & 0xFF; return lo == 0xEE or lo == 0xFF end
+-- a cell as it was before the action: one past the fourth weakness that the
+-- line did not have then (#572) was blank
+local function was(t, k)
+  if t[k] == nil and (tonumber(k:match("^m%d:(%d+)$")) or 0) > 4 then return 0x01EE end
+  return t[k]
+end
 
 local numS, numM, msgAt, starAt = 0, 0, nil, nil
 emu.addMemoryCallback(function() starAt = H.frame end, emu.callbackType.exec, H.sym("Ot6PaintLands"))
@@ -155,7 +168,7 @@ emu.addEventCallback(function()
     if not W.landed then
       W.frames = (W.frames or 0) + 1
       for k, w in pairs(now) do
-        local b = W.before[k]
+        local b = was(W.before, k)
         if b and w ~= b and not otherPip(k, w) and not (k:sub(1, 1) == "m" and not k:find("tile") and (blank(w))) then
           W.early = (W.early or 0) + 1
           if W.early <= 2 then
@@ -170,7 +183,7 @@ emu.addEventCallback(function()
     -- the change the action makes, seen
     if not W.shown and W.p.what then
       for k, w in pairs(now) do
-        local b = W.before[k]
+        local b = was(W.before, k)
         if b and w ~= b and k:sub(1, 1) == (W.p.what == "line" and "m" or "p") and not blank(w) and not otherPip(k, w)
         then W.shown, W.key = H.frame, k end
       end

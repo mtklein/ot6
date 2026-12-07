@@ -514,19 +514,13 @@ OT6_NOACTION         := $eda9
 OT6_SHHAVE           := $edc0   ; 6 bytes
 OT6_SHWANT           := $edc6   ; 6 bytes
 OT6_SHPEND           := $edcc
-; #573: a monster line's six cells (five, then the lead cell) as
-; Ot6BgHudLine builds them, copied into the line whole at the build's end
-OT6_HUDSTAGE         := $edaa   ; 12 bytes
+; ($edaa-$edb5, the hud builder's stage until v0.58, are free: OT6_HUDSTAGE)
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
-; behind the command windows, whose top border is screen row 151), and how
-; far apart two lines' anchors stand on one row (six cells and the mark cell)
+; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is
 ; rows 1-4 and a line draws over it
 OT6_FIELD_TOP        := 5
 OT6_FIELD_ROWS       := 19
-OT6_LINE_GAP         := 7
-.assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
-.assert OT6_HUDSTAGE + 12 <= OT6_SHHAVE, error, "the hud stage must end before the shield-tile state"
 .assert OT6_SHHAVE >= OT6_NOACTION + 1, error, "shield-tile state must not collide with the dance tier or the no-action flag"
 .assert OT6_SHWANT = OT6_SHHAVE + 6, error, "shield-tile want must follow have without overlap"
 .assert OT6_SHPEND = OT6_SHWANT + 6, error, "shield-tile pending mask must follow want without overlap"
@@ -885,14 +879,17 @@ OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
                                         ;   drawn ^ $ff, revealed elements
 OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
 OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
+                                        ;   what the body absorbs and
                                         ;   OT6_WEAKLATE (even bytes)
 OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
                                         ;   _UNDERPAINT
-OT6_LK_PLACE         := OT6_LK+63       ; nonzero: the lines' rows are to be
-                                        ;   searched on the next quiet tick
+OT6_LK_PLACE         := OT6_LK+63       ; bit 0: the lines' rows are to be
+                                        ;   searched on the next quiet tick;
+                                        ;   bit 1: a line grew (#572), and that
+                                        ;   alone need not wait for one
 OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
 OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
 OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage
@@ -934,5 +931,42 @@ OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
 OT6_BOXHIDE          := OT6_BGMODE+4
 OT6_BOXMAIN          := OT6_BGMODE+5
 .assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
+; A line with more than four weaknesses (#572).  A monster's line is its lead
+; cell, its count and a cell a weakness; OT6_SHADOW and OT6_HUDLEAD hold the
+; first six cells, all that most lines have.  A longer ("wide") line also
+; stands in OT6_WIDECELLS whole, lead first, and the flush sends it from there
+; by dma.  The most a body can show is OT6_WEAK_MAX: three weapon types and,
+; once Debilitators have added every element, all eight
+; (tools/check_hud_rows.py).  Widths are in bytes of map, two a cell.
+; InitBP clears the block.
+OT6_WEAK_MAX         = 11
+OT6_LINE_MIN         = 12                       ; six cells
+OT6_LINE_MAX         = (2 + OT6_WEAK_MAX) * 2   ; thirteen
+OT6_WIDEBLOCK        := OT6_BOXMAIN+1
+; a line's width as last built, 12-26: words by slot offset.  Main loop only
+OT6_LINEW            := OT6_WIDEBLOCK+0
+; what a wide line has in the map at the flush's "prev" address, so that a
+; line that moves or ends is blanked whole (0: a line of six cells, or none):
+; words by slot offset.  Written by the NMI, read by the main loop too
+OT6_WPREV            := OT6_WIDEBLOCK+12
+OT6_WIDEANY          := OT6_WIDEBLOCK+24        ; word: nonzero once a wide
+                                                ;   line has been placed
+; word: the flush has written this veil's fill over the lines.  NMI only
+OT6_VEILED           := OT6_WIDEBLOCK+26
+; the builder's stage (#573): a line's cells as Ot6BgHudLine builds them (the
+; count, the weaknesses, then the lead cell), copied into the line whole at
+; the build's end; then the row search's scratch.  Main loop only
+OT6_HUDSTAGE         := OT6_WIDEBLOCK+28        ; 26 bytes
+OT6_HUDSTAGE_LEAD    := OT6_HUDSTAGE+2+2*OT6_WEAK_MAX
+; six records of 28 bytes, a slot's at twice its shadow line's offset: the
+; thirteen cells, then OT6_WIDE, the width the flush draws the line at by dma
+; (0: it draws the six cells of the shadow).  Written by the main loop, the
+; width after the line's place; read by the NMI (the flush, the numeral's lift)
+OT6_WIDECELLS        := OT6_HUDSTAGE+OT6_LINE_MAX
+OT6_WIDE             := OT6_WIDECELLS+OT6_LINE_MAX
+OT6_WIDE_STRIDE      = OT6_LINE_MAX+2
+.assert OT6_WIDE_STRIDE = 2 * 14, error, "a wide line's record is at twice its shadow line's offset"
+OT6_WIDEBLOCK_SIZE   = 28 + OT6_LINE_MAX + 6 * OT6_WIDE_STRIDE
+.assert OT6_WIDEBLOCK + OT6_WIDEBLOCK_SIZE <= $f120, error, "the wide lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

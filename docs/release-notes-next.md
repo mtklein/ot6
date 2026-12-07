@@ -6,6 +6,9 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- The line under an enemy shows every weakness it has. AtmaWeapon, Nerapa, Ultros on the airship and some others have five or more, and the fifth had no place to appear.
+- An enemy standing at the right edge of the screen shows its whole line.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

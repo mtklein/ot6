@@ -23,9 +23,8 @@
 --   3. the sibling's weak byte did not move, and its revealed byte did not
 --      gain the bit;
 --   4. the HUD's line buffer holds exactly one more cell drawing that
---      element's glyph (Ot6ElemGlyphTbl) than before: the target's line --
---      when the one weakness order (#571, types first) gives it one of the
---      line's four cells; past the fourth, none;
+--      element's glyph (Ot6ElemGlyphTbl) than before: the target's line,
+--      which has a cell for every weakness (#572);
 --   5. the species' codex cell (the save's SRAM page) did not gain the bit,
 --      then or after the battle;
 --   6. the battle shows the action's message (GetAttackMsgPtr, GfxCmd_02's
@@ -74,8 +73,7 @@ end
 local function hudCount(g)
   local n = 0
   for line = 0, 5 do
-    local base = H.shadowLine(line) + 4
-    for c = 0, 4 do if H.readByte(base + c * 2) == g then n = n + 1 end end
+    for c = 0, H.HUD_WEAK_MAX do if H.hudCell(line, c) & 0xFF == g then n = n + 1 end end
   end
   return n
 end
@@ -217,7 +215,7 @@ H.run({ maxFrames = 400000 }, {
         H.log(string.format("[debil] the HUD draws element %d's glyph $%02X in %d cell(s), %d before", i, g, n1,
           rec.hud0[i]))
         -- the cell the one order (#571: the types first, Sword Spear Dagger Katana Ranged Blunt, then Fire Ice
-        -- Bolt Wind Pearl Poison Earth Water) gives the added element on the target's line; the line has four
+        -- Bolt Wind Pearl Poison Earth Water) gives the added element on the target's line
         local EORDER = { 0x01, 0x02, 0x04, 0x10, 0x20, 0x08, 0x40, 0x80 }
         local row, cell = H.readByte(0x3E9C + t), 0
         for b = 0, 5 do if (row >> b) & 1 == 1 then cell = cell + 1 end end
@@ -227,9 +225,9 @@ H.run({ maxFrames = 400000 }, {
           if e == added then break end
         end
         H.log(string.format("[debil] the added element takes cell %d of the target's line (type row $%02X)", cell, row))
-        H.assertEq(n1 - rec.hud0[i], cell <= 4 and 1 or 0, cell <= 4 and "the HUD draws exactly one more cell of the "
-          .. "added element's glyph (the target's line, not the sibling's)" or "the line has no cell left for the "
-          .. "added element (the one order puts it past the fourth), so no cell draws it")
+        H.assertEq(n1 - rec.hud0[i], 1, "the HUD draws exactly one more cell of the added element's glyph (the "
+          .. "target's line, not the sibling's)")
+        H.assertEq(H.hudCell(target, cell) & 0xFF, g, "and it is that cell")
         local c = codexElem(species)
         H.log(string.format("[debil] codex for species $%03X: $%02X (before $%02X)", species, c, rec.codex0))
         H.assertEq(c & added & ~rec.codex0, 0, "the save's codex did not learn the added element")

@@ -330,7 +330,8 @@ cost is a test per line and three small procs.
 
 **Why the trap needs its own cell.** Recolouring would collide with Relm's
 green on the same cells, and colour alone cannot say "hobbled" and "pinned"
-apart from "painted". A shape can. The line today is six cells: the lead
+apart from "painted". A shape can. The line was six cells when this was
+written (longer for more than four weaknesses since #572): the lead
 cell (the emblem, or the broken shield) at the anchor less one, the count,
 and four weakness cells (`ot6_hud.asm:288-353`; the flush,
 `ot6_hud.asm:863-880`).
