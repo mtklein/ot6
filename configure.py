@@ -940,8 +940,20 @@ MUTANTS = {
     "offhand": ("@offhand=8001", None, None),
     # #585: the row called Portrait again
     "oldportrait": ("Ot6PaintName+10=8fa8abadab9aa2adffff", None, None),
-    # #586: a Painter row's canvas loaded whatever its subject says
-    "canvas": ("Ot6SketchGfx_ext=5c{LoadSketchMonsterGfx}c1", None, None),
+    # #586: a Painter row on an ally plays Sketch's canvas, whose subject is
+    # then no monster
+    "canvas": ("@allyrow=eaea", None, None),
+    # the painter's effects on an ally (ot6_paintfx.asm): the sprite never takes
+    # its own palette back; what the skill did shows at the script's end; the
+    # second star waits for frame 120; the brush's tiles loaded over the star's
+    "paintkeep": ("AnimCmd_80_3c", None, None),
+    # a Painter row or a Bestow on an ally aimed by Sketch's and Steal's own
+    # rules again (Ot6AllyTargets returns at once), and Bestow alone
+    "repick": ("Ot6AllyTargets=6b", None, None),
+    "bestowpick": ("@bestowaim=eaeaeaea", None, None),
+    "paintlate": ("Ot6PaintLands", None, None),
+    "paintlong": ("Ot6PaintStarB+4=78", None, None),
+    "painttiles": ("Ot6PaintLoad..Ot6PaintThreads/a00028=a00026", None, None),
     # #580: a display that changes as the battle computes an action, not as it
     # lands: the Debilitator's weakness; a Filch's or a Bestow's points; the
     # arrow of Relm's gift; her Still Life's and Underpainting's green (each
@@ -1348,6 +1360,16 @@ for tag, t, mutant, want in (
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas
         ("paintcanvas_canvas", "battle_paintcanvas", "canvas", "RULE canvas"),
+        # the painter's effects on an ally, each at its own rule
+        ("paintally_paintkeep", "battle_paintally", "paintkeep", "RULE palette"),
+        ("paintally_landgift", "battle_paintally", "landgift", "RULE star: slurms, Makeup: nothing shows before"),
+        ("paintally_paintlate", "battle_paintally", "paintlate", "RULE star: slurms, Makeup: seat"),
+        ("paintally_paintlong", "battle_paintally", "paintlong", "RULE length"),
+        ("paintally_painttiles", "battle_paintally", "painttiles", "RULE tiles"),
+        ("paintally_canvas", "battle_paintally", "canvas", "RULE stray"),
+        # Tritoch, who answers a Sketch, and a Painter row on an ally
+        ("allytarget_repick", "battle_allytarget", "repick", "RULE counter: Makeup: Tritoch does not run"),
+        ("allytarget_bestowpick", "battle_allytarget", "bestowpick", "RULE counter: Bestow on an ally in Retort"),
         # #580: each display's own mutant, red at its own action
         ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
         ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),

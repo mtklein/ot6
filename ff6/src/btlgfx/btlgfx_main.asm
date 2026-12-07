@@ -5271,7 +5271,6 @@ LoadSketchMonsterGfx:
 ; ************************
 .endif
 
-SketchGfxTfr:                   ; ot6 #586: the buffer alone (Ot6SketchGfx_ext)
 @24d4:  ldx     #$2000
         stx     $10
         ldx     #w7eae3f
@@ -27750,12 +27749,9 @@ CmdAnim_08:
 ; [ attack command $0d: sketch ]
 
 CmdAnim_0d:
-@b9e8:  inc     w7eecbb
-        jsr     InitCmdAnim
-        lda     #$25
-        jsr     _c1b890
-        jsr     _c1b86b
-        rts
+@b9e8:  jml     f:Ot6PaintAnim  ; ot6: same size; a painter row on an ally
+        .res    11, $ea         ;   has its own effect, everything else is
+                                ;   vanilla's canvas (ot6_paintfx.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -29703,8 +29699,8 @@ ExecAnimScript:
         inx
         cpx     #$000c
         bne     @c798
-        ldx     #$0100
-        stx     w7e43f5       ; set bg1 horizontal scroll position to $0100 (hdma data)
+        jsl     Ot6AnimScroll ; ot6: same size, was `ldx #$0100 / stx w7e43f5`:
+        nop2                  ;   x = 0 for an effect that moved no layer
         stx     w7e64b4       ; set bg1 horizontal scroll position to $0100
         stx     w7e4af5       ; set bg3 horizontal scroll position to $0100 (hdma data)
         clr_ax
@@ -29821,8 +29817,8 @@ bg_main_magic_anim3:
 ; [ battle animation command $c7: animation commands for battle events ]
 
 AnimCmd_c7:
-@c873:  jsl     ExecEventAnimCmd
-        rts
+@c873:  jsl     Ot6EventAnimCmd ; ot6: ExecEventAnimCmd, and the painter's
+        rts                     ;   three commands past it (ot6_paintfx.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -48160,8 +48156,7 @@ magic_type2f:
         lda     $2001,x
         tax
         shorta0
-@f5f1:  jsl     Ot6SketchGfx_ext ; ot6 #586: LoadSketchMonsterGfx, or a clean
-                                ;   canvas for a painter row on an ally
+@f5f1:  jsl     LoadSketchMonsterGfx
         jmp     AnimType_0b
 
 ; ------------------------------------------------------------------------------

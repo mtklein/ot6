@@ -513,6 +513,8 @@ Ot6ThiefBanner:
         bra     @named
 @bestow:
         jsl     Ot6Bestow
+@bestowaim:                             ; (mutant_rom.py's seam: the jsl)
+        jsl     Ot6AllyTargets          ; its target is the ally (ot6_paint.asm)
 @named: stz     $3412                   ; attack name type 0 -> AttackName[$b6-$51]
         plp
         sec                             ; handled: no steal special effect
