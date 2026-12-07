@@ -437,6 +437,9 @@ OT6_BREAK_SFX        = $be      ; vanilla's Odin/Raiden cleave sfx
 ; entity offset (0/2/4/6), in OT6_BRKTICK's odd bytes (every BRKTICK store is
 ; a byte at an even slot offset); zeroed by InitBP.
 OT6_RUNESEEN         := OT6_BRKTICK + 1
+; (#592) the tile of the boost cell in Short's command window, 0 for none, in
+; the fifth of those odd bytes (RUNESEEN has four; every BRKTICK store is a byte)
+OT6_SHORTPIP         := OT6_BRKTICK + 9
 .assert OT6_BRKTICK > OT6_SHADOW + $70 - 1, error, "break-flash state sits PAST InitBP's shadow clear (Ot6SeedShields zeroes it per slot)"
 .assert OT6_BRKPAL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 .assert OT6_RUNICTURNS >= OT6_BRKPAL + 12, error, "runic duration must not collide with the break-flash palette bank"
@@ -537,8 +540,9 @@ OT6_SHPEND           := $edcc
 OT6_RT_SCROLL        := $edaa   ; 19 bytes
 OT6_RT_BG1           := $edbd   ; word
 OT6_RT_FREE          := $edbf
-OT6_DEFBOX           := $edbf   ; nonzero: Short's Def. box stands over the first
-                                ;   two name rows' boost cells (Ot6PipDef_ext)
+OT6_DEFBOX           := $edbf   ; bit 0: Short's Def. box stands over the first two
+                                ;   name rows' boost cells (Ot6PipDef_ext); bit 1:
+                                ;   Short's command window, over all four (#592)
 OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
 OT6_RT_DIR1          := OT6_PIPCELL
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"

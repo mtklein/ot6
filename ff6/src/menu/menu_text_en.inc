@@ -112,99 +112,22 @@ MENU_TEXT_INC = 1
 .define OT6_GENJU_RANK                  {z"Rank "}
 .define OT6_SLASH_CHAR                  z"/"
 
-; The Bushido loadout configurator's labels.  These
-; MUST come through this file's encode pipeline: a bare string literal in
-; field_menu.asm assembles under the ending-credits .charmap that
-; ending_anim.asm installs earlier in menu_main.asm's include order (and gets
-; no $00 terminator), which produces a garbled SwdTech page.
-; Rows must be odd and <= 15: the EN window shows a tilemap row pair in
-; twelve scanlines (odd eight, even four) and stops after row 15.  See
-; Ot6LoadoutDrawSlots' cadence note in field_menu.asm.
-;
-; The cursor gutter.  Columns 1-2 belong to the cursor
-; sprite, not to text.  The menu cursor is 16x16 and `cursor_pos {x,y}` is its
-; top-left corner, measured on the shipped ROM's own magic list, whose
-; `cursor_pos {8, 116}` puts the sprite at screen x 8..23, y 116..131.  So a
-; cursor at x=8 covers tilemap columns 1 and 2, and the row it points at must
-; begin at column 3.  Vanilla is consistent on the arithmetic,
-; cursor_x = 8*col - 16:
-;
-;   magic   text cols 3 / 16  (skills.asm:831, :836)   cursors 8 / 112  (:125-126)
-;   espers  text cols 3 / 17  (skills.asm:1733, :1737) cursors 8 / 120  (:249-250)
-;   rage    text cols 5 / 19  (skills.asm:1544, :1548) cursors 24 / 136 (:292-293)
-;   config  value col 14      (this file, :379)        cursor  96       (config.asm:50)
-;
-; A cursor at x=8 covers columns 1-2, so the row it points at begins at
-; column 3; the cursor table itself is vanilla's and does not move.
-; The title pays for the control hint.  L/R cycling the cursored tier is
-; this page's only interaction and nothing on screen said so.  All eight of
-; the window's text rows are already in use, so the hint needed space from
-; somewhere, and the title was the cheapest source: "BUSHIDO LOADOUT" spanned
-; columns 3-17 to say what the 1x/2x/3x tiers and the LEARNED pool below it
-; already show.
-;
-; Shortening it to "SWDTECH" is also a naming fix that was owed anyway.  Every
-; other player-facing string in the EN build calls this skill SwdTech
-; (SKILLS_LIST_BUSHIDO :81, SKILLS_BUSHIDO_TITLE :93, ITEM_BUSHIDO :204)
-; and "Bushido" is the internal/JP name.  This page was the one place the EN
-; player was shown it, and it is the page reached by picking the row labelled
-; "SwdTech", so the shorter title also matches the way in.
-;
-; The row is now three blue chrome words with one- and two-column gaps:
-;   SWDTECH   3-9 | L/R SWAPS  11-19 | LEARNED  22-28
-.define OT6_LOADOUT_TITLE               BG1A, {3, 1},  {"SWDTECH"}
-; The control hint.  Same wording, character for character, as the Rage
-; page's OT6_RAGE_HINT below: both pages teach the same idiom and a player who
-; learns it on one must not have to re-learn it on the other.  Drawn blue, with
-; the title and the pool caption, so it reads as chrome and not as a slot's
-; data.
-.define OT6_LOADOUT_HINT                BG1A, {11, 1}, {"L/R SWAPS"}
-; The caption rides the TITLE row (the Rage page's own resolution for its price
-; line): the window holds eight text rows and the page needs nine -- title,
-; three boost slots, the caption, and four rows of a two-column pool that must
-; hold all eight techs.  Something had to double up, and the title row is the
-; only row where a second blue chrome caption cannot be misread as data.
-.define OT6_LOADOUT_POOL                BG1A, {22, 1}, {"LEARNED"}
-; Every Bushido tech costs at least 1 BP, so the 0x row is retired and the
-; page is three rows deep: 1x/2x/3x at tilemap rows 3/5/7.  These three are
-; the cursored rows, so column 3 is not cosmetic here: it is the gutter rule
-; above.
-;
-; The tech name starts at column 5, immediately after these two cells, with
-; no blank between.  The price field is five cells wide and this row had
-; exactly one cell of slack in it; the full derivation of which of the row's
-; three gaps could be the donor is over Ot6LoadoutDrawSlots (field_menu.asm).
-; Do not re-introduce a blank at column 5 without taking the cell back from
-; somewhere; the price field would go back to overwriting the mode block's
-; separator.
-.define OT6_LOADOUT_LBL1                BG1A, {3, 3},  {"1x"}
-.define OT6_LOADOUT_LBL2                BG1A, {3, 5},  {"2x"}
-.define OT6_LOADOUT_LBL3                BG1A, {3, 7},  {"3x"}
+; Cyan's SwdTech page (#592; ot6_loadout_page.asm has the layout).  The encode
+; pipeline maps these to menu-font tiles and ends them with $00: a bare literal
+; in the source would take ending_anim.asm's credits charmap.  Rows are odd and
+; at most 15, and column 3 is the first a cursor at x = 8 leaves free.
+.define OT6_LOADOUT_LBL1                BG1A, {3, 1},  {"1 BP"}
+.define OT6_LOADOUT_LBL2                BG1A, {3, 3},  {"2 BP"}
+.define OT6_LOADOUT_LBL3                BG1A, {3, 5},  {"3 BP"}
+.define OT6_LOADOUT_POOL                BG1A, {3, 7},  {"Learned"}
+; who picked the three techs, at {17, 7}: both eleven cells, so one covers the
+; other
+.define OT6_LOADOUT_AUTO                BG1A, {17, 7}, {"Automatic  "}
+.define OT6_LOADOUT_OWN                 BG1A, {17, 7}, {"Your choice"}
 ; The suffix both loadout pages and the Blitz page hang on a price.  Two digits
 ; ride in front of it (Ot6LoadoutDrawCost), so the field is five cells: a tens
 ; digit or a blank, a ones digit, then this.
 .define OT6_LOADOUT_MP_SUFFIX           {" MP"}
-; The mode indicator and the revert control, in the one free block this
-; page has: columns 23-29 of the three slot rows.  Row 3 carries the mode,
-; row 5 the control that changes it; row 7 stays clear so the pair reads as a
-; two-line group rather than a third column of data.
-;
-; Column 24, not 23, and the difference decides whether the row is legible.
-; The slot's price field abuts column 23, so a block starting there renders
-; the row as "7 MPMANUAL".  Column 23 is spent as the separator and the block
-; runs 24-29, which is exactly as wide as the free run allows: column 30 is
-; the window's own right border.
-;
-; The price is five cells wide, 18-22, not four; the extra cell came off the
-; other side of the row rather than out of column 23, so this block is where
-; it was.
-;
-; Both halves are drawn by Ot6LoadoutDrawMode (field_menu.asm) after the slot
-; loop rather than by DrawPosText at init, because Ot6LoadoutDrawCost's
-; zero-cost arm blanks the whole five-cell price field on every redraw, and
-; because that is what keeps the mode live (the slot loop is the only thing a
-; redraw runs).
-.define OT6_LOADOUT_MODE_HINT           BG1A, {24, 5}, {"Y=AUTO"}
 
 ; Gau's 8-slot rage loadout page.  Same encode-pipeline rule as the
 ; Bushido labels above: a bare literal in field_menu.asm picks up
@@ -235,8 +158,6 @@ MENU_TEXT_INC = 1
 ; so the title row's only spare runs are 15, 21 and 26-29.  None of them fits
 ; a legible hint.
 ;
-; Identical wording to OT6_LOADOUT_HINT above, on purpose: the L/R idiom is the
-; same on both loadout pages and is worth teaching once.
 .define OT6_RAGE_HINT                   BG1A, {3, 3},  {"L/R SWAPS"}
 ; What an unset slot says.  It is not "-default-": nothing defaults into
 ; an unset slot.  A blank row on this page has two causes and both mean

@@ -101,6 +101,29 @@ Ot6RuneRowName:
         jsl     Ot6MenuRuneIcon
         rts
 
+; two of the SwdTech page's routines, for want of room beside it (#592)
+
+; ---- the help window: the tech under the cursor, and the button ----
+; LoadBigText takes the line's index from the list buffer's cell at $4b.  Called
+; every frame, as the other pages' loaders are.
+Ot6LoadoutHelp:
+        jsl     Ot6LoadoutHelpLine      ; F0: the line's index, into that cell
+        ldx     #near Ot6SwdPageDescPtrs
+        stx     $e7
+        ldx     #near Ot6SwdPageDescStr
+        stx     $eb
+        lda     #^Ot6SwdPageDescPtrs
+        sta     $e9
+        sta     $ed                     ; (one bank)
+        jmp     LoadBigText
+
+; ---- one tech's name and its icon.  in: $e5 = tech value, $e6 = row, X = col ----
+Ot6DrawTechName:
+        jsr     Ot6DrawBushName
+        lda     $e5
+        jsl     Ot6MenuTechIcon         ; F0: its element's or type's, after it
+        rts
+
 ; what bank F0's half was written against (OT6_MENU_BG2, the colon)
 .assert (wBG2Tiles & $ffff) = $5849, error, "OT6_MENU_BG2 (ot6_elemicon.asm) is wBG2Tiles"
 .assert COLON_CHAR = $c1, error, "Ot6MenuItemIcon compares with COLON_CHAR"

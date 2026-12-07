@@ -130,3 +130,34 @@ Ot6PointRowTbl:
         .byte   OT6_RUNE_BREAK,     OT6_BREAK_BOOST
         .byte   OT6_THIEF_BESTOW,   1 | $80
 Ot6PointRowEnd:
+
+; ------------------------------------------------------------------------------
+
+; [ the SwdTech page's help line ]
+; The tech in the slot under the cursor, 0-7, and 8 more when the set is the
+; player's own: the same words with the button that leads back (tools/
+; kit_pages.py, SWD).  jsl from Ot6LoadoutHelp, after the cursor's update ($4e
+; the slot, $4b the cell LoadBigText reads).  a8/i16.  clobbers A, X and Y.
+.proc Ot6LoadoutHelpLine
+        .a8
+        .i16
+        lda     $4e
+        inc     a
+        jsl     Ot6LoadoutSlotTech
+        pha
+        jsl     Ot6LoadoutIsAuto
+        pla                     ; (pulls leave carry)
+        bcs     :+
+        adc     #$08
+:       pha
+        lda     $4b
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        pla
+        sta     f:$7e9d89,x
+        rtl
+.endproc
+
+        .include "ot6_swdpage_desc.inc"

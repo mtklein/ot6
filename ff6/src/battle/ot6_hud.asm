@@ -1633,7 +1633,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         asl
         tax                     ; the row's word index
         lda     f:$7e0000+OT6_PIPROWW,x
-        beq     @pdone          ; no character on this row
+        beq     @pshort         ; no character on this row, or Short's window
         tay                     ; y = the pip word
         lda     f:Ot6PipRowAddr,x
         sta     f:$7e0000+OT6_PIPPREV   ; the cell painted last (H.livePipCell
@@ -1672,6 +1672,21 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         plx
         plp
         rtl
+        .a16
+        ; a row not to be painted.  while Short's command window is up none is
+        ; (#592, Ot6ShortBox), and the one cell there is, the points of who is
+        ; choosing, is written in this time instead: less than a row takes
+@pshort:
+        lda     f:$7e0000+OT6_SHORTPIP
+        and     #$00ff
+        beq     @pdone
+        ora     #$2100
+        tay
+        lda     #OT6_SHORT_CELL
+        sta     hVMADDL
+        sty     hVMDATAL
+        jmp     @pdone
+        .a8
 ; local: the trap's mark cell (#546), two before the anchor.  a16 in, a =
 ; the line's anchor (cur), x = the shadow line base, y = the slot offset.
 ; A slot whose OT6_MARKCELL holds a mark has the mark's word written at
@@ -2330,8 +2345,10 @@ OT6_RUN_JOIN   = 8
         clr_a                   ; b = 0
         lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        jsr     Ot6ShortBox     ; Short's command window up, or gone?
         lda     OT6_DEFBOX
-        beq     :+
+        lsr
+        bcc     :+
         jsr     Ot6PipDefGone   ; Short's Def. box closed?
 :
         ; the pulsing character, + 1: the open window's, with a boost pending
@@ -2509,7 +2526,8 @@ OT6_ALLYBUF = $8d13 + 64
         lda     f:$7e2f2e
 @defshort:                      ; (mutant_rom.py's seam: +0 the beq)
         beq     :+              ; Window: the box is beside the names
-        lda     #$01
+        lda     f:$7e0000+OT6_DEFBOX
+        ora     #$01
         sta     f:$7e0000+OT6_DEFBOX
         longa
         lda     #$0000
@@ -2527,9 +2545,11 @@ OT6_ALLYBUF = $8d13 + 64
         .i16
         lda     OT6_DEFBOX
         beq     @no
+        cmp     #$02
+        bcs     @yes            ; Short's window: every row
         cpx     #$0004
         bcs     @no
-        sec
+@yes:   sec
         rts
 @no:    clc
         rts
@@ -2550,7 +2570,19 @@ OT6_ALLYBUF = $8d13 + 64
         bcc     @gone
         cmp     #$28
         bcc     @out
-@gone:  stz     OT6_DEFBOX
+@gone:  lda     OT6_DEFBOX
+        and     #$02
+        sta     OT6_DEFBOX
+        bne     @out            ; Short's window is up under it: not yet
+        jmp     Ot6PipRestage
+@out:   rts
+.endproc
+
+; every row is staged on this tick, after a box over them has gone.  a8/i16, db =
+; $7e.  clobbers a (b = 0) and x.
+.proc Ot6PipRestage
+        .a8
+        .i16
         lda     #$01
         sta     OT6_PK_FORCE    ; every row is staged on this tick
         ldx     #$0000
@@ -2569,7 +2601,69 @@ OT6_ALLYBUF = $8d13 + 64
 :       inx
         cpx     #$0002
         bcc     :--
+        rts
+.endproc
+
+; [ Short's command window (#592) ]
+; With Config's Cmd. Set on Short the commands are drawn in a wide window over
+; the names, in the map at $7900: its third command's fifth letter and its right
+; edge are the cells a name row's sign and boost cell have there, and the flush
+; painted both ("Magi", a broken edge, SETZER's R).  While a window is up in
+; Short no row is painted (their words are 0, as under Def.'s box), and the
+; points of the character who is choosing stand in the window itself, at the top
+; right, where no command is drawn.  The others' wait with their names: every
+; other window shows them, and so does the party list once the turn is given.
+
+OT6_SHORT_CELL = $7900 + 1*32 + 17
+
+; each tick, and as a window opens.  a8/i16, db = $7e, b = 0.  clobbers a and x.
+.proc Ot6ShortBox
+        .a8
+        .i16
+        lda     $2f2e
+        beq     @no             ; Window
+        lda     $7bca
+        beq     @no             ; none open
+        lda     $62ca
+        and     #$03
+        tax
+        lda     $62cc,x
+        bne     @no             ; controlling a monster: not this window
+        jmp     Ot6ShortUp
+@no:    lda     OT6_DEFBOX
+        and     #$02
+        beq     @out
+        stz     OT6_SHORTPIP
+        stz     OT6_DEFBOX      ; (Def.'s went with the window)
+        jmp     Ot6PipRestage
 @out:   rts
+.endproc
+
+; it is up: x = who is choosing.  a8/i16, db = $7e, b = 0.  clobbers a and x.
+.proc Ot6ShortUp
+        .a8
+        .i16
+@shortrows:                     ; (mutant_rom.py's seam)
+        lda     #$02
+        tsb     OT6_DEFBOX
+        longa
+        stz     OT6_PIPROWW
+        stz     OT6_PIPROWW+2
+        stz     OT6_PIPROWW+4
+        stz     OT6_PIPROWW+6
+        txa
+        shorta
+        jsr     Ot6PipFace      ; a = the cell's tile, b = its attribute
+@shortpip:                      ; (mutant_rom.py's seam)
+        cmp     OT6_SHORTPIP
+        beq     @same
+        sta     OT6_SHORTPIP
+        lda     #$01            ; the flush must come, a raster up or not
+        tsb     OT6_PIPDIRTY
+@same:  clr_a
+        xba
+        clr_a
+        rts
 .endproc
 
 ; [ a window of $7a00's is about to be sent: its boost cells ]
@@ -2587,12 +2681,39 @@ OT6_ALLYBUF = $8d13 + 64
         lda     #$7e
         pha
         plb
+        lda     OT6_DEFBOX
+        and     #$02
+        bne     @short
         longa
         jsr     Ot6PipAllies
         shorta0
-        pla
+@sent:  pla
         plb
         rtl
+        ; in Short the rows' words are 0 meanwhile: each row's face, made here
+@short: phx
+        phy
+        ldx     #$0000          ; the row
+        ldy     #$0000          ; its cell in the buffer
+@row:   lda     $64d6,x
+        cmp     #$ff
+        beq     @next
+        jsr     Ot6PipFace
+        longa
+        sta     OT6_ALLYBUF+2*$34,y
+        shorta0
+@next:  longa
+        tya
+        clc
+        adc     #$0080
+        tay
+        shorta0
+        inx
+        cpx     #$0004
+        bcc     @row
+        ply
+        plx
+        bra     @sent
 .endproc
 
 ; [ stage one name row's boost cell, and the rune's sign beside its name ]
@@ -2718,7 +2839,16 @@ OT6_ALLYBUF = $8d13 + 64
         eor     #$ff
         and     f:$7e0000+OT6_BPMARK
         sta     f:$7e0000+OT6_BPMARK
-        plx
+        lda     f:$7e2f2e       ; Short: no row is painted from here on (#592)
+        beq     :+
+        phb
+        lda     #$7e
+        pha
+        plb
+        clr_a
+        jsr     Ot6ShortBox
+        plb
+:       plx
         rts
 .endproc
 
@@ -3072,6 +3202,8 @@ Ot6RestageRing:                 ; (the mutant listring's seam)
         pha
         lda     f:$7e0000+OT6_DEFBOX
         beq     :+
+        cmp     #$02
+        bcs     @held           ; under Short's command window (#592)
         cpx     #$0004
         bcc     @held           ; under Short's Def. box
 :       lda     $01,s

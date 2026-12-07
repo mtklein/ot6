@@ -218,8 +218,8 @@ and Bestow.
 - Trickshot and Dismantle are Dagger hits. Mug hits with his weapon's type.
 - In the field menu, Skills > TresHnt shows all eight skills and where each
   is learned.
-- The Thief Glove turns Steal into Capture, as in FF6. While Locke wears it
-  he has no list.
+- The Thief Glove turns TresHnt into Capture, FF6's attack that also steals.
+  While Locke wears it he has no list.
 
 ### Edgar, Machinist (Spear)
 
