@@ -115,7 +115,9 @@ local basePrice = nil
 local ctrlStep, ctrlDelta = castFire("control: boosted Fire folds", false)
 local armStep, armDelta = castFire("arm: the counter must not fold", true)
 
-H.run({ maxFrames = 100000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 100000 }, {
   H.loadState(STATE),
   H.waitFrames(20),
   H.enterEncounter(),

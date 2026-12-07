@@ -161,7 +161,9 @@ end
 local plan, idx, goal = nil, 1, { 82, 56 }
 local MAX_BRANCHES, IDLE = 6, 30
 
-H.run({ maxFrames = 45000 + MAX_BRANCHES * (MAX_BRANCHES * IDLE + 10000 + 200) }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 45000 + MAX_BRANCHES * (MAX_BRANCHES * IDLE + 10000 + 200) }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(10),

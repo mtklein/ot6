@@ -334,7 +334,8 @@ local function lineAfter(f)
 end
 
 -- The cap: its run ended at f29,055 with the telegraph's cases (wt/v051-tg-wob1), so 60,000 is about 2x the longest.
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState(DOOR),
   -- DECLARED (state_write_waivers.txt): EDGAR's MP topped up to his maximum
   -- at the door, as a Tent would.  The river deals its fights with no field

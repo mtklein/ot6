@@ -689,7 +689,9 @@ local function bootPrologue(tag)
   })
 end
 
-H.run({ maxFrames = 260000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 260000 }, {
   H.waitFrames(20),
   H.call(function()
     magicProp = H.sym("MagicProp") & 0x3FFFFF

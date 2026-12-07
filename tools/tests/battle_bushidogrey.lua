@@ -411,7 +411,8 @@ local function parkRead(tag)
 end
 
 H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

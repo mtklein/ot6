@@ -27429,6 +27429,31 @@ function M.segmentBody(fn)
   end
 end
 
+-- M.run's opts.whole (#569), a suite's own byte writer: the active party begins the suite whole -- HP and MP at their
+-- maximum, no status -- whatever the play that made its fixture left (DECLARED: the suite's waiver names it).  Who is an
+-- Imp, down, or out of MP at a save is that play's luck (v0.57's line saved EDGAR an Imp), not what the suite tests.
+-- Written for the first ten frames from the boot point.
+function M.makeWhole(write)
+  local cur, said = M.readByte(0x1A6D) & 7, {}
+  for c = 0, 15 do
+    local r = 0x1600 + 37 * c
+    if cur > 0 and (M.readByte(0x1850 + c) & 0x47) == (0x40 | cur) then
+      for _, f in ipairs({ { 9, M.charMaxHp(c) }, { 13, M.charMaxMp(c) } }) do
+        if M.readWord(r + f[1]) ~= f[2] then
+          said[c] = true
+          write(r + f[1], f[2] & 0xFF)
+          write(r + f[1] + 1, f[2] >> 8)
+        end
+      end
+      for _, f in ipairs({ { 20, 0x08 }, { 21, 0x00 } }) do       -- (Magitek stays)
+        local v = M.readByte(r + f[1])
+        if (v & f[2]) ~= v then said[c] = true; write(r + f[1], v & f[2]) end
+      end
+    end
+  end
+  for c in pairs(said) do M.log(string.format("[whole] f%d character %d made whole (declared)", M.frame, c)) end
+end
+
 -- Called by M.loadState once the fixture is in, and by assertEntryContract
 -- once a cold Continue has landed: the point the replay is equivalent
 -- from, and where this attempt's seed variation goes in.
@@ -27437,6 +27462,10 @@ function M.bootMark(what)
   RUN.bootMarked = true
   RUN.bootFrame = M.frame
   if RUN.probe then RUN.trace = { n = 0, key = nil, prev = M.seedPhase() } end
+  if RUN.opts and RUN.opts.whole then
+    local until_ = M.frame + 10
+    rawAddEventCallback(function() if M.frame <= until_ then M.makeWhole(RUN.opts.whole) end end, emu.eventType.endFrame)
+  end
   M.log(string.format("[retry] boot point: %s at f%d (attempt %d/%d, "
     .. "$021e=%d, seed shift %d idle frames)", tostring(what), M.frame,
     RUN.attempt, RUN.attempts, M.seedPhase(), RUN.shift))

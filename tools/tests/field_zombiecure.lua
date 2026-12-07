@@ -141,7 +141,8 @@ H.run({ maxFrames = 60000 }, {
   reload("boot snapshot reload for B"),
   stage(ZOMBIE, "B"),
   remember(),
-  H.fieldCare({ tag = "B", reserve = RESERVE_B }),
+  -- (statusTent off: since v0.58 care pitches a Tent for a Zombie the bag cannot cure, #565; B is the reserve's rule)
+  H.fieldCare({ tag = "B", reserve = RESERVE_B, statusTent = false }),
   H.call(function()
     H.assertEq(said("[B] plan:"), false, "B: nothing planned")
     H.assertEq(said(string.format("zombie: revivify %d in the bag, floor %d",
