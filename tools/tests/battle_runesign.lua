@@ -9,7 +9,8 @@
 -- before the spell's name box and its animation.  The sign is now drawn
 -- from what the player has seen (OT6_RUNESEEN, ot6_rune.asm Ot6RuneSeen):
 -- it takes the blade's state on the action's first numeral (the absorbed
--- MP) or as the action ends.  The rune itself is untouched.
+-- MP), as a blade row's swing is drawn (#582), or as the action ends.  The
+-- rune itself is untouched.
 --
 -- Played, no writes: from tunnelarmr_entry LOCKE and CELES step onto the
 -- trigger into TunnelArmr, whose rotation casts Bolt, Fire and Poison (the
@@ -24,18 +25,21 @@
 --   RULE early: from the arm until the numeral, the cell never shows the
 --     new element's sign;
 --   RULE late: within 4 frames of the numeral it shows it, and still does
---     60 frames on (the flush paints one name row a frame); an arm with no
---     numeral on her (a blade row) resolves as its script ends, 30 frames;
+--     60 frames on (the flush paints one name row a frame);
+--   RULE blade: a blade row's arm lands between its raised sword and its
+--     swing: the cell shows the sign no sooner than her weapon is drawn for
+--     the swing (Ot6SwingPal_ext), within 4 frames of it, and before the
+--     swing's numeral appears on the enemy;
 --   RULE order: the name was written before the numeral.
 -- Then CELES takes her list's first blade row (her own Ice: TunnelArmr
 -- casts no Ice, so it is a second element whatever the absorb's was), which
--- arms the blade as her action runs, with no numeral on her: the sign comes
--- as the action's script ends (RULE early/late, the 30-frame slack).
+-- arms the blade as her action runs, and swings it at TunnelArmr.
 -- Controls: a Runic absorb followed from its arm to its sign (the element is
 -- the draw's: Poison and Fire on two ROMs of this branch); a blade row's arm
 -- followed to its sign; two elements.
 -- Mutant runeseen (configure.py: the sign synced every frame, the v0.55
--- timing) red at RULE early.
+-- timing) red at RULE early; mutant bladesign (no sign as the swing is drawn)
+-- at RULE blade: the sign comes with the hit's numeral.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, CHID = 0x7BCA, 0x62CA, 0x3ED8
 local CELES = 0x06
@@ -70,10 +74,15 @@ end, emu.callbackType.write, 0x7E57D5, 0x7E57D5)
 
 local arms, cur, last, bad = {}, nil, 0, 0
 local bladePicked = nil             -- the element bit of the blade row CELES took, until it arms
-local numeralOn = {}                -- per numeral thread: active on her the frame before
+local numeralOn, hitOn = {}, {}     -- per numeral thread: active on her, or on a monster, the frame before
+local drawnAt = nil                 -- the frame a weapon was last drawn for a swing of hers
+emu.addMemoryCallback(function()
+  if (H.readByte(0x2C6E) & 0x80) == 0 and (H.readByte(0x2C6F) & 3) == seat() then drawnAt = H.frame end
+end, emu.callbackType.exec, H.sym("Ot6SwingPal_ext"), H.sym("Ot6SwingPal_ext"))
+local badBlade = 0                  -- (bad: the others)
 local function fail(fmt, ...)
-  bad = bad + 1
-  if bad <= 20 then H.log("[runesign] VIOLATION " .. string.format(fmt, ...)) end
+  if cur and cur.blade then badBlade = badBlade + 1 else bad = bad + 1 end
+  if bad + badBlade <= 20 then H.log("[runesign] VIOLATION " .. string.format(fmt, ...)) end
 end
 emu.addEventCallback(function()
   if not H.battleActive() then return end
@@ -89,45 +98,49 @@ emu.addEventCallback(function()
     if blade then bladePicked = nil end
     cur = { armed = H.frame, rune = r, want = signWord(r), name = nil, numeral = nil, shown = nil,
       blade = blade }
-    nameAt = nil
+    nameAt, drawnAt = nil, nil
     H.log(string.format("[runesign] f%d the rune armed: %s ($%02X), its sign $%04X", H.frame,
       NAMES[1 << lowBit(r)], r, cur.want))
   end
   last = r
   -- (every frame, so a thread already running when an arm comes is not new)
-  local newNumeral = false
+  local newNumeral, newHit = false, false
   for t = 0, 3 do
     local on = (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) == s
     if on and not numeralOn[t] then newNumeral = true end
     numeralOn[t] = on
+    local mon = (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) >= 4
+    if mon and not hitOn[t] then newHit = true end
+    hitOn[t] = mon
   end
   if not cur then return end
   local vram = signOnScreen(s)
   if nameAt and not cur.name then cur.name = nameAt end
-  local busy = H.readByte(0x57BF) ~= 0          -- OT6_SCRIPTBUSY: a battle script runs
   -- an absorb's numeral: a numeral thread that starts on her after the arm
-  -- (one still running from an earlier hit is not this arm's); a blade row
-  -- has none of its own, and resolves as its script ends
+  -- (one still running from an earlier hit is not this arm's)
   if not cur.numeral and not cur.blade and newNumeral then cur.numeral, cur.kind = H.frame, "numeral" end
-  -- an arm with no numeral on her (a blade row): resolved as the script that
-  -- named it ends
-  if not cur.numeral and cur.name and cur.busy and not busy then cur.numeral, cur.kind = H.frame, "script end" end
-  cur.busy = busy
+  -- the blade row's lands as her weapon is drawn for its swing
+  if not cur.numeral and cur.blade and drawnAt then cur.numeral, cur.kind = drawnAt, "swing drawn" end
+  if cur.blade and newHit and not cur.hit then cur.hit = H.frame end
   if not cur.numeral then
     if vram == cur.want then
       cur.early = (cur.early or 0) + 1
-      fail("RULE early: f%d the %s sign shows (VRAM $%04X) before the absorb's numeral (armed f%d, name %s)",
-        H.frame, NAMES[1 << lowBit(cur.rune)], vram, cur.armed, tostring(cur.name))
+      fail("RULE %s: f%d the %s sign shows (VRAM $%04X) before the arm lands (armed f%d, name %s)",
+        cur.blade and "blade" or "early", H.frame, NAMES[1 << lowBit(cur.rune)], vram, cur.armed, tostring(cur.name))
     end
     return
   end
   if vram == cur.want and not cur.shown then cur.shown = H.frame end
-  local slack = cur.kind == "numeral" and 4 or 30   -- the script's end to the action's (Ot6ActionEnd)
+  local slack = 4
   if H.frame == cur.numeral + slack and not cur.shown then
-    fail("RULE late: f%d the %s sign is not on the screen %d frames after the %s (f%d; VRAM $%04X)",
-      H.frame, NAMES[1 << lowBit(cur.rune)], slack, cur.kind, cur.numeral, vram or 0)
+    fail("RULE %s: f%d the %s sign is not on the screen %d frames after the %s (f%d; VRAM $%04X)",
+      cur.blade and "blade" or "late", H.frame, NAMES[1 << lowBit(cur.rune)], slack, cur.kind, cur.numeral, vram or 0)
   end
   if H.frame == cur.numeral + 60 then
+    if cur.blade and not (cur.shown and cur.hit and cur.shown < cur.hit) then
+      fail("RULE blade: the sign (f%s) was not on the screen before the swing's numeral (f%s)", tostring(cur.shown),
+        tostring(cur.hit))
+    end
     if vram ~= cur.want then
       fail("RULE late: f%d the %s sign is gone 60 frames after the numeral (VRAM $%04X)", H.frame,
         NAMES[1 << lowBit(cur.rune)], vram or 0)
@@ -136,9 +149,10 @@ emu.addEventCallback(function()
       fail("RULE order: the %s spell's name (f%s) was not written before the numeral (f%d)",
         NAMES[1 << lowBit(cur.rune)], tostring(cur.name), cur.numeral)
     end
-    H.log(string.format("[runesign] the %s arm%s: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s, "
+    H.log(string.format("[runesign] the %s arm%s: armed f%d, name f%s, landed f%d (%s), sign on the screen f%s%s, "
       .. "%d frame(s) early", NAMES[1 << lowBit(cur.rune)], cur.blade and " (a blade row)" or "", cur.armed,
-      tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown), cur.early or 0))
+      tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown),
+      cur.blade and ", the swing's numeral f" .. tostring(cur.hit) or "", cur.early or 0))
     arms[#arms + 1] = cur
     cur = nil
   end
@@ -151,10 +165,10 @@ local function have()
   end
   return false
 end
--- the blade row's arm followed to its sign (no numeral on her: the script's end)
+-- the blade row's arm followed to its sign
 local function haveBlade()
   for _, a in ipairs(arms) do
-    if a.kind == "script end" and a.blade then return true end
+    if a.blade then return true end
   end
   return false
 end
@@ -257,11 +271,12 @@ H.run({ maxFrames = 60000 }, {
     H.waitFrames(6),
   }, "a Runic absorb, then a blade row, followed to their signs"),
   H.call(function()
-    H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad))
+    H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad + badBlade))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
+    H.assertEq(badBlade, 0, "RULE blade: a blade row's sign appears as its swing is drawn, before the hit")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
     H.log(string.format("[runesign] CELES took a blade row on %d turn(s) (bound %d)", bladeTurns, BLADE_TURNS))
-    H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign (as her action ended)")
+    H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign")
     local els = {}
     for _, a in ipairs(arms) do els[lowBit(a.rune)] = true end
     local n = 0

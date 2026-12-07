@@ -95,8 +95,8 @@ Gogo's own pending boost where the copied action reads one.  The divines
 keyed on the actor now answer for him, so a copy at three of his points
 buys what his own command would: a Mimic of Edgar's Tool overclocks, of
 Celes's Runic is a RunicBlade (and of her blade row arms Gogo's own
-weapon with that element, of her Break Blade starts his own: both are
-self-targeted, so the copy lands on the copier, #563), of Shadow's Throw assassinates, of Terra's
+weapon with that element and swings it once at the body hers was aimed at,
+of her Break Blade starts his own and swings, #563, #582), of Shadow's Throw assassinates, of Terra's
 Fire is Ultima, and (when he carries Lore) of Strago's Scan studies, each
 free as every copy is.  Under three of his points each is its plain self.
 A Mimic of a Dance copies the step that was danced and rolls none of its

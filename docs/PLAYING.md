@@ -291,21 +291,25 @@ start.
   shows beside her name. Her weapon hits then do double damage to any enemy
   weak to that element, and each hit removes a shield. On other enemies the
   element does nothing.
-- **Blades.** The rows after Runic (Ice Blade, Fire Blade and so on) put an
-  element on her blade directly. She has one for each element she can cast.
-  A blade takes her turn and costs the MP of her cheapest spell of that
-  element. Boost it as you would the spell: a Fire 2 Blade does 3x damage
-  and a Fire 3 Blade 4x.
+- **Blades.** Each row after Runic (Ice Blade, Fire Blade and so on) puts
+  that element on her blade and swings once at the enemy you pick. She has
+  one for each element she can cast, at the MP of her cheapest spell of it.
+  Boost it as you would the spell: against an enemy weak to fire, a Fire 2
+  Blade does 3x damage and a Fire 3 Blade 4x. The boost adds no hits. The
+  element stays on her blade, so after that, boost Fight for more hits.
 - **Spells by level.** Ice from the start; Cure at 4, Break at 13, Scan at
   18, Safe at 22, Haste at 32.
 - **Later in the story.** After Celes turns on Kefka in the Magitek factory,
   Runic with 3 BP also sends each absorbed spell back at its caster.
 - **Ultimate: Break Blade.** Learned on the Floating Continent, when Celes
-  turns her sword on Kefka. With 3 BP, for 99 MP: for three of her turns,
-  every hit of her weapon removes a shield from any enemy.
+  turns her sword on Kefka. With 3 BP, for 99 MP: she swings once, and
+  that hit and every hit of her weapon for her next three turns removes a
+  shield from any enemy.
 
 Details:
 
+- With two weapons, a blade swings each once. With the Offering, it hits as
+  often as an unboosted Fight.
 - A spell with no stronger form, such as Pearl or Quake, gives a blade that
   takes no boost.
 - While Celes is Muted she cannot choose a blade or Break Blade. Runic still

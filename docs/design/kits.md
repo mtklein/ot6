@@ -859,8 +859,8 @@ The list (`ot6_rune.asm`; the Tools shell, as Locke's and Relm's):
 | # | Row | What it does | MP | Boost | Learned |
 |---|---|---|---|---|---|
 | 1 | Runic ✦ | the stance: absorbs the next spell as MP and **+1 BP** ✦; arms her blade with the spell's element | 0 | **turns** ✦ (1/2/3 of her own); at 3 BP **RunicBlade**, a fold | join |
-| 2+ | a blade row, drawn as the sword icon and the element (Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water) | arms her blade with that element for the rest of the battle | the cheapest spell of it she holds | **the spell line's tier**, as in the Magic list: Fire, Fire 2, Fire 3 at each tier's MP (Poison to Bio); an element with no line refuses | one row per element she can cast now |
-| last | **Break** with the sword icon, Break Blade (divine) | her Break spell on the blade: for three of her turns every hit of her weapon takes a shield, whatever the body's keys | 99 | three points only | the Floating Continent (switch `$0266`, or `$00A4`) |
+| 2+ | a blade row, drawn as the sword icon and the element (Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water) | arms her blade with that element for the rest of the battle, and swings it once in the same action ✦ (#582) | the cheapest spell of it she holds | **the spell line's tier**, as in the Magic list: Fire, Fire 2, Fire 3 at each tier's MP (Poison to Bio); an element with no line refuses | one row per element she can cast now |
+| last | **Break** with the sword icon, Break Blade (divine) | her Break spell on the blade: one swing, and for three more of her turns every hit of her weapon takes a shield, whatever the body's keys | 99 | three points only | the Floating Continent (switch `$0266`, or `$00A4`) |
 
 Her eight slots: the command and her natural magic (vanilla's levels), with
 the divine in the eighth:
@@ -956,8 +956,7 @@ the divine in the eighth:
   Ice (and Break, which carries no element and so has no row but the
   divine's).  The worn shields that grant a spell count too.  The price is
   the cheapest such spell's own (through a Gold Hairpin or Economizer), or
-  its line's tier at the boost pending.  The row takes her turn and targets
-  herself as Runic does.  **Mute** (owner, 2026-11-24: "it's a spell
+  its line's tier at the boost pending.  **Mute** (owner, 2026-11-24: "it's a spell
   blade, so she must be casting some sort of spell to enable it.  it
   wouldn't remove an existing spell blade, but should stop applying it"):
   while she is Muted every blade row and Break Blade greys in the list and
@@ -974,6 +973,22 @@ the divine in the eighth:
   Runic into Fight, as vanilla's does.  Like Runic itself, the command
   greys without a runic weapon in hand (vanilla's `UpdateCmd_01`), and the
   list with it.
+- **A blade row swings** (#582; owner, 2026-12-06: "one swing sounds right
+  to me").  Her turn arms the blade and then swings it once, at the body the
+  player picks: the row's target cursor is Fight's (`Ot6BladeAim`: an enemy
+  first, any body may be picked; with an Offering all the enemies, as
+  Fight's), where through v0.56 it was her own, like Runic's, which keeps
+  it.  On screen: the banner, the raised sword, the element's sign beside
+  her name as her weapon is drawn (`Ot6SwingPal_ext`), the hit.  The swing is
+  an ordinary unboosted Fight (`Ot6BladeCmd` joins `FightAttack` past its
+  boost; `Ot6BladeSwing` gives it a fresh Fight's state): one a hand with
+  two weapons (#587), the Offering's four a hand, a new target if the one
+  picked has fallen, the weapon's own on-hit effects, and a monster that
+  answers a Fight answers it.  The boost buys the tier and no swing ("boost
+  pays once").  A refused row (Mute, short MP, Break Blade short of three)
+  swings nothing.  Bserk and Muddle never pick a blade: she Fights, or
+  raises the plain stance.  `battle_bladeswing`; the sign's timing,
+  `battle_runesign`.
 - **The window has eight cells** (the Tools shell does not scroll): Runic,
   Break Blade and six blades.  Celes never has more (Ice and one esper's
   spells); a Gogo whose seated party holds all seven elements player magic
@@ -983,7 +998,8 @@ the divine in the eighth:
   only with three points pending (the row greys and the A button buzzes
   under three; a list pick's boost cannot be lowered at target select,
   #555, and a Mimic's copy short of three does nothing and costs nothing),
-  99 MP.  For three of her turns after the cast (`OT6_BREAKBLADE`, counted
+  99 MP.  It swings once as it is cast, under its own rule (#582), and for
+  three of her turns after the cast (`OT6_BREAKBLADE`, counted
   down as each of her actions ends, the span a 3-BP Runic stands for; a
   fallen Celes takes no turns, so it waits on her; a counter of hers is
   not a turn: `ExecRetal` ends at `EndAction` without `Ot6ActionEnd`, the

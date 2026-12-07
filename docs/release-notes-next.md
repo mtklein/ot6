@@ -13,6 +13,8 @@ has never seen an earlier version (see the audience rule in
   lands.
 - With two weapons (the Genji Glove), a boosted Fight's extra hits all come
   from the weapon in the right hand. The one in the left hand hits once.
+- Celes's blades (Ice Blade, Fire Blade and the rest) put their element on her
+  sword and hit the enemy you pick in the same turn. Break Blade hits too.
 - Gau's bare hands, and his Fight in a rage, are Blunt.
 - Relm's move that gives an ally a free point is called Makeup.
 - Relm's Painter moves draw the monster they're used on, or nothing on an ally,

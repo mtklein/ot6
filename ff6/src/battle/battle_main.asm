@@ -3532,6 +3532,7 @@ _1610:  cpy     #$08
 
 FightAttack:
 _161b:  tyx
+Ot6FightCount:                          ; ot6 #582: (the bladeboost mutant)
         lda     $3c58,x
         lsr
         lda     #$01

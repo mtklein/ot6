@@ -81,14 +81,14 @@ PAINT = [
 RUNE_BOOST, RUNE_NO_BOOST = "Boost it like %s", "Takes no boost"
 RUNE = [
     ("Runic", "Absorbs a spell: MP, 1 BP and its{n}element on the blade", None),
-    ("Fire", "Hits strike a weakness to fire{n}" + RUNE_BOOST % "Fire", None),
-    ("Ice", "Hits strike a weakness to ice{n}" + RUNE_BOOST % "Ice", None),
-    ("Bolt", "Hits strike a weakness to bolt{n}" + RUNE_BOOST % "Bolt", None),
-    ("Poison", "Hits strike a weakness to poison{n}" + RUNE_BOOST % "Poison", None),
-    ("Wind", "Hits strike a weakness to wind{n}" + RUNE_NO_BOOST, None),
-    ("Pearl", "Hits strike a weakness to pearl{n}" + RUNE_NO_BOOST, None),
-    ("Earth", "Hits strike a weakness to earth{n}" + RUNE_NO_BOOST, None),
-    ("Water", "Hits strike a weakness to water{n}" + RUNE_NO_BOOST, None),
+    ("Fire", "Sword gets fire; swings once{n}" + RUNE_BOOST % "Fire", None),
+    ("Ice", "Sword gets ice; swings once{n}" + RUNE_BOOST % "Ice", None),
+    ("Bolt", "Sword gets bolt; swings once{n}" + RUNE_BOOST % "Bolt", None),
+    ("Poison", "Sword gets poison; swings once{n}" + RUNE_BOOST % "Poison", None),
+    ("Wind", "Sword gets wind; swings once{n}" + RUNE_NO_BOOST, None),
+    ("Pearl", "Sword gets pearl; swings once{n}" + RUNE_NO_BOOST, None),
+    ("Earth", "Sword gets earth; swings once{n}" + RUNE_NO_BOOST, None),
+    ("Water", "Sword gets water; swings once{n}" + RUNE_NO_BOOST, None),
     ("Break", "With 3 BP: for 3 turns, hits take{n}a shield, weak or not",
      "Learned on Floating Continent"),
 ]
@@ -179,7 +179,7 @@ def problems(dc, pages=None):
             if (row[2] is not None) != (i == len(rows) - 1):
                 out.append("rune row %d (%s): only Break Blade, the last row, has a locked line" % (i, row[0]))
             if 1 <= i <= 8 and row[1]:
-                if "to %s{n}" % row[0].lower() not in row[1]:
+                if "gets %s;" % row[0].lower() not in row[1]:
                     out.append("rune row %d (%s): the blade line does not name its element: %r" % (i, row[0], row[1]))
                 want = RUNE_BOOST % row[0] if i <= nlines else RUNE_NO_BOOST
                 if not row[1].endswith("{n}" + want):
@@ -274,7 +274,7 @@ def main():
              "Ally's weapon gets an element{n}for four of the ally's turns"), "line 2 is"),
             ("a line of three", edited("thief", 7, 1, "a{n}b{n}c"), "more than two lines"),
             ("the Earth Blade's line promises a boost", edited("rune", 7, 1,
-             "Hits strike a weakness to earth{n}" + RUNE_BOOST % "Earth"), "rune row 7 (Earth): OT6_RUNE_LINES is"),
+             "Sword gets earth; swings once{n}" + RUNE_BOOST % "Earth"), "rune row 7 (Earth): OT6_RUNE_LINES is"),
             ("the Ice Blade's line names fire", edited("rune", 2, 1, RUNE[1][1]),
              "rune row 2 (Ice): the blade line does not name its element"),
             ("the Rune Knight's rows leave Ot6RuneName's order",

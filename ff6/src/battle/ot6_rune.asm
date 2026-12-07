@@ -40,14 +40,17 @@
 ;   (sword)Elem  one row per element the caster can cast in this battle (a
 ;                spell of it in the battle Magic list: her own, and what her
 ;                worn esper lends), priced at the cheapest such spell: her
-;                turn arms her blade with it.  A boost climbs the element's
+;                turn arms her blade with it and swings it once, an ordinary
+;                unboosted Fight at the body the player picks (#582; owner,
+;                2026-12-06: "one swing sounds right to me").  A boost climbs the element's
 ;                spell line as it does in the Magic list (Fire Blade, Fire 2
 ;                Blade, Fire 3 Blade; Poison to Bio), at the tier's own MP;
 ;                an element with no line takes none.
 ;   (sword)Break the divine, Break Blade, at a full boost, 99 MP: her Break
 ;                spell on the blade: for three of her turns every hit of her
-;                weapon takes one shield, whatever the body's keys; the
-;                elemental rune waits and returns after.  (Vanilla's sword
+;                weapon takes one shield, whatever the body's keys, the cast's
+;                own swing too (#582); the elemental rune waits and returns
+;                after.  (Vanilla's sword
 ;                of the same name stays as it is; owner, 2026-11-23: "don't
 ;                worry about the name clash".)
 ; Command $0b's queued attack byte is free (FixPlayerAttack has no $0b arm
@@ -692,13 +695,30 @@ done:   rts
 
 ; ------------------------------------------------------------------------------
 
+; [ the target cursor of a row that swings (#582) ]
+; Fight's: its command byte (an enemy first, any body can be picked), or,
+; with an Offering on, the $4e UpdateCmd_07 gives Fight (the enemies all
+; named, the swings picking at random).  x becomes the open window's
+; character.  a8/i16, db=$7e.  out: A.  Preserves y; clobbers x.
+.proc Ot6BladeAim
+        .a8
+        .i16
+        jsr     Ot6RuneCaster
+        lda     $3c58,x
+        lsr
+        lda     #$4e
+        bcs     :+
+        lda     f:BattleCmdProp+1
+:       rts
+.endproc
+
 ; [ open Runic as the Rune Knight's list, the twin of Ot6PaintListOpen ]
 ; Runic, then a blade row for each element the caster can cast, in element
 ; bit order, then Break Blade once it is learned, packed down the left
 ; column and then the right.  Per row: Index = the id, Qty = the price,
 ; Flags = the target cursor: SELF for Runic ($02, the Runic command's own
-; byte), and Fight's own byte for a blade and Break Blade (#582: the row
-; swings, so it is aimed as a Fight is, at an enemy first).  The shell has eight cells and does
+; byte), and Fight's own for a blade and Break Blade (#582, Ot6BladeAim: the
+; row swings, so it is aimed as a Fight is).  The shell has eight cells and does
 ; not scroll: Runic, Break Blade and six blades fill it, so a caster with
 ; more than six castable elements (a GOGO whose party holds all seven that
 ; player magic has) is not offered the last ones in bit order.  No character
@@ -744,7 +764,7 @@ done:   rts
         sta     $4005,y
         pla
         sta     $4006,y
-        lda     f:BattleCmdProp+1
+        jsr     Ot6BladeAim
         sta     $4007,y
 @nexte: lda     $01,s
         inc     a
@@ -760,7 +780,7 @@ done:   rts
         sta     $4005,y
         lda     #OT6_BREAK_MP
         sta     $4006,y
-        lda     f:BattleCmdProp+1
+        jsr     Ot6BladeAim
         sta     $4007,y
 @done:  pla                     ; drop k
         pla                     ; and the limit
@@ -1035,11 +1055,11 @@ done:   rts
 ; row's MP ($3c08 below $3a4c, the cost staged at action load) does nothing
 ; here: CalcAttackEffect's universal check refuses the cast after this.
 ;
-; A Mimic's copy runs the same way, free, on the copier: Mimic copies the
-; action, and the action is self-targeted (as a copy of Runic raises the
-; copier's own stance), so a GOGO's copy of a blade row arms GOGO's blade
-; with that element, at the tier his own pending boost reaches, and his copy
-; of Break Blade takes his own full boost.
+; A Mimic's copy runs the same way, free, on the copier (as a copy of Runic
+; raises the copier's own stance): a GOGO's copy of a blade row arms GOGO's
+; blade with that element, at the tier his own pending boost reaches, and
+; swings it once at the body the row was aimed at; his copy of Break Blade
+; takes his own full boost.
 ; out, with the carry set: A = 1, the blade is armed and the action goes on
 ; as one Fight swing at the body the player picked (#582, Ot6BladeCmd);
 ; A = 0, refused, and nothing swings.
@@ -1320,7 +1340,9 @@ Ot6BladeSign:                   ;   hit (mutant_rom.py's seam: the jsr)
 ; drawn from OT6_RUNESEEN, which takes the blade's live state only as a hit
 ; is shown: on the first numeral of an action (the absorbed MP, Ot6BgHud's
 ; numeral edge), and as the action ends (Ot6ActionEnd, for an arm with no
-; numeral: a blade row, Break Blade's cast and its last turn spent).  The
+; numeral: Break Blade's last turn spent), and on the swing a blade row or
+; Break Blade goes on to (#582: Ot6SwingPal_ext, as the weapon is drawn; the
+; raised sword has shown the arm, and the sign comes before the hit).  The
 ; rune itself, what her next swing carries, is not touched.
 ; a8/i16, db=$7e.  Preserves x and y; clobbers a (b = 0).
 .proc Ot6RuneSeen
