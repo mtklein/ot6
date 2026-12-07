@@ -2067,18 +2067,22 @@ body and killed it with both at full HP.
 
 **What it gets, and built** (section 7.1; `battle_inferno`,
 `battle_infernotake`): **an arm takes shields with it.** The break of
-Striker or Rough, or the blow that fells one unbroken, takes two shields off
+Striker or Rough, or the blow that fells one unbroken (slain outright and
+turned to stone count), takes two shields off
 Inferno, with "Inferno's arm gives way!" (battle message `$4C`). Its count
-falls with the hit on the arm (`Ot6ArmShown`), before the line comes up. The
+falls with the hit on the arm (`Ot6ArmShown`), or, where there is no such hit
+to ride (an arm slain or stone, two arms in one attack), as the line comes up
+(`Ot6ArmMsg`). In an area attack the arm's line is the one shown, over a
+weakness another body taught. The
 last one breaks Inferno by the normal rules. A blade that is no key to the body is a key to an arm, so the members
 who could only hit Inferno's HP now have a way to its gauge. Everything else is
 vanilla's and v0.57's: the scripts, the clocks, 6, 3 and 3 shields, damage.
 
 - *The break and the fall, once between them.* The blow that fells an arm with
-  shields left breaks it (`Ot6ArmFell`), and an arm broken first and felled
-  after has paid. With the break alone, CYAN's blade, which can slay an arm
-  outright, took the arm and the pay with it, and left only Bolt 3 and Meteor,
-  vanilla's answer to a fallen arm.
+  shields left breaks it (`Ot6ArmFell`: 0 HP, wounded or stone, of an arm that
+  stood when the attack began), and an arm broken first and felled after has
+  paid. With the break alone, an arm felled unbroken took its pay with it and
+  left only Bolt 3 and Meteor, vanilla's answer to a fallen arm.
 - *Once a break, with nothing to remember.* `Ot6ArmGives` is asked where every
   break passes (`Ot6HitBroke`), and a Broken arm cannot be broken again until
   it recovers, or falls and comes back.
@@ -2091,7 +2095,11 @@ Gear on GOGO and Force Armor on CYAN; "plain" has none of them, and nobody
 absorbs, nulls or halves anything. The walk onto the trigger reaches 15 battle
 keys and no more, so each was fought four times: the party's first command at
 once, and 330, 370 and 410 frames after the open. Sixty fights an arm, on 15
-keys:
+keys. **These are builds from before the merge with v0.58. "Break or
+fall" is 7b087470b's ROM, where an arm slain outright (CYAN's Scimitar) or
+stone did not yet pay: 26 of 95 arm falls in the line's gear and 13 of 68 in
+plain. "v0.57's fight" is that branch with no rule, "the break alone" the build
+between.** The shipped rule's own numbers follow.
 
 | arm | gear | won | fell | Inferno broken in |
 |---|---|---|---|---|
@@ -2112,6 +2120,22 @@ them meets much the same fight. On the first fight of each key alone (command
 at once) ignoring the arms in plain gear won 13 of 15 to v0.57's 14, with 20
 falls to 16; over all sixty it is level. The first break of Inferno comes at
 frame 4,657 in the median, not 6,495 (plain: 4,653, not 5,383).
+
+**The shipped rule, on v0.58's merged ROM** (slain and stone pay; the party's
+dress and the driver are v0.58's, so these fights are easier than those above
+and the two tables are not to be compared). "The rule off" is the same ROM with
+one call taken out. One fight on each of 15 keys:
+
+| arm | gear | won | fell | Inferno broken in | its first break, median frame |
+|---|---|---|---|---|---|
+| the rule off | the line's | 15 of 15 | 8 | 13 of 15 | 5,581 |
+| going for the arms | the line's | 14 of 15 | 7 | 14 of 15 | 4,092 |
+| the arms ignored | the line's | 15 of 15 | 6 | 13 of 15 | 5,575 |
+| the rule off | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
+| going for the arms | plain | 14 of 15 | 7 | 14 of 15 | 4,017 |
+| the arms ignored | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
+
+(`build/attempts/wt/v058-bosses2/inferno3/lab/`.)
 
 **Two shields.** Under the break-alone rule, one fight a key, going for the
 arms: one shield won 14 of 15 with 16 falls (plain 15 and 10), two 15 and 9 (15

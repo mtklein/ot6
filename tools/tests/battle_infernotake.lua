@@ -153,7 +153,7 @@ local function lethal(name, status, broken)
   })
 end
 
--- The cap: the first key ended at 17,289 frames; 60,000 is about 3x.
+-- The cap: 14 keys ended at 13,722 to 17,107 frames (build/attempts/wt/v058-bosses2/inferno3/suite/); 60,000 is about 3x.
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
 H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState(STATE),
