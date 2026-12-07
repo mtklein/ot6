@@ -40,10 +40,8 @@ eight, pays once, and stays possessed until the fight ends — vanilla
 possession, unchanged (`Cmd_10`, `Cmd_10`'s coin at `:1001-1003`).
 
 His weapon class is his own body (#566): Gau's empty hand, and either hand
-while he rages, is his fangs, Dagger (`Ot6WeaponClass`, `OT6_CLS_FANG`;
-owner, 2026-11-23: "fangs could be daggers maybe? they're more piercing than
-blunt"). Through v0.50 his bare hand was a fist (bludgeon) and a raging
-Fight read whatever item the rage's graphics code numbered. A rage's special
+while he rages, is Blunt (`Ot6WeaponClass`, `OT6_CLS_FANG`; #581, v0.57).
+From v0.51 to v0.56 it was Dagger. A rage's special
 carries no class.
 
 Gau sits inside the part of the game that is playable today: the s2

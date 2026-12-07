@@ -19,10 +19,10 @@ prose, CURVED in the item menu; owner, 2026-12-02: "let's make the category call
 |---|---|---|---|---|
 | **Sword** | the straight swords (every sword but the five curved ones) | Edgar's Chain Saw | Terra, Celes, Leo (Edgar and Locke when they carry one) | $d9 |
 | **Spear** | spears and lances | Edgar's Drill | Edgar, Mog | $da |
-| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs) | Locke's Trickshot and Dismantle | Locke, Shadow, Gau, Sabin (with claws) | $d8 |
+| **Dagger** | daggers, ninja blades; the claws (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs) | Locke's Trickshot and Dismantle | Locke, Shadow, Sabin (with claws) | $d8 |
 | **Katana** | katanas; the curved swords (RegalCutlass, Flame Sabre, Falchion, Soul Sabre, Scimitar) | every SwdTech that cuts (Dispatch, Slash, Quadra Slam, Stunner, Cleave) | Cyan, Terra and Celes (with a curved sword) | $db |
 | **Ranged** | thrown stars; Darts, Doom Darts; Cards, Trump, Dice; the boomerangs and rings (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss | Setzer, Shadow (Throw), Edgar (AutoCrossbow) | $de |
-| **Blunt** | bare fists; the knuckles (MetalKnuckle, Kaiser, Fire Knuckle); rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw | Sabin, Umaro, Strago, Relm, Banon | $dc |
+| **Blunt** | bare fists; the knuckles (MetalKnuckle, Kaiser, Fire Knuckle); rods, brushes; the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw | Sabin, Gau (bare hands), Umaro, Strago, Relm, Banon | $dc |
 
 Spear is thin on purpose: Edgar and Mog. The Dragoon Boots lent their wearer
 any spear from v0.51 to v0.56 (#567); #588 took that out.
@@ -205,7 +205,7 @@ scenario split is the stress test:
 | Narshe intro | (magitek: TekMissile is Ranged) | fire, bolt | beam-weak, tutorial-obvious |
 | Figaro → Kolts | **Dagger, Dagger, Spear** going up, Ranged with Edgar's AutoCrossbow (a Sword if he buys the Mithril Blade); Blunt only after Sabin | **fire, poison** (+cure) | authored: poison is the second key ✦ |
 | **Locke scenario** | Dagger only | none | *everything* in occupied South Figaro takes a Dagger ✦ |
-| **Sabin scenario** | Blunt (Sabin; Dagger with a claw from Mobliz), Katana (Cyan), Dagger and Ranged (Shadow), Dagger (Gau) | fire, wind, holy | Phantom Train: holy + Katana featured |
+| **Sabin scenario** | Blunt (Sabin; Dagger with a claw from Mobliz), Katana (Cyan), Dagger and Ranged (Shadow), Blunt (Gau) | fire, wind, holy | Phantom Train: holy + Katana featured |
 | **Terra/Banon scenario** | Sword, Spear and Ranged (Edgar), Blunt (Banon's rod) | fire, ice, bolt, poison | mage-check spread |
 | Zozo | reunited | most | first dungeon needing a per-encounter read |
 | Opera → Vector | + Setzer (Ranged: cards, dice, darts) | — | fliers that take a point + enemies weak to what is thrown |
