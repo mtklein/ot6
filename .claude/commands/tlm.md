@@ -157,8 +157,14 @@ Every agent prompt ends with this footer, verbatim:
 Long waits (owner, 2026-11-10: the full game's replays and grids run three
 hours and more; give them the emulator time). A background wait in this
 harness is capped at two hours, and an agent left idle that long can be told
-to hand back. Launch long jobs detached on the worker (setsid, an inhibitor,
-a log, a done marker), re-arm a watcher when one expires rather than
+to hand back. Launch long jobs detached on the worker (an inhibitor, a log, a
+done marker). On px13 "detached" means a systemd unit of its own, not setsid:
+`systemd-run --user --unit=ot6-<job> --collect -p WorkingDirectory=$PWD
+--setenv=PATH="$PATH" sh <script>`, with `systemd-inhibit --what=idle` inside
+the script. A setsid job still belongs to ot6-rc.service, which exits after ten
+minutes without network and takes the job with it (v0.57's final replay,
+2026-12-07). Say so in the prompt of any agent that runs a replay or gate.
+Then re-arm a watcher when one expires rather than
 treating its expiry as a failure, and pick up a job an agent named in its
 report instead of re-running it.
 

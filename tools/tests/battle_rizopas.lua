@@ -45,8 +45,13 @@ local ENT = 8 + 2 * SLOT
 -- (The breaking Fights are aimed at him, cfg.aim: on wt/v052-tg-wob3's replayed draw, with every member Fighting at
 -- random, 15 turn-A rolls in a row missed before the second line and the case's 40,000 frames ran out, "rizopas: the
 -- announce shows (dlg $9A) -- the trigger earned again: got false" (build/attempts/wt/v052-tg-wob3/regen2/suites/
--- battle_rizopas-red.log); aimed, the same draw is green.  A perturbation for missed rolls was tried and never ran
--- on any draw seen (no roll missed), so it is not kept: the review of that branch asked for it proven or gone.)
+-- battle_rizopas-red.log); aimed, the same draw is green.)
+-- (A run of misses is stepped off, DECLARED.  FF6's Rand is an 8-bit index into a table ($BE), and while the party
+-- only Defends each pair of his turns takes the same number of draws, so the index can fall into a loop that misses
+-- for good: on v0.57's line his rolls were 112, 112, 130, 112, 112, 130 ... at $BE = D8, D8, D7 from the tenth on,
+-- 22 misses in the unbroken case's 30,000 frames, build/attempts/wt/v057-rc/rizopas_red.log, rizopas_rolls.log.
+-- After four misses in a row in a case, and after each further one, $BE is moved on by 37; the next roll is still
+-- the game's own, and what is asserted follows from it.  v0.56 has the same table, script and roll.)
 -- The cap: its run ended at f26,663 on the merged ROM (wt/v051-tg-wob1), so 55,000 is about 2x the longest.
 H.run({ maxFrames = 55000 }, {
   H.waitFrames(20),
@@ -60,6 +65,18 @@ H.run({ maxFrames = 55000 }, {
       rolls[#rolls + 1] = { f = H.frame, r = emu.getState()["cpu.a"] & 0xFF, n = H.readByte(0x3A2E), gen = gen,
         armed = false }
     end, emu.callbackType.exec, ro, ro)
+    emu.addEventCallback(function()
+      local run = 0
+      for i = #rolls, 1, -1 do
+        if rolls[i].gen ~= gen or rolls[i].r < rolls[i].n then break end
+        run = run + 1
+      end
+      if run >= 4 and not rolls[#rolls].stepped then
+        rolls[#rolls].stepped = true
+        WRITE.byte(0xBE, (H.readByte(0xBE) + 37) & 0xFF)
+        H.log(string.format("[rizopas] f%d %d misses in a row: the random index stepped on by 37 (declared)", H.frame, run))
+      end
+    end, emu.eventType.endFrame)
     emu.addEventCallback(function()
       local r = rolls[#rolls]
       if r ~= nil and r.gen == gen and H.readByte(0x3DAC + ENT) & 0x01 ~= 0 then r.armed = true end
