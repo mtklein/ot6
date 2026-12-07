@@ -165,8 +165,33 @@ local function nTurnsAfter(f)
   for _, t in ipairs(turns) do if t.gen == gen and t.f > f then n = n + 1 end end
   return n
 end
+-- (DECLARED, #569: in a try that thaws at once the dragon's next turn waits until no one is Frozen, M.turnHold.  A
+-- race the draw decided: in one draw of eight no thaw came in time in six freezes,
+-- build/attempts/wt/v058-rc/ice-2/be7.log)
+local hold = H.turnHold(WRITE)
 local function oneTry()
   local try = {}
+  local function burn()
+    return H.lazy(function()
+      local t0 = H.frame
+      return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 1200, giveUp = function()
+        return ent() == nil or (frozenMask() & (1 << try.seat)) == 0 or H.frame - t0 >= 600
+      end })
+    end)
+  end
+  local function another()
+    return H.lazy(function()
+      if try.late or try.skip or ent() == nil or frozenMask() == 0 or (frozenMask() & (1 << try.seat)) ~= 0 then
+        return H.waitFrames(1)
+      end
+      for i = 0, 3 do if frozenMask() & (1 << i) ~= 0 then try.seat = i; break end end
+      H.log(string.format("[icedragon] f%d seat %d is Frozen too (mask $%X); char $%02X casts Fire on it", H.frame, try.seat,
+        frozenMask(), try.caster))
+      return H.kitBattle({ { who = try.caster, cmd = 0x02, spell = FIRE, boost = 0, allySeat = try.seat } },
+        { idle = "defend", care = false, maxFrames = 6000, untilPlanDone = true,
+          giveUp = function() return ent() == nil or (frozenMask() & (1 << try.seat)) == 0 end })
+    end)
+  end
   return H.cond(function() return (T.thawed == nil or T.armed == nil) and T.tries < 6 and ent() ~= nil end, {
     H.call(function()
       T.tries = T.tries + 1
@@ -179,7 +204,9 @@ local function oneTry()
       return H.kitBattle({}, { idle = "defend", care = true, maxFrames = 20600, giveUp = function()
         local e = ent()
         return e == nil or H.frame - t0 >= 20000
-          or (frozenMask() ~= 0 and (H.readByte(0x3DAC + e) & 0x01) == 0 and not W.litBit())
+          -- (not on the frames after its turn is read: that turn may be about to arm)
+          or (frozenMask() ~= 0 and turnAfter(H.frame - 60) == nil and (H.readByte(0x3DAC + e) & 0x01) == 0
+              and not W.litBit())
       end })
     end),
     H.call(function()
@@ -201,9 +228,9 @@ local function oneTry()
       -- whether enough tries were judged)
       if try.caster == nil then try.skip = true; H.log("[icedragon] no one stands to cast Fire: the try is skipped") end
       -- the mode: thaw at once until a thaw in time has been seen; then wait for the dragon's turn (it arms) and thaw
-      -- after it.  With several Frozen one Fire is no thaw in time, so such a freeze is the late try's if that is
-      -- still to be seen (all six tries went on the first rule on one draw, build/attempts/wt/v058-rc/suites-3/)
-      try.late = T.thawed ~= nil or (T.armed == nil and (try.mask & (try.mask - 1)) ~= 0)
+      -- after it
+      try.late = T.thawed ~= nil
+      if not try.late and not try.skip then hold.ent = e end
       H.log(string.format("[icedragon] this try thaws %s", try.late and "after the dragon's next turn (armed, then "
         .. "thawed)" or "at once"))
     end),
@@ -215,12 +242,10 @@ local function oneTry()
           giveUp = function() return ent() == nil or (frozenMask() & (1 << try.seat)) == 0 end })
     end),
     -- (the Fire confirmed, the others Defend until it resolves: 600 frames at most)
-    H.lazy(function()
-      local t0 = H.frame
-      return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 1200, giveUp = function()
-        return ent() == nil or (frozenMask() & (1 << try.seat)) == 0 or H.frame - t0 >= 600
-      end })
-    end),
+    burn(),
+    -- (N. Cross can freeze several: at once means each of them)
+    another(), burn(), another(), burn(),
+    H.call(function() hold.ent = nil end),
     H.call(function()
       try.thawF = H.frame
       if try.skip then return end
