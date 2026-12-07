@@ -773,7 +773,14 @@ Ot6LineBaseTbl:
 @rowfit:                        ; (mutant_rom.py's seam: +0 the bcc)
         bcc     @rowok
         lda     #(OT6_FIELD_ROWS-1)*8
-@rowok: sta     OT6_HUDSTAGE+0  ; the line's own row * 8
+@rowok: ; a body near the top of the screen (the Air Force's Speck, last row 3)
+        ; has its line under the message box's rows: a line is drawn over the
+        ; box and hid the words there
+        cmp     #OT6_FIELD_TOP*8
+@rowtop:                        ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     :+
+        lda     #OT6_FIELD_TOP*8
+:       sta     OT6_HUDSTAGE+0  ; the line's own row * 8
         lda     $800f,y
         lsr
         lsr
@@ -822,6 +829,9 @@ Ot6LineBaseTbl:
         adc     f:Ot6RowTryTbl,x        ; a row up wraps past $ff00
         cmp     #OT6_FIELD_ROWS*8       ;   and fails here with a row
         bcs     @next                   ;   below the field
+        cmp     #OT6_FIELD_TOP*8
+@trytop:                                ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     @next                   ; or up in the message box's rows
         asl
         asl                             ; row * 32
         clc
@@ -866,7 +876,7 @@ Ot6LineBaseTbl:
 @take:  lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
         ; v0.56 review: an anchor off the field map is never committed.
-        ; Every anchor the search above makes is in rows 0-18, columns
+        ; Every anchor the search above makes is in rows 5-18, columns
         ; 2-27; one that is not was made from corrupted scratch (the
         ; numeral lift's NMI shared this stage until the review: $015F,
         ; below the map, sent the flush's six cells outside bg3's map),

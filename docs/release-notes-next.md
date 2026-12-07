@@ -21,6 +21,8 @@ has never seen an earlier version (see the audience rule in
 - Relm's skill that gives an ally a free Boost Point is called Makeup.
 - When Gogo mimics a skill Relm used on an ally, it goes to the same ally.
 - Gau's bare hands are Blunt, in a rage too.
+- An enemy's shields and weaknesses never cover the message at the top of the
+  screen.
 - A character holding two weapons with the Genji Glove makes the extra hits of
   a boosted Fight with the right hand's weapon. The left hand hits once.
 - Characters can't equip a spear just by wearing the Dragoon Boots. If your

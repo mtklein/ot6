@@ -520,6 +520,9 @@ OT6_HUDSTAGE         := $edaa   ; 12 bytes
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151), and how
 ; far apart two lines' anchors stand on one row (six cells and the mark cell)
+; The first row a line may use: the message box (attack names, battle text) is
+; rows 1-4 and a line draws over it
+OT6_FIELD_TOP        := 5
 OT6_FIELD_ROWS       := 19
 OT6_LINE_GAP         := 7
 .assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"

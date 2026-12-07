@@ -16,14 +16,23 @@ half of it is checked against live battle RAM by LIVE):
     capped by the formation's vram-map box (InitStencil); the Ghost Train
     ($106) is $0e
   - the line's row         = that bottom, rounded up to a whole row, held to
-    the field (the species' MonsterOverlap seed is a sprite-priority bias,
-    not a place, and is not added)
+    the rows a line may use (the species' MonsterOverlap seed is a
+    sprite-priority bias, not a place, and is not added)
   - its anchor column      = check_hud_columns.py's, held to 2..27
 
-and fails, naming the formation, the battle type, the slot and the monster,
-if any formation the game can deal (check_shield_rows.py's reachability
-walk) puts a gauged monster's line
+A formation also holds monsters that are not standing as the battle opens:
+an ai script brings them in (the Air Force's Speck, slot 3 of $1CB, whose
+line was drawn over the message box until v0.57).  Bodies die and leave too,
+and each change places the others' lines again.  So every set of a
+formation's monsters is placed, the kept-back ones among them, not only the
+opening's.
 
+It fails, naming the formation, the battle type, the slot and the monster,
+if any formation the game can deal (check_shield_rows.py's reachability
+walk) puts a gauged monster's line, with any of its monsters standing,
+
+  - above the first field row (TOP_ROW: the message box is rows 1-4, and a
+    line is drawn over it),
   - below the last field row (FIELD_ROWS: row 19 on is behind the windows),
   - or onto another gauged monster's line (two lines on one row closer than
     six cells: each is a lead cell and five more),
@@ -51,6 +60,10 @@ from check_hud_columns import Rom as ColumnRom, symbols, off, word  # noqa: E402
 # build/attempts/wt/v056-missing-line/before/), so map row 19 (y 152-159)
 # is behind them and row 18 (y 144-151) is the last one shown whole
 FIELD_ROWS = 19
+# the first one: the message box (attack names, battle text) covers screen
+# rows 8-39, map rows 1-4 (frame f60672 of v0.57's fc_landing,
+# build/attempts/wt/v057-stretch/1-speck/)
+TOP_ROW = 5
 LINE_GAP = 7            # the lead cell, five more, and the mark cell before the lead
 TRIES = (0, 1, -1, 2, -2, 3, -3)   # Ot6RowTryTbl, in rows
 OFF_ROWS = 3            # the farthest a line stands from its sprite's last row
@@ -71,6 +84,8 @@ LIVE = {
 
 
 class Rom(ColumnRom):
+    top = TOP_ROW       # the rule's own first row (a mutant's is 0)
+
     def __init__(self, rom, sym):
         super().__init__(rom, sym)
         self.overlap = off(sym["MonsterOverlap"])
@@ -112,37 +127,49 @@ class Rom(ColumnRom):
         return self._nogauge.get(monster, False)
 
     def row(self, bottom, seed):
-        """the ROM's rule (Ot6BgHudLine @rowfit): the sprite's own last row,
-        rounded up to a whole row, else the field's last row; the seed is
-        not a place and is not added"""
+        """the ROM's rule (Ot6HudPlace @rowfit, @rowtop): the sprite's own
+        last row, rounded up to a whole row, held to the rows a line may use;
+        the seed is not a place and is not added"""
         r = ((bottom & 0xFF) + 7 & 0xF8) >> 3
-        return min(r, FIELD_ROWS - 1)
+        return max(min(r, FIELD_ROWS - 1), self.top)
 
-    def placed(self, battle):
-        """[(type, slot, monster, bottom, row, anchor column)] for every
-        gauged placement, each battle type's lines placed in slot order the
-        way the builder places them (Ot6BgHudLine @try)"""
+    def bodies(self, battle, slots):
+        """{type: [(slot, monster, bottom, own row, anchor column)]}, the
+        gauged monsters of the mask in slot order"""
         r = self.rom
         f = self.formations + battle * 15
         vmap = r[f] >> 4
-        out, taken = [], {}
-        for t, s, m, x, w, col in self.lines(battle):
+        out = {}
+        for t, s, m, x, w, col in self.lines(battle, slots):
             if self.nogauge(m):
                 continue
             y = (r[f + 8 + s] & 0x0F) << 3
             bottom = y + self.height(m, vmap, s) * 8 - 8
-            own = self.row(bottom, r[self.overlap + m])
-            col = min(max(col, 2), 27)
-            row = self.clear(own, col, taken.setdefault(t, []))
-            taken[t].append(row * 32 + col)
-            out.append((t, s, m, bottom, row, col))
+            out.setdefault(t, []).append(
+                (s, m, bottom, self.row(bottom, r[self.overlap + m]), min(max(col, 2), 27)))
         return out
+
+    def place(self, bodies):
+        """[(slot, monster, bottom, row, anchor column)]: the lines of the
+        bodies standing, placed in slot order the way the builder places them
+        (Ot6HudPlace @try)"""
+        out, taken = [], []
+        for s, m, bottom, own, col in bodies:
+            row = self.clear(own, col, taken)
+            taken.append(row * 32 + col)
+            out.append((s, m, bottom, row, col))
+        return out
+
+    def placed(self, battle):
+        """[(type, slot, monster, bottom, row, anchor column)] with every
+        monster the battle opens with standing"""
+        return [(t,) + p for t, bs in self.bodies(battle, self.opening(battle)).items() for p in self.place(bs)]
 
     def clear(self, own, col, lower):
         """the first try clear of every lower slot's anchor, else the own row"""
         for d in TRIES:
             row = own + d
-            if 0 <= row < FIELD_ROWS and all(abs(row * 32 + col - a) >= LINE_GAP for a in lower):
+            if self.top <= row < FIELD_ROWS and all(abs(row * 32 + col - a) >= LINE_GAP for a in lower):
                 return row
         return own
 
@@ -157,25 +184,36 @@ def model_problems(rom):
     return bad
 
 
+def standing(rom, battle):
+    """(type, the bodies standing) for every set of the battle's gauged
+    monsters, the ones a script brings in among them"""
+    for t, bs in rom.bodies(battle, rom.seats(battle)).items():
+        for mask in range(1, 1 << len(bs)):
+            yield t, [p for i, p in enumerate(bs) if mask >> i & 1]
+
+
 def problems(rom, battles):
-    bad = []
+    bad = {}
     for b in battles:
-        by_type = {}
-        for p in rom.placed(b):
-            by_type.setdefault(p[0], []).append(p)
-        for t, ps in by_type.items():
-            for i, (_, s, m, bottom, row, col) in enumerate(ps):
+        for t, bodies in standing(rom, b):
+            ps = rom.place(bodies)
+            for i, (s, m, bottom, row, col) in enumerate(ps):
+                who = "battle $%03X %s slot %d monster $%03X: bottom %d, " % (b, t, s, m, bottom)
                 if row >= FIELD_ROWS:
-                    bad.append("battle $%03X %s slot %d monster $%03X: bottom %d, shield line on row %d, "
-                               "behind the windows (field rows 0-%d)" % (b, t, s, m, bottom, row, FIELD_ROWS - 1))
+                    bad.setdefault(who + "shield line on row %d, behind the windows (field rows %d-%d)"
+                                   % (row, TOP_ROW, FIELD_ROWS - 1))
+                elif row < TOP_ROW:
+                    bad.setdefault(who + "shield line on row %d, over the message box (field rows %d-%d)%s"
+                                   % (row, TOP_ROW, FIELD_ROWS - 1,
+                                      "" if rom.opening(b) >> s & 1 else "; a script brings it in"))
                 elif abs(row - min((bottom & 0xFF) + 7 >> 3, FIELD_ROWS - 1)) > OFF_ROWS:
-                    bad.append("battle $%03X %s slot %d monster $%03X: bottom %d, shield line on row %d, "
-                               "more than %d rows off its sprite's last row" % (b, t, s, m, bottom, row, OFF_ROWS))
-                for _, s2, m2, _, row2, col2 in ps[i + 1:]:
+                    bad.setdefault(who + "shield line on row %d, more than %d rows off its sprite's last row"
+                                   % (row, OFF_ROWS))
+                for s2, m2, _, row2, col2 in ps[i + 1:]:
                     if abs((row2 * 32 + col2) - (row * 32 + col)) < LINE_GAP:
-                        bad.append("battle $%03X %s slots %d and %d (monsters $%03X, $%03X): shield lines on "
-                                   "row %d at columns %d and %d overlap" % (b, t, s, s2, m, m2, row, col, col2))
-    return bad
+                        bad.setdefault("battle $%03X %s slots %d and %d (monsters $%03X, $%03X): shield lines on "
+                                       "row %d at columns %d and %d overlap" % (b, t, s, s2, m, m2, row, col, col2))
+    return list(bad)
 
 
 def main():
@@ -195,10 +233,13 @@ def main():
     reach = sorted(f for f in reachable_formations(src) if f < count)
     if a.list:
         for b in range(count):
-            for t, s, m, bottom, row, col in rom.placed(b):
-                print("battle $%03X %-6s slot %d monster $%03X bottom %3d seed %2d row %2d column %2d%s"
-                      % (b, t, s, m, bottom, data[rom.overlap + m], row, col,
-                         "" if b in reach else "  (no call deals it)"))
+            # (every monster it holds at once)
+            for t, bs in rom.bodies(b, rom.seats(b)).items():
+                for s, m, bottom, row, col in rom.place(bs):
+                    print("battle $%03X %-6s slot %d monster $%03X bottom %3d seed %2d row %2d column %2d%s%s"
+                          % (b, t, s, m, bottom, data[rom.overlap + m], row, col,
+                             "" if rom.opening(b) >> s & 1 else "  (a script brings it in)",
+                             "" if b in reach else "  (no call deals it)"))
     fails = 0
     if a.selftest:
         # 1. the v0.55 row (bottom + seed, unheld): the Gold Bear's row 22
@@ -221,6 +262,16 @@ def main():
               % ("red, as it must be" if got else "GREEN: the off-sprite test is blind", len(got),
                  got[0] if got else "nothing flagged"))
         fails += not got
+        # 1c. v0.56's rule, no first row: lines over the message box, the
+        # Air Force's Speck among them, which only a script brings in
+        Rom.top = 0
+        got = [p for p in problems(rom, reach) if "over the message box" in p]
+        Rom.top = TOP_ROW
+        speck = [p for p in got if "$1CB" in p and "a script brings it in" in p]
+        print("selftest no first row: %s (%d line(s); %s)"
+              % ("red, as it must be" if speck else "GREEN: the Speck's line is not seen", len(got),
+                 speck[0] if speck else "the Speck not flagged"))
+        fails += not speck
         # 2. the v0.55 placement (no clear row sought): lines overlap
         keep = Rom.clear
         Rom.clear = lambda self, own, col, lower: own
@@ -243,15 +294,18 @@ def main():
         print("check_hud_rows:", p)
     if bad or fails:
         sys.exit(1)
-    n = sum(len(rom.placed(b)) for b in reach)
-    low = max((row, b) for b in reach for *_, row, col in rom.placed(b))
+    n = sum(len(bs) for b in reach for _, bs in standing(rom, b))
+    late = sorted((b, s) for b in reach for s in range(6)
+                  if (rom.seats(b) & ~rom.opening(b)) >> s & 1)
+    rows = [(row, b) for b in reach for _, bs in standing(rom, b) for *_, row, col in rom.place(bs)]
     unreached = problems(rom, [f for f in range(count) if f not in reach])
-    print("check_hud_rows: %d gauged placements over %d reachable formations, lowest line on row %d "
-          "(battle $%03X; field rows 0-%d), no two lines overlap, none more than %d rows off its sprite; "
+    print("check_hud_rows: %d gauged placements over %d reachable formations, every set of their monsters "
+          "standing (%d slots in %d formations a script brings in), lines on rows %d (battle $%03X) to %d "
+          "(battle $%03X) of field rows %d-%d, no two lines overlap, none more than %d rows off its sprite; "
           "the live table agrees (%d lines); "
           "%d problem(s) in unreached formations%s"
-          % (n, len(reach), low[0], low[1], FIELD_ROWS - 1, OFF_ROWS, len(LIVE), len(unreached),
-             (": " + "; ".join(unreached)) if unreached else ""))
+          % (n, len(reach), len(late), len({b for b, _ in late}), *min(rows), *max(rows), TOP_ROW, FIELD_ROWS - 1,
+             OFF_ROWS, len(LIVE), len(unreached), (": " + "; ".join(unreached)) if unreached else ""))
 
 
 if __name__ == "__main__":

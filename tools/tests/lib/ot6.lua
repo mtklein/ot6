@@ -5130,6 +5130,7 @@ M.HUD_STAGE, M.HUD_NUMLIFT = 0xEDAA, 0xEE09
 -- is behind the command windows), and how far a line may move off its own
 -- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
 M.HUD_FIELD_ROWS, M.HUD_ROW_MOVES = 19, 3
+M.HUD_FIELD_TOP = 5    -- the first row a line may use: the message box is rows 1-4 (OT6_FIELD_TOP)
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
   local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
@@ -5576,8 +5577,9 @@ function M.hudScreenCheck(buf, width)
   -- shown, living monster with a gauge whose lead cell is built (shields,
   -- or Broken: OT6_HUDLEAD not blank) has
   --   * a line (its shadow anchor set),
-  --   * on a field row (rows 0-18; row 19 on is behind the windows: the
-  --     v0.55 Gold Bear's line stood on row 22),
+  --   * on a field row (rows 5-18; row 19 on is behind the windows: the
+  --     v0.55 Gold Bear's line stood on row 22; rows 1-4 are the message
+  --     box's: v0.56's Speck's line lay over "A Speck absorbs magic!"),
   --   * whose cells no other line's cells share (its lead and five cells,
   --     and the mark cell before the lead while that slot's mark is live:
   --     three soldiers 32 px apart in South Figaro, each line erasing its
@@ -5655,6 +5657,9 @@ function M.hudScreenCheck(buf, width)
           bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
             .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
             M.HUD_FIELD_ROWS - 1)
+        elseif sk[3] < M.HUD_FIELD_TOP then
+          bad[#bad + 1] = string.format("monster %d, species $%03X: its line is on row %d, over the message box's "
+            .. "rows (field rows %d-%d)", k, sp, sk[3], M.HUD_FIELD_TOP, M.HUD_FIELD_ROWS - 1)
         else
           for j = 0, 5 do
             local sj = spans[j]

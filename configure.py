@@ -1057,6 +1057,11 @@ MUTANTS = {
     # sign)
     "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
+    # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
+    # nops): the Speck's line over the message box
+    "toprow": ("@rowtop=80 @trytop=eaea", None, None),
+    # the Speck weak to Bolt and Water again (monster_prop.dat +25)
+    "speckweak": ("MonsterProp+10457=84", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1338,6 +1343,10 @@ for tag, t, mutant, want in (
         # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
         # the battle type staged) on hudrows: the bear's line behind the windows
         ("hudrows_hudrows", "battle_hudrows", "hudrows", "INVARIANT: in the front attack"),
+        # v0.57: the Air Force's Speck (battle_speck) on toprow: its line over
+        # the message box; on speckweak: weak to the magic it absorbs
+        ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
+        ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
