@@ -1159,6 +1159,10 @@ MUTANTS = {
     "scenenone": ("@sceneid=a9ff", None, None),
     "ranaway": ("@ranaway=eaeaeaea", None, None),
     "sceneall": ("@scenetest=80", None, None),
+    # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
+    "fledline": ("@bodies=eaeaea", None, None),
+    # a line stays while its body is thrown off its place (the beq a bra)
+    "awayline": ("@away=80", None, None),
     # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
     "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
@@ -1503,6 +1507,8 @@ for tag, t, mutant, want in (
         ("fightover_scenenone", "battle_fightover", "scenenone", "RULE glow: raft"),
         ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
+        ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case

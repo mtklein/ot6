@@ -288,7 +288,9 @@
 :       lda     OT6_FUSEPOLL    ; or a body with a fuse stands in this battle
         and     #$80            ;   (#561).  a live Slow or Stop: below
         tsb     OT6_LK_MARKS
-        lda     a:$201e
+        lda     a:$201e         ; the bodies on the screen: both masks, as the
+@bodies:                        ;   sprites' drawers have it (mutant_rom.py's
+        and     a:$61ab         ;   seam: the and)
         sta     OT6_LK_SHOWN
         ; #589: a battle over clouds (the airship's deck, the sky the Air
         ; Force is met in) draws the white icons edged in black
@@ -320,11 +322,16 @@
         ; and DoMonsterEntryExit SETS a monster's bit as its entry completes,
         ; :45554) holds 0 for the whole fade-in window.  gating the hud on
         ; the same mask the sprites use keeps it from painting an entering
-        ; monster's shield/'?' cells before the sprite exists.  a dead
+        ; monster's shield/'?' cells before the sprite exists.  the drawers
+        ; test w7e61ab with it, which an animation clears when it takes its
+        ; body off the screen: an Escape does some twenty frames before $201e
+        ; goes, and its line stood on the bare ground that long.  a dead
         ; monster also clears its $201e bit, but the gauge's dead bit already
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
         ; (the flush blanks the old cells once)
+@left:  plp
+        bra     @gone
 @gone1: lsr     OT6_LK_HELD
 @gone:  lda     OT6_LK_GR,y
         beq     @off            ; off already
@@ -342,7 +349,32 @@
 @slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
         bcc     @gone1
         lsr     OT6_LK_HELD     ; carry = its held bit
-        lda     $3aa8,y
+        ; while a script runs the line stays where the body last stood quiet
+        ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
+        ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
+        ; moves one past 8 or 15) has no line there until the script is over
+        lda     OT6_SCRIPTBUSY
+@away:                          ; (mutant_rom.py's seam: +0 the beq)
+        beq     @home
+        php                     ; (the held bit)
+        lda     $804b,y         ; the sprite's last row, as at @pos
+        sec
+        sbc     $8057,y
+        sec
+        sbc     OT6_LK_POS+1,y
+        clc
+        adc     #10
+        cmp     #2*10+1
+        bcs     @left
+        lda     $800f,y         ; its column
+        sec
+        sbc     OT6_LK_POS,y
+        clc
+        adc     #18
+        cmp     #2*18+1
+        bcs     @left
+        plp
+@home:  lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
         bcc     @gone
         bmi     @held
