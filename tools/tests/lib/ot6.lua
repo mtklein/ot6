@@ -5914,6 +5914,135 @@ function M.hudScreenWatch()
   end, emu.eventType.endFrame)
 end
 
+-- -------------------------------------------------- a top box on its way up --
+-- M.boxOpenWatch(): every attack-name box (GfxCmd_01, and GfxCmd_11's monster
+-- specials) and attack-message box (GfxCmd_02) of every battle from here on,
+-- read in the pixels on every frame from the command's start to 4 frames
+-- after the box shows.  Vanilla turns bg3 off while the box is made, and the
+-- shield lines with it (v0.57).  Per box, M.boxOpen.log holds { kind, f0,
+-- shown, frames, lines, gone, early, torn, skipped }:
+--   lines  the shield lines found on the screen on the frame before
+--   gone   frames on which one of them was not found (a sprite over its lead
+--          excepted; the screen check's own search, M.hudScreenCheck)
+--   early  frames before the box shows whose picture in the box's place is not
+--          the picture from before (a bare name, a piece of the box)
+--   torn   1 when a name box's first frame is not what it is 4 frames on (a
+--          box without its name, a name out of place); a message's letters
+--          come after its box, as vanilla's, so it is not judged for this
+--   skipped  frames with a sprite in the box's place: early is not judged on
+--          them
+-- A background that moves by itself counts as early and torn: the Tentacles'
+-- room does, every fourth frame late in that fight, before this change too.
+-- Needs M.hudScreenWatch (armed here).
+M.boxOpen = { on = false, log = {} }
+function M.boxOpenWatch()
+  if M.boxOpen.on then return end
+  M.boxOpen.on = true
+  M.hudScreenWatch()
+  local B, cur, last = M.boxOpen, nil, nil
+  local function start(kind)
+    if cur == nil and M.battleActive() then cur = { kind = kind, f0 = M.frame } end
+  end
+  rawAddMemoryCallback(function() start("name") end, emu.callbackType.exec, M.sym("GfxCmd_01"), M.sym("GfxCmd_01"))
+  rawAddMemoryCallback(function() start("special") end, emu.callbackType.exec, M.sym("GfxCmd_11"), M.sym("GfxCmd_11"))
+  rawAddMemoryCallback(function() start("message") end, emu.callbackType.exec, M.sym("GfxCmd_02"), M.sym("GfxCmd_02"))
+  -- the box's place: frame-buffer rows 15-46 (screen 8-39), every second pixel
+  local function region(buf, w)
+    local t, n = {}, 0
+    for y = 15, 46, 2 do
+      for x = 10 + (y >> 1 & 1), 245, 2 do n = n + 1; t[n] = buf[y * w + x + 1] & 0xFFFFFF end
+    end
+    return t
+  end
+  local function differ(a, b)
+    local n = 0
+    for i = 1, #a do if a[i] ~= b[i] then n = n + 1 end end
+    return n
+  end
+  local function spriteThere()
+    local oam = emu.memType.snesSpriteRam
+    for i = 0, 127 do
+      local y = emu.read(i * 4 + 1, oam)
+      if y < 40 or y > 224 then
+        local bits = (emu.read(512 + (i >> 2), oam) >> ((i & 3) * 2)) & 3
+        local x = emu.read(i * 4, oam) - ((bits & 1) * 256)
+        local tall = (bits & 2) ~= 0 and 32 or 16
+        if x > -tall and x < 256 and (y < 40 or y - 256 + tall > 8) then return true end
+      end
+    end
+    return false
+  end
+  rawAddEventCallback(function()
+    if not M.battleActive() then cur, last = nil, nil; return end
+    if not M.frameDrawn() then return end
+    local sum = M.hudScreen.lastFrame == M.frame and M.hudScreen.last or nil
+    if not sum then return end
+    local buf, w = rawGetScreenBuffer(), emu.getScreenSize().width
+    local now = { f = M.frame, pic = region(buf, w), sum = sum, sprite = spriteThere(),
+      main = M.readByte(0x898D) }
+    if cur and not cur.before then
+      -- (the command's own frame can end after it began: the last whole one)
+      cur.before = last or now
+      cur.frames, cur.lines, cur.gone, cur.early, cur.skipped, cur.torn = 0, 0, 0, 0, 0, 0
+      for k = 0, 5 do if cur.before.sum.found and cur.before.sum.found[k] then cur.lines = cur.lines + 1 end end
+      cur.want = cur.before.sum.found or {}
+    end
+    if cur then
+      cur.frames = cur.frames + 1
+      local miss
+      for k in pairs(cur.want) do
+        local r = sum.hidden[k]
+        if not (sum.found and sum.found[k]) and r ~= "sprite-over" and r ~= nil then miss = k .. "=" .. r end
+      end
+      if miss then
+        cur.gone = cur.gone + 1
+        cur.why = cur.why or string.format("f%d line %s", M.frame, miss)
+      end
+      -- the box is on the screen from the frame after bg1 comes back
+      if not cur.off and (now.main & 1) == 0 then cur.off = true end
+      local d = differ(cur.before.pic, now.pic)
+      if not cur.shown then
+        if cur.off and (last and (last.main & 1) == 1) and d > 900 then
+          cur.shown, cur.first = M.frame, now.pic
+        elseif now.sprite or cur.before.sprite then cur.skipped = cur.skipped + 1
+        elseif d > 0 and not (cur.off and (now.main & 1) == 1 and d > 900) then
+          cur.early = cur.early + 1
+          cur.whyEarly = cur.whyEarly or string.format("f%d %d pixels", M.frame, d)
+        elseif d > 900 then cur.shown, cur.first = M.frame, now.pic end
+      elseif M.frame >= cur.shown + 4 then
+        if cur.kind ~= "message" and not now.sprite then
+          local t = differ(cur.first, now.pic)
+          if t > 0 then cur.torn = 1; cur.whyTorn = t .. " pixels" end
+        end
+        B.log[#B.log + 1] = cur
+        M.log(string.format("[boxopen] $%03X %s f%d, shown f%d: %d frames, %d line(s) up before it, gone on %d%s, early %d%s, "
+          .. "torn %d%s, skipped %d", M.hudScreen.form or 0, cur.kind, cur.f0, cur.shown, cur.frames, cur.lines, cur.gone,
+          cur.why and " (" .. cur.why .. ")" or "", cur.early, cur.whyEarly and " (" .. cur.whyEarly .. ")" or "", cur.torn,
+          cur.whyTorn and " (" .. cur.whyTorn .. ")" or "", cur.skipped))
+        cur = nil
+      end
+      if cur and M.frame > cur.f0 + 120 then
+        M.log(string.format("[boxopen] f%d %s: no box seen in 120 frames, not judged", cur.f0, cur.kind)); cur = nil
+      end
+    end
+    last = now
+  end, emu.eventType.endFrame)
+end
+-- the boxes' totals, by kind: { n, withLines, gone, early, torn, judged }
+function M.boxOpenTotals()
+  local t = {}
+  for _, c in ipairs(M.boxOpen.log) do
+    local k = t[c.kind] or { n = 0, withLines = 0, gone = 0, early = 0, torn = 0, judged = 0, most = 0 }
+    t[c.kind] = k
+    k.n = k.n + 1
+    if c.lines > 0 then k.withLines = k.withLines + 1 end
+    k.most = math.max(k.most, c.lines)
+    if c.skipped == 0 then k.judged = k.judged + 1 end
+    k.gone, k.early, k.torn = k.gone + c.gone, k.early + c.early, k.torn + c.torn
+  end
+  return t
+end
+
 -- ------------------------------------------------ the kit window's layout --
 -- #573 (owner, 2026-11-30: "doing it like lore will be fine"): the tools
 -- shell's lists (Tools, Blitz, SwdTech, the thief's, Setzer's, Relm's, the

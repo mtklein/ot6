@@ -1074,6 +1074,10 @@ MUTANTS = {
     # a shield count's wanted tile written only when the cell holds another: an
     # older upload still held lands over the count's own
     "shieldwant": ("@shwant=ddc0edf00a9dc6ed", None, None),
+    # the top box's opens with bg3 off again ($12): every line blinks; and the
+    # name never hidden (@boxhide's beq a bra): it shows before its box
+    "boxlayers": ("@boxopen+1=12 Ot6MsgBoxOpen+1=12", None, None),
+    "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
@@ -1372,6 +1376,9 @@ for tag, t, mutant, want in (
         # the fuse's "!" on its plate (Dullahan, fought from the field:
         # a battle's own entry state holds the tiles already)
         ("dullahan_fuseplate", "battle_dullahan", "fuseplate", "RULE plate:"),
+        # the top box on its way up
+        ("boxopen_boxlayers", "battle_boxopen", "boxlayers", "RULE lines: five Slurms"),
+        ("boxopen_boxhide", "battle_boxopen", "boxhide", "RULE early: five Slurms"),
         # a Condemned count in the boost glow
         ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:

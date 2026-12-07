@@ -927,5 +927,12 @@ OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
 ; flush on every NMI, before the NMI turns hdma on, so never read unwritten.
 OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
 .assert OT6_BGMODE + 4 <= $f120, error, "the bg mode's copy exceeds the free range ($f120+ is PushMode7Vars')"
+; An attack's name box on its way up (ot6_namebox.asm).  OT6_BOXHIDE: nonzero
+; from the box's open to its show: its text rows are hidden while bg1, the
+; box, is off.  Written by the main loop, read by the NMI; zeroed by InitBP.
+; OT6_BOXMAIN: the main screen's layers (w7e898d) to show the box with.
+OT6_BOXHIDE          := OT6_BGMODE+4
+OT6_BOXMAIN          := OT6_BGMODE+5
+.assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

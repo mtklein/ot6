@@ -24,7 +24,7 @@ has never seen an earlier version (see the audience rule in
 - A character who falls, or loses the turn another way, after you raise Boost
   Points but before you choose a command gets the points back.
 - An enemy's shields and weaknesses never cover the message at the top of the
-  screen.
+  screen, and stay in view as an attack's name appears.
 - The yellow "!" that warns of an enemy's big attack has a dark background, so
   you can see it in every battle.
 - The countdown over a Condemned character stays readable while the character

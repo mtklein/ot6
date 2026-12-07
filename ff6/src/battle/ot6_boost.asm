@@ -174,6 +174,7 @@
         sta     f:$7e0000+OT6_BOXOFS    ; #570: no name box is centred yet
                                         ;   (field ram held junk here, which
                                         ;   would split the hdma #2 table)
+        sta     f:$7e0000+OT6_BOXHIDE   ; nor is one opening
         sta     f:$7e0000+OT6_PIPCUR    ; #544: the retired live cell's words
         sta     f:$7e0000+OT6_PIPPREV   ;   held the field's junk into the
         sta     f:$7e0000+OT6_PIPCELL   ;   battle, and v0.45's painter blanked
