@@ -34,7 +34,8 @@ local ARMR, TUTORIAL = 0x104, 0x10
 local function map() return H.mapId() & 0x1ff end
 
 -- The cap: its four cases ran to f18,899 (wt/v051-tg-wob1, the Runic case included), so 40,000 is about 2x the longest.
-H.run({ maxFrames = 40000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(60),

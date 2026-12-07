@@ -155,7 +155,8 @@ local FUSE = {
 -- The cap: back to the 120,000 it was before the telegraph's cases: the whole run, cases (the Runic case included)
 -- and the real fight, ended at f24,380 on the merged ROM before the Runic case, about 8,000 more with it
 -- (wt/v051-tg-wob1), well inside the fight's own budget.
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.loadState(ENTRY),
   H.waitFrames(30),
   engage(),

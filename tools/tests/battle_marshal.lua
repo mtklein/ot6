@@ -259,7 +259,8 @@ end
 
 -- The cap: the waves, its three cases and the three alone cases ran to f42,801 (wt/v051-tg-wob1), so 90,000 is about
 -- 2x the longest.
-H.run({ maxFrames = 160000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 160000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

@@ -156,7 +156,8 @@ end
 
 -- The cap: the seed check ends near f2,000, three cases of about 12,000 frames each follow, and the held case's up
 -- to four lines of about 3,000 frames each, so 150,000 is about 2x.
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.loadState(DOOR),
   H.waitFrames(30),
 

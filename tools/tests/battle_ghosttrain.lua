@@ -62,7 +62,8 @@ emu.addEventCallback(function()
 end, emu.eventType.endFrame)
 
 -- The cap is the longest of the grid's runs (build/attempts/wt/v058-tests/fuse_grid/), doubled.
-H.run({ maxFrames = 50000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 50000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

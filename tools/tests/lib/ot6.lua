@@ -27464,6 +27464,7 @@ function M.bootMark(what)
   if RUN.probe then RUN.trace = { n = 0, key = nil, prev = M.seedPhase() } end
   if RUN.opts and RUN.opts.whole then
     local until_ = M.frame + 10
+    M.makeWhole(RUN.opts.whole)         -- (now: the next step can read or snapshot the party on this very frame)
     rawAddEventCallback(function() if M.frame <= until_ then M.makeWhole(RUN.opts.whole) end end, emu.eventType.endFrame)
   end
   M.log(string.format("[retry] boot point: %s at f%d (attempt %d/%d, "

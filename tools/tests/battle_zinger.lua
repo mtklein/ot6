@@ -81,7 +81,9 @@ local function arm(what, stop)
   })
 end
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.loadState("build/states/wor_doma_throne.mss.lua"),
   H.call(function()
     H.assertEq(map(), 126, "the snapshot stands in the dream's Doma (map 126)")

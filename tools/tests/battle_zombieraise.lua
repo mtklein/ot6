@@ -84,7 +84,9 @@ end
 local zombie, actor0, pokeFrame, pokeLine, fenix0 = nil, nil, nil, nil, nil
 local plansAfter = 0
 
-H.run({ maxFrames = 90000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(20),
