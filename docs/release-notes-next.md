@@ -18,6 +18,8 @@ has never seen an earlier version (see the audience rule in
 - Relm's Painter moves draw the monster they're used on. On an ally they show a
   quick brush stroke, a wash of colour (Tint's is the element you chose) and a
   sparkle.
+- Enemies don't counter Relm's Painter moves when she uses them on an ally, and
+  a Mimic of one goes to the same ally.
 - Wearing the Dragoon Boots doesn't let a character equip a spear. A spear held
   that way goes back to the bag when you load.
 

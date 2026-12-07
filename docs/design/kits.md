@@ -1698,6 +1698,11 @@ falling through to vanilla.
   Masterpiece four colours on every ally at once), and the X-Potion's star,
   with the gift's arrow and glow showing as the star does.  A row that touched
   nobody is the stroke alone.
+- **Whom it targets.**  A row on an ally (and Locke's Bestow) is the engine's
+  action on that ally alone: no monster is counted as its target, so none
+  counters it (Tritoch answers a Sketch), an ally in the Retort stance does not
+  answer it, and a Mimic copies it onto the same allies (`Ot6AllyTargets`,
+  `battle_allytarget`).  Sketch itself keeps vanilla's aim.
 - **Tint's colour is the player's** (owner, 2026-11-15): Relm picks it from
   the second list, so it can land on a body that absorbs or nulls it, and
   vanilla's rules apply.  It is OR'd onto a weapon that has an element, so

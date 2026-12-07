@@ -284,12 +284,7 @@ Ot6WashPal:
         longa
         and     #$00ff
         tax                     ; the allies painted
-        ldy     #$0002
-        lda     ($78),y         ; the script's targets, as ExecAttack left
-        pha                     ;   them (Ot6PaintSubject)
-        txa
-        sta     ($78),y         ; hers for the effect
-        pha                     ; [1,s] the allies, [3,s] the script's targets
+        phx                     ; [1,s] the allies
         shorta0
         jsr_c1  InitCmdAnim
         jsr     Ot6PaintPose    ; the brush arm up while the tiles load
@@ -298,12 +293,7 @@ Ot6WashPal:
         jsr_c1  ExecAnimScript
         jsr_c1  _c1ab43         ; one thread a character again
         jsr_c1  _c1ab8b         ; and her pose is hers
-        longa
-        pla
-        pla
-        ldy     #$0002
-        sta     ($78),y
-        shorta0
+        plx
         jml     f:GfxCmd_00     ; an rts in bank C1 (she never stepped
                                 ;   forward, so nothing steps her back)
 .endproc

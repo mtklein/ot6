@@ -613,7 +613,10 @@ Ot6PaintBanner:
         sep     #$10
         .i8
         ply
-        jsr     Ot6PaintSubject ; what her canvas shows ($b7)
+        lda     $b9
+        bne     :+              ; a monster's row: Sketch's own aim
+        jsl     Ot6AllyTargets  ; the allies touched, or nobody, are its targets
+:       jsr     Ot6PaintSubject ; what her canvas shows ($b7)
         lda     #$03            ; attack name type 3 -> Ot6PaintBanner
         sta     $3412
         plp
@@ -621,6 +624,41 @@ Ot6PaintBanner:
         rtl
 @plain: plp
         clc
+        rtl
+.endproc
+
+; [ an action on the party's own side: its targets are the allies in $b8 ]
+;
+; Painter's and Steal's lists ride commands that aim at an enemy, and
+; ExecAttack picks the action's targets again (ChooseTarget) by the command's
+; own rules.  Sketch may not be aimed at the party ($ba bit 7), so a row on an
+; ally lost the ally and a monster was drawn in its place: the monster was
+; noted as Sketched and ran its counter script (Tritoch answers a Sketch with
+; Cold Dust), and a Mimic's copy, which takes the last action's targets
+; ($3a30), painted the monster.  Steal has no such rule, so a Bestow kept its
+; ally, unless the ally had fallen: then a monster again.  So, for a row of
+; either list on an ally:
+;   $ba.7 off, .2 on   the party may be aimed at; one who has gone is not
+;                      replaced
+;   $b3.2 off          an action that touched nobody finds nobody
+;   $bb.3 on           every ally touched is kept, not one at random
+;   $b3.7 off          a vanished ally is not missed
+;   $11a2.0 off        no blow: an ally in the Retort stance does not answer
+; The props and flags are this action's own (ExecCmd, InitTarget).
+; jsl from Ot6PaintExec and Ot6ThiefExec.  a8, either index width, db=$7e.
+; clobbers a.
+.proc Ot6AllyTargets
+        .a8
+        lda     #$80
+        trb     $ba
+        lda     #$04
+        tsb     $ba
+        lda     #$84
+        trb     $b3
+        lda     #$08
+        tsb     $bb
+        lda     #$01
+        trb     $11a2
         rtl
 .endproc
 
@@ -634,9 +672,7 @@ Ot6PaintBanner:
 ; graphics id $ffff, the out-of-range load behind FF6's own Sketch bug).  A
 ; row on a monster (Still Life, Underpainting) draws that monster; a row on
 ; an ally has no canvas: its own effect plays (Ot6PaintAnim), on the allies
-; this byte names ($80 | ----4321).  The script's own targets will not do:
-; Sketch may not be aimed at the party, so ExecAttack's ChooseTarget drops the
-; ally and draws a monster at random.  a8/i8.  preserves x, y.
+; this byte names ($80 | ----4321).  a8/i8.  preserves x, y.
 .proc Ot6PaintSubject
         .a8
         .i8
@@ -709,7 +745,9 @@ Ot6PaintBanner:
         bne     @out
 @refuse:
         jsl     Ot6KeepBoost    ; nobody: nothing done, nothing paid
-@nomp:  stz     $3a4c
+@nomp:  stz     $b8             ; (a refusal keeps the menu's target: nobody
+        stz     $b9             ;   took it, so nobody is the action's)
+        stz     $3a4c
         stz     $3a4d
 @out:   rts
 .endproc
@@ -812,6 +850,8 @@ Ot6PaintBanner:
 
 ; [ can row OT6_SCR_IDX take body y? ]  a8/i16, db=$7e, y = the body.
 ; out: carry set = yes.  preserves x and y; clobbers a.
+;   Still Life and Underpainting take monsters, every other row allies: the
+;     masks and turns of each are the other side's bytes;
 ;   a colour: any ally standing, the painter too;
 ;   Varnish: an ally standing without a coat (one a body);
 ;   Still Life, Underpainting: a monster standing that has shields and no
@@ -829,16 +869,19 @@ Ot6PaintBanner:
         and     $3a74           ; standing (alive and in the fight)
         sep     #$20
         .a8
-        beq     @no
+        jeq     @no
+        cpy     #$0008
         lda     OT6_SCR_IDX
-        cmp     #OT6_PAINT_COLOUR
-        bcs     @yes
-        cmp     #OT6_PAINT_VARNISH
-        beq     @varnish
+        bcc     @ally
         cmp     #OT6_PAINT_STILL
         beq     @still
         cmp     #OT6_PAINT_UNDER
         beq     @under
+        jmp     @no
+@ally:  cmp     #OT6_PAINT_COLOUR
+        bcs     @yes
+        cmp     #OT6_PAINT_VARNISH
+        beq     @varnish
         cmp     #OT6_PAINT_GESTURE
         beq     @gesture
         cmp     #OT6_PAINT_PORTRAIT

@@ -947,6 +947,10 @@ MUTANTS = {
     # its own palette back; what the skill did shows at the script's end; the
     # second star waits for frame 120; the brush's tiles loaded over the star's
     "paintkeep": ("AnimCmd_80_3c", None, None),
+    # a Painter row or a Bestow on an ally aimed by Sketch's and Steal's own
+    # rules again (Ot6AllyTargets returns at once), and Bestow alone
+    "repick": ("Ot6AllyTargets=6b", None, None),
+    "bestowpick": ("@bestowaim=eaeaeaea", None, None),
     "paintlate": ("Ot6PaintLands", None, None),
     "paintlong": ("Ot6PaintStarB+4=78", None, None),
     "painttiles": ("Ot6PaintLoad..Ot6PaintThreads/a00028=a00026", None, None),
@@ -1328,6 +1332,9 @@ for tag, t, mutant, want in (
         ("paintally_paintlong", "battle_paintally", "paintlong", "RULE length"),
         ("paintally_painttiles", "battle_paintally", "painttiles", "RULE tiles"),
         ("paintally_canvas", "battle_paintally", "canvas", "RULE stray"),
+        # Tritoch, who answers a Sketch, and a Painter row on an ally
+        ("allytarget_repick", "battle_allytarget", "repick", "RULE counter: Makeup: Tritoch does not run"),
+        ("allytarget_bestowpick", "battle_allytarget", "bestowpick", "RULE counter: Bestow on an ally in Retort"),
         # #580: each display's own mutant, red at its own action
         ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
         ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),
