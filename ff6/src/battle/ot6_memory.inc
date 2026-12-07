@@ -897,7 +897,7 @@ OT6_PK               := OT6_LK+67       ; 8 words: what the boost cells were
                                         ;   staged from (Ot6PipStage)
 OT6_PK_FORCE         := OT6_PK+16       ; the last tick staged every row
 OT6_PK_PULSE         := OT6_PK+17       ; its pulsing character, + 1 (0 none)
-OT6_LK_SIZE          = 96               ; (even: InitBP clears words, and the
+OT6_LK_SIZE          = 98               ; (even: InitBP clears words, and the
                                         ;   halo's budget below with them)
 OT6_LK_LATE          := OT6_LK+92       ; 2 words: OT6_UNDERLATE, _STILLLATE
 .assert OT6_LK = OT6_RUNEADD + 1, error, "the HUD's keys must follow the rune's added bits"
@@ -913,6 +913,8 @@ OT6_HALO_END         := OT6_HALO+3      ; the frame's sprites ($71) as that
 OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
                                         ;   (entry * 4; 0 = start a new one)
 OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
+OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
+.assert OT6_HALO_Y + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear the halo's row"
 .assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
 .assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"

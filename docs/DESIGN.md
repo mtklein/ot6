@@ -274,8 +274,9 @@ boost cells when a bank, a pending boost or a row's character changed, and the
 pulsing one every tick. Nothing has to remember to invalidate: the comparison
 finds a change on the tick that used to redraw it. The flush still writes
 every line on every NMI. The boost halo's sprite budget is counted twelve
-sprites a frame and stands until the next count; sprites gained since, and one
-more while an attack plays, take its room at once. `battle_framerate` bounds
+sprites a frame (whole while its character moves up or down) and stands until
+the next count; sprites gained since, and two more while an attack plays, take
+its room at once. `battle_framerate` bounds
 the dropped frames with six enemies up: 15-17% in a fight (vanilla 13-14%,
 v0.56 39-41%), none with a list open (v0.56 up to half).
 

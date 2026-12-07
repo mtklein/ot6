@@ -299,12 +299,14 @@
 ;     32-sprite limit);
 ;   * the count is spread over frames (#583: whole on every frame it took 16
 ;     scanlines, and fights with an aura up dropped twice the frames):
-;     OT6_HALO_STEP groups of four sprites each, whole at once only for a new
-;     halo or boost.  The last finished count stands meanwhile, less a copy
-;     for each sprite the frame has gained since, and for one more while a
-;     battle script runs.  Measured over five boosted fights, 3,600 frames
-;     each: no line taken past 34 (build/attempts/wt/v057-framerate/band.txt;
-;     without the last, 9 frames by one sprite).
+;     OT6_HALO_STEP groups of four sprites each, whole at once for a new halo
+;     or boost and while its character moves up or down.  The last finished count stands meanwhile, less a copy
+;     for each sprite the frame has gained since, and for two more while a
+;     battle script runs.  So no line goes past 34 on a field that stands
+;     still; while an attack throws several sprites onto the halo's lines
+;     between two counts one can, for as long as a count takes.  Measured over
+;     15 boosted fights of 3,600 frames: 6 frames, by one 16x16 sprite
+;     (build/attempts/wt/v057-framerate/band.txt).
 ; The budget stops at line $97: FF6 parks nine 32x32 sprites from $97 down
 ; (OAM entries 115-123) to overflow those lines on purpose and hide what
 ; goes behind the menu window, so they are no budget of ours.  Cost: about
@@ -516,21 +518,30 @@ h_found:
         jmp     h_out
 :       shorta0
         ; the budget is this character's at this boost: go on with the count,
-        ; OT6_HALO_STEP groups of four sprites this frame.  a new one (the
-        ; halo has moved, or the boost) is counted whole at once.
+        ; OT6_HALO_STEP groups of four sprites this frame.  a new one (another
+        ; character or boost, or a body that has moved up or down onto other
+        ; lines) is counted whole at once.
         lda     AW_LEVEL
         asl     a
         asl     a
         asl     a
         ora     AW_SLOT2                ; level << 3 | slot * 2: never 0
         cmp     OT6_HALO_SLOT
-        beq     :+
-        sta     OT6_HALO_SLOT
+        bne     :+
+        ldy     AW_TOP
+        lda     $0301,y
+        cmp     OT6_HALO_Y
+        beq     h_mine
+        lda     OT6_HALO_SLOT
+:       sta     OT6_HALO_SLOT
+        ldy     AW_TOP
+        lda     $0301,y
+        sta     OT6_HALO_Y
         stz     OT6_HALO_AT
         stz     OT6_HALO_AT+1
         lda     #$21                    ; (32 groups, and one for the end)
         bra     h_count
-:
+h_mine:
 h_haloStep:                             ; (mutant_rom.py's seam: +1 the step)
         lda     #OT6_HALO_STEP
 h_count:
@@ -655,9 +666,10 @@ h_draw: shorta0
         lda     #$00
 :       sta     $3f
         lda     OT6_SCRIPTBUSY          ; and while a battle script moves
-        beq     :+                      ;   sprites about, one more's: a
-        inc     $3f                     ;   sprite may come onto these lines
-:                                       ;   between two counts
+        beq     :+                      ;   sprites about, two more: one may
+        inc     $3f                     ;   come onto these lines between
+        inc     $3f                     ;   two counts
+:
         ldx     AW_LEVEL
         lda     f:Ot6HaloTopN-1,x       ; the copies wanted,
         sta     AW_NMAX

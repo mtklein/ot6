@@ -26,17 +26,17 @@
 -- staged formation by the lab recorded there; its list case, 3600 frames:
 --            vanilla        this ROM       v0.56          bound
 --   list     0.0%           0.0%           33.2-50.0%     1%
---   fight    12.6-13.9%     15.0-17.1%     39.1-41.0%     21%
---   boost    (has none)     22.9-25.2%     55.1-56.1%     30%
+--   fight    12.6-13.9%     15.0-16.8%     39.1-41.0%     21%
+--   boost    (has none)     23.9-26.2%     55.1-56.1%     30%
 -- Vanilla's own drops are its loads: an attack's graphics are unpacked in one
 -- tick, which no display of ours can make shorter.
 -- Controls: the six are shown and their six shield lines are up, as many
 -- beams went in as the sample needs, and the aura's fight had a boost
 -- pending on most frames.
 -- Mutants (configure.py): linerebuild, every line rebuilt and placed on every
--- tick again, red at the list (40.1-50.0%; the fight 39.4-41.3%); halowhole,
+-- tick again, red at the list (40.2-50.0%; the fight 40.6-41.8%); halowhole,
 -- the halo's budget counted whole on every frame again, red at the boost
--- (34.3-38.7%).
+-- (34.2-38.9%).
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"
 local FORMATION, SIX = 0x227, 0x3F
