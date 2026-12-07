@@ -9,8 +9,8 @@ changed no ROM byte; **units A, B, C and D of its build order are now built**
 Dragon and Kefka, with the World of Balance's AtmaWeapon; section 1.5: the
 Tentacles, Dullahan, Phunbaba's second visit, Chadarnook, Umaro and Tritoch,
 with the release and the denied buff; section 1.6: the Storm, Ice and Red
-Dragons, with the growing gauge). Every other telegraph here is design
-text. Each block says what is built, what the vanilla script
+Dragons, with the growing gauge). Section 7.1 settles what each boss of
+units E to J gets: five get one thing each, the rest stay vanilla. Each block says what is built, what the vanilla script
 offers as a wind-up, and what is proposed.
 
 The owner's rulings on the contract (2026-11-23), written into
@@ -429,35 +429,35 @@ script. Shields are today's; an arrow is a proposal (section 3).
 |---|---|---|---|---|
 | 1 | Tentacles x4 | Hostages: a Slowed member is Seized and is out of the fight until its holder is Broken or dead; each body drinks a different element | Entwine (Slow); "It coils to seize!" -> Seize on that member, the body's next turn. **Built** | 5 each |
 | 2 | Dullahan | The hit counter: every blow that lands outside a break winds the frost; eight wind it | "Its blade rimes over!" -> Absolute 0. **Built** | 10 |
-| 3 | Presenter and its head (the tomb's chest) | The Narshe Whelk grown: the shell is the wrong answer. The same hook on purpose, a callback | a hit on the shell -> Giga Volt (vanilla counter) | 0 / 6 |
+| 3 | Presenter and its head (the tomb's chest) | The Narshe Whelk grown: the shell is the wrong answer. The same hook on purpose, a callback | a hit on the shell -> Giga Volt (vanilla counter; stays) | 0 / 6 |
 | 4 | Phunbaba, the two visits | He ends the fight himself at an HP line. Crossed while Broken, the second visit ends without BabaBreath and nobody is blown out | "He fills his lungs!" under 20,480 HP -> BabaBreath x2 on his next turn; any break denies it. **Built** | 4 / 5 |
 | 5 | Phunbaba, TERRA's fight | The roster is whoever BabaBreath left, and her Trance is the key | none proposed | 12 |
 | 6 | Storm Drgn | The gauge grows (Octopath): 10 at the open, two more after each break, to 14 | "It swallows the wind!" -> Cyclonic, a roll of one in three a low rotation. **Built** | 10 growing to 14 (was 14) |
 | 7 | Ice Dragon | Freeze and thaw: N. Cross freezes members, and fire, its weakness, is also the thaw | a Frozen member arms it; "The air goes still!" -> Absolute 0; a thaw in time arms nothing. **Built** | 6 |
 | 8 | Tritoch | It answers the command, not the hit: any skill command draws Cold Dust on its user, fire draws Rasp, plain Fight draws nothing, and defence 254 makes Fight a chip and nothing more | "Frost climbs the cliff!" -> Ice 3. **Built** | 10 |
 | 9 | Umaro | The recruit's audition: he Jumps at the third spell, Tackles at fire, and under 10,240 HP eats a Green Cherry | "He digs out a Green Cherry!" -> the cherry; a break denies it. **Built** | 6 |
-| 10 | Pugs x3 (Umaro's cave's chest) | A tug of war: each Pug steps forward every turn and stabs when it arrives; three Fights knock it back; a spell draws Pearl | the steps forward (vanilla) -> Knife | 4 each |
+| 10 | Pugs x3 (Umaro's cave's chest) | A tug of war: each Pug steps forward every turn and stabs when it arrives; three Fights knock it back; a spell draws Pearl | stays vanilla: the steps forward -> Knife | 4 each |
 | 11 | Chadarnook | Two bodies in one frame: the demon stands for four of the party's actions or 40 counts; bank on the goddess, spend on him | "The paint runs!" -> the swap. **Built** | 0 / 6 |
-| 12 | White Drgn | No weapons and no weakness: in the tower only the Break spell opens it, and every spell cast draws Dispel on the party | none natural | 6 |
-| 13 | MagiMaster | Every hit re-rolls his wall and a break freezes it; his death is Ultima | "MagiMaster gathers the last of his magic" -> Ultima (a dying move: open question 4) | 8 |
+| 12 | White Drgn | No weapons and no weakness: in the tower only the Break spell opens it, and every spell cast draws Dispel on the party | stays vanilla | 6 |
+| 13 | MagiMaster | Every hit re-rolls his wall and a break freezes it; his death is Ultima | none; gets an MP pool worth draining (7.1) | 8 |
 | 14 | Red Dragon | A clock, not a counter: every 40 counts a fire burst on the party, whatever the party does; a break in the fuse buys a fresh clock | "Its scales turn white!" -> Flare Star, a roll of one in three a clock. **Built** | 8 (was 6) |
-| 15 | Doom Gaze | The hunt: he flees on his third turn and keeps his wounds; Broken, he cannot flee | "Doom Gaze turns to flee" -> Escape | 8 |
-| 16 | SrBehemoth, twice | The fight turns round: the first beast's death brings its corpse in from behind, undead, with its elements inverted | Hypno Gas (Sleep) -> "4 attacks!!" (vanilla) | 6 + 6 |
-| 17 | Hidon | The fuse the party wants: GrandTrain comes only when he stands alone, and STRAGO has to see it | a glow (vanilla) -> GrandTrain | 6 (Hidonites 2) |
-| 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | 50 Gs (vanilla) -> Quake | 6 -> 8 |
-| 19 | Dream Stooges | A trio with jobs: Curley raises the fallen, Larry runs and comes back, and Delta Hit comes only while all three stand | "The three line up" -> Delta Hit | 4 each |
-| 20 | Wrexsoul | He hides inside a party member; only felling the host brings him out | "Wrexsoul's shape wavers" -> Zinger | 6 (SoulSavers 2) |
-| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | its own Slow (vanilla) -> Rippler | 6 -> 8 |
-| 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | "KatanaSoul's power up!" (vanilla) | 6 |
-| 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | WallChange (vanilla) -> the matching tier-3 spell | 6 |
-| 24 | Inferno, Striker, Rough | Proposed (Octopath): the arms guard the engine, whose gauge is shut while an arm stands; the arms regrow on a clock | "Inferno's coils whine" -> Giga Volt | 6 (arms 3) |
+| 15 | Doom Gaze | The hunt: he flees on his third turn and keeps his wounds; Broken, he cannot flee | stays vanilla | 8 |
+| 16 | SrBehemoth, twice | The fight turns round: the first beast's death brings its corpse in from behind, undead, with its elements inverted | stays vanilla: Hypno Gas (Sleep) -> "4 attacks!!" | 6 + 6 |
+| 17 | Hidon | The fuse the party wants: GrandTrain comes only when he stands alone, and STRAGO has to see it | stays vanilla: a glow, GrandTrain | 6 (Hidonites 2) |
+| 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | "Dirt Dragon got mad!" with 50 Gs -> Quake | 6 -> 8 |
+| 19 | Dream Stooges | A trio with jobs: Curley raises the fallen, Larry runs and comes back, and Delta Hit comes only while all three stand | stays vanilla | 4 each |
+| 20 | Wrexsoul | He hides inside a party member; only felling the host brings him out | stays vanilla | 6 (SoulSavers 2) |
+| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | its own Slow -> Rippler, a turn later (7.1) | 6 -> 8 |
+| 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | stays vanilla: "KatanaSoul's power up!" | 6 |
+| 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | stays vanilla: WallChange -> the matching tier-3 spell | 6 |
+| 24 | Inferno, Striker, Rough | Proposed (Octopath): the arms guard the engine, whose gauge is shut while an arm stands; the arms regrow on a clock | none; gets the guarding arms (7.1) | 6 (arms 3) |
 | 25 | Atma | The charge the party arms: thirteen blows and he stops to gather light for two turns, then Ultima | "Unknown light surrounded Atma!" (vanilla) -> Ultima. **Built** | 10 -> 12 |
 | 26 | Gold Drgn | Fights wind it, spells do not: five Fights and it stores energy for two turns | "Gold Dragon begins to store energy!" (vanilla) -> Bolt 3 on all. **Built** | 6 -> 8 |
-| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | "The Skull Dragon's jaw unhinges" -> Disaster | 6 -> 8 |
-| 28 | Guardian | A boss rush in one body: it runs Ultros's, Dadaluma's, the Air Force's and Atma's programs in turn, each ending in that boss's finisher | "Ran ...'s battle program!" (vanilla) -> Wave Cannon, Flare Star | 10 |
-| 29 | Doom | The field closes: each Force Field nulls one more element for both sides, and only the classes stay open | Targetting (vanilla) -> Demon Rage on the marked member | 10 |
-| 30 | Goddess | She borrows the party: Love Token makes a member take her hits, Charm turns one | "The sky splits" -> Quasar | 8 -> 10 |
-| 31 | Poltrgeist | The executioner: Stop, then Blaster on whoever is Stopped; every hit is answered with Fire 3 | Stop (vanilla) -> Blaster | 8 -> 10 |
+| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; gets its lost line, "lives on magic pwr!" (7.1) | 6 -> 8 |
+| 28 | Guardian | A boss rush in one body: it runs Ultros's, Dadaluma's, the Air Force's and Atma's programs in turn, each ending in that boss's finisher | stays vanilla: "Ran ...'s battle program!" -> Wave Cannon, Flare Star | 10 |
+| 29 | Doom | The field closes: each Force Field nulls one more element for both sides, and only the classes stay open | stays vanilla: Targetting -> Demon Rage on the marked member | 10 |
+| 30 | Goddess | She borrows the party: Love Token makes a member take her hits, Charm turns one | stays vanilla | 8 -> 10 |
+| 31 | Poltrgeist | The executioner: Stop, then Blaster on whoever is Stopped; every hit is answered with Fire 3 | stays vanilla: Stop -> Blaster | 8 -> 10 |
 | 32 | The final battle, tiers 1-3 | Kill order: each body's death or last stand is an attack (the Face's Quake, the Hit's ten blows, the Sleep's two deaths), and the Girl raises the Sleep | none; open question 4 | 6-8, the Girl 3 |
 | 33 | Kefka | The whole roster's fight: the fallen are replaced in the order the player set | "The end comes...beyond chaos." (vanilla) -> Goner. **Built** | 16 |
 
@@ -477,7 +477,7 @@ the two apart, or with a proposal where nothing does.
 | WallChange | Number 024 (WoB), MagiMaster, Master Pug | What turns the wall: 024 its own turns, MagiMaster the party's hits, the Master Pug a clock, with its spell as the tell. |
 | parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. The proposal gives it Octopath's guarding adds instead. The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
 | a self-buff phase | Umaro (Green Cherry), KatanaSoul (power up), Doom (aura): the last two set the same three statuses, Image, Reflect, Haste (`ai_script.asm:5801-5803`, :5908-5910) | Umaro's is the telegraph and can be denied; KatanaSoul's is a clock to beat; Doom's is the door to his real hook. |
-| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** It is the Stooges' telegraph; Inferno's is Giga Volt. |
+| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** The Stooges' fight is the trio's jobs; Inferno's becomes its guarding arms (7.1). |
 | a reviver | Curley (Life 2), the Girl (Life 2 when alone), the Magic (Life 3) | The Stooges' is a kill order among three equals; the Girl's is one small body beside one large. Close in shape, and far apart in the game. |
 | a member leaves the battle | Chupon's Sneeze (WoB), Phunbaba's BabaBreath | Sneeze cannot be stopped; BabaBreath can, by the break (block 4). |
 | Condemned | Nerapa (WoB, once, under a clock), Skull Drgn, the Sleep | The Skull Dragon's hook is the bar's fourth beat, not the count. |
@@ -1390,8 +1390,8 @@ every spell is answered with Dispel, and the one thing that opens the
 gauge is the Break spell. It is the dragon that asks for one spell by
 name.
 
-**Telegraph.** None is natural: its turn is the same every turn. Leave it
-without one; its fight is its counter.
+**Telegraph.** None: **stays vanilla** (section 7.1). Its turn is the same every turn,
+and its fight is its counter.
 
 **Shields.** 6 (section 3.2, 7).
 
@@ -1430,14 +1430,11 @@ takes no turns and draws no counters, so his wall stands still for the
 window" (route-wor-thamasa.md 12.3). One hit a wall outside the window,
 every hit on a known wall inside it. And his death is Ultima.
 
-**Telegraph.** His big move is the dying one, and a dying counter runs in
-full whatever his state (bosses-wob.md:55-57), so a break cannot cancel
-it today. Two proposals, the second the owner's to choose (open question
-4): the announce, "MagiMaster gathers the last of his magic", once, on
-his turn under 6,400 HP, so the party has a turn to raise Shell and Life
-3; and the rule that **a boss killed while Broken loses its dying
-attack**, which would make "kill him inside the window" the answer.
-Stays verbatim: WallChange on every hit, the spell loop, Ultima's power.
+**What it gets** (section 7.1; the owner, 2026-11-27): his MP can be
+attacked. He falls at once when it reaches zero, and the Ultima he
+threatens as he falls has nothing to pay for it: "No MP!". His script does
+not change: WallChange on every hit, the spell loop and the dying Ultima
+stay, and a break cancels none of them.
 
 **Shields.** 8, the boss band.
 
@@ -1582,11 +1579,9 @@ keeps his wounds for the next meeting. A Broken monster takes no turn, so
 **a Broken Doom Gaze cannot flee**: that is true today, by the turn rule
 alone. The break is the net.
 
-**Telegraph.** "Doom Gaze turns to flee" on his second turn, riding on
-its attack; Escape on the third, certain. A break in the fuse holds him
-for the window, and with the cancel store he starts his three turns
-again when he recovers. Stays verbatim: L5 Doom, Doom, the HP carried
-between meetings.
+**Telegraph.** None: **stays vanilla** (section 7.1). The survey proposed a
+line before Escape; the hunt is already a trick of its own, and a Broken
+Doom Gaze already cannot flee.
 
 **Shields.** 8, the boss band.
 
@@ -1639,10 +1634,9 @@ vanilla's "4 attacks!!" (:4160-4169) and its Special is Hypno Gas
 corpse in from behind with its elements inverted: poison hurt the first
 and heals the second, and holy now hurts.
 
-**Telegraph.** Vanilla's, on the second body: Hypno Gas puts a member to
-sleep, and the next turn that member takes four blows with the line "4
-attacks!!". Proposed: a `wait` between the line and the blows, so the
-line is a fuse and not a caption. The first body gets none.
+**Telegraph.** None: **stays vanilla** (section 7.1). The line "4 attacks!!"
+and the four blows come in one turn, as vanilla has them; Sleep on a member
+is the warning, a turn ahead.
 
 **Shields.** 6 and 6, guards' counts for a two-stage fight.
 
@@ -1687,10 +1681,8 @@ other species casts it, so this is the one fight where the right play is
 to arm the big move, let it land, and survive it. Killing the four
 Hidonites is the arming.
 
-**Telegraph.** Vanilla's glow, with a line, "Hidon swells", and a `wait`
-before GrandTrain. A break in the fuse cancels it, which here is the
-mistake: the lesson is that a break is a choice. Stays verbatim: the
-Hidonites' return, ChokeSmoke on the fallen, the counter.
+**Telegraph.** None: **stays vanilla** (section 7.1). GrandTrain is the move the
+party wants, so nothing is added that invites a break to cancel it.
 
 **Shields.** 6; Hidonites 2.
 
@@ -1726,11 +1718,12 @@ spends its turns pulling Float down. Measured: with a Cherub Down on each
 member, "the dragon spent 136 actions on 50 Gs ... and its 37 Quakes took
 nothing" (route-wor-gogo.md section 4).
 
-**Telegraph.** Vanilla's, with a beat added: 50 Gs is the announce, and
-the earth spell that follows is the move. Proposed: after a 50 Gs that
-grounds someone, the next turn's pick is Quake, certain, with the line
-"The stage cracks". Break between the two and the grounded member is
-safe. Stays verbatim: 50 Gs, Honed Tusk, the rotation.
+**What it gets** (section 7.1): the fall is followed by the quake. Every
+20 counts of its clock it casts 50 Gs on the party with the line "Dirt
+Dragon got mad!" (battle dialogue `$74`, written for the game and never
+used), and its next turn is Quake, certain. Two answers: break it, or be
+back in the air before its turn comes. Stays verbatim: Honed Tusk on a
+third of the hits, Float from a relic, which 50 Gs does not take.
 
 **Shields.** 6; proposed 8.
 
@@ -1771,11 +1764,7 @@ tier-3 spell at the party (:5550-5559).
 three stand, Curley undoes any kill, and Larry leaves the field. The
 fight is a kill order among three bodies of equal weight.
 
-**Telegraph.** "The three line up" on a stooge's turn when the battle
-clock passes 20; Delta Hit at 30, as now. Breaking any one of the three
-in the fuse cancels it: the species table resets the battle timer at the
-break. Stays verbatim: Life 2, Larry's exit and return, the Reflect
-answer to Magic.
+**Telegraph.** None: **stays vanilla** (section 7.1). 
 
 **Shields.** 4 each, 12 across three gauges.
 
@@ -1816,11 +1805,8 @@ The SoulSavers restore themselves when they fall (:7681-7690).
 brings him out. Nothing else in the game asks the party to turn on its
 own.
 
-**Telegraph.** "Wrexsoul's shape wavers" on his second turn out; Zinger
-on the third, certain (vanilla: two in three). A break in the fuse keeps
-him out for the window, and the cancel store gives him three turns to
-count again. Stays verbatim: the opening Zinger, the host rule, the
-SoulSavers.
+**Telegraph.** None: **stays vanilla** (section 7.1). He holds no member a
+break could free: while he is inside one he is not on the field.
 
 **Shields.** 6; SoulSavers 2.
 
@@ -1861,11 +1847,11 @@ Rippler exchanges the caster's statuses with the target's.
 the member's Haste for its Slow, and whatever else that member wears. The
 party's own preparation is what it takes.
 
-**Telegraph.** Vanilla's, with a beat between: its Slow on itself is the
-announce, and Rippler follows the same turn today. Proposed: a `wait`
-between them. Break it in the fuse and it stays Slowed with nothing
-traded. Stays verbatim: CleanSweep's clock, the Aqua Rake phase under
-16,384.
+**What it gets** (section 7.1): a `wait` between its Slow on itself and
+Rippler, so the theft is a move the party sees coming and a break can stop.
+Today both happen in one turn. Break it in between and it keeps its Slow
+with nothing traded. Stays verbatim: CleanSweep's clock, the Aqua Rake
+phase under 16,384.
 
 **Shields.** 6; proposed 8.
 
@@ -1906,8 +1892,8 @@ draw a thrown blade and GP Rain (:5806-5812).
 blades and coin, and after 40 counts he is Hasted, Imaged and Reflecting.
 A duel against a clock.
 
-**Telegraph.** Vanilla's line, "KatanaSoul's power up!", with a `wait`
-before the statuses land.
+**Telegraph.** None: **stays vanilla** (section 7.1). "KatanaSoul's power up!"
+is vanilla's own line for it.
 
 **On the line.** Won in 4,037 ticks, no death; broken at 2,009
 (`wor_ancient_boxes.log:877`, :1379).
@@ -1940,8 +1926,8 @@ the spell it casts names the element that will break it: Fire 3 means
 ice. A weakness that rotates, as Octopath has them, read from vanilla's
 own script.
 
-**Telegraph.** Vanilla's, unchanged: WallChange is the announce and the
-spell the move.
+**Telegraph.** None: **stays vanilla** (section 7.1). WallChange is the announce
+and the spell the move.
 
 **On the line.** Won in 3,159 ticks, no death; broken at 1,285
 (`wor_ancient_boxes.log:4243`, :4751).
@@ -1986,9 +1972,9 @@ choice. Build: a species flag read in `Ot6Chip` and `Ot6ClassChip`,
 refusing the chip while another body of the formation is present, and one
 HUD state. A returning arm is fresh already (#557, `ot6_break.asm:203`).
 
-**Telegraph.** "Inferno's coils whine" on the first beat of its rotation;
-Giga Volt on the second, certain (vanilla: two in three, :4771). Stays
-verbatim: the arms' clocks, Delta Hit, Meteor, TekBarrier.
+**What it gets** (section 7.1): the guarding arms above, and no announced
+move. Stays verbatim: the arms' clocks, Delta Hit, Giga Volt, Meteor,
+TekBarrier.
 
 **Shields.** 6 and 3, 3: a guard and its parts.
 
@@ -2139,11 +2125,12 @@ Disaster is Dark, Imp, Condemned, Mute, Muddle and Float on one member
 **Hook.** A four-beat bar. The fourth beat is always Disaster, the only
 turn in the game's dragons with no dice in it. A player can count it.
 
-**Telegraph.** "The Skull Dragon's jaw unhinges" on the third beat, riding
-on its attack; Disaster on the fourth, as now. The cancel store restarts
-the bar at its first beat, so a break in the fuse buys three safe beats.
-The script's odds do not change at all: this is the cleanest fit in the
-World of Ruin.
+**What it gets** (section 7.1): its own lost line, "Skull Dragon lives on
+magic pwr!" (battle dialogue `$75`, which no script speaks), on its first
+turn. It is true in vanilla: its record holds 1,999 MP and the flag "dies
+at 0 MP" (`monster_prop.dat` `$151` +`$0a`, +`$12` bit 0). It is the second
+fight whose MP is worth attacking, and the one that says so. Its four beats
+stay as they are, Disaster unannounced: a player can count them.
 
 **Shields.** 6, the floor's number; proposed 8.
 
@@ -2189,12 +2176,8 @@ one turn. Between programs it runs its basic one (:3775-3780).
 Force and Atma in turn, and each program's name tells the player which
 finisher is three turns away. A memory test of the World of Balance.
 
-**Telegraph.** Vanilla's lines, with one beat moved: a `wait` between each
-countdown and its shot, so "Count 1!" and "Vast energy focused" are
-fuses. The contract allows one telegraph a boss and this body has four
-programs; proposed as one telegraph, "the program", whose announce is its
-name (open question 5). A break aborts the program: the species table
-clears monster switches 1-4 and he falls back to the basic program.
+**Telegraph.** None: **stays vanilla** (section 7.1). Each program's name is
+said three turns before its finisher.
 
 **Shields.** 10, the capstone band.
 
@@ -2241,11 +2224,8 @@ by the first cast or the eighth.
 The classes stay open: this is the fight where the weapon is the key that
 cannot be taken. Octopath's locked weaknesses, from vanilla's own spell.
 
-**Telegraph.** Vanilla's, unchanged: Targetting marks a member, and his
-next turn begins with Demon Rage on the mark. The crosshair is the
-announce. A break between the two holds the blow for the window; whether
-the mark is cleared is open question 1. Stays verbatim: the aura and its
-statuses, ForceField, R.Polarity at eight hits, the ice rotation.
+**Telegraph.** None: **stays vanilla** (section 7.1). Targetting marks a member and
+his next turn begins with Demon Rage on the mark.
 
 **Shields.** 10.
 
@@ -2282,9 +2262,7 @@ the rotation changes, and its third turn is:
 her into her shield, Charm turns one against the rest, and Overcast keeps
 the fallen. Other bosses have adds; hers are the player's own.
 
-**Telegraph.** "The sky splits" on the second turn of the low rotation;
-Quasar on the third, certain (vanilla: two in three). Stays verbatim:
-Love Token, Charm, Lullaby, Overcast.
+**Telegraph.** None: **stays vanilla** (section 7.1). 
 
 **Shields.** 8; proposed 10.
 
@@ -2327,8 +2305,8 @@ Fire 3. Few large actions, and a Stop to answer inside one turn. Flagged
 in 2.1 as the Tentacles' shape; if that is too close, the Fire 3 answer
 is the hook.
 
-**Telegraph.** Vanilla's, unchanged: Stop is the announce and Blaster the
-move, one turn apart. A break, or a cure for Stop, cancels it.
+**Telegraph.** None: **stays vanilla** (section 7.1). Stop is the warning and
+Blaster the move, one turn apart.
 
 **Shields.** 8; proposed 10 with care (section 3.2, 3).
 
@@ -2531,12 +2509,12 @@ key, before and after.
 | B (**built**, section 1.5) | Tentacles, Dullahan, Phunbaba | the first authored lines; the hostage release; the hit counter cleared by a break | `battle_tentacles`, `battle_dullahan`, `battle_phunbaba` |
 | C (**built**, section 1.5) | Chadarnook, Umaro, Tritoch | a window fight, a buff denied, a command-keyed boss | `battle_chadarnook`, `battle_umaroboss` (`battle_umaro` is UMARO's own kit), `battle_tritoch` |
 | D (**built**, section 1.6) | Storm, Ice and Red Dragons | the growing gauge; a rotation fuse; a clock reset by the break | `battle_stormdrgn`, `battle_icedragon`, `battle_reddragon` |
-| E | MagiMaster, White Drgn, Doom Gaze | the dying move (after question 4); the flight held | `battle_magimaster`, `battle_whitedrgn`, `battle_doomgaze` |
-| F | SrBehemoth, Hidon, Dirt Drgn | vanilla lines given a beat; the fuse to leave alone | `battle_srbehemoth`, `battle_hidon`, `battle_dirtdrgn` |
-| G | Stooges, Wrexsoul, Blue Drgn | a shared clock; Zinger; Rippler | `battle_stooges`, `battle_wrexsoul` (beside `battle_zinger`), `battle_bluedrgn` |
-| H | Inferno, Skull Drgn, Guardian | the guarding arms; the four-beat bar; the programs | `battle_inferno`, `battle_skulldrgn`, `battle_guardian` |
-| I | Doom, Goddess, Poltrgeist | the statues as one tier; counts settled by lab | `battle_doom`, `battle_goddess`, `battle_poltrgeist` |
-| J | the chests: KatanaSoul, Master Pug, Pugs, the Presenter | a beat on vanilla's lines; no new hooks | `battle_katanasoul`, `battle_masterpug` |
+| E | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
+| F | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
+| G | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | a turn between its Slow and Rippler; its shields by lab | `battle_bluedrgn` |
+| H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
+| I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
+| J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |
 | K | the CzarDragon, if wanted | section 6 | `battle_czardragon` |
 
 A comes first because everything else stands on it and it changes no
@@ -2544,6 +2522,70 @@ script. B is next because it is where a new player meets the contract. I
 is late because the statues are the fights closest to a coin flip today.
 The dragons' shield changes (section 3.2, 1) ride with D, G and H as
 labs.
+
+### 7.1 Units E to J against the gimmick rule
+
+The owner, 2026-11-28: "for fights that already have a gimmick (eg whelk,
+vargas, magi master, chupon, tentacles, zone eater, maybe more..) no need
+to change it. let's just flesh out boss fights that are less interesting up
+to the level of those fights." Each body's script was read again for this
+(`ai_script.asm`, by label). The question for each: does vanilla's script
+already ask something of the party that no other boss asks? If yes it stays
+as it is, shield row aside.
+
+Dying attacks stay as vanilla has them, also when the boss dies Broken
+(decided 2026-12-07; question 4): they are those fights' own tricks.
+
+| boss | what vanilla already does | decision |
+|---|---|---|
+| White Drgn | In a tower where every command is a spell, `if_cmd MAGIC / set_target ALL_CHARS / attack DISPEL, DISPEL, NOTHING`: two spells in three strip the party of everything it has put up | stays vanilla |
+| MagiMaster | `if_hit / set_target SELF / attack WALLCHANGE` and `if_self_dead / set_target NOTHING / attack ULTIMA` | his script stays; he gets a pool worth draining (below) |
+| Doom Gaze | `attack NOTHING, ESCAPE, ESCAPE` on the third turn, his HP kept between meetings: a hunt over several battles. A break already holds him | stays vanilla |
+| SrBehemoth, twice | `dlg $7c` "Enemy's coming from behind!", `chars_right_to_left`, `change_battle 424`: the party turns round and the corpse has the first one's elements inverted. The corpse kills sleepers: `if_status_set CHAR_SLOT_1, SLEEP / dlg $8a` "4 attacks!!" and four blows | stays vanilla |
+| Hidon | `if_num_monsters 1 / short_glow MONSTER_1 / attack GRANDTRAIN`: felling his four Hidonites brings the one Lore only he teaches, and `restore_monsters` brings them back | stays vanilla |
+| Dirt Drgn | Everything it casts is earth, so Float answers all of it, and `if_status_set RAND_CHAR, FLOAT / attack FIFTY_GS` pulls Float down. But nothing follows the fall: the next turn is the same roll of three as any other (`attack BATTLE, QUAKE, QUAKE`), and to a party on the ground, or one in Cherub Downs, the trick never shows | the fall is followed by Quake, announced (below) |
+| Dream Stooges | `if_monsters_alive {1, 2, 3} / attack DELTA_HIT`, `if_monsters_dead MONSTER_2 / attack LIFE_2`, `dlg $5b` "Larry ran away" and `dlg $64` "Larry came back": a kill order among three jobs | stays vanilla |
+| Wrexsoul | `attack ZINGER`: he hides in a member and only that member's fall brings him out | stays vanilla |
+| Blue Drgn | `attack SLOW` on itself, then `attack RIPPLER` on a Hasted member: a trade of statuses. Both in one turn, so the player sees a Slow and a lost Haste and not the trade | a turn between the two |
+| Inferno | `if_monsters_dead MONSTER_4 / if_monster_timer 20 / restore_monsters MONSTER_4`: arms that grow back. Number 128 is that fight already, and the Delta Hit block is the Stooges' own | the arms guard the engine (block 24) |
+| Skull Drgn | Three rolls of three and `attack DISASTER`. No trick a player could name, but a lost line, `$75` "Skull Dragon lives on magic pwr!", 1,999 MP and the flag "dies at 0 MP" | its line, and the MP fight it describes |
+| Guardian | `dlg $7e` "Ran Ultros's battle program!" and its three sisters, each ending in that boss's finisher | stays vanilla |
+| Doom | `dlg $88` "Doom's aura is shaking!", then ForceField every 20 counts: the elements close one by one; Targetting marks whom he hits next | stays vanilla |
+| Goddess | `if_cmd FIGHT / attack NOTHING, NOTHING, LOVE_TOKEN`, Charm, Overcast: she fights with the party's own members | stays vanilla |
+| Poltrgeist | `if_status_set CHAR_SLOT_1, STOP / attack BLASTER`: whoever is Stopped dies on his next turn. Stop is the announce | stays vanilla |
+| KatanaSoul | `if_battle_timer 40 / dlg $63` "KatanaSoul's power up!"; Fights counted and answered with his Special, spells with thrown blades and `cmd GP_RAIN` | stays vanilla |
+| Master Pug | `if_weak_element SELF, ICE / attack NOTHING, FIRE_3, FIRE_3`, one block an element: the spell it casts names its weakness | stays vanilla |
+| Pugs | They step forward each turn and stab on arrival; three Fights push one back | stays vanilla |
+| the Presenter | `if_hit / attack NOTHING, NOTHING, GIGA_VOLT`: the shell is the wrong target, the Whelk's trick on purpose | stays vanilla |
+
+Five fights get one thing each. No two are alike: a wizard who can be
+drained in secret (MagiMaster), a dragon that says it can be drained (Skull
+Drgn), a fall and then a quake (Dirt Drgn), a theft to interrupt (Blue
+Drgn), a gauge behind two guards (Inferno).
+
+**MagiMaster.** Most of the owner's design is in the game already, unseen.
+Vanilla gives his record the flag "dies when MP runs out" (`monster_prop.dat`
+`$166` +`$12` bit 0, read by `ApplyDmgMP`, `battle_main.asm`: MP damage that
+takes the pool to zero runs the same death as HP damage). The death runs his
+counter, `attack ULTIMA`, which costs 80 MP. A cast that cannot be paid for
+is refused in `CalcAttackEffect`, a monster's as a character's, and vanilla
+shows a message for it: battle message `$28`, "Need MP". What hides all this
+is his pool: 50,000 MP, which no party drains. So he needs a smaller pool,
+chosen by lab, and the message's words, "No MP!", for everyone. No code. A
+MagiMaster killed by HP with 80 MP or more left still casts his Ultima; one
+left with less cannot pay, whichever way he falls. He is not announced
+("No MP!" is what the player earns, the owner's exception to "don't announce
+anything that won't happen").
+
+**Dirt Drgn.** Its clock already comes every 20 counts. Today it looks at
+one random member and casts 50 Gs if that member floats. It will cast 50 Gs
+every time, say "Dirt Dragon got mad!" (`$74`, a vanilla line no script
+speaks), and cast Quake on its next turn. Quake leaves its ordinary rotation,
+Magnitude8 and Slide taking its picks, so it comes only announced. The party
+that never thought of Float is shown twice a minute why it would help, the
+party that cast Float has one turn to cast it again, and a break stops the
+quake. A clock and a certain move is the Red Dragon's shape; what sets this
+one apart is the second answer, which needs no break.
 
 ## 8. Open questions for the owner
 
@@ -2570,9 +2612,10 @@ Each can be answered in a sentence.
    MagiMaster's Ultima, the Sleep's two Calmness, the Hit's ten blows,
    the Face's Quake, the Ice Dragon's Surge. Today a dying counter runs
    in full (bosses-wob.md:55-57). Story on a death (the death animation,
-   a scene) would still play.
+   a scene) would still play. **Answered: no**; they stay as vanilla has
+   them (2026-12-07). MagiMaster at zero MP cannot pay for his (7.1).
 5. **One telegraph a boss, or one a phase** where vanilla wrote several
-   (Guardian's four programs)?
+   (Guardian's four programs)? **Moot:** Guardian stays vanilla (7.1).
 6. **Kefka's telegraph: Goner, which vanilla announces, or Fallen One,**
    which is what the line loses to? **Answered: Goner** (built).
 7. **The eight dragons: one shield count or a ladder?** And is the Storm
@@ -2585,7 +2628,7 @@ Each can be answered in a sentence.
     gauge (Storm Drgn) and the guarding arms (Inferno). Welcome, or
     should every hook be vanilla's?
 11. **Hidon: is GrandTrain a fuse the player is meant to leave alone,**
-    so STRAGO learns it?
+    so STRAGO learns it? **Moot:** Hidon stays vanilla (7.1).
 12. **The CzarDragon:** wanted? If so, where does it wait, and what does
     it pay, now that Crusader is the eighth dragon's prize?
 13. **Should a break free a member a Tentacle holds?** **Answered: yes,**
