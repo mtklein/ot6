@@ -214,7 +214,7 @@
     "Raises MP by 1/2",
     "Halves MP consumed",
     "Cuts MP consumed to 1",
-    "Changes ``TresHnt'' into ``Capture''",
+    "Changes ``TresHnt'' to ``Capture''",
     "One weapon can be held with 2{n}hands to increase damage",
     "Possible to equip each hand{n}with a weapon",
     "Raises vigor",

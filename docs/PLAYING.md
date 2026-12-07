@@ -167,7 +167,8 @@ Some characters have an ultimate: a skill you can use only with 3 BP on it.
 - For a status or protective spell, Debilitator and Filch, you pay the
   normal MP once per point used.
 - The Magic list shows the name and MP of the spell you will cast as you
-  press R. A skill you cannot pay for is greyed.
+  press R. A skill you cannot pay for is greyed, and the box beside the list
+  says what it needs: its MP, or its Boost Points when you have the MP.
 
 ## The characters
 
@@ -276,7 +277,8 @@ best techs, weakest first.
 | **Cleave** (ultimate) | 99 | his farewell on the Phantom Train | kills every enemy that can die; a boss loses four shields and takes heavy damage |
 
 Once Cyan knows Cleave, it is the 3 BP tech. In the field menu, Skills >
-SwdTech lets you choose the three techs yourself.
+SwdTech says what each tech does and lets you choose the three yourself: L or
+R puts another tech in the row, and Y lets the game choose again.
 
 ### Celes, Rune Knight (Sword, Ice)
 

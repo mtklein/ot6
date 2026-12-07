@@ -466,7 +466,10 @@ from the same `Ot6BushidoRowGrey` that coloured it; `Ot6BushidoConfirm`'s
 own bank test is the backstop. Either way it
 buzzes and leaves the list open, so a row the window draws as unreachable
 costs nothing to
-try. It reuses the Tools window shell,
+try. The side window names what is short (#592, `ot6_needs.asm`): the points
+("1 BP Needed") when the MP is there, for SwdTech, Bestow and the ultimates
+alike, and the MP when both are short, since a point comes back each turn by
+itself and MP does not. It reuses the Tools window shell,
 `Ot6CostFor`, and `Ot6AbilityGrey`. SwdTech's rows do **not**
 take #219's 2.5x escalation, for the reason the row already exists: the boost
 is the row, so the row's own price is the escalation (`Ot6KitRowCost`'s
@@ -484,7 +487,9 @@ are empty pad).
 slots are the auto-window (top-three learned, weakest→strongest), but
 the player can choose which learned techs occupy 1×/2×/3× and in what order,
 from a **field-menu configurator**: X-menu → Skills → SwdTech opens it (bank C3),
-showing the three boost slots (name + MP cost) over the learned pool; Up/Down pick
+showing the three boost slots ("1 BP" to "3 BP", name, icon, MP cost) over the learned
+pool, with the tech's line and the button that changes it in the help window (#592,
+`tools/kit_pages.py`'s SWD table); Up/Down pick
 a slot, L/R cycle its tech, Y reverts to auto, B exits. The mechanic is the same
 either way, but the player picks the three instead of the scheme picking three
 and retiring the rest. The config UI is a **thin C3 shim over bank F0**: every
