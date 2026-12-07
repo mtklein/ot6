@@ -163,9 +163,13 @@ local function nameBytes(base, size, rec)
   return t
 end
 local BLANK7 = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }
+-- (#591: a spell's element stands in its dot's place)
+local function spellCells(id)
+  return { table.unpack(H.elem.name(nameBytes(MAGICNAME, 7, id), H.elem.attack(id), "dot"), 1, 7) }
+end
 local function magicLineShown(left, right)
-  local L = hx(nameBytes(MAGICNAME, 7, left))
-  local R = right and hx(nameBytes(MAGICNAME, 7, right)) or hx(BLANK7)
+  local L = hx(spellCells(left))
+  local R = right and hx(spellCells(right)) or hx(BLANK7)
   for _, line in ipairs(LINES) do
     if hx(cells(line, 3, 7)) == L and hx(cells(line, 12, 7)) == R then return true end
   end

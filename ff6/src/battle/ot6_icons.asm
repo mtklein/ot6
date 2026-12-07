@@ -548,8 +548,8 @@ Ot6ElemPalTbl:
 ; [ class icon after a tool name in the battle Tools list ]
 
 ; tail of ListTextCmd_0e, the item-name drawer every battle item list
-; shares. only the tools window decorates ($7bc2 holds menu state $2e
-; for every row it stages): item/throw/equip rows already carry a
+; shares. only the tools window's rows get a class: item/throw/equip rows
+; already carry a
 ; weapon's class as the leading name icon, and a second copy there
 ; would be redundant. tools keep their vanilla wrench icons ✦, so the
 ; class goes after the name, where abilities show theirs.
@@ -567,8 +567,11 @@ Ot6ElemPalTbl:
         xba
         pha                     ; stash the tile attr living in b
         xba
-        lda     a:$7bc2         ; battle menu state under update
-        cmp     #$2e            ; $2e = the tools window staging its rows
+        phy                     ; a Tools row ends with its name (Ot6KitRowFrame);
+        ldy     #$0001          ;   an item's count, a blank or the other hand
+        lda     ($4f),y         ;   follows everywhere else.  (the menu state,
+        ply                     ;   read here before, is $2e only as the window
+        cmp     #$00            ;   opens: a tool scrolled into view had no icon)
         bne     @elem
         phx
         lda     $2c             ; the item id the row just named
