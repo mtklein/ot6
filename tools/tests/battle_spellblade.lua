@@ -6,7 +6,8 @@
 -- CELES's Runic command opens a list (w7e6168 = 7): Runic, the stance as it
 -- always was; a blade row for each element she can cast in this battle,
 -- priced at her cheapest spell of it, which arms her blade with that element
--- for the rest of the battle; and Break Blade, the divine (3 BP, 99 MP),
+-- for the rest of the battle and swings it once at the body picked (#582;
+-- battle_bladeswing holds the swing's own rules); and Break Blade, the divine (3 BP, 99 MP),
 -- learned with the World of Ruin or at the stab on the Floating Continent.
 -- A boost climbs a blade row's spell line as it does in the Magic list (Fire,
 -- Fire 2, Fire 3; Poison to Bio), at the tier's own MP, and the rune keeps
@@ -92,6 +93,7 @@
 --  11. either switch alone teaches Break Blade, neither leaves no row;
 --  12. a Runic the engine chooses (Muddle) queues attack $00: the plain
 --      stance, never a blade row or the divine;
+--      the cast swings once, and each landed hit of it takes a shield;
 --  13. Mute (staged): a blade row is refused in the list (13a) and, Muted
 --      after the pick, at its action, arming and charging nothing (13b);
 --      Runic still raises the stance (13c); a rune armed before Mute keeps
@@ -292,11 +294,12 @@ local function readList()
   end
   return t
 end
+-- (a computed row's flags: the target cursor, the caster's own for Runic and Fight's, $41, for a row that swings)
 local function listText(rows)
   local t = {}
   for k = 1, 8 do
     local r = rows[k]
-    t[#t + 1] = (r == nil or r.id == 0xFF) and "--" or string.format("%02X/%d/%02X", r.id, r.price, r.flags or 0x02)
+    t[#t + 1] = (r == nil or r.id == 0xFF) and "--" or string.format("%02X/%d/%02X", r.id, r.price, r.flags or ((r.id >= ROW_BLADE and r.id <= ROW_BREAK) and 0x41 or 0x02))
   end
   return table.concat(t, " ")
 end
@@ -449,7 +452,8 @@ local function arm()
     -- the body as the check's Fight needs it, staged again as the Fight begins: between the plan's start and
     -- her swing an ally out of control can have hit it (a Zombied SABIN's eight blows took eight shields,
     -- suite/dev07)
-    if S.restage ~= nil and S.cur.cmd == FIGHT and S.slot ~= nil then
+    if S.restage ~= nil and S.slot ~= nil and (S.cur.cmd == FIGHT or (S.cur.cmd == RUNIC
+        and S.cur.b6 >= ROW_BLADE and S.cur.b6 <= ROW_BREAK)) then
       stage(S.restage[1], S.restage[2], S.restage[3], S.restage[4])
     end
     if S.slot ~= nil then S.cur.hp0, S.cur.sh0 = monHp(), shields() end
@@ -793,15 +797,15 @@ end
 
 -- the blade row the checks arm her with (S.RB): the first element she can cast that neither of her weapons
 -- carries and whose row climbs a three-tier line; picked with n points it arms tier 1 + min(n, 2)
-local function bladeEntry(boost) return { who = CELES, cmd = RUNIC, row = S.RB.id, self = true, boost = boost or 0 } end
+local function bladeEntry(boost) return { who = CELES, cmd = RUNIC, row = S.RB.id, slot = S.slot, boost = boost or 0 } end
 local function armedAt(t) return rune() == S.RB.bit and (t == nil or tier() == t) end
 local function boostFor(t)
   for n = 0, 2 do if rowTier(S.RB, n) == t then return n end end
 end
 
--- ---- reading one Fight of hers at the body ----
-local function fightOf(m)
-  local a = actSince(m, function(x) return x.cmd == FIGHT end)
+-- ---- reading one Fight of hers at the body (or the swing a blade row goes on to) ----
+local function fightOf(m, act)
+  local a = act or actSince(m, function(x) return x.cmd == FIGHT end)
   if a == nil then return nil end
   local r = { act = a, swings = {}, procs = {}, pals = {}, lost = 0 }
   for j = a.hit0, a.hit1 do
@@ -835,6 +839,16 @@ local function fightText(r)
     .. "pending %02X; colours (own>used sprite/hit) [%s]", a.f0, a.f1, a.pend0, a.rune0, a.tier0, a.bb0, a.bb2,
     S.staged.weak, S.staged.absorb, S.staged.null, S.staged.half, a.passes, hits(r.swings), hits(r.procs), a.sh0,
     a.sh1, a.hp0, a.hp1, H.readByte(0x3E89 + y), H.readByte(0xED45 + S.slot * 2), table.concat(p, " "))
+end
+-- the swing of a blade row's own action (#582): one pass a hand at any boost, at the body picked; its landed hits
+local function rowSwing(tag, a)
+  local r = fightOf(nil, a)
+  say("%s: the row's own swing: %s", tag, fightText(r))
+  H.assertEq(a.passes, 2, tag .. ": the row swings once, a pass for each hand, whatever the boost (Ot6WeaponClass)")
+  for j = a.hit0, a.hit1 do
+    if S.hits[j].joined then H.assertEq(S.hits[j].y, monY(), tag .. ": at the body the row was aimed at") end
+  end
+  return r
 end
 -- a Fight at the staged body, read and judged.  o.bytes() -> weak, absorb, null, half; o.boost; o.when();
 -- o.judge(r) -> true when the check is made (it asserts); o.tier: her blade is armed at that tier first when
@@ -1176,28 +1190,29 @@ do
           .. "element)")
         H.assertEq(a.pend0, 0, "2. the row was picked with no boost")
         H.assertEq(a.bank2, math.min(a.bank0 + 1, 5), "2. the bank is not charged (the turn's own point is earned)")
+        rowSwing("2", a)
         H.assertEq(a.banner, S.RB.id, "2. at tier 1 the banner is the row's own ($B6 after Ot6RuneExec)")
         passed("2", "an ally's spell absorbed armed %02X at tier 1, the %s blade row replaced it with %02X for %d MP",
           S.absorbMade.el, ELEM[S.RB.e], S.RB.bit, price)
-        -- 7b: the sign, staged and on screen within 8 frames of the row's action ending.  v0.56: the sign
-        -- follows what the player has seen (Ot6RuneSeen): a blade row's arm, which has no numeral, shows as
-        -- her action ends (Ot6ActionEnd, a.f1), not the frame the battle arms it; battle_runesign holds the
-        -- sign's timing on every kind of arm, this check its cells
+        -- 7b: the sign, staged and on screen.  It follows what the player has seen (Ot6RuneSeen): a blade row's
+        -- arm shows as her weapon is drawn for the row's swing (#582: after the banner, before the hit),
+        -- not the frame the battle arms it; battle_runesign holds the sign's timing on every kind of arm, this
+        -- check its cells
         local want = signWant(S.RB.bit, 0)
         local sg = S.sign
         local staged, vram, row = signCells(S.celes)
-        local after = sg and sg.shownF and (sg.shownF - a.f1) or nil
+        local after = sg and sg.shownF and (sg.shownF - a.f0) or nil
         say("check 7b: the rune %02X wants sign %04X (menu row %d); the rune changed f%d, the action ended f%d, the "
-          .. "sign showed f%s (%s frame(s) after the end); now staged %04X, VRAM %04X", S.RB.bit, want, row or -1,
+          .. "sign showed f%s (%s frame(s) after its begin); now staged %04X, VRAM %04X", S.RB.bit, want, row or -1,
           sg and sg.f or 0, a.f1 or 0, sg and tostring(sg.shownF) or "?", tostring(after), staged or 0, vram or 0)
         H.assertEq(sg ~= nil and sg.want == want and sg.f >= a.f0, true, "7. the sign watch followed this arming")
-        H.assertEq(sg.shown == true and after ~= nil and after >= 0 and after <= 8, true, "7. the element's icon "
-          .. "stands beside her name as her blade row's action ends, within 8 frames, not before (the name "
-          .. "buffer's sixth cell, and the cell in VRAM)")
+        H.assertEq(sg.shown == true and after ~= nil and after >= 30 and sg.shownF < a.f1, true, "7. the "
+          .. "element's icon stands beside her name before her blade row's action ends, not as it begins (the "
+          .. "name buffer's sixth cell, and the cell in VRAM)")
         H.assertEq(staged, want, "7. the staged sign cell holds the element's icon in its colour")
         H.assertEq(vram, want, "7. the sign cell on screen holds the element's icon in its colour")
         H.screenshot("spellblade_sign")
-        passed("7b", "sign %04X %d frame(s) after the blade row's action ended", want, after)
+        passed("7b", "sign %04X %d frame(s) into the blade row's action", want, after)
       end),
     }, {}),
   }) do steps[#steps + 1] = s end
@@ -1438,6 +1453,7 @@ local function confirmAt(key, boost)
       H.assertEq(a.pend2, 0, key .. ". nothing is left pending")
       H.assertEq(a.banner, banner, key .. ". the banner is the tier's ($B6 after Ot6RuneExec: $C8 + line * 2 + "
         .. "(tier - 2))")
+      rowSwing(key, a)
       passed(key, "%d BP: tier %d for %d MP, the boost spent, banner $%02X", boost, t, price, banner)
     end),
   })
@@ -1503,7 +1519,12 @@ do
   steps = { H.call(function() S.absorbMade = nil end) }
   for _, s in ipairs(absorbTier("2t3", "check 2t3", 2)) do steps[#steps + 1] = s end
   steps[#steps + 1] = H.cond(function() return S.absorbMade ~= nil and S.absorbMade.key == "2t3" and usable() end, {
-    play("check 2t3, the blade row", function() return { bladeEntry(0) } end, { done = lastActionDone }),
+    -- (the body weak to the row's element: the swing carries the element just armed, not the absorbed one)
+    play("check 2t3, the blade row", function()
+      S.restage = { S.RB.bit, 0, 0, 0 }
+      return { bladeEntry(0) }
+    end, { done = lastActionDone }),
+    H.call(function() S.restage = nil end),
     check(function()
       local a = actSince(S.mark, function(x) return x.cmd == RUNIC and x.b6 == S.RB.id end)
       if a == nil then say("check 2t3: the blade row's action did not come; asked again"); return end
@@ -1513,6 +1534,10 @@ do
         .. "absorbed element and tier as the row began")
       H.assertEq(a.rune2 == S.RB.bit and a.tier2 == 1, true, "2t3. a later tier-1 arming replaces element and tier "
         .. "together")
+      local r = rowSwing("2t3", a)
+      H.assertEq(count(r.swings, function(h) return (h.el & S.RB.bit) ~= 0 and h.weak and h.dmg == h.pre * 2
+        and h.loss == 1 end), #r.swings, "2t3. each hit of the row's swing carries the element it armed: x2 and one "
+        .. "shield on a body weak to it")
       passed("2t3", "the ally's spell at 2 BP, absorbed, armed %02X at tier %d; a blade row then replaced both",
         S.absorbMade.el, S.absorbMade.tier)
     end),
@@ -1579,7 +1604,7 @@ do
     block("9b", function() return bblade() == 0 and mp(S.celes) >= BREAK_MP end, {
       play("check 9b", function()
         S.lower = true
-        return { { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, self = true } }
+        return { { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, slot = S.slot } }
       end, { done = lastActionDone }),
       check(function()
         S.lower = nil
@@ -1590,6 +1615,7 @@ do
           a.pend0, tostring(a.lowered), a.bb0, a.bbEnd, a.bb2, a.mp0, a.mp1, a.bank0, a.bank2, a.pend2)
         H.assertEq(a.pend0 == 3 and a.lowered == 2, true, "9. the pick was made at three points and found two as "
           .. "its action began (staged)")
+        H.assertEq(a.passes, 0, "9. and nothing swings")
         H.assertEq(a.bbEnd, 0, "9. Break Blade under three points does nothing (OT6_BREAKBLADE stays 0)")
         H.assertEq(a.bb2, 0, "9. and it reads 0 after the action")
         H.assertEq(a.mp1, a.mp0, "9. it costs no MP")
@@ -1645,7 +1671,7 @@ do
     block("13b", function() return bblade() == 0 and not muted() end, {
       play("check 13b", function()
         S.muteAt = S.RB.id
-        return { { who = CELES, cmd = RUNIC, row = S.RB.id, boost = 0, self = true } }
+        return { { who = CELES, cmd = RUNIC, row = S.RB.id, boost = 0, slot = S.slot } }
       end, { done = lastActionDone }),
       check(function()
         S.muteAt = nil
@@ -1659,6 +1685,7 @@ do
         H.assertEq(a.rune2 == a.rune0 and a.tier2 == a.tier0, true, "13b. Muted at its action, the blade row armed "
           .. "nothing (the rune and its tier as they were)")
         H.assertEq(a.mp1, a.mp0, "13b. and charged no MP")
+        H.assertEq(a.passes, 0, "13b. and nothing swung")
         H.assertEq(a.bank2, math.min(a.bank0 + 1, 5), "13b. and the bank was not charged")
         passed("13b", "Muted at its action: nothing done, nothing paid")
       end),
@@ -1711,7 +1738,7 @@ add({
     play("check 10a", function()
       local plan = {}
       if not armedAt(nil) then plan[#plan + 1] = bladeEntry(0) end
-      plan[#plan + 1] = { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, bank = 5, self = true, lowerTo = 2 }
+      plan[#plan + 1] = { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, bank = 5, slot = S.slot, lowerTo = 2 }
       return plan
     end, { done = lastActionDone, budget = 20000 }),
     H.cond(function() return usable() end, { H.waitFrames(12) }, {}),
@@ -1729,6 +1756,9 @@ add({
       H.assertEq(a.mp0 - a.mp1, BREAK_MP, "10. Break Blade costs exactly 99 MP")
       H.assertEq(a.bb2, 3, "10. OT6_BREAKBLADE reads 3 once the cast has resolved (three of her turns)")
       H.assertEq(a.bank2, a.bank0 - 3, "10. the three points are spent")
+      local r = rowSwing("10. the cast", a)
+      H.assertEq(count(r.swings, function(h) return h.loss == 1 end), #r.swings, "10. each landed hit of the cast's own "
+        .. "swing takes one shield")
       H.assertEq(staged, SWORD, "10. the staged sign cell is the sword while Break Blade runs")
       H.assertEq(vram, SWORD, "10. the sign cell on screen is the sword while Break Blade runs")
       H.screenshot("spellblade_breaksign")
@@ -1746,7 +1776,7 @@ add({
       local plan = {}
       -- (her blade armed first, as in 10a: 10d and 10f are about the rune that waits under Break Blade)
       if not armedAt(nil) then plan[#plan + 1] = bladeEntry(0) end
-      plan[#plan + 1] = { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, bank = 5, self = true }
+      plan[#plan + 1] = { who = CELES, cmd = RUNIC, row = ROW_BREAK, boost = 3, bank = 5, slot = S.slot }
       return plan
     end, { done = lastActionDone, budget = 20000 }),
     check(function()

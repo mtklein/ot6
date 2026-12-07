@@ -1031,6 +1031,19 @@ MUTANTS = {
     # v0.56: the blade's sign synced on every main-loop tick, not as the
     # absorb lands (@seenedge's bcc two nops): the v0.55 timing
     "runeseen": ("@seenedge=eaea", None, None),
+    # #582: a blade row's swing: dropped (Ot6BladeCmd's beq a bra: the refused
+    # row's raised sword); taken on
+    # a refused row too (the beq two nops); through FightAttack's count, so
+    # the boost adds swings; without the element (Ot6RuneSwing notes
+    # nothing); and no sign as the swing is drawn
+    "bladenoswing": ("@bladego=80", None, None),
+    "blademute": ("@bladego=eaea", None, None),
+    "bladeboost": ("@bladeon=20{Ot6FightCount}", None, None),
+    "bladenorune": ("Ot6RuneSwing", None, None),
+    "bladesign": ("Ot6BladeSign=eaeaea", None, None),
+    # #582: the names coloured with no sign put back (the Def. window's white
+    # sign)
+    "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
@@ -1316,6 +1329,14 @@ for tag, t, mutant, want in (
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
+        # #582: the same suite on bladesign: a blade row's sign after its hit
+        ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
+        ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
+        # #582: a blade row's swing, each mutant red at its own rule
+        ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
+        ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),
+        ("bladeswing_boost", "battle_bladeswing", "bladeboost", "RULE boost: case 3 (boost, 1 BP): the swings"),
+        ("bladeswing_mute", "battle_bladeswing", "blademute", "RULE mute: case 10 (mute, 0 BP): the swings"),
         # #573 point 1: the kit window's layout (battle_walletmp, SABIN's
         # Blitz and EDGAR's Tools on the Kolts ledge) on kitgap: the names in
         # the cursor's columns; on kitneeded: the side window's price stale

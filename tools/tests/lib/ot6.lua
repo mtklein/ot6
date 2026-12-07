@@ -8604,7 +8604,7 @@ local BATTLE = {
   -- since #563 Runic opens the Rune Knight's list ($05 -> $2E -> $01 -> $30,
   -- the Tools shell, w7e6168 = 7): Runic $D0 its first row, a blade row
   -- $D1 + element bit for each element the caster can cast, Break Blade $D9;
-  -- a row's A goes on to that same latched target select
+  -- Runic's A goes on to that same latched target select, a blade's and Break Blade's to Fight's cursor (#582)
   RUNE_RUNIC = 0xD0, RUNE_BLADE = 0xD1, RUNE_BREAK = 0xD9,
   CMD_MORPH = 0x03,
   -- SETZER's Slot (probe_slot.lua, deleted in bd50a973; last version at f1f26173): A on Slot $05 -> $06 (OpenSlotWindow)
@@ -8951,17 +8951,29 @@ end
 -- four chips on a slash|pierce-weak gauge;
 -- one of those blades alone at 2 BP swings six times and lands three.
 -- A hand whose weapon's element the slot's body absorbs chips nothing: the hit heals it (M.absorbedHand).
+-- The element on the blade (#563, OT6_RUNE: a blade row's or a Runic absorb's) joins each hit on a body it bites
+-- (M.runeBites), and under Break Blade (OT6_BREAKBLADE) every landed hit takes a shield whatever the keys.
 local function fightChips(actor, slot, boost)
   local r, l = handsOf(actor)
   local mainHits, offHits = M.fightHits(l ~= nil and 2 or 1, boost)
   local ch = M.readByte(BATTLE.BCHID + actor * 2)
   local raging = (M.readByte(BATTLE.ST4 + actor * 2) & 0x01) ~= 0
+  if M.readByte(0xEDA2 + actor * 2) ~= 0 then return mainHits + offHits end
+  local rune = M.runeBites(M.readByte(0xED8F + actor * 2), slot)
   local n = M.absorbedHand(slot, r) and 0
-    or mainHits * hitChips(slot, M.handClass(ch, r, raging), M.weaponElement(r))
+    or mainHits * hitChips(slot, M.handClass(ch, r, raging), M.weaponElement(r) | rune)
   if l and not M.absorbedHand(slot, l) then
-    n = n + offHits * hitChips(slot, M.handClass(ch, l, raging), M.weaponElement(l))
+    n = n + offHits * hitChips(slot, M.handClass(ch, l, raging), M.weaponElement(l) | rune)
   end
   return n
+end
+-- which of these elements the body in monster slot `slot` takes double from on a runed blade (Ot6RuneBites: weak,
+-- and neither absorbed, nulled, halved nor under a ForceField)
+function M.runeBites(elems, slot)
+  if elems == 0 then return 0 end
+  local y = 8 + slot * 2
+  return elems & M.readByte(0x3BE0 + y) & ~(M.readByte(0x3BCC + y) | M.readByte(0x3BCD + y) | M.readByte(0x3BE1 + y)
+    | M.readByte(0x3EC8)) & 0xFF
 end
 -- whether monster slot `slot`'s body absorbs the element of weapon `item` (M.weaponElement): such a Fight heals it
 -- and chips nothing (the Intangir absorbs every element, and EDGAR's Blizzard and SABIN's Poison Claw Fought it 137
@@ -11561,6 +11573,75 @@ function Driver:lockeMug(actor, plan)
     self.tag or "fight", actor, plan.boostLeft or 0, aim, aim))
   return { kind = "skill", cmd = L.CMD, skill = L.MUG, row = row, boostLeft = plan.boostLeft or 0, aim = aim,
            reason = "mug", finish = plan.reason == "finish" or nil }
+end
+
+-- The blade rows a member's RuneKnt list offers (#563, Ot6RuneListOpen): by element bit index, the cheapest price
+-- of a spell of that element in its battle Magic list ($302C, rows 1-54), as M.battleSpellPrice charges it at 0 BP.
+function M.bladePrices(actor)
+  local p, t, MP = M.readWord(0x302C + actor * 2), {}, M.sym("MagicProp") & 0x3FFFFF
+  for i = 1, 54 do
+    local id = M.readByte(p + i * 4)
+    if id < 0x36 then
+      local el = M.readRomByte(MP + id * 14 + 1)
+      for e = 0, 7 do
+        if el & (1 << e) ~= 0 then
+          local c = M.battleSpellPrice(actor, id, 0)
+          if t[e] == nil or c < t[e] then t[e] = c end
+        end
+      end
+    end
+  end
+  return t
+end
+
+-- A blade row in place of CELES's Fight (#582): the row arms the element and swings once with it, so against a body
+-- whose weakness to it shows, an unboosted blade does what a 1-BP Fight does, takes a shield, keeps the point, and
+-- leaves every later Fight of hers x2 and a shield a hit (fightChips above counts it then, so the keyed rule
+-- boosts those).  Taken when her Fight would take no shield there (no class or element of hers keys it) and:
+--   * the body shows a weakness (RV_ELEM) to an element she has a row for that bites it, not on her blade now;
+--   * the body will stand past this turn and the next: its HP is over twice what her planned Fight takes at the
+--     last measured hit (dmgHit); with no hit measured yet, only in an event battle;
+--   * it is not Broken under a plan of two points or more (three hits now beat one at x2);
+--   * the pool keeps nukeFloor after the row's price, and she is not Muted.
+-- A Fight with a job of its own (a kill, a fuse's break, an ally cured of Muddle, a target contract, a pressed boost)
+-- is left alone.  CELES_BLADE_OFF (a global a lab sets ahead of the lib's run) turns it off, the control arm.
+-- (GOGO's windows are Mimic's and his own lines': CELES only.)
+function Driver:celesBlade(actor, plan)
+  if plan == nil or plan.kind ~= "fight" or plan.ally or rawget(_G, "CELES_BLADE_OFF") or self.opts.blade == false
+     or M.readByte(BATTLE.BCHID + actor * 2) ~= 6 or plan.targetContract or plan.exactBoost or plan.boostWant
+     or plan.reason == "finish" or plan.reason == "fuse_break" or self.skillDead[BATTLE.CMD_RUNIC] then
+    return plan
+  end
+  local row, slot = cmdRow(actor, BATTLE.CMD_RUNIC), self:fightAimOf(plan)
+  if row == nil or slot == nil or not monAlive(slot) or (M.readByte(0x3EE5 + actor * 2) & 0x08) ~= 0 then return plan end
+  local b = plan.boostLeft or 0
+  local broken = M.readByte(BATTLE.BRK_TICKS + slot * 2) ~= 0
+  if (broken and b >= 2) or M.readByte(0xEDA2 + actor * 2) ~= 0 or fightChips(actor, slot, 0) > 0
+     or M.runeBites(M.readByte(0xED8F + actor * 2), slot) ~= 0 then
+    return plan
+  end
+  local hp, dh = M.readWord(BATTLE.MON_HP + slot * 2), self.dmgHit[actor]
+  if dh ~= nil and (dh.per or 0) > 0 then
+    local _, l = handsOf(actor)
+    local mainHits, offHits = M.fightHits(l ~= nil and 2 or 1, b)
+    if hp <= 2 * dh.per * (mainHits + offHits) * (broken and 4 or 1) then return plan end
+  elseif M.readByte(M.RANDBTL) ~= 0 then
+    return plan
+  end
+  local shown, pool = M.readByte(BATTLE.RV_ELEM + slot * 2), M.readWord(BATTLE.CURMP + actor * 2)
+  local best, price
+  for e, c in pairs(M.bladePrices(actor)) do
+    if shown & (1 << e) ~= 0 and M.runeBites(1 << e, slot) ~= 0 and pool - c >= self:nukeFloor(actor)
+       and (price == nil or c < price or (c == price and e < best)) then
+      best, price = e, c
+    end
+  end
+  if best == nil then return plan end
+  M.log(string.format("[%s] actor=%d CELES blade row $%02X (%d MP of %d) on slot %d (%d HP, %d shield(s)): it shows the "
+    .. "weakness, and her Fight at %d BP keys nothing there (#582)", self.tag or "fight", actor,
+    BATTLE.RUNE_BLADE + best, price, pool, slot, hp, M.readByte(BATTLE.SH_CUR + slot * 2), b))
+  return { kind = "skill", cmd = BATTLE.CMD_RUNIC, skill = BATTLE.RUNE_BLADE + best, row = row, boostLeft = 0,
+           aim = slot, aimHard = plan.aimHard, reason = "blade" }
 end
 
 -- RELM's list behind Sketch (#538; docs/design/kit-relm.md section 5).  The
@@ -14581,6 +14662,7 @@ function Driver:makePlan(actor)
   plan = self:zingerPlan(actor, plan)
   plan = self:studyHoldPlan(actor, plan)
   plan = self:fusePlan(actor, plan)
+  plan = self:celesBlade(actor, plan)
   plan = self:policyPlan(actor, plan)
   if plan then plan.raceBoost = plan.boostLeft or 0 end
   self:sayTurn(actor, plan)

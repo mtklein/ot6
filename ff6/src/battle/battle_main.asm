@@ -3532,6 +3532,7 @@ _1610:  cpy     #$08
 
 FightAttack:
 _161b:  tyx
+Ot6FightCount:                          ; ot6 #582: (the bladeboost mutant)
         lda     $3c58,x
         lsr
         lda     #$01
@@ -3539,7 +3540,8 @@ _161b:  tyx
         lda     #$07
 @1626:  sta     $3a70
         jsl     Ot6FightBoost           ; ot6: boosted fight swings again
-        jsr     CheckTargetsPresent
+Ot6FightOn:                             ; ot6 #582: a blade row's swing joins
+        jsr     CheckTargetsPresent     ;   here (Ot6BladeCmd)
         jsr     _c23865
         lda     #$02
         trb     $b2
@@ -4217,14 +4219,50 @@ Cmd_0b:
 @195b:  tyx
         jsr     _c2298a
         jsl     Ot6RuneExec     ; ot6 #563: Runic is the first row of the Rune
-        bcs     :+              ;   Knight's list; carry set = a blade row or
+        bcs     Ot6BladeCmd     ;   Knight's list; carry set = a blade row or
                                 ;   Break Blade, run in bank F0 (no stance)
         lda     $3e4c,x     ; set $3e4c.2 (runic)
         ora     #$04
         sta     $3e4c,x
         jsl     Ot6RunicRaise   ; ot6: and boost buys the stance a duration
                                 ;   -- on reactive verbs, boost buys duration
-:       jmp     ExecSelfAttack
+        jmp     ExecSelfAttack
+
+; [ ot6 #582: a blade row (or Break Blade): its banner, then one Fight ]
+
+; A = 0: refused (Mute, the MP, a divine short of its boost): nothing swings,
+; and the action is Runic's own pass (the banner, the raised sword, the MP's
+; fizzle).  Otherwise the banner goes into the script and the action goes on
+; as a Fight at the body the player aimed at, from FightAttack's tail, past
+; the boost (it bought the blade's tier, not swings).  The row's price is
+; still staged ($3a4c): the Fight's first pass pays it before it lands.  No
+; raised sword in between: a blade turn is a Fight and its banner.  $3a7c
+; reads Fight while it swings, so a monster that answers a Fight answers this
+; one, and Runic again after it, for the Mimic's copy and the action's end.
+; $3a30, a refused row's aim again after its self pass, is what a Mimic's
+; copy of it is aimed at; a Fight leaves its own.  ot6_rune.asm, Ot6BladeSwing.
+Ot6BladeCmd:
+        cmp     #$00
+@bladego:                       ; (mutant_rom.py's seam: the beq)
+        beq     @refused
+        jsr     ShowAttackName
+        jsl     Ot6BladeSwing
+@bladeon:                       ; (and the jsr)
+        jsr     Ot6FightOn
+        lda     #$0b
+        sta     $3a7c
+        rts
+@refused:
+        longa
+        lda     $b8
+        pha                     ; the aim
+        shorta
+        jsr     ExecSelfAttack
+        longa
+        pla
+        sta     $3a30
+        shorta
+@done:  rts
 
 ; ------------------------------------------------------------------------------
 

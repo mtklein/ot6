@@ -9877,7 +9877,7 @@ command_window_close:
         jsr     _c150fb
         jsr     GetCharMenuOrder
         lda     #$21
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         clr_a
         jsr     _c15165
         inc     w7e7bee
@@ -10147,7 +10147,7 @@ command_window_data_set:
 ; controlling a monster
 @47ee:  jsr     GetCharMenuOrder
         lda     #$29
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         lda     #$01
         jsr     _c14704
         lda     #$20
@@ -10190,7 +10190,7 @@ command_window_data_set:
 ; window mode
 @4830:  jsr     GetCharMenuOrder
         lda     #$29
-        jsr     _c14780
+        jsr     Ot6NameAttr_c1  ; ot6 #582: _c14780, the sign's colour kept
         lda     #$01
         jsr     _c14704
         lda     #$04
@@ -23045,7 +23045,7 @@ GfxCmd_01:
         jsr     TfrBG1Tiles
         lda     #$17
         sta     w7e898d
-        jsr     _c198a7
+        jsr     Ot6NameWait_c1  ; ot6 #582: _c198a7, or a blade row's 32 frames
         lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
         jsr     _c19917
@@ -38852,8 +38852,8 @@ BattleEventCmd_02:
 
 ; ------------------------------------------------------------------------------
 
-; ot6 #563 (celes's kit): two stubs at the segment's end, so that nothing
-; before them moves (the bank's NMI code addresses are pinned).
+; ot6 #563 (celes's kit): four stubs at the segment's end, so that
+; nothing before them moves (the bank's NMI code addresses are pinned).
 ;
 ; Runic is the first row of the Rune Knight's list, the twin of the thief
 ; submenu.  OpenCmdMenuTbl[$0b] hits this stub; bank $f0 fills wItemList with
@@ -38868,6 +38868,30 @@ _c1_rune_open:
 ; returns to InitWeaponAnim.
 Ot6SwingPal_c1:
         jml     Ot6SwingPal_ext
+
+; The names' colours set (_c14780: white, the active character's yellow),
+; which takes the name buffer's sixth cell with them: a rune's sign there gets
+; its own colour back before the window is composed from the buffer.  The
+; Def. and Row windows show that copy, where the sign stood white.
+Ot6NameAttr_c1:
+        jsr     _c14780
+Ot6NameSigns:                   ; (mutant_rom.py's seam: the jsl)
+        jsl     Ot6SignsStage
+        rts
+
+; How long an attack's name stands: the Config message speed's wait (_c198a7,
+; 32 to 144 frames), but 32 for a blade row or Break Blade (#582; the queued
+; command is RuneKnt's, whose stance shows no name): the swing it goes on to
+; is a whole Fight, and the player has just picked the name from a list.
+; 32 is the fastest setting's, and what a monster special's name always
+; takes (GfxCmd_11).
+Ot6NameWait_c1:
+        lda     $3a7c
+        cmp     #$0b
+        beq     :+
+        jmp     _c198a7
+:       lda     #$20
+        jmp     WaitA
 
 ; ------------------------------------------------------------------------------
 

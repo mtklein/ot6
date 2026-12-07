@@ -40,6 +40,8 @@ CODE_EXT_INC = 1
 .global Ot6ThiefName             ;   the later thief rows' 10-letter list names
 .global Ot6RuneListOpen          ; #563 celes's kit: runic -> tools-shell list
 .global Ot6RuneExec              ;   Cmd_0b's execute-side dispatch (the rows)
+.global Ot6SignsStage            ;   the four rows' signs put back in the name buffer
+.global Ot6BladeSwing            ;   #582: ... and the one Fight a blade row goes on to
 .global Ot6TargetPre             ;   CalcTargetDmg: the rune joins a weak body's hit
 .global Ot6RuneWeakMul           ;   ... and its tier multiplies it
 .global Ot6SwingPal_ext          ;   InitWeaponAnim: the swing's colour

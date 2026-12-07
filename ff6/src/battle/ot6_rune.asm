@@ -40,14 +40,17 @@
 ;   (sword)Elem  one row per element the caster can cast in this battle (a
 ;                spell of it in the battle Magic list: her own, and what her
 ;                worn esper lends), priced at the cheapest such spell: her
-;                turn arms her blade with it.  A boost climbs the element's
+;                turn arms her blade with it and swings it once, an ordinary
+;                unboosted Fight at the body the player picks (#582; owner,
+;                2026-12-06: "one swing sounds right to me").  A boost climbs the element's
 ;                spell line as it does in the Magic list (Fire Blade, Fire 2
 ;                Blade, Fire 3 Blade; Poison to Bio), at the tier's own MP;
 ;                an element with no line takes none.
 ;   (sword)Break the divine, Break Blade, at a full boost, 99 MP: her Break
 ;                spell on the blade: for three of her turns every hit of her
-;                weapon takes one shield, whatever the body's keys; the
-;                elemental rune waits and returns after.  (Vanilla's sword
+;                weapon takes one shield, whatever the body's keys, the cast's
+;                own swing too (#582); the elemental rune waits and returns
+;                after.  (Vanilla's sword
 ;                of the same name stays as it is; owner, 2026-11-23: "don't
 ;                worry about the name clash".)
 ; Command $0b's queued attack byte is free (FixPlayerAttack has no $0b arm
@@ -692,12 +695,30 @@ done:   rts
 
 ; ------------------------------------------------------------------------------
 
+; [ the target cursor of a row that swings (#582) ]
+; Fight's: its command byte (an enemy first, any body can be picked), or,
+; with an Offering on, the $4e UpdateCmd_07 gives Fight (the enemies all
+; named, the swings picking at random).  x becomes the open window's
+; character.  a8/i16, db=$7e.  out: A.  Preserves y; clobbers x.
+.proc Ot6BladeAim
+        .a8
+        .i16
+        jsr     Ot6RuneCaster
+        lda     $3c58,x
+        lsr
+        lda     #$4e
+        bcs     :+
+        lda     f:BattleCmdProp+1
+:       rts
+.endproc
+
 ; [ open Runic as the Rune Knight's list, the twin of Ot6PaintListOpen ]
 ; Runic, then a blade row for each element the caster can cast, in element
 ; bit order, then Break Blade once it is learned, packed down the left
 ; column and then the right.  Per row: Index = the id, Qty = the price,
-; Flags = SELF ($02, the Runic command's own targeting byte), so every row
-; takes the cursor Runic always took.  The shell has eight cells and does
+; Flags = the target cursor: SELF for Runic ($02, the Runic command's own
+; byte), and Fight's own for a blade and Break Blade (#582, Ot6BladeAim: the
+; row swings, so it is aimed as a Fight is).  The shell has eight cells and does
 ; not scroll: Runic, Break Blade and six blades fill it, so a caster with
 ; more than six castable elements (a GOGO whose party holds all seven that
 ; player magic has) is not offered the last ones in bit order.  No character
@@ -743,7 +764,7 @@ done:   rts
         sta     $4005,y
         pla
         sta     $4006,y
-        lda     #$02
+        jsr     Ot6BladeAim
         sta     $4007,y
 @nexte: lda     $01,s
         inc     a
@@ -759,7 +780,7 @@ done:   rts
         sta     $4005,y
         lda     #OT6_BREAK_MP
         sta     $4006,y
-        lda     #$02
+        jsr     Ot6BladeAim
         sta     $4007,y
 @done:  pla                     ; drop k
         pla                     ; and the limit
@@ -1022,9 +1043,10 @@ done:   rts
 ; cleared), db=$7e, a8/i8.  x = y = the attacker, $b6 = the queued id.  out:
 ; carry clear = Runic, the stance: Cmd_0b raises it as it always did (the
 ; Runic row's id is put back to the $ff a vanilla Runic queues); carry set =
-; a blade row or Break Blade ran here, and Cmd_0b raises no stance.  Either
-; way Cmd_0b ends in ExecSelfAttack: Runic's raised sword, and for a row its
-; banner (attack name type 3, Ot6RuneBanner).
+; a blade row or Break Blade ran here, and Cmd_0b raises no stance: it
+; shows the row's banner (attack name type 3, Ot6RuneBanner) and Fights
+; (Ot6BladeCmd).  Runic, and a refused row, end in ExecSelfAttack: the raised
+; sword.
 ;
 ; A blade row arms the attacker's blade with its element at the tier the
 ; pending boost reaches (Ot6RuneBlade).  Break Blade under a full boost (a
@@ -1034,11 +1056,14 @@ done:   rts
 ; row's MP ($3c08 below $3a4c, the cost staged at action load) does nothing
 ; here: CalcAttackEffect's universal check refuses the cast after this.
 ;
-; A Mimic's copy runs the same way, free, on the copier: Mimic copies the
-; action, and the action is self-targeted (as a copy of Runic raises the
-; copier's own stance), so a GOGO's copy of a blade row arms GOGO's blade
-; with that element, at the tier his own pending boost reaches, and his copy
-; of Break Blade takes his own full boost.
+; A Mimic's copy runs the same way, free, on the copier (as a copy of Runic
+; raises the copier's own stance): a GOGO's copy of a blade row arms GOGO's
+; blade with that element, at the tier his own pending boost reaches, and
+; swings it once at the body the row was aimed at; his copy of Break Blade
+; takes his own full boost.
+; out, with the carry set: A = 1, the blade is armed and the action goes on
+; as one Fight swing at the body the player picked (#582, Ot6BladeCmd);
+; A = 0, refused, and nothing swings.
 ; Preserves x and y.
 .proc Ot6RuneExec
         .a8
@@ -1088,13 +1113,66 @@ done:   rts
         sta     OT6_BOOST_REVEALED,x    ;   charged (priced 0 at the queue)
         stz     $3a4c
         stz     $3a4d
-@ran:   lda     #$03            ; attack name type 3 -> Ot6RuneBanner
+        lda     #$00            ; and nothing swings
+        bra     @name
+@ran:   jsr     Ot6RunePays     ; the MP short: the fizzle follows, no swing
+        lda     #$00
+        rol
+@name:  pha
+        lda     #$03            ; attack name type 3 -> Ot6RuneBanner
         sta     $3412
+        pla
         plp
         sec
         rtl
 @plain: plp
         clc
+        rtl
+.endproc
+
+; [ #582: the blade is armed: the same action goes on as one Fight ]
+;
+; jsl from Ot6BladeCmd (battle_main.asm) once the banner is in the script,
+; before it joins FightAttack.  ExecCmd's head for a fresh Fight, less the
+; script's own pointers: the flags and the per-action bytes, the targets kept
+; from earlier passes, and the attack byte a Fight queues.  The row's price
+; ($3a4c) stays staged for the Fight's first pass to pay.  The passes are FightAttack's unboosted count: one
+; pair, a hand each (an empty hand's pass is nothing), or the Offering's
+; four.  The boost bought the blade's tier (Ot6RuneBlade), so Ot6FightBoost
+; is not asked and no pass is marked as added (OT6_EXTRASW stays 0: with two
+; weapons each hand swings once).
+; a8/i8, db=$7e, x = the attacker.  Preserves x and y; clobbers A.
+.proc Ot6BladeSwing
+        .a8
+        .i8
+        phx
+        lda     #$ff
+        sta     $b2
+        sta     $b3
+        ldx     #$0f
+:       sta     $3410,x
+        dex
+        bpl     :-
+        plx
+        sta     $b6
+        stz     $b5             ; Fight
+        stz     $3a7c
+        stz     $bd
+        stz     $3a89
+        stz     $3ec9
+        stz     $3a8e
+        stz     $3a30
+        stz     $3a31
+        stz     $3a4e
+        stz     $3a4f
+        lda     #$06
+        sta     $b4
+        lda     $3c58,x         ; the Offering
+        lsr
+        lda     #$01
+        bcc     :+
+        lda     #$07
+:       sta     $3a70
         rtl
 .endproc
 
@@ -1204,7 +1282,12 @@ done:   rts
         .a8
         .i16
         pha
-        lda     $62d0           ; (GetAttackerID's other source: not a
+        lda     $3a7c           ; #582: a blade row's own swing begins: the
+        cmp     #$0b            ;   banner has named it, so its sign comes
+        bne     :+              ;   now, ahead of the hit
+Ot6BladeSign:                   ; (mutant_rom.py's seam: the jsr)
+        jsr     Ot6RuneSeen
+:       lda     $62d0           ; (GetAttackerID's other source: not a
         bne     @plain          ;   plain pass)
         lda     $2c6e           ; the pass's flags: bit 7, a monster attacks
         bmi     @plain
@@ -1257,7 +1340,9 @@ done:   rts
 ; drawn from OT6_RUNESEEN, which takes the blade's live state only as a hit
 ; is shown: on the first numeral of an action (the absorbed MP, Ot6BgHud's
 ; numeral edge), and as the action ends (Ot6ActionEnd, for an arm with no
-; numeral: a blade row, Break Blade's cast and its last turn spent).  The
+; numeral: Break Blade's last turn spent), and on the swing a blade row or
+; Break Blade is (#582: Ot6SwingPal_ext, as the weapon is drawn, after the
+; banner and before the hit).  The
 ; rune itself, what her next swing carries, is not touched.
 ; a8/i16, db=$7e.  Preserves x and y; clobbers a (b = 0).
 .proc Ot6RuneSeen
@@ -1399,6 +1484,20 @@ OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
         plx
         plb
         rts
+.endproc
+
+; [ all four rows' signs, after the names' colours were set ]
+; jsl from Ot6NameAttr_c1 (btlgfx).  a8/i16.  Preserves X and Y; clobbers A.
+.proc Ot6SignsStage
+        .a8
+        .i16
+        lda     #$03
+:       pha
+        jsr     Ot6RuneSignStage
+        pla
+        dec     a
+        bpl     :-
+        rtl
 .endproc
 
 ; the name buffer's row offsets: row * 28 (7 cells, two lines of two bytes)

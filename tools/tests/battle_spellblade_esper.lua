@@ -32,7 +32,7 @@
 -- In each the list is read with no boost pending, and its rows are the same
 -- with Imp left out of her spells (Break took Imp's place at 13 in her
 -- natural magic; a save from before still holds Imp, which has no element).
--- Asserted in each: the list's cells ($4005 + 3i: id, price, flags $02; read
+-- Asserted in each: the list's cells ($4005 + 3i: id, price, flags: the target cursor; read
 -- top to bottom, one per row since #573) are exactly the rows the suite
 -- computes from her live battle Magic list and the ROM's MagicProp (+1 the
 -- elements, +5 the MP, through her Gold Hairpin or Economizer as Ot6SpellMP
@@ -222,8 +222,9 @@ local function common(n, what)
     .. "battle Magic list at its cheapest spell's price, in bit order, and Break Blade when learned (switch $0266 %d, "
     .. "$00A4 %d)", n, what, sw(0x0266), sw(0x00A4)))
   for i, f in ipairs(r.flags) do
-    H.assertEq(f, 0x02, string.format("%d (%s): row %d ($%02X) takes the caster's own cursor (flags $02)", n, what, i,
-      r.got[i][1]))
+    -- (the target cursor: the caster's own for Runic, Fight's for a row that swings, #582)
+    H.assertEq(f, r.got[i][1] == ROW_RUNIC and 0x02 or 0x41, string.format("%d (%s): row %d ($%02X)'s target cursor: "
+      .. "her own for Runic ($02), Fight's for a blade ($41)", n, what, i, r.got[i][1]))
   end
   local names = {}
   for _, row in ipairs(r.got) do
