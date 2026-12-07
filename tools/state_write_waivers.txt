@@ -326,3 +326,5 @@ tools/tests/battle_lostturn.lua	.writeByte(	2	quarantine: v0.57 mechanism test o
 tools/tests/battle_speck.lua	.writeWord(	3	quarantine: v0.57 mechanism test of the Air Force's Speck -- the Laser Gun's HP to 1 so one aimed Fight makes the body launch the Speck, and the party's and the other parts' HP held so the fight lasts
 tools/tests/battle_speck.lua	.writeByte(	4	quarantine: v0.57 mechanism test of the Air Force's Speck -- Bolt put into the caster's battle Magic list if the play had not taught it
 tools/tests/battle_hudanim16.lua	.writeByte(	2	quarantine: v0.57 mechanism test of the frame a bg3 tile-mode flip lands in -- bit 6 of $896F set between the flush and line 100, as an animation's init may, and cleared three frames later
+tools/tests/battle_condemnglow.lua	.writeByte(	3	quarantine: v0.57 mechanism test of a Condemned count in the boost glow -- the subject Condemned with the count held, and three points in the bank
+tools/tests/battle_condemnglow.lua	.writeWord(	1	quarantine: v0.57 mechanism test of a Condemned count in the boost glow -- the party's HP topped up so the fight lasts

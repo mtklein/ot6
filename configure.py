@@ -1071,6 +1071,8 @@ MUTANTS = {
     "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
     # the fuse's mark drawn as the battle font's own "!", bare on its left
     "fuseplate": ("Ot6FuseTile=1c181c181c181c181c181c001c181c00", None, None),
+    # a Condemned count's outline left in the glow's colour
+    "condemnglow": ("@condemn+1=0000", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1365,6 +1367,8 @@ for tag, t, mutant, want in (
         # the fuse's "!" on its plate (Dullahan, fought from the field:
         # a battle's own entry state holds the tiles already)
         ("dullahan_fuseplate", "battle_dullahan", "fuseplate", "RULE plate:"),
+        # a Condemned count in the boost glow
+        ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),

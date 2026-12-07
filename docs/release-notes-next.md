@@ -27,6 +27,8 @@ has never seen an earlier version (see the audience rule in
   screen.
 - The yellow "!" that warns of an enemy's big attack has a dark background, so
   you can see it in every battle.
+- The countdown over a Condemned character stays readable while the character
+  glows with Boost Points.
 - A character holding two weapons with the Genji Glove makes the extra hits of
   a boosted Fight with the right hand's weapon. The left hand hits once.
 - Characters can't equip a spear just by wearing the Dragoon Boots. If your
