@@ -5,24 +5,24 @@
 Ot6ThiefPageDescPtrs:
         .word   $0000   ; Steals an item; boost: likelier
         .word   $0020   ; Takes a shield; Locke gains 1 BP
-        .word   $0041   ; Gives an ally 1 BP, or all pending
-        .word   $0064   ; A Fight that steals on each hit
-        .word   $0084   ; A thrown coin; ignores defense
-        .word   $00a3   ; Corrodes defense, then stabs
-        .word   $00c0   ; Reads weaknesses; boost: all
-        .word   $00dd   ; With 3 BP: robs and reads{n}every enemy
-        .word   $0103   ; Known from the start
-        .word   $0118   ; Known from the start
-        .word   $012d   ; Known from the start
-        .word   $0142   ; Learned escaping South Figaro
-        .word   $0160   ; Learned on the Lete River
-        .word   $017a   ; Learned at the Sealed Gate
-        .word   $0195   ; Learned in Thamasa
-        .word   $01a8   ; Learned on Floating Continent
+        .word   $0041   ; Gives an ally the points you put{n}on it (1 to 3)
+        .word   $0071   ; A Fight that steals on each hit
+        .word   $0091   ; A thrown coin; ignores defense
+        .word   $00b0   ; Corrodes defense, then stabs
+        .word   $00cd   ; Reads weaknesses; boost: all
+        .word   $00ea   ; With 3 BP: robs and reads{n}every enemy
+        .word   $0110   ; Known from the start
+        .word   $0125   ; Known from the start
+        .word   $013a   ; Known from the start
+        .word   $014f   ; Learned escaping South Figaro
+        .word   $016d   ; Learned on the Lete River
+        .word   $0187   ; Learned at the Sealed Gate
+        .word   $01a2   ; Learned in Thamasa
+        .word   $01b5   ; Learned on Floating Continent
 Ot6ThiefPageDescStr:
         .byte   $92,$ad,$9e,$9a,$a5,$ac,$ff,$9a,$a7,$ff,$a2,$ad,$9e,$a6,$c8,$ff,$9b,$a8,$a8,$ac,$ad,$c1,$ff,$a5,$a2,$a4,$9e,$a5,$a2,$9e,$ab,$00   ; Steals an item; boost: likelier
         .byte   $93,$9a,$a4,$9e,$ac,$ff,$9a,$ff,$ac,$a1,$a2,$9e,$a5,$9d,$c8,$ff,$8b,$a8,$9c,$a4,$9e,$ff,$a0,$9a,$a2,$a7,$ac,$ff,$b5,$ff,$81,$8f,$00   ; Takes a shield; Locke gains 1 BP
-        .byte   $86,$a2,$af,$9e,$ac,$ff,$9a,$a7,$ff,$9a,$a5,$a5,$b2,$ff,$b5,$ff,$81,$8f,$c6,$ff,$a8,$ab,$ff,$9a,$a5,$a5,$ff,$a9,$9e,$a7,$9d,$a2,$a7,$a0,$00   ; Gives an ally 1 BP, or all pending
+        .byte   $86,$a2,$af,$9e,$ac,$ff,$9a,$a7,$ff,$9a,$a5,$a5,$b2,$ff,$ad,$a1,$9e,$ff,$a9,$a8,$a2,$a7,$ad,$ac,$ff,$b2,$a8,$ae,$ff,$a9,$ae,$ad,$01,$a8,$a7,$ff,$a2,$ad,$ff,$cb,$b5,$ff,$ad,$a8,$ff,$b7,$cc,$00   ; Gives an ally the points you put{n}on it (1 to 3)
         .byte   $80,$ff,$85,$a2,$a0,$a1,$ad,$ff,$ad,$a1,$9a,$ad,$ff,$ac,$ad,$9e,$9a,$a5,$ac,$ff,$a8,$a7,$ff,$9e,$9a,$9c,$a1,$ff,$a1,$a2,$ad,$00   ; A Fight that steals on each hit
         .byte   $80,$ff,$ad,$a1,$ab,$a8,$b0,$a7,$ff,$9c,$a8,$a2,$a7,$c8,$ff,$a2,$a0,$a7,$a8,$ab,$9e,$ac,$ff,$9d,$9e,$9f,$9e,$a7,$ac,$9e,$00   ; A thrown coin; ignores defense
         .byte   $82,$a8,$ab,$ab,$a8,$9d,$9e,$ac,$ff,$9d,$9e,$9f,$9e,$a7,$ac,$9e,$c6,$ff,$ad,$a1,$9e,$a7,$ff,$ac,$ad,$9a,$9b,$ac,$00   ; Corrodes defense, then stabs

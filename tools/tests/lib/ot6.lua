@@ -22006,6 +22006,14 @@ function M.fuseCases(cfg)
   -- the hit does not race the move or the announce.  A turn already due when the hit is staged is not held: the tries
   -- below are for that, and for a breaker a status stops)
   local turnWait = M.turnHold(cfg.write)
+  -- (a breaking action that ran and took no shield, a swing that missed, is aimed again: with the turn held the boss
+  -- brings nothing to end the wait, and 38,000 frames passed so, build/attempts/wt/v058-rc/ice/be4.log.  swing: the
+  -- breaker's seat while its action is awaited, and the frame it was carried out)
+  local swing = {}
+  local xc = M.sym("ExecCmd@battle_code")
+  emu.addMemoryCallback(function()
+    if swing.seat ~= nil and (emu.getState()["cpu.x"] & 0xFF) == 2 * swing.seat then swing.f = swing.f or M.frame end
+  end, emu.callbackType.exec, xc, xc)
   local measure = rawget(_G, "FUSE_MEASURE") == true
   local snap, req = nil, nil
   local C = nil                 -- the case in play
@@ -22252,6 +22260,7 @@ function M.fuseCases(cfg)
   local function stageBreak(why)
     local e = W.ent()
     cfg.write.byte(0x3E9C + e, 0x3F)      -- every class: the six (#566; $0F was the four)
+    swing.f = nil
     turnWait.ent = e
     stage(1, why .. "; every class a key")
   end
@@ -22278,6 +22287,7 @@ function M.fuseCases(cfg)
       return {
       M.call(function()
         plan, staged, seat, replan = {}, false, nil, false
+        swing.seat, swing.f = nil, nil
         if when == nil then stageBreak(why); return end
         hold("the breaker waits for its moment: nothing else is to break the boss first")
         -- (cfg.plainBreaker, wt/v052-tg-wor1: the seats in order, but a member whose hand's weapon carries a special
@@ -22355,6 +22365,13 @@ function M.fuseCases(cfg)
               say(string.format("the breaker (seat %d) can no longer act before its moment (status $%02X/$%02X/$%02X): "
                 .. "another is chosen", seat, M.readByte(0x3EE5 + 2 * seat), M.readByte(0x3EF8 + 2 * seat),
                 M.readByte(0x3EF9 + 2 * seat)))
+              return true
+            end
+            if seat ~= nil then swing.seat = seat end
+            if staged and swing.f and M.frame - swing.f >= 120 and M.readByte(0x57BF) == 0 and #W.breaks == C.nBreaks
+               and not gone() then
+              replan = true
+              say(string.format("the breaker's action at f%d took no shield: it is aimed again", swing.f))
               return true
             end
             return gone() or #W.breaks > C.nBreaks or (miss ~= nil and miss())

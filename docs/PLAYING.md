@@ -90,9 +90,8 @@ table is in [Reference](#who-can-use-which-weapon-type).
 ### Elements
 
 The eight elements are Fire, Ice, Bolt (lightning), Wind, Pearl (holy),
-Poison, Earth and Water. A spell hits with its element, and the Magic list
-shows each spell's element as an icon. A hit on an elemental weakness also
-does the extra damage it does in FF6.
+Poison, Earth and Water. A spell hits with its element. A hit on an elemental
+weakness also does the extra damage it does in FF6.
 
 ### Marks in front of the shield
 
@@ -571,7 +570,8 @@ one:
 2. Copy the `.srm` next to the patched ROM and name it after the ROM:
    `OT6.srm` for the Android patcher, or `Final Fantasy III (USA).srm` when an
    emulator applies the patch.
-3. Start the game, choose Continue, and load slot 3.
+3. Start the game. On the screen with New Game at the top, choose the save at
+   the bottom, then Yes.
 
 ### If you have a save from an earlier release of OT6
 
