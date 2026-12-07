@@ -1106,9 +1106,26 @@ MUTANTS = {
     # #590: the battlefield never divided: every line hidden for an effect's
     # length again (Ot6RasterVeil's first test always true)
     "rasteroff": ("@rasteron=a9ff00", None, None),
-    # #590: no bg3 picture is seen to reach a line's row (the mask's two stores
-    # made stz): the line cuts through it
-    "rastercut": ("@rowsdrawn+3=9c @rowsdrawn+9=9c", None, None),
+    # #590: no bg3 picture is seen to reach a line's row (the store made stz):
+    # the line cuts through it; black bg3 taken for clear whatever bg1 has
+    # under it (the beq a bra); the lines' map on rows 16 on of $7c00, the
+    # R-Hand/L-Hand window's (its scroll, its clear and its copy); and a line
+    # copied there at the width the builder wants, not the one it was placed
+    # with (`lda OT6_WIDE,x` made `lda OT6_LINEW,y`)
+    "rastercut": ("@rowsdrawn=9c", None, None),
+    "rasterblack": ("@bg1+3=80", None, None),
+    "rasterhand": ("@maprow1+1=7f @maprow2+2=7e @maprow3+1=10", None, None),
+    # (and only shown from row 18 on, the hands' names: they stand on the field)
+    "rasternames": ("@maprow1+1=8f", None, None),
+    "rasterwide": ("@copywide=b988ef", None, None),
+    # a row given back to its line on every picture that leaves it clear (and the
+    # battlefield kept divided for it); and some sixty scanlines of main loop
+    # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
+    # the load the jsr replaced and `rts`, in mode 7's place)
+    "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
+    "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
+    "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
@@ -1407,6 +1424,13 @@ for tag, t, mutant, want in (
         # #590: the lines while an attack plays
         ("effectlines_rasteroff", "battle_effectlines", "rasteroff", "RULE shown: Fire Beam"),
         ("effectlines_rastercut", "battle_effectlines", "rastercut", "RULE same: Fire Beam"),
+        ("effectlines_rasterblack", "battle_effectlines", "rasterblack", "RULE same: Engulf"),
+        ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
+        ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
+        ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
+        ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
+        ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
@@ -1835,6 +1859,9 @@ check("numeral_font", "python3 tools/numeral_font.py",
 # #292/#397: the HUD's shield-count tiles are generated (counts 1-9 from the
 # battle font's numerals); the checked-in .inc must be what the generator
 # writes.
+check("effect_rows", "python3 ff6/tools/gen_effect_rows.py --check",
+      ["ff6/tools/gen_effect_rows.py", "ff6/src/battle/ot6_effect_rows.inc", "build/ot6.sfc",
+       "ff6/rom/ff6-en.dbg"])
 check("shield_glyphs", "python3 ff6/tools/gen_shield_glyphs.py --check",
       ["ff6/tools/gen_shield_glyphs.py", "ff6/src/battle/ot6_shield_glyphs.inc",
        "ff6/src/gfx/small_font_en.2bpp"])

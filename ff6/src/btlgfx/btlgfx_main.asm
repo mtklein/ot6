@@ -26440,7 +26440,7 @@ magic_type_rset:
         jsr     SetColorMathHDMA
         lda     #$33
         sta     f:hW12SEL
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; clear circle shape
         jsl     InitCircle_far
         lda     #$ff
@@ -29757,8 +29757,8 @@ bg_main_magic_anim:
         adc     wAnimThread::w7e74d0,x     ; y offset
         sta     w7e7b1f       ; bg1 animation graphics y offset
         shorta0
-        lda     #$7f
-        sta     w7e7b1a+2       ; bank byte of graphics pointer
+        jsl     Ot6Bg1Frame_ext ; ot6 #590: same size, was `lda #$7f / sta
+        nop                     ;   w7e7b1a+2` (the pointer's bank)
         stz     wAnimThread::w7e64de,x     ; deactivate sprite
         lda     #$01
         sta     w7e7b15       ; enable bg1 animation tile data update
@@ -30801,7 +30801,8 @@ magic_init_88:
 AnimCmd_80_57:
 magic_init_87:
 @cd1f:  lda     [$5b],y
-        sta     f:hW34SEL     ; bg3/bg4 window mask settings
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
+                                    ; bg3/bg4 window mask settings
         jmp     _c1cfc6
 
 ; ------------------------------------------------------------------------------
@@ -46513,7 +46514,7 @@ AnimType_74:
         jsr     InitCircle
         stz     w7e961b       ; circle shape 0 (circle)
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$01
         jmp     SetNumThreads
 
@@ -46675,7 +46676,7 @@ AnimType_65:
         lda     #$06
         sta     w7e961b       ; circle shape 6 (horizontal oval)
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         rts
 
 ; ------------------------------------------------------------------------------
@@ -46845,7 +46846,7 @@ AnimType_61:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jmp     AnimType_0b
 
 ; ------------------------------------------------------------------------------
@@ -46911,7 +46912,7 @@ AnimType_5d:
 @edfd:  stz     w7e961b       ; circle shape 0 (circle)
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jmp     _c2f9c7
 
 ; ------------------------------------------------------------------------------
@@ -47034,7 +47035,7 @@ AnimType_55:
 @eebd:  jsr     AnimType_1d
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$03
         sta     w7e961b       ; circle shape 3 (beam from top)
         lda     w7e896f
@@ -47052,7 +47053,7 @@ AnimType_54:
 @eede:  jsr     _c2f973
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         lda     w7e896f
         and     #$ef
@@ -47360,7 +47361,7 @@ AnimType_43:
         jsr     _c2fa1b
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         jmp     AnimType_0b
 
@@ -47376,7 +47377,7 @@ AnimType_42:
         jsr     LoadSummonPalBG1
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47580,7 +47581,7 @@ AnimType_36:
 @f241:  stz     w7e961b       ; circle shape 0 (circle)
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         ldx     #$0187      ; bismark
         jsl     LoadSummonGfxSprite_far
         jsr     LoadSummonPalSprite
@@ -47635,7 +47636,7 @@ AnimType_32:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$07
         sta     w7e961b       ; circle shape 7 (ultima)
         lda     w7e896f
@@ -47663,7 +47664,7 @@ AnimType_08:
         jsl     SetColorMathHDMA_far
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         jsl     ClearBG3Tiles_far
         lda     w7e896f       ; 16x16 bg3 tiles
@@ -47806,7 +47807,7 @@ AnimType_20:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47817,7 +47818,7 @@ AnimType_20:
 AnimType_2c:
 @f3d9:  jsr     _c2fa1b
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jsr     InitCircle
         stz     w7e961b       ; circle shape 0 (circle)
         rts
@@ -47831,7 +47832,7 @@ magic_type2a:
 @f3e9:  jsr     _c2f9df
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$02
         sta     w7e961b       ; circle shape 2 (big blob)
         rts
@@ -47868,7 +47869,7 @@ AnimType_1a:
         jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47905,7 +47906,7 @@ AnimType_0c:
 @f46b:  jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         inc     w7e60ac       ; pause bg1 animation threads
         inc     w7e60ad       ; pause bg3 animation threads
@@ -48247,7 +48248,8 @@ magic_type28:
         lda     #$3c
         sta     f:hW12SEL     ; enable bg1 in window 2, bg2 in window 1
         lda     #$cc
-        sta     f:hW34SEL     ; enable bg3 in window 2
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
+                                    ; enable bg3 in window 2
 
 _c2f66d:
 magic_type28_main:
@@ -48481,7 +48483,7 @@ AnimType_03:
 @f7ef:  jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$01
         sta     w7e961b       ; circle shape 1 (bio blast)
         lda     #$02

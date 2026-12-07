@@ -517,35 +517,30 @@ OT6_SHPEND           := $edcc
 ; #590, the shield lines while an attack plays (ot6_raster.asm): its state, in
 ; what was the hud builder's stage until v0.58 and the free bytes after it, and
 ; its tables, after the wide lines.
-;   _SCROLL  the lines' rows' bg3 scroll: h 0, v 64 (InitBP; their map is eight
-;            rows down)
+;   _SCROLL  each line's row's bg3 scroll, h then v, as hdma #2 takes them: six
+;            of four bytes, three apart (the next one's h, 0, is this one's v's
+;            high byte)
+;   _BG1     the bg1 picture sent, as its rows' place in Ot6Bg1Rows + 1 (main
+;            loop; the nmi clears it with bg3 at rest)
+;   _NEW     the same for bg3, as the main loop sends it; _PIC as the map has it
+;            (nmi)
+;   _DIR3, _DIR1  where the attack's graphics are in Ot6Bg3Dir, Ot6Bg1Dir, + 1
 ;   _ON      hdma reads our tables (nmi)
-;   _ALL     the effect has drawn in other quarters of its map: it has every
-;            row (main loop sets, nmi clears)
-;   _PIC     the bg3 picture _NEW was made from; _NEW its 8-pixel rows (main
-;            loop); _MASK the rows the map has drawn now (nmi)
 ;   _STATE   0 to be laid out, 1 the lines' map being filled, 2 ready, 3 no
 ;            line stands
 ;   _ROWS    the field rows with a line, 0-6; _SHOWN those that are shown as
-;            the line's, bit by number (nmi)
+;            the line's, bit by number, and bit 7 clear while none is (nmi)
 ;   _COPY    jobs on the lines' map (Ot6RasterCopy)
-OT6_RT_SCROLL        := $edaa   ; 2 words
-OT6_RT_ON            := $edae
-OT6_RT_ALL           := $edaf
-OT6_RT_PIC           := $edb0   ; word
-OT6_RT_NEW           := $edb2   ; 2 words
-OT6_RT_MASK          := $edb6   ; 2 words
-OT6_RT_STATE         := $edba
-OT6_RT_ROWS          := $edbb
-OT6_RT_SHOWN         := $edbc
-OT6_RT_COPY          := $edbd
-; #589: the battle background the lines were drawn for, and whether it has
-; clouds behind them (main loop; InitBP clears both with the raster's)
-OT6_LK_BG            := $edbe
-OT6_CLOUDS           := $edbf
-OT6_RT_FREE          := $edc0
+;   _W34     bg3's window as the battle's graphics code last set it ($2124)
+; The bytes are in the odd bytes of two of the builder's keys (OT6_LK_ELEM and
+; OT6_LK_MAX, whose values are bytes a word apart, read and written as bytes).
+OT6_RT_SCROLL        := $edaa   ; 19 bytes
+OT6_RT_BG1           := $edbd   ; word
+OT6_RT_FREE          := $edbf   ; free
+OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
+OT6_RT_DIR1          := OT6_PIPCELL
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
-.assert OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
+.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is
@@ -903,7 +898,7 @@ OT6_RUNEADD          := $ef1f
 ; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
 ; tick compares the state the display is made from with the copies here and
 ; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
-; writes these.  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; writes these (the raster's bytes between them apart).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
 ; The range $ef20-$f11f is the rest of the free range named above.
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
@@ -913,6 +908,15 @@ OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
                                         ;   what the body absorbs and
                                         ;   OT6_WEAKLATE (even bytes)
 OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
+OT6_RT_ON            := OT6_LK_ELEM+1           ; #590, above
+OT6_RT_STATE         := OT6_LK_ELEM+3
+OT6_RT_ROWS          := OT6_LK_ELEM+5
+OT6_RT_SHOWN         := OT6_LK_ELEM+7
+OT6_RT_COPY          := OT6_LK_ELEM+9
+OT6_RT_W34           := OT6_LK_ELEM+11
+OT6_LK_BG            := OT6_LK_MAX+1            ; #589: the battle background
+OT6_CLOUDS           := OT6_LK_MAX+3            ;   the lines were drawn for, and
+                                                ;   whether it has clouds there
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
@@ -1010,6 +1014,8 @@ OT6_RT6              := OT6_RT3+OT6_RT_TABLE
 OT6_RT_ROW           := OT6_RT6+OT6_RT_TABLE    ; 6 bytes
 OT6_RT_MODE          := OT6_RT_ROW+6            ; 4 bytes
 OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
-.assert OT6_RT_SC + 4 <= $f0fa, error, "the raster's tables run into $f0fa, the menus'"
+OT6_RT_NEW           := OT6_RT_SC+4             ; word
+OT6_RT_PIC           := OT6_RT_NEW+2            ; word
+.assert OT6_RT_PIC + 2 <= $f0fa, error, "the raster's tables run into $f0fa, the menus'"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

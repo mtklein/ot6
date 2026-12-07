@@ -459,7 +459,10 @@
         cpy     #$000c
         bcc     @place
 @placed:
-        jsr     Ot6RasterTick   ; #590: the lines while an attack plays
+        lda     OT6_RT_STATE    ; #590: the lines while an attack plays, their
+        bne     :+              ;   places changed
+        jsr     Ot6RasterTick
+:
         clr_a                   ; b = 0
         jsr     Ot6Boost        ; l/r boost input
         jsr     Ot6RevealPoll   ; a numeral appeared? commit the reveals
@@ -1594,6 +1597,13 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         shorta0
         lda     f:$7e0000+OT6_PIPLIVE
         beq     @pdone          ; the party window not drawn yet this battle
+        ; while an attack plays with the lines' rows cut out of it (#590), only a
+        ; row that changed: the rewrite in turn waits, for the time it takes
+        lda     f:$7e0000+OT6_RT_ON
+        beq     :+
+        lda     f:$7e0000+OT6_PIPDIRTY
+        beq     @pdone
+:
         ; late (v past 255, #571)?  then no row this nmi: the dirty bit and
         ; the turn stay, so the row is painted on the next one, and the
         ; vanilla tail after this flush (~2 lines) still ends inside vblank

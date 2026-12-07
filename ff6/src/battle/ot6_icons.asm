@@ -173,7 +173,7 @@ Ot6PlateCellTbl:
 ; an element's sign beside a name in the party window (#563): its icon, but
 ; Ice's and Water's, blue on the window's blue, have a light rim there (#589)
 Ot6SignGlyphTbl:
-        .byte   $eb,OT6_SIGN_ICE,$ed,$64,$ef,$fb,$fc,OT6_SIGN_WATER
+        .byte   $eb,OT6_SIGN_ICE,$ed,$64,OT6_WIND,$fb,$fc,OT6_SIGN_WATER
 
 ; element bit (fire $01 .. water $80) -> small font glyph/tile code.
 ; the weakness strip draws from this same table.
@@ -182,11 +182,14 @@ Ot6ElemGlyphTbl:
         .byte   $ec             ; ice
         .byte   $ed             ; lightning
         .byte   $64             ; poison ($ee is vanilla's border junk fill)
-        .byte   $ef             ; wind
+        .byte   OT6_WIND        ; wind (not $ef: the fill, $1ee, is drawn in
+                                ;   16x16 tiles as $1ee, $1ef, $1fe and $1ff,
+                                ;   and Ultima and Alexandr were full of it)
         .byte   $fb             ; holy
         .byte   $fc             ; earth
         .byte   $fd             ; water
 
+OT6_WIND  := $62                ; wind's cell: blank in both fonts, as $64 is
 OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 
 ; ------------------------------------------------------------------------------
@@ -213,7 +216,7 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 ; Free space, measured rather than assumed: gfx/small_font_en.2bpp is 4096
 ; bytes / 256 tiles, and cells $00-$7f, $d0-$d1, $eb-$ef and $fb-$ff are
 ; sixteen zero bytes each.  So all eight cells Ot6ElemGlyphTbl names above
-; ($eb $ec $ed $64 $ef $fb $fc $fd) are blank in the field font as
+; ($eb $ec $ed $64 $62 $fb $fc $fd) are blank in the field font as
 ; they are in the battle one, and the menu text codec cannot spell them
 ; (small_symbols_en.json stops at $ea and resumes at $f0; text_en.json's
 ; letters start at $80).  Nothing had to move to make room, and both loops

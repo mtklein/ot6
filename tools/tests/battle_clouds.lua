@@ -51,7 +51,7 @@ local function bare(c)
   return n, lit
 end
 
-local steps = { H.waitFrames(20) }
+local steps = { H.call(H.renderAlways), H.waitFrames(20) }      -- (or the pictures below are of the last frame drawn, in the cave)
 local function add(s) steps[#steps + 1] = s end
 for _, b in ipairs(BGS) do
   add(H.loadState("build/states/kolts_cave.mss.lua"))

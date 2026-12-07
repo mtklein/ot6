@@ -171,8 +171,8 @@ CODE_EXT_INC = 1
 .global Ot6Hdma2SplitPtrs, _c2d150 ;   the name box's own scroll rows (ot6_namebox.asm)
 .global Ot6Mode7_ext            ; #590: mode 7's matrix, in mode 7
 .global Ot6RasterPost_ext       ; #590: the lines' rows during an attack
-.global Ot6Bg3Frame_ext         ; #590: the rows an effect's bg3 picture fills,
-.global AttackGfxProp, AttackTiles2bpp, AttackGfx2bpp   ;   from its tiles
+.global Ot6Bg3Frame_ext, Ot6Bg1Frame_ext ; #590: the pictures an effect sends
+.global Ot6W34_ext              ; #590: bg3's window, with a copy kept
 .global MonsterOverlap          ; per-species $8057 seed (btlgfx data);
                                 ;   the hud anchor re-derives load-time
                                 ;   rows from it (ot6.asm Ot6BgHudLine)

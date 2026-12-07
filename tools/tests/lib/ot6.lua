@@ -5027,8 +5027,16 @@ end
 
 -- Every OT6 font cell in VRAM must match its ROM source data, byte for
 -- byte.  Catches battle/effect art clobbering our claimed font cells.
+-- And the four cells vanilla's fill of the field's map draws in 16x16 tiles
+-- ($01EE: $EE, $EF, $FE and $FF) must be clear: wind's icon was in $EF, and an
+-- effect that shows the fill (Ultima, Alexandr, Unicorn, Quake) was full of it.
 function M.glyphCanary()
   local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
+  for _, cell in ipairs({ 0xEE, 0xEF, 0xFE, 0xFF }) do
+    for i = 0, 15 do
+      M.assertEq(emu.read(0xB000 + cell * 16 + i, vr), 0, string.format("RULE fill: cell %02X is clear (byte %d)", cell, i))
+    end
+  end
   for cell, c in pairs(M.ot6FontCells()) do
     local v = 0xB000 + cell*16          -- 2bpp font cell in vram
     for i = 0, 15 do
@@ -5167,21 +5175,24 @@ function M.hudCell(k, i)
   if i > M.hudLast(k) then return 0x21FF end
   return M.readWord(0xEFBE + 28 * k + 2 + 2 * i)
 end
--- #590: while an effect has bg3, the lines stand in a map of their own (a
--- field cell's address + M.HUD_RT_VRAM), shown on their own rows by hdma
--- (OT6_RT_ON), a row at a time (OT6_RT_SHOWN, by the row's number among
--- OT6_RT_ROW's).  M.hudEffectRow(k): is line k's row shown so on this frame?
-M.HUD_RT_STATE = 0xEDBA
-M.HUD_RT_ON, M.HUD_RT_ROWS, M.HUD_RT_SHOWN, M.HUD_RT_ROW, M.HUD_RT_VRAM = 0xEDAE, 0xEDBB, 0xEDBC, 0xF0E7, 0x2900
+-- #590: while an effect has bg3, the lines stand in a map of their own (six rows
+-- of the menu map's second screen, the n-th field row with a line on the n-th),
+-- shown on their own rows by hdma (OT6_RT_ON), a row at a time (OT6_RT_SHOWN, by
+-- the row's number among OT6_RT_ROW's).  M.hudEffectRow(k): line k's anchor in
+-- that map when its row is shown so on this frame, else nil
+M.HUD_RT_STATE, M.HUD_RT_COPY = 0xEF3B, 0xEF41
+M.HUD_RT_ON, M.HUD_RT_ROWS, M.HUD_RT_SHOWN, M.HUD_RT_ROW, M.HUD_RT_MAP = 0xEF39, 0xEF3D, 0xEF3F, 0xF0E7, 0x7F00
 function M.hudEffectRow(k)
-  if M.readByte(M.HUD_RT_ON) == 0 then return false end
+  if M.readByte(M.HUD_RT_ON) == 0 then return nil end
   local cur = M.hudAt(k)
-  if cur == 0 then return false end
+  if cur == 0 then return nil end
   local row = (((cur - ((M.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) - M.HUD_FIELD_TOP
   for b = 0, M.readByte(M.HUD_RT_ROWS) - 1 do
-    if M.readByte(M.HUD_RT_ROW + b) >> 4 == row then return (M.readByte(M.HUD_RT_SHOWN) >> b) & 1 == 1 end
+    if M.readByte(M.HUD_RT_ROW + b) >> 4 == row then
+      return (M.readByte(M.HUD_RT_SHOWN) >> b) & 1 == 1 and M.HUD_RT_MAP + 32 * b + (cur & 31) or nil
+    end
   end
-  return false
+  return nil
 end
 -- M.hudMapWord(k, i): the word the field's map has at line k's cell i (-1 the
 -- lead).  While the lines are hidden, a word there that is not the line's own
@@ -5374,8 +5385,9 @@ function M.hudScreenCheck(buf, width)
         bad[#bad + 1] = string.format("line %d ($%04X) is partly hidden: %d cells veiled, %d drawn", k, cur, fill, drawn)
       end
       local lw = M.hudMapWord(k, -1)
-      if M.hudEffectRow(k) then
-        lw = emu.readWord((cur - 1 + M.HUD_RT_VRAM) * 2, vr)
+      local there = M.hudEffectRow(k)
+      if there then
+        lw = emu.readWord((there - 1) * 2, vr)
         sum.effect = sum.effect or {}
         sum.effect[k] = true
       end

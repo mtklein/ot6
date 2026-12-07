@@ -26,30 +26,48 @@
 ; and a row is taken from a line and given back by pointing its span at the
 ; other.
 ;
-; The lines' map: bg3's menu map is two screens, $7800 and $7c00, and nothing
-; writes or shows the second one's rows from 10 down after the battle's first
-; clear.  A line on field row r (5-18) is on row r + 8 of $7c00, at the same
-; column: its anchor + OT6_RT_VRAM.  The flush copies a line there when it
-; changes, one job an nmi, and only with time to spare, so an effect's first
-; frame, the nmi's longest, finds the copy ready.
+; The lines' map: bg3's menu map is two screens, $7800 and $7c00.  Of the second
+; one the windows use rows 0-9 (every list, the party's windows sliding, the
+; dialogue box: _c18291's five destinations, _c1471e's fourth, _c1434b) and rows
+; 15-20 (the R-Hand/L-Hand window: its heading at $7e00, sent once as the battle
+; starts, its names at $7e40, and a row to each side as it slides).  Rows 21-31
+; are written by the battle's first clear alone and shown by nothing
+; (build/attempts/wt/v058-hud/5-windows.txt: every row every window's scanlines
+; showed, and every word that changed, over eighteen suites).  The lines stand in
+; OT6_RT_MAPROW's six, packed: the n-th field row with a line is on the n-th of
+; them, at the same column, and has its own scroll (OT6_RT_SCROLL).  The flush
+; copies a line there when it changes, one job an nmi, and only with time to
+; spare, so an effect's first frame, the nmi's longest, finds the copy ready.
+;
+; What an effect has on bg3.  Its pictures never change, so which 8-pixel rows
+; each one fills is worked out once, from the rom's graphics
+; (ff6/tools/gen_effect_rows.py, ot6_effect_rows.inc), and the main loop only
+; looks up the picture it sends.  Where the effect adds bg3 to the screen behind
+; it, as the beams do, a black pixel (colour 3) adds nothing and shows what is
+; behind it: but not bg1, which it covers.  So a row that is only black there is
+; the line's unless bg1 has something on it too.
+; Once an effect has taken a row it keeps it until its bg3 animation is over
+; (Raiden has three, and keeps it to the end): a line that came and went with
+; every picture read as a fault.
 ;
 ; Who does what:
 ;   main loop  Ot6RasterTick, each tick: lays the tables out when the lines'
 ;              places have changed (OT6_RT_STATE 0), and only while hdma is not
 ;              reading them (OT6_RT_ON 0).  Ot6RasterStale asks for it.
-;              Ot6Bg3Frame_ext: which 16-pixel rows the bg3 picture about to be
-;              sent fills.
+;              Ot6Bg3Frame_ext, Ot6Bg1Frame_ext: the picture about to be sent.
 ;   nmi        Ot6RasterCopy: the lines' map.  Ot6RasterVeil, in vblank: the
 ;              division on or off.  Ot6RasterPost_ext, once the screen is on:
 ;              what the rows read, and which of them the effect takes.
 ; Not divided, so hidden as before: a monster's entry or exit (it waves the
 ; whole layer), a dialogue and the font's return after one (the glyphs are
-; gone), an effect with its own table of scrolls (hdma #2's index not 5), and
+; gone), an effect with its own table of scrolls (hdma #2's index not 5), one
+; whose bg3 picture is seen through a window (OT6_RT_W34; the lines would be
+; clipped with it), from the picture's first frame to its last, and
 ; anything while the slot window or an attack's name box is up (each has tables
 ; of its own; no attack's animation was seen to start under a name box).
 ; ------------------------------------------------------------------------------
 
-OT6_RT_VRAM     = $7c00 + 8*32 - $5400  ; a field cell -> its cell in the lines' map
+OT6_RT_MAPROW   = 24                    ; the first of the lines' six rows of $7c00
 OT6_RT_FIELD    = 151                   ; the battlefield's scanlines
 
 ; [ the lines' places changed: the tables are to be laid out again ]
@@ -142,9 +160,27 @@ RT_P6   = OT6_HUDSTAGE+10
         ora     RT_P2
         sta     OT6_RT_ROW,y
         longa
+        phx
+        tya                     ; its scroll: from the field's row down to its
+        asl                     ;   row of the lines' map
+        adc     #OT6_RT_SCROLL
+        sty     RT_P2
+        adc     RT_P2
+        sta     RT_P2           ; OT6_RT_SCROLL + 3 * the row's number
+        tax
+        tya
+        asl
+        asl
+        asl
+@maprow1:                       ; (mutant_rom.py's seam: +1 the rows' place)
+        adc     #OT6_RT_MAPROW*8-1
+        sec
+        sbc     RT_ROW          ; (8 * the field's row less 1)
+        shorta
+        sta     a:$0002,x       ; (the v scroll's low byte; the rest is 0)
+        longa
+        plx
         iny
-        lda     #OT6_RT_SCROLL
-        sta     RT_P2
         lda     #OT6_RT_MODE
         sta     RT_P3
         lda     #OT6_RT_SC
@@ -182,7 +218,7 @@ RT_P6   = OT6_HUDSTAGE+10
         sta     OT6_RT_ROWS
         lda     #$ff            ; every row is its line's
         sta     OT6_RT_SHOWN
-        lda     #$ff            ; the nmi: clear the lines' map, then each line
+        lda     #$bf            ; the nmi: clear the lines' map, then each line
         sta     OT6_RT_COPY
         lda     #$01
         cpy     #$0000
@@ -246,211 +282,142 @@ Ot6RasterBitTbl:
 
 ; ------------------------------------------------------------------------------
 
-; [ the bg3 picture about to be sent: which of its rows draw anything ]
-; jsl from UpdateBG3Thread for its `lda #$7f / sta w7e7b26+2`.  a8/i16,
-; db = $7e; w7e7b26 = the picture, 16 rows of 16 words, each a 16x16 tile
-; ($01ee an empty one).  OT6_RT_NEW gets a bit for each 8 pixels of height, for
-; the nmi that sends the picture.  A tile of nothing but clear pixels draws
-; nothing (a beam's picture is three tiles high, its first and last mostly
-; that), so the tiles are looked up in the rom, where LoadBG3AnimGfx had them
-; from: the attack's bg3 graphics (w7e6277), their list of 8x8 tiles, and each
-; tile's sixteen bytes.  Where the effect adds bg3 to the picture behind it
-; (the beams do), black adds nothing: there a tile of black and clear pixels
-; draws nothing either (colour 3, when the palette has black there; most of a
-; beam's picture is that).  The scan runs only when the picture changes.
-; The scratch is the hud builder's stage (both are the main loop's).
-; Clobbers a (b = 0); preserves x/y.
-RF_MASK = OT6_HUDSTAGE+0        ; 2 words, the mask being made
-RF_BIT  = OT6_HUDSTAGE+4        ; the row's upper half's bit
-RF_LIST = OT6_HUDSTAGE+6        ; the list of 8x8 tiles, in its bank
-RF_LAST = OT6_HUDSTAGE+8        ; the word before
-RF_AT   = OT6_HUDSTAGE+10       ; where in the picture
-RF_ROW  = OT6_HUDSTAGE+12       ; its row
-RF_TILE = OT6_HUDSTAGE+14       ; the 16x16 tile's first 8x8
-RF_ADDS = OT6_HUDSTAGE+16       ; nonzero: colour 3 is nothing
-RF_HALF = OT6_HUDSTAGE+18       ; the row's halves that draw: bit 0 upper, 1 lower
+; [ the picture about to be sent: its rows ]
+; jsl from UpdateBG3Thread and UpdateBG1Thread for their `lda #$7f / sta
+; w7e7b26+2` (w7e7b1a+2).  a8/i16, db = $7e; w7e7b26 ($7b1a) = the picture,
+; $7fe400 ($7fc400) + $200 times its number.  OT6_RT_NEW (OT6_RT_BG1) gets its
+; masks' place in Ot6Bg3Rows (Ot6Bg1Rows), + 1: 0 is no picture, OT6_RT_EVERY a
+; picture the lists do not have, or one for another quarter of the map (which
+; stays there under later ones): every row, and for the rest of the effect.  An
+; attack's graphics are looked for once (OT6_RT_DIR3, _DIR1, + 1), a picture
+; costs some fifty cycles.  The nmi clears all of these when bg3 is at rest.
+; Clobber a (b = 0); preserve x/y.
+OT6_RT_EVERY    = 1                     ; the lists' first entry
+OT6_RT_NOTHING1 = 4 + 1                 ; Ot6Bg1Rows' second: bg1's blank picture
+
 .proc Ot6Bg3Frame_ext
         .a8
         .i16
         lda     #$7f
         sta     $7b26+2
-        lda     $62c9           ; another quarter of the map?  it stays there
-        beq     :+              ;   under later pictures, and nothing here
-        lda     #$01            ;   follows it: the effect has every row
-        sta     OT6_RT_ALL
-:       longa
-        lda     $7b26
-        cmp     OT6_RT_PIC
-        bne     @scan
-        shorta0
-        rtl
-        .a16
-@scan:  phx
-        phy
-        sta     RF_AT
-        lda     $6277           ; the attack's bg3 graphics * 6
-        and     #$7fff
-        asl
-        sta     RF_LIST
-        asl
-        clc
-        adc     RF_LIST
-        tax
-        lda     f:AttackGfxProp,x       ; -------- t-------, the list's number
-        pha                             ;   in the high byte, and bit 6 of the
-        xba                             ;   low one above it: 64 bytes each
-        and     #$00ff
-        sta     RF_LIST
-        pla
-        and     #$0040
-        asl
-        asl
-        ora     RF_LIST
-        asl
-        asl
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc     #.loword(AttackTiles2bpp)
-        sta     RF_LIST
-        stz     RF_ADDS
-        lda     $7e26           ; the effect's bg3 palette, colour 3: black?
-        bne     @plain
-        lda     $8994           ; the battlefield's $2130 and $2131: bg3 and
-        and     #$c402          ;   the other screen added, whole?
-        cmp     #$0402
-        bne     @plain
-        inc     RF_ADDS
-@plain: stz     RF_MASK
-        stz     RF_MASK+2
-        stz     RF_ROW
-@row:   ldx     RF_AT           ; most rows are empty: a quick look first
-        lda     #$01ee
-        .repeat 16, i
-        cmp     f:$7f0000+2*i,x
-        bne     @some
-        .endrepeat
-        jmp     @rowend
-@some:  lda     RF_ROW          ; bits 0, 2 .. 14 of a word, then of the next
-        and     #$0007
-        asl
-        asl
-        tax
-        lda     f:Ot6HudRowBit,x
-        sta     RF_BIT
-        lda     #$01ee
-        sta     RF_LAST
-        ldy     #$0010
-        stz     RF_HALF
-        ldx     RF_AT
-@word:  lda     f:$7f0000,x
-        inx
-        inx
-        cmp     RF_LAST
-        beq     @next           ; as the one before
-        sta     RF_LAST
-        cmp     #$01ee
-        beq     @next
+        longa
         phx
-        and     #$03ff
-        sta     RF_TILE
-        jsr     @pair           ; its upper two 8x8 tiles
-        beq     :+
-        lda     #$0000
-        jsr     @mark
-:       lda     RF_TILE
-        clc
-        adc     #$0010
-        jsr     @pair           ; and its lower
-        beq     :+
-        lda     #$8000
-        jsr     @mark
-:       plx
-        lda     RF_HALF
-        cmp     #$0003
-        beq     @rowend         ; both halves draw: no need to look further
-@next:  dey
-        bne     @word
-@rowend:
-        lda     RF_AT
-        clc
-        adc     #$0020
-        sta     RF_AT
-        inc     RF_ROW
-        lda     RF_ROW
-        cmp     #$0010
-        jcc     @row
-@rowsdrawn:                     ; (mutant_rom.py's seam: +3 and +9 the stores)
-        lda     RF_MASK
+@slow:                          ; (mutant_rom.py's seam: the load)
+        lda     $62c9           ; another quarter of the map?
+        and     #$00ff
+        bne     @every
+        ldx     OT6_RT_NEW
+        cpx     #OT6_RT_EVERY
+        beq     @out
+        ldx     OT6_RT_DIR3
+        bne     @have
+        lda     $6277           ; the attack's bg3 graphics
+        and     #$7fff
+        ldx     #$0000
+@find:  cmp     f:Ot6Bg3Dir,x
+        beq     @found
+        inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        cpx     #Ot6Bg1Dir-Ot6Bg3Dir-2
+        bcc     @find
+        bra     @every
+@found: inx
+        stx     OT6_RT_DIR3
+@have:  lda     $7b26+1         ; the picture's number: its high byte less $e4,
+        and     #$00ff          ;   halved
+        sec
+        sbc     #$00e4
+        bcc     @every
+        lsr
+        cmp     f:Ot6Bg3Dir-1+4,x
+        bcs     @every
+        asl
+        asl
+        asl
+        adc     f:Ot6Bg3Dir-1+2,x
+        inc     a
+        bra     @set
+@every: lda     #OT6_RT_EVERY
+@set:
+@rowsdrawn:                     ; (mutant_rom.py's seam: +0 the store)
         sta     OT6_RT_NEW
-        lda     RF_MASK+2
-        sta     OT6_RT_NEW+2
-        lda     $7b26
-        sta     OT6_RT_PIC
-        ply
-        plx
+@out:   plx
         shorta0
         rtl
-; local: do the 8x8 tiles a and a + 1 draw anything?  (z clear: yes)
-; Clobbers a/x.
-@pair:  .a16
-        pha
-        jsr     @one
-        beq     :+
-        plx
-        lda     #$0001
-        rts
-:       pla
+.endproc
+
+.proc Ot6Bg1Frame_ext
+        .a8
+        .i16
+        lda     #$7f
+        sta     $7b1a+2
+        longa
+        lda     $6277           ; only an attack with a bg3 picture needs it
+        cmp     #$ffff
+        beq     @no
+        phx
+        lda     $62c8
+        and     #$00ff
+        bne     @every
+        ldx     OT6_RT_BG1
+        cpx     #OT6_RT_EVERY
+        beq     @out
+        ldx     OT6_RT_DIR1
+        bne     @have
+        lda     $6275           ; the attack's bg1 graphics
+        and     #$7fff
+        ldx     #$0000
+@find:  cmp     f:Ot6Bg1Dir,x
+        beq     @found
+        inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        cpx     #Ot6Bg3Rows-Ot6Bg1Dir-2
+        bcc     @find
+        bra     @every
+@found: inx
+        stx     OT6_RT_DIR1
+@have:  lda     $7b1a+1
+        and     #$00ff
+        sec
+        sbc     #$00c4
+        bcc     @every
+        lsr
+        cmp     #$000f          ; the blank picture
+        beq     @blank
+        cmp     f:Ot6Bg1Dir-1+4,x
+        bcs     @every
+        asl
+        asl
+        adc     f:Ot6Bg1Dir-1+2,x
         inc     a
-@one:   asl
-        clc
-        adc     RF_LIST
-        tax
-        lda     f:.bankbyte(AttackTiles2bpp)*$10000,x   ; the tile, and its
-        asl                     ;   two flips, shifted out
-        asl
-        asl
-        asl
-        clc
-        adc     #.loword(AttackGfx2bpp)
-        tax
-        lda     RF_ADDS
-        bne     @adds
-        lda     f:.bankbyte(AttackGfx2bpp)*$10000,x
-        .repeat 7, i
-        ora     f:.bankbyte(AttackGfx2bpp)*$10000+2+2*i,x
-        .endrepeat
-        rts
-@adds:  .repeat 8, i            ; a pixel of colour 1 or 2: the two planes
-        lda     f:.bankbyte(AttackGfx2bpp)*$10000+2*i,x ;   differ
-        xba
-        eor     f:.bankbyte(AttackGfx2bpp)*$10000+2*i,x
-        bne     @draws
-        .endrepeat
-@draws: rts
-; local: the row's half that is drawn: a = $8000 the lower of the tile's, or 0;
-; a tile upside down has them the other way round.  Clobbers a/x.
-@mark:  .a16
-        eor     RF_LAST         ; bit 15: the tile's vertical flip
-        asl                     ; carry = the picture's lower half
-        lda     #$0001
-        bcc     :+
-        inc     a
-:       tsb     RF_HALF
-        bcs     :+
-        lda     RF_BIT
-        bra     :++
-:       lda     RF_BIT
-        asl
-:       ldx     RF_ROW
-        cpx     #$0008
-        bcs     :+
-        tsb     RF_MASK
-        rts
-:       tsb     RF_MASK+2
-        rts
+        bra     @set
+@blank: lda     #OT6_RT_NOTHING1
+        bra     @set
+@every: lda     #OT6_RT_EVERY
+@set:   sta     OT6_RT_BG1
+@out:   plx
+@no:    shorta0
+        rtl
+.endproc
+
+        .include "ot6_effect_rows.inc"
+
+; [ bg3's window, with a copy kept ]
+; jsl for every `sta f:hW34SEL` of the battle's graphics code (the register can
+; not be read).  a8.  Preserves everything.
+.proc Ot6W34_ext
+        .a8
+        sta     f:hW34SEL
+        sta     f:$7e0000+OT6_RT_W34
+        rtl
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -465,18 +432,17 @@ RF_HALF = OT6_HUDSTAGE+18       ; the row's halves that draw: bit 0 upper, 1 low
         .i16
         lda     $03,s
         bne     @veil
-        lda     OT6_RT_ON       ; (and OT6_RT_ALL)
-        ora     OT6_RT_PIC
+        lda     OT6_RT_ON
+        and     #$00ff
+        ora     OT6_RT_NEW
+        ora     OT6_RT_BG1
         bne     @rest
         rts
-@rest:  stz     OT6_RT_MASK     ; bg3 is at rest: no effect has anything there
-        stz     OT6_RT_MASK+2
-        stz     OT6_RT_NEW
-        stz     OT6_RT_NEW+2
+@rest:  stz     OT6_RT_NEW      ; bg3 is at rest: no effect has anything there
         stz     OT6_RT_PIC
-        shorta
-        stz     OT6_RT_ALL
-        longa
+        stz     OT6_RT_BG1
+        stz     OT6_RT_DIR3
+        stz     OT6_RT_DIR1
 @whole: lda     OT6_RT_ON
         and     #$00ff
         bne     :+
@@ -486,6 +452,8 @@ RF_HALF = OT6_HUDSTAGE+18       ; the row's halves that draw: bit 0 upper, 1 low
         ; the next pick
         shorta
         stz     OT6_RT_ON
+        lda     OT6_RT_W34      ; bg3's window as the effect has it
+        sta     f:hW34SEL
         lda     $7b95           ; (one it has been asked for already stands)
         ora     $7b97
         bne     @asked
@@ -513,7 +481,15 @@ RF_HALF = OT6_HUDSTAGE+18       ; the row's halves that draw: bit 0 upper, 1 low
         and     #$00ff
         cmp     #$0002
         bne     @whole          ; the tables or the lines' map not ready
-        lda     $800e           ; hdma #2 on its plain table (one scroll for
+        lda     OT6_RT_SHOWN    ; an effect that has every row: nothing to show
+        and     #$0080          ;   until its bg3 animation is over, so the
+        bne     :+              ;   battlefield stays whole
+        lda     OT6_RT_PIC
+        beq     :+
+        lda     $6f3e
+        and     #$00ff
+        bne     @whole
+:       lda     $800e           ; hdma #2 on its plain table (one scroll for
         and     #$00ff          ;   the whole battlefield), and picked
         cmp     #$0085
         bne     @whole
@@ -550,15 +526,16 @@ RF_HALF = OT6_HUDSTAGE+18       ; the row's halves that draw: bit 0 upper, 1 low
         lda     OT6_BGMODE      ; the battlefield's mode on the coming frame
         and     #$07
         cmp     #$07
-@mode7:                         ; (mutant_rom.py's seam: +0 the bne)
-        bne     @out
+        bne     Ot6Mode7Out
+Ot6Mode7Body:                   ; (mutant_rom.py's seam: room for a delay)
         .repeat 6, i
         lda     $e9c4+2*i
         sta     f:hM7A+i
         lda     $e9c5+2*i
         sta     f:hM7A+i
         .endrepeat
-@out:   rtl
+Ot6Mode7Out:
+        rtl
 .endproc
 .assert hM7B = hM7A+1 && hM7C = hM7A+2 && hM7D = hM7A+3 && hM7X = hM7A+4 && hM7Y = hM7A+5, error, "mode 7's registers are in a row"
 
@@ -578,7 +555,19 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         longa
         ; what the lines' rows read: the effect's values, with bg3 in 8x8 tiles,
         ; over the other layers, and its map the lines'
+        ; (they seldom change from one frame to the next)
         lda     OT6_BGMODE
+        and     #$ffbf
+        ora     #$0008
+        cmp     OT6_RT_MODE
+        bne     @modes
+        lda     OT6_BGMODE+2
+        cmp     OT6_RT_MODE+2
+        bne     @modes
+        lda     $897d
+        cmp     OT6_RT_SC+2
+        beq     @same
+@modes: lda     OT6_BGMODE
         and     #$ffbf
         ora     #$0008
         sta     OT6_RT_MODE
@@ -590,144 +579,242 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         sta     OT6_RT_SC
         lda     $897d
         sta     OT6_RT_SC+2
-        ; what the effect has on bg3 now.  most attacks draw nothing there: then
-        ; every row is its line's, and stays so
-        lda     OT6_RT_NEW
-        ora     OT6_RT_NEW+2
-        ora     OT6_RT_MASK
-        ora     OT6_RT_MASK+2
-        bne     @drawn
-        lda     OT6_RT_ALL
+@same:
+        ; the picture the map has: the one just sent, unless the effect keeps its
+        ; pictures back (w7e60a8; then the last one stands)
+        lda     $60a8
         and     #$00ff
-        bne     @drawn
-        lda     OT6_RT_SHOWN
-        eor     #$00ff
-        and     #$00ff
-        beq     @allshown
-@drawn:
-        lda     $60a8           ; the picture kept back: the last one stands,
-        and     #$00ff          ;   and this one may come
         bne     :+
-        stz     OT6_RT_MASK
-        stz     OT6_RT_MASK+2
-:       lda     OT6_RT_NEW
-        tsb     OT6_RT_MASK
-        lda     OT6_RT_NEW+2
-        tsb     OT6_RT_MASK+2
-        jsr     Ot6RasterRows
-@allshown:
-        ; an effect seen through a window (a circle's, a blob's) sets it for
-        ; bg3 too, and it would clip the lines.  if the attack has no bg3
-        ; picture, bg3 is the lines' alone: their window is the screen's, the
-        ; masked 8 pixels on each side ($33, as the effect's end puts back)
-        lda     $6277
-        cmp     #$ffff
-        bne     @window
-        lda     OT6_RT_PIC
-        bne     @window
-        shorta
-        lda     #$33
-        sta     f:hW34SEL
-        longa
-@window:
+        lda     OT6_RT_NEW
+        sta     OT6_RT_PIC
+:       jsr     Ot6RasterRows
         shorta0
+Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
         rtl
 .endproc
 
 ; [ nmi: which rows are their lines' ]  a16/i16, db = $7e.  Clobbers a/x/y.
-; A row is the effect's on the frames its bg3 picture reaches it: the picture's
-; 8-pixel rows (OT6_RT_MASK) at the scroll hdma #2 will give it.
+; No picture, or the bg3 animation over: every row is its line's.  Else a row is
+; the effect's from the first frame its picture reaches it (above) to the
+; animation's end.  And bg3's window: the effect's while it has a picture, else
+; the screen's own ($33, the masked 8 pixels on each side), or an effect seen
+; through a circle or a blob would clip the lines.
+; The scratch is the aura's, nmi-only, and written before it is read (the aura
+; runs later in this nmi).
+OT6_RT_RAIDEN = $01ef           ; his bg3 graphics (w7e6277), no other attack's
+RR_LINE = OT6_AURAWORK+0        ; the row's first scanline
+RR_ADDS = OT6_AURAWORK+2        ; nonzero: black is clear
+RR_ONE  = OT6_AURAWORK+4        ; bg1's picture, as OT6_RT_BG1 has it; 0 none
+RR_BIT  = OT6_AURAWORK+6
+RR_Y    = OT6_AURAWORK+8
 .proc Ot6RasterRows
         .a16
         .i16
-        lda     OT6_RT_ROWS
+        lda     OT6_RT_PIC
+        beq     @clear
+        lda     $6f3e           ; the bg3 thread's (wAnimThread, $0510): over?
+        and     #$00ff
+        bne     @busy
+        lda     $6277           ; not for Raiden, whose bg3 has three animations
+        cmp     #OT6_RT_RAIDEN  ;   one after another: to the effect's end
+        beq     @busy
+@clear: ; most frames of most attacks: nothing to do
+        lda     OT6_RT_SHOWN
+        ora     #$ff00
+        inc     a
+        bne     @some
+        lda     OT6_RT_W34
+        eor     #$0033
+        and     #$00ff
+        bne     @some
+        rts
+@some:  jsr     @rows
+@free:  jsr     @shown
+        beq     :+
+        jsr     Ot6RasterShow
+:       dey
+        bpl     @free
+        sep     #$20
+        .a8
+        lda     #$33
+        sta     f:hW34SEL
+        rep     #$20
+        .a16
+        rts
+@rows:  lda     OT6_RT_ROWS
         and     #$00ff
         dec     a
         tay                     ; the row's number, last to first
-        lda     $4af5           ; scrolled to the map's right half, which is
-        and     #$01ff          ;   empty (where a picture goes when it ends)?
+        rts
+@busy:  jsr     @rows
+        sep     #$20
+        .a8
+        lda     OT6_RT_W34
+        sta     f:hW34SEL
+        cmp     #$33
+        rep     #$20
+        .a16
+        bne     @all            ; the picture is seen through a window
+        lda     OT6_RT_PIC
+        cmp     #OT6_RT_EVERY
+        bne     @which
+@all:   jsr     Ot6RasterHide
+        dey
+        bpl     @all
+        jmp     @done
+@which: lda     $4af5           ; scrolled to the map's right half, which is
+        and     #$01ff          ;   empty?  nothing of it shows now
         cmp     #$0100
-        bne     @row
-        stz     OT6_RT_MASK
-        stz     OT6_RT_MASK+2
-@row:   lda     OT6_RT_ALL
+        jeq     @done
+        ; does the effect add bg3 to the screen behind, whole, with the
+        ; background and the sprites on it, and is colour 3 black?
+        stz     RR_ADDS
+        lda     $7e26
+        bne     @plain
+        lda     $8994           ; the battlefield's $2130 and $2131
+        and     #$c402
+        cmp     #$0402
+        bne     @plain
+        lda     $898e           ; and $212d
+        and     #$0012
+        cmp     #$0012
+        bne     @plain
+        inc     RR_ADDS
+        ; then bg1 counts: its picture, or every row when that is not known (the
+        ; picture kept back, the target itself on it, a scroll of its own)
+        lda     $60a7
+        ora     $627d
+        and     #$0080
+        bne     @any1
+        lda     $60a7
         and     #$00ff
-        bne     @effect         ; the effect has them all
-        lda     OT6_RT_MASK
-        ora     OT6_RT_MASK+2
-        beq     @line           ; nothing drawn
+        bne     @any1
+        lda     $800c
+        and     #$007f
+        cmp     #$0003
+        bne     @any1
+        lda     $64b4           ; (scrolled away: nothing)
+        and     #$01ff
+        eor     #$0100
+        beq     :+
+        lda     OT6_RT_BG1
+:       bra     @set1
+@any1:  lda     #OT6_RT_EVERY
+@set1:  sta     RR_ONE
+@plain:
+@row:
+@sticky:                        ; (mutant_rom.py's seam: +0 the jsr and its bne)
+        jsr     @shown
+        bne     @next           ; the effect's already
         lda     OT6_RT_ROW,y
         and     #$00f0
         lsr
         clc
-        adc     #OT6_FIELD_TOP*8        ; the row's first scanline shown
+        adc     #OT6_FIELD_TOP*8
+        sta     RR_LINE
         clc
         adc     $4af5+2
         pha
-        jsr     @bit
+        jsr     @three
         pla
-        bcs     @effect
+        bcs     @hide
         clc
         adc     #$0007
-        jsr     @bit
-        bcs     @effect
-@line:  tyx                     ; the row is its line's
-        lda     f:Ot6RasterBitTbl8,x
-        bit     OT6_RT_SHOWN
-        bne     @next           ; as it was
+        jsr     @three
+        bcc     @next
+@hide:  jsr     Ot6RasterHide
+@next:  dey
+        bpl     @row
+@done:  lda     OT6_RT_ROWS     ; has it every row now?  (bit 7, for the veil)
+        and     #$00ff
+        tax
+        lda     f:Ot6RasterMaskTbl,x
+        and     OT6_RT_SHOWN
+        and     #$003f
+        bne     :+
         sep     #$20
         .a8
-        tsb     OT6_RT_SHOWN
-        rep     #$20
-        .a16
-        jsr     Ot6RasterSpan
-        jsr     Ot6RasterShow
-        bra     @next
-@effect:
-        tyx
-        lda     f:Ot6RasterBitTbl8,x
-        bit     OT6_RT_SHOWN
-        beq     @next
-        sep     #$20
-        .a8
+@allgone:                       ; (mutant_rom.py's seam: +1 the bit)
+        lda     #$80
         trb     OT6_RT_SHOWN
         rep     #$20
         .a16
-        jsr     Ot6RasterSpan
-        lda     #$4af5
-        sta     OT6_RT2+1,x
-        lda     #OT6_BGMODE
-        sta     OT6_RT3+1,x
-        lda     #$897b
-        sta     OT6_RT6+1,x
-@next:  dey
-        bpl     @row
+:       rts
+; local: z set = row y is its line's.  Clobbers a/x.
+@shown: .a16
+        tyx
+        lda     f:Ot6RasterBitTbl8,x
+        and     OT6_RT_SHOWN
+        and     #$00ff
+        eor     f:Ot6RasterBitTbl8,x
+        and     #$00ff
         rts
-; local: a = a line of the 512-pixel map: carry set if the picture draws in its
-; 8-pixel row.  Clobbers a/x.
-@bit:   and     #$01ff
-        cmp     #$0100
-        bcs     @no             ; the map's lower half: empty
-        lsr
-        lsr
-        and     #$003e          ; the row * 2
-        cmp     #$0020
-        bcs     @low
+; local: a = a line of bg3's 512-pixel map: carry set if the picture there is in
+; the row's way.  Clobbers a/x.
+@three: .a16
+        jsr     @place
+        bcs     @no
+        adc     OT6_RT_PIC
         tax
-        lda     f:Ot6HudRowBit,x
-        and     OT6_RT_MASK
+        lda     f:Ot6Bg3Rows-1,x        ; colours 1 and 2
+        and     RR_BIT
+        bne     @yes
+        lda     f:Ot6Bg3Rows-1+4,x      ; any
+        and     RR_BIT
         beq     @no
-        sec
-        rts
-@low:   and     #$001e
+        lda     RR_ADDS
+        beq     @yes
+        ; only black: is there anything of bg1 under it, in the row?
+@bg1:                           ; (mutant_rom.py's seam: +3 the beq)
+        lda     RR_ONE
+        beq     @no
+        cmp     #OT6_RT_EVERY
+        beq     @yes
+        lda     RR_LINE         ; (bg1 stands a scanline lower than its scroll
+        clc                     ;   says: one more above)
+        adc     $64b6
+        dec     a
+        pha
+        jsr     @one
+        pla
+        bcs     @yes
+        clc
+        adc     #$0008
+@one:   .a16
+        jsr     @place
+        bcs     @no
+        adc     RR_ONE
         tax
-        lda     f:Ot6HudRowBit,x
-        and     OT6_RT_MASK+2
+        lda     f:Ot6Bg1Rows-1,x
+        and     RR_BIT
         beq     @no
-        sec
+@yes:   sec
         rts
 @no:    clc
         rts
+; local: a = a line of a 512-pixel map -> RR_BIT its 8-pixel row's bit, a = 0 or
+; 2, the mask's word, carry clear; carry set in the map's empty lower half.
+; Clobbers x.
+@place: .a16
+        and     #$01ff
+        cmp     #$0100
+        bcs     @below
+        lsr
+        lsr
+        and     #$003e          ; the row * 2
+        pha
+        and     #$001e
+        tax
+        lda     f:Ot6HudRowBit,x
+        sta     RR_BIT
+        pla
+        lsr
+        lsr
+        lsr
+        lsr
+        and     #$0002
+        clc
+@below: rts
 .endproc
 
 ; [ a row's span ]  y = the row's number -> x = the span's offset.  a16,
@@ -744,15 +831,47 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         rts
 .endproc
 
-; [ a row's span is its line's ]  x = the span's offset.  a16, db = $7e.
-; Clobbers a.
+; [ row y is its line's; or the effect's ]  a16/i16, db = $7e.  Clobber a/x.
 .proc Ot6RasterShow
         .a16
-        lda     #OT6_RT_SCROLL
+        .i16
+        tyx
+        lda     f:Ot6RasterBitTbl8,x
+        sep     #$20
+        .a8
+        ora     #$80
+        tsb     OT6_RT_SHOWN
+        rep     #$20
+        .a16
+        jsr     Ot6RasterSpan
+        tya
+        sta     RR_Y
+        asl
+        adc     RR_Y
+        adc     #OT6_RT_SCROLL  ; + 3 * the row's number
         sta     OT6_RT2+1,x
         lda     #OT6_RT_MODE
         sta     OT6_RT3+1,x
         lda     #OT6_RT_SC
+        sta     OT6_RT6+1,x
+        rts
+.endproc
+.proc Ot6RasterHide
+        .a16
+        .i16
+        tyx
+        lda     f:Ot6RasterBitTbl8,x
+        sep     #$20
+        .a8
+        trb     OT6_RT_SHOWN
+        rep     #$20
+        .a16
+        jsr     Ot6RasterSpan
+        lda     #$4af5
+        sta     OT6_RT2+1,x
+        lda     #OT6_BGMODE
+        sta     OT6_RT3+1,x
+        lda     #$897b
         sta     OT6_RT6+1,x
         rts
 .endproc
@@ -763,6 +882,9 @@ Ot6HudRowBit:
         .endrepeat
 Ot6RasterBitTbl8:
         .byte   $01,$02,$04,$08,$10,$20,0
+; so many rows -> their bits
+Ot6RasterMaskTbl:
+        .byte   $00,$01,$03,$07,$0f,$1f,$3f,0
 
 ; ------------------------------------------------------------------------------
 
@@ -771,25 +893,24 @@ Ot6RasterBlank:
         .byte   $01
 
 ; [ nmi: one job on the lines' map ]
-; from the flush's end.  a8/i16, db = 0, d = 0, vmainc $80.  OT6_RT_COPY: bits 6
-; and 7, the map's rows to be cleared, half of them each; bits 0-5, the slot's
-; line to be copied.  One a nmi, with vblank to spare (the caller's test: each
-; is at most three scanlines).  Clobbers a/x/y.
+; from the flush's end.  a8/i16, db = 0, d = 0, vmainc $80.  OT6_RT_COPY: bit 7,
+; the map's six rows to be cleared; bits 0-5, the slot's line to be copied.  One
+; a nmi, with vblank to spare (the caller's test: each is at most three
+; scanlines), and none while the rows are to be laid out again.  Clobbers a/x/y.
 .proc Ot6RasterCopy
         .a8
         .i16
-        lda     f:$7e0000+OT6_RT_COPY
-        bpl     @half
+        lda     f:$7e0000+OT6_RT_STATE
+        bne     :+
+        rts
+:       lda     f:$7e0000+OT6_RT_COPY
+        bpl     @slot
         and     #$7f
-        ldx     #$5400+OT6_FIELD_TOP*32+OT6_RT_VRAM
-        bra     @clear
-@half:  bit     #$40
-        beq     @slot
-        and     #$3f
-        ldx     #$5400+(OT6_FIELD_TOP+7)*32+OT6_RT_VRAM
-@clear: sta     f:$7e0000+OT6_RT_COPY
+        sta     f:$7e0000+OT6_RT_COPY
+@maprow2:                       ; (+2)
+        ldx     #$7c00+OT6_RT_MAPROW*32
         stx     hVMADDL
-        ldx     #7*32*2
+        ldx     #6*32*2
         stx     hDMA7::SIZE
         ldx     #.loword(Ot6RasterBlank)
         stx     hDMA7::ADDR
@@ -813,8 +934,9 @@ Ot6RasterBlank:
         sta     f:$7e0000+OT6_RT_COPY
         bne     :+
         lda     f:$7e0000+OT6_RT_STATE
-        beq     :+              ; (to be laid out again)
-        lda     #$02            ; the last one: the lines can be shown
+        cmp     #$01
+        bne     :+
+        inc     a               ; the last one: the lines can be shown
         sta     f:$7e0000+OT6_RT_STATE
 :       lda     f:$7e0000+OT6_MARKCELL,x
         phb
@@ -835,11 +957,46 @@ Ot6RasterBlank:
         lda     f:Ot6LineBaseTbl,x
         tax
         lda     OT6_SHADOW,x
-        beq     @none           ; no line
-        dec     a
-        dec     a
+        jeq     @none           ; no line
+        phy
+        pha                     ; [1,s] its anchor
+        sec
+        sbc     OT6_MAPBASE
+        lsr                     ; its field row from the first, in the high
+        and     #$01f0          ;   nibble, as OT6_RT_ROW has it
+        sec
+        sbc     #OT6_FIELD_TOP*16
+        ldy     #$0000
+@row:   pha                     ; which of the rows laid out?
+        eor     OT6_RT_ROW,y
+        and     #$00f0
+        beq     @have
+        pla
+        iny
+        cpy     #$0006
+        bcc     @row
+        pla                     ; none (the state would be 0): nothing to copy
+        ply
+        bra     @none
+@have:  pla
+        tya
         clc
-        adc     #OT6_RT_VRAM
+@maprow3:                       ; (+1)
+        adc     #OT6_RT_MAPROW
+        asl
+        asl
+        asl
+        asl
+        asl
+        adc     #$7c00-2        ; (carry 0) its row, less the mark and the lead
+        tay
+        pla                     ; and the anchor's column
+        and     #$001f
+        phy
+        clc
+        adc     $01,s
+        ply
+        ply                     ; the slot's offset again
         sta     f:hVMADDL
         phx
         lda     $03,s
@@ -859,16 +1016,17 @@ Ot6RasterBlank:
         sta     f:hVMDATAL
         lda     OT6_SHADOW+12,x
         sta     f:hVMDATAL
-        lda     OT6_LINEW,y     ; a wide line's other cells
+        txa                     ; a wide line's other cells, at the width it was
+        asl                     ;   placed with (the builder may want more: that
+        tax                     ;   has its place, and its copy, to come)
+@copywide:                      ; (mutant_rom.py's seam: the load)
+        lda     OT6_WIDE,x
+        beq     @none
         sec
         sbc     #OT6_LINE_MIN
         beq     @none
-        bcc     @none
         lsr
         tay
-        txa
-        asl
-        tax
 :       lda     OT6_WIDECELLS+OT6_LINE_MIN,x
         sta     f:hVMDATAL
         inx
