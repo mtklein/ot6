@@ -937,10 +937,17 @@ MUTANTS = {
     "gilone": ("Ot6CoinTotal..Ot6PurseHolds/bd9d3e=a900ea", None, None),
     "gilwide": ("Ot6GilLine..Ot6NeedLine/c91027=c9ffff", None, None),
     "breakname": ("Ot6RuneName+210=ffffffffffff", None, None),
-    # #589, L+R runs (battle_runboost): the press that leaves both held acts as
-    # it would alone; it does nothing, and the first one's move stands
+    # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
+    # both held as a window opens count as a press; a pair is never a run; a run
+    # after 3 frames; any first press is the pair's; target select keeps the
+    # pair; the nmi does not end a pair at its let-go
     "runraise": ("@lrboth=eaea", None, None),
-    "runkeep": ("@lrback=a900ea", None, None),
+    "runopen": ("@lropen=80", None, None),
+    "runkeep": ("@lrtime+1=ff @lrtime+8=ff", None, None),
+    "runsoon": ("@lrtime+1=02 @lrtime+8=02", None, None),
+    "runfar": ("@lrjoin+1=ff", None, None),
+    "runstale": ("@lrexit=eaeaea", None, None),
+    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1422,8 +1429,13 @@ for tag, t, mutant, want in (
         ("listwords_gilone", "battle_listwords", "gilone", "RULE gil: Coin Toss at level"),
         ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
         ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
-        ("runboost_runraise", "battle_runboost", "runraise", "RULE open:"),
-        ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, R first"),
+        ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
+        ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),
+        ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, L first"),
+        ("runboost_runsoon", "battle_runboost", "runsoon", "RULE roll:"),
+        ("runboost_runfar", "battle_runboost", "runfar", "RULE long:"),
+        ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
+        ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

@@ -1626,12 +1626,26 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ; confirm, so a buzz here would fire on ordinary play and teach the
 ; player that a legal boost had been rejected.
 ;
-; L and R together run (escape_set, btlgfx: both held).  A run moves no point:
-; the press that makes both held does nothing of its own and takes back what
-; the first of the two did (OT6_LRMOVE), so the boost stands as it did before
-; the hands went down, whichever button landed first and whether they landed
-; on one tick, on two, or before the window opened.  No press waits to see
-; what follows it: L or R alone acts on its own tick.
+; L and R held together run (escape_set, btlgfx), and a run moves no point.
+; No press waits to find out which it is: each acts on its own read, also with
+; the other button down, so a roll from one to the other, or taps of one with
+; the other kept down, move what they say.  When both have stayed down
+; OT6_RUN_FRAMES frames the pair was a run, and the points go back to what
+; they were before it: before the first press when the second joined it
+; within OT6_RUN_JOIN frames, else before the second (a first press that
+; stood alone longer was made for its own sake).  Both landing on one read, or
+; both held as a window opens, move nothing.
+;
+; The two times, from typing (Dhakal et al., "Observations on Typing from 136
+; Million Keystrokes", CHI 2018): rolled keys overlap by 30 ms on average and
+; 100 at most (6 frames), and a press lasts 80-150 ms (9 frames), the longest
+; overlap of a tap under a button kept down.  15 frames, a quarter second, is
+; past both.  Fast typists' two hands strike 109 ms apart (SD 18); 8 frames,
+; 133 ms, takes two presses meant as one for a pair.
+; Frames are counted in the nmi (Ot6LrFrames): the loop's reads are late or
+; missing while the battle is busy.
+OT6_RUN_FRAMES = 15
+OT6_RUN_JOIN   = 8
 
 .proc Ot6Boost
         .a8
@@ -1641,7 +1655,14 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; edge-detect L/R from the held-buttons byte
         lda     $0a
         and     #$30            ; held L/R bits
-        sta     OT6_LASTLR+1    ; scratch: held ($57d3)
+        ldy     OT6_LRSHUT      ; (with OT6_LRSHUT+1, always 0)
+        beq     @read
+        stz     OT6_LRSHUT      ; the window has just opened
+        cmp     #$30
+@lropen:                        ; (mutant_rom.py's seam: the branch)
+        bne     @read
+        sta     OT6_LASTLR      ; both held already: no press of this window's
+@read:  sta     OT6_LASTLR+1    ; scratch: held ($57d3)
         eor     OT6_LASTLR      ; changed since last frame
         and     OT6_LASTLR+1    ; & held = newly pressed
         pha
@@ -1667,7 +1688,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         jsr     Ot6CommittedSlot
         bcc     :+
         pla
-        stz     OT6_LRMOVE      ; (an action's boost is no longer L+R's)
+        stz     OT6_LRPAIR      ; (a press not taken here starts no pair)
         rts                     ; committed: display only
         ; ...and a latched slot spin is committed the same way: the first
         ; reel press latched the spin's tier (Ot6SlotRig -> OT6_SLOTTIER)
@@ -1681,6 +1702,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     $7b92           ; reel-1 press latch: the spin has begun
         beq     :+
         pla
+        stz     OT6_LRPAIR
         rts                     ; latched spin: display only, silently
 :       pla
         ; #555: at the target select of an action picked from a list (a
@@ -1702,7 +1724,9 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     OT6_MENU_RETURN ; the state it returns to: the picking list
         cmp     #$05            ;   ($05, the command window: no list)
         beq     @free
-        pla
+@lrexit:                        ; (mutant_rom.py's seam: the store)
+        stz     OT6_LRPAIR      ; the boost is the list's: no pair starts or
+        pla                     ;   ends here
         and     #$30
         beq     @held           ; no L/R edge
         lda     OT6_MENU_FLAGS  ; the pick's targeting flags
@@ -1712,15 +1736,94 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         inc     $95             ; error buzz: the boost is the list's
 @held:  rts
 @free:  lda     $01,s
-        beq     @none           ; no L/R edge
-        lda     OT6_LASTLR+1
-        cmp     #$30            ; a press that leaves both held: a run
+        beq     @still          ; no L/R edge
+        cmp     #$30
 @lrboth:                        ; (mutant_rom.py's seam: the branch)
-        beq     @run
-        stz     OT6_LRMOVE      ; L or R alone: noted if it moves the boost
-        lda     $62ca
+        beq     @both           ; both on one read: a run, and no point moves
+        lda     OT6_LASTLR+1
+        cmp     #$30
+        beq     @join
+        lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRBACK      ; L or R alone: perhaps a pair's first
+        lda     #$01
+        sta     OT6_LRPAIR
+@press: tya
         sta     OT6_LRWHO
         pla
+        phy
+        jsr     @act            ; the press, as ever
+        ply
+        lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRLEFT
+        rts
+; the second of the two goes down: back to before the first if the two are one
+; gesture, the same character's and nothing else between them, else to here
+@join:  lda     OT6_LRPAIR
+        cmp     #$01
+        bne     @here
+        tya
+        cmp     OT6_LRWHO
+        bne     @here
+        lda     OT6_BOOST_REVEALED,y
+        cmp     OT6_LRLEFT
+        bne     @here
+        lda     $01,s
+        bit     #$10
+        bne     :+
+        lda     OT6_RHELD       ; R was first
+        sec
+        sbc     OT6_LHELD
+        bra     @gap
+:       lda     OT6_LHELD       ; L was
+        sec
+        sbc     OT6_RHELD
+@gap:   bcc     @here
+@lrjoin:                        ; (mutant_rom.py's seam: +1 the time)
+        cmp     #OT6_RUN_JOIN+1
+        bcc     :+
+@here:  lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRBACK
+:       lda     #$02
+        sta     OT6_LRPAIR
+        bra     @press
+@both:  pla
+        stz     OT6_LRPAIR
+        rts
+; no press: has a pair stayed down long enough to be a run?  The points are
+; its character's, whoever's window is up now, unless the action is committed
+; or something else has moved them since.
+@still: pla
+        lda     OT6_LRPAIR
+        cmp     #$02
+        bne     @out
+@lrtime:                        ; (mutant_rom.py's seam: +1 and +8 the time)
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_RHELD
+        bcs     @out
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_LHELD
+        bcs     @out
+        stz     OT6_LRPAIR
+        lda     OT6_LRWHO
+        longa
+        and     #$0006
+        tay
+        shorta0
+        tya
+        lsr
+        jsr     Ot6CommittedSlot
+        bcs     @out
+        lda     OT6_BOOST_REVEALED,y
+        cmp     OT6_LRLEFT
+        bne     @out
+        cmp     OT6_LRBACK
+        beq     @out
+        lda     OT6_LRBACK
+        sta     OT6_BOOST_REVEALED,y
+        inc     $94             ; cursor click, as L's
+        jmp     @refold
+@out:   rts
+@act:
         bit     #$10            ; R: boost up
         beq     @tryl
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
@@ -1735,36 +1838,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         bcs     @deny           ;   action under the cursor at that boost
 @store: sta     OT6_BOOST_REVEALED,y
         inc     $6281           ; ching (spc $2c): boost committed
-        inc     OT6_LRMOVE
         bra     @refold
-; both held: the first one's move is taken back, if this is still the
-; character it was made for
-@run:   pla
-        cmp     #$30            ; both landed on this tick: the last move was
-        beq     @both           ;   some earlier press's, and stands
-@lrback:                        ; (mutant_rom.py's seam: the load)
-        lda     OT6_LRMOVE
-        beq     @held
-        stz     OT6_LRMOVE
-        pha
-        lda     OT6_LRWHO
-        cmp     $62ca
-        bne     @other
-        lda     OT6_BOOST_REVEALED,y
-        sec
-        sbc     $01,s           ; raised: one down; lowered ($ff): one up
-        cmp     #$04            ; (the boost moved by something else since:
-        bcs     @other          ;   never under 0 or over 3)
-        sta     OT6_BOOST_REVEALED,y
-        pla
-        inc     $94             ; cursor click, as L's
-        bra     @refold
-@other: pla
-        rts
-@both:  stz     OT6_LRMOVE
-        rts
-@none:  pla
-        rts
 @deny:  inc     $95             ; error buzz: at cap or out of bp
         bra     @show
 @tryl:  bit     #$20            ; L: boost down
@@ -1774,7 +1848,6 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         dec     a
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
-        dec     OT6_LRMOVE
 @refold:
         lda     $3018,y         ; #580: an ally's own R or L shows the boost
         trb     OT6_GIFTLATE    ;   as it stands, a gift still landing or not
@@ -1802,8 +1875,51 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         tya                     ; the boosting character's entity offset
         jsl     Ot6RecheckMagic
 @show:  rts                     ; display is Ot6PipStage's job
-@off:   stz     OT6_LRMOVE
+@off:   stz     OT6_LRPAIR
+        lda     #$01
+        sta     OT6_LRSHUT
         rts
+.endproc
+
+; [ how long L and R have been down, in frames ]
+; jsr from Ot6FramePost_ext, in the nmi: OT6_RHELD and OT6_LHELD, up to 255,
+; from the buttons the nmi before this one read.  A let-go ends what Ot6Boost
+; keeps of a pair here, not at the loop's next read, which can come after
+; another press.  The nmi only clears OT6_LRPAIR.  a8, db=$7e.  Clobbers A.
+.proc Ot6LrFrames
+        .a8
+        lda     $0a
+        and     #$30
+        bne     :+
+        stz     OT6_RHELD
+        stz     OT6_LHELD
+@lrgone:                        ; (mutant_rom.py's seams: the two stores)
+        stz     OT6_LRPAIR      ; neither is down: no first, no pair
+        rts
+:       cmp     #$30
+        beq     @both
+        bit     #$10
+        beq     @l
+        stz     OT6_LHELD
+        bra     @one
+@l:     stz     OT6_RHELD
+@one:   pha
+        lda     OT6_LRPAIR
+        cmp     #$02
+        bne     @kept
+@lrone: stz     OT6_LRPAIR      ; one of the pair let go
+@kept:  pla
+@both:  bit     #$10
+        beq     :+
+        inc     OT6_RHELD
+        bne     :+
+        dec     OT6_RHELD
+:       bit     #$20
+        beq     :+
+        inc     OT6_LHELD
+        bne     :+
+        dec     OT6_LHELD
+:       rts
 .endproc
 
 ; [ is there room for this pending boost? ]  in: A = the pending wanted, y =

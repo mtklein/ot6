@@ -216,6 +216,17 @@ local function walk()
   close()
   open(ce, MAGIC, 0x0E)
   rule("mp", priceLine():sub(4), " MP ", "the Magic list after a gil row")
+  -- the price bytes every Magic and Lore cell can hand the side window, the empty ones too, against the gil marks
+  local top, empty = 0, 0
+  for s = 0, 3 do
+    for c = 0, 78 do
+      local at = 0x208E + s * 0x13C + c * 4
+      top = math.max(top, H.readByte(at + 3))
+      if H.readByte(at) == 0xFF then empty = math.max(empty, H.readByte(at + 3)) end
+    end
+  end
+  H.log(string.format("[listwords] the highest price byte in the Magic and Lore lists $%02X, in an empty cell $%02X", top, empty))
+  H.assertEq(top < 0xFE, true, "no Magic or Lore cell's price byte is a gil row's mark ($FE, $FF)")
   H.screenshot("listwords_magic")
   close()
 end

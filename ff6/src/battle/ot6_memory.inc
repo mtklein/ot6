@@ -937,14 +937,24 @@ OT6_BOXMAIN          := OT6_BGMODE+5
 ; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
 ; price line for Coin Toss, then Hired Help, seven words each, made as the row
 ; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
-; (Ot6NeedLine).  OT6_LRMOVE: what the last L or R alone did to the pending
-; boost ($01 raised it, $ff lowered it, 0 nothing), and OT6_LRWHO the slot it
-; did it to, for Ot6Boost's L+R; OT6_LRMOVE is cleared by InitBP.
+; (Ot6NeedLine).
+; L and R (Ot6Boost): OT6_RHELD and OT6_LHELD, the frames each has been down
+; (written by the nmi alone, Ot6LrFrames).  OT6_LRPAIR: 1 one went down alone
+; and is down still, 2 the other joined it (the nmi clears it at a let-go),
+; else 0, and then the three after it mean nothing: OT6_LRBACK the points a
+; run goes back to, OT6_LRLEFT what the last press left, OT6_LRWHO the
+; character (entity offset).  OT6_LRSHUT (a word, the high byte 0): no window
+; was open at the loop's last read.  InitBP sets all but the last press's two.
 OT6_GILLINE_LEN      = 14
-OT6_GILLINE          := $f100   ; 28 bytes
-OT6_LRMOVE           := OT6_GILLINE+2*OT6_GILLINE_LEN
-OT6_LRWHO            := OT6_LRMOVE+1
+OT6_GILLINE          := $f0fa   ; 28 bytes
+OT6_RHELD            := OT6_GILLINE+2*OT6_GILLINE_LEN
+OT6_LHELD            := OT6_RHELD+1
+OT6_LRPAIR           := OT6_RHELD+2
+OT6_LRBACK           := OT6_RHELD+3
+OT6_LRLEFT           := OT6_RHELD+4
+OT6_LRWHO            := OT6_RHELD+5
+OT6_LRSHUT           := OT6_RHELD+6
 .assert OT6_GILLINE >= OT6_BOXMAIN + 1, error, "the gil lines must follow the name box's bytes"
-.assert OT6_LRWHO + 1 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
+.assert OT6_LRSHUT + 2 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

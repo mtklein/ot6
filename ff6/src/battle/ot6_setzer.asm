@@ -391,8 +391,8 @@ OT6_HIRE_RATE      = 50         ; Hired Help
 ; jsr from Ot6SetzerRowGrey.  in: the gil in the 16-bit accumulator (B:A),
 ; Y = the row's wItemList offset, a8/i16, db=$7e.  Preserves the accumulator,
 ; X and Y.
-OT6_NEED_COIN  = $fe            ; w7e6178 on a gil row: no MP price comes near
-OT6_NEED_HIRE  = $ff            ;   (99, and Phoenix's 110)
+OT6_NEED_COIN  = $fe            ; w7e6178 on a gil row: above every MP price (the
+OT6_NEED_HIRE  = $ff            ;   highest is Phoenix's 110; an empty cell's is 0)
 .assert OT6_NEED_HIRE - OT6_NEED_COIN = OT6_SETZER_HIRE - OT6_SETZER_COIN, error, "the gil marks must follow the rows' ids"
 
 ; one digit: A = what is left, X = the cell; [1,s] = what a zero draws
