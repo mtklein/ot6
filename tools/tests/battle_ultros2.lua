@@ -221,7 +221,7 @@ H.run({ maxFrames = 150000 }, {
     tag = "ultros2", species = ULTROS2, write = WRITE,
     line = 0x62, move = { cmd = 0x0C, atk = 0xA3 }, turns = 1, glows = 1,
     arm = "idle", aim = true,
-    bossHp = 1500,
+    bossHp = 1500, outsideHp = 9000,      -- (two Fights land on him Broken there, doubled: one killed him at 1,500, shift 5)
     -- his first turn taken (his greeting), his tally of turns still under his first slot move's
     partway = function(W)
       return #W.turns >= 1 and H.readByte(0x3EB3) <= 1
