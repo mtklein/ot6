@@ -9083,46 +9083,7 @@ local activeSlots = M.activeSlots
 -- one shield per matched axis (Ot6ClassChip, Ot6Chip; ot6_break.asm);
 -- a hit that matches both is counted once, so the model only ever
 -- under-promises.
--- M.gaugeGuards(slot): (#561, wt/v058-bosses2) the monster slots whose bodies guard this one's last shield now, or nil: the ROM's
--- Ot6GuardTbl (species, then its guards' slots as a mask) read as Ot6Guarded reads it: every guard stands ($3A75) and none is
--- Broken.  Inferno's arms are the one row
-function M.gaugeGuards(slot)
-  local ok, tbl = pcall(function() return M.sym("Ot6GuardTbl") end)
-  if not ok or not tbl then return nil end
-  tbl = tbl & 0x3FFFFF
-  local sp = M.readWord(0x57C0 + slot * 2)
-  while M.readRomWord(tbl) ~= 0xFFFF do
-    if M.readRomWord(tbl) == sp then
-      local mask, out = M.readRomByte(tbl + 2), {}
-      if M.readByte(0x3A75) & mask ~= mask then return nil end
-      for s = 0, 5 do
-        if mask & (1 << s) ~= 0 then
-          if M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 then return nil end
-          out[#out + 1] = s
-        end
-      end
-      return out
-    end
-    tbl = tbl + 3
-  end
-  return nil
-end
--- M.returnClock(slot): the longest if_monster_timer ($FC $0B n) in the turn script of the body in this slot, 0 for none: how long an
--- arm that comes back on its own clock stays away
-function M.returnClock(slot)
-  local sp = M.readWord(0x57C0 + slot * 2)
-  if sp >= 0x180 then return 0 end
-  local ai, x, best = M.sym("AIScript") & 0x3FFFFF, M.readRomWord((M.sym("AIScriptPtrs") & 0x3FFFFF) + sp * 2), 0
-  for _ = 1, 400 do
-    local op = M.readRomByte(ai + x)
-    if op == 0xFF then break end
-    if op == 0xFC and M.readRomByte(ai + x + 1) == 0x0B then best = math.max(best, M.readRomByte(ai + x + 2)) end
-    x = x + (op < 0xF0 and 1 or (M.AI_OP_LEN[op] or 1))
-  end
-  return best
-end
 local function hitChips(slot, class, elem)
-  if M.readByte(BATTLE.SH_CUR + slot * 2) == 1 and M.gaugeGuards(slot) then return 0 end
   if class ~= 0 and (M.readByte(BATTLE.RV_CLASS + slot * 2) & class) ~= 0 then
     return 1
   end
@@ -10823,34 +10784,53 @@ end
 -- formation's own scripts (#189), else nil (the engine's default cursor).
 function Driver:focusList()
   if self.opts.focus then return self.opts.focus end
-  -- a body the kill order names whose partners guard its last shield (Inferno, #561: the game says "Its arms guard its last
-  -- shield!" and "Break or fell an arm first!"): while they do, a member whose Fight takes one of its other shields goes on taking
-  -- them, and the rest go for the guard that stays away longest once it falls (its script's own clock, if_monster_timer: Striker's
-  -- 40 counts to Rough's 20); once one is Broken or down, everyone for the body.  opts.guardIgnore: the player who never reads it
-  -- (a lab's)
-  if self.parts and not self.opts.guardIgnore then
-    for _, e in ipairs(M.focusSlots(self.parts.focus)) do
-      local g = monAlive(e.slot) and M.gaugeGuards(e.slot)
-      -- (a member who can take one of its other shields takes it)
-      local actor = M.readByte(0x62CA)
-      if g and actor < 4 and fightChips(actor, e.slot, 0) > 0 then g = nil end
-      if g then
-        table.sort(g, function(x, y)
-          local cx, cy = M.returnClock(x), M.returnClock(y)
-          if cx ~= cy then return cx > cy end
-          return x < y
-        end)
-        local f = {}
-        for _, s in ipairs(g) do f[#f + 1] = { slot = s, mask = 1 << s } end
-        f[#f + 1] = { slot = e.slot, mask = 1 << e.slot }
-        return f
-      end
-    end
-  end
-  if self.parts then return self.parts.focus end
+  if self.parts then return self:armFocus() or self.parts.focus end
   -- the last-stand focus holds while a counted counter body stands beside
   -- a plain one (readLastStand, lastStandFocus)
   if self.lastStand then return self:lastStandFocus() end
+  return nil
+end
+
+-- Inferno's arms (#561, the ROM's Ot6ArmTbl: an arm's break takes shields off its body): while the body has a gauge to lose, a member
+-- whose hands hold a class key to an arm and none to the body goes for the unbroken arm with the fewest shields left; a member who
+-- keys the body, and everyone once it is Broken, goes for the body.  The keys are the species' rows, as an experienced player knows
+-- them.  nil: the plain kill order.  opts.armIgnore: the player who never looks at the arms (a lab's)
+function Driver:armFocus()
+  if self.opts.armIgnore then return nil end
+  local ok, tbl = pcall(function() return M.sym("Ot6ArmTbl") end)
+  local actor = M.readByte(0x62CA)
+  if not ok or not tbl or actor > 3 then return nil end
+  tbl = tbl & 0x3FFFFF
+  local ch = M.readByte(BATTLE.BCHID + actor * 2)
+  local function keys(slot)
+    local row = M.speciesClassRow(M.readWord(M.FORMATION + slot * 2))
+    for o = 0x1F, 0x20 do
+      local h = M.readByte(0x1600 + 37 * ch + o)
+      if (o == 0x1F or M.isWeapon(h)) and M.handClass(ch, h) & row ~= 0 and not M.absorbedHand(slot, h) then return true end
+    end
+    return false
+  end
+  for _, e in ipairs(M.focusSlots(self.parts.focus)) do
+    local sp, arms = M.readWord(M.FORMATION + e.slot * 2), {}
+    if monAlive(e.slot) and M.readByte(BATTLE.BRK_TICKS + e.slot * 2) == 0 and M.readByte(BATTLE.SH_CUR + e.slot * 2) > 0 then
+      local r = tbl
+      while M.readRomWord(r) ~= 0xFFFF do
+        for s = 0, 5 do
+          if M.readRomWord(r + 2) == sp and M.readWord(M.FORMATION + s * 2) == M.readRomWord(r) and monAlive(s)
+             and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0 and keys(s) then arms[#arms + 1] = s end
+        end
+        r = r + 5
+      end
+      if #arms > 0 and not keys(e.slot) then
+        table.sort(arms, function(x, y)
+          local sx, sy = M.readByte(BATTLE.SH_CUR + x * 2), M.readByte(BATTLE.SH_CUR + y * 2)
+          if sx ~= sy then return sx < sy end
+          return x < y
+        end)
+        return { { slot = arms[1], mask = 1 << arms[1] }, { slot = e.slot, mask = 1 << e.slot } }
+      end
+    end
+  end
   return nil
 end
 

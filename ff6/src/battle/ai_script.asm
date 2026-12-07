@@ -5009,16 +5009,7 @@ Ot6FuseN128:                    ; the fuse is lit here (Ot6FuseTbl's row)
 ; ------------------------------------------------------------------------------
 
 ; inferno
-; OT6 (bosses-wor.md block 24, #561): its arms guard the engine (Ot6GuardTbl, ot6_break.asm: while Rough and Striker both stand
-; unbroken nothing takes its last shield).  Its first turn says so, "Its arms guard its last shield!" (battle dialogue $AA), with
-; the attack its rotation opens with.  The rest is vanilla's, and so are the arms' scripts.
 AIScript::_268:
-        if_monster_switch_clr 1         ; ot6: once
-                set_monster_switch 1
-                dlg $aa
-; Its arms guard its last shield!
-                attack BOLT_2, ATOMIC_RAY, ATOMIC_RAY
-                end_if
         if_battle_timer 30
         if_monsters_alive {MONSTER_1, MONSTER_2, MONSTER_4}
                 attack DELTA_HIT

@@ -124,11 +124,6 @@ OT6_BREAK_SPELL = $0c
         bne     @out            ; Broken: nothing more to take
         lda     OT6_SHIELD_CUR,y
         beq     @out            ; shieldless
-        cmp     #$01
-        bne     :+
-        jsr     Ot6Guarded      ; #561: its arms keep its last shield on
-        bcs     @out            ;   (Inferno), and the message says so
-:
         jsr     Ot6Hold         ; #539: the gauge shows the take with its hit
         lda     OT6_SHIELD_CUR,y
         dec     a

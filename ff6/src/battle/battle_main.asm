@@ -8529,6 +8529,7 @@ ExecAttack:
         shorta
         jsr     UpdateStatus
         jsr     CheckWeaponMagic
+        jsl     Ot6ArmFell              ; ot6 #561: the blow that fells Inferno's arm breaks it
         lda     $3401
         cmp     #$ff
         beq     @3262       ; branch if there is no battle message

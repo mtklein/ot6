@@ -451,7 +451,7 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | "Blue Dragon eyes your Haste!" with its own Slow -> Rippler. **Built** | 6 |
 | 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | stays vanilla: "KatanaSoul's power up!" | 6 |
 | 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | stays vanilla: WallChange -> the matching tier-3 spell | 6 |
-| 24 | Inferno, Striker, Rough | The arms guard the engine: its last shield cannot be taken until one is Broken or down; they regrow on a clock | none; "Its arms guard its last shield!" once. **Built** | 4 (arms 2) |
+| 24 | Inferno, Striker, Rough | An arm broken or felled takes two shields off the engine with it; the arms regrow on a clock | none; "Inferno's arm gives way!" at the break. **Built** | 6 (arms 3) |
 | 25 | Atma | The charge the party arms: thirteen blows and he stops to gather light for two turns, then Ultima | "Unknown light surrounded Atma!" (vanilla) -> Ultima. **Built** | 10 -> 12 |
 | 26 | Gold Drgn | Fights wind it, spells do not: five Fights and it stores energy for two turns | "Gold Dragon begins to store energy!" (vanilla) -> Bolt 3 on all. **Built** | 6 -> 8 |
 | 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; says "Skull Dragon lives on magic pwr!" and falls at 0 MP. **Built** | 6 |
@@ -476,9 +476,9 @@ the two apart, or with a proposal where nothing does.
 | a status marks the victim, the payoff comes next turn | Tentacles (Slow -> Seize), Poltrgeist (Stop -> Blaster), Doom (Targetting -> Demon Rage), the second SrBehemoth (Sleep -> four attacks) | What the payoff is: a hostage, an execution, a single heavy blow, a flurry. **Flag: the Tentacles and the Poltrgeist are the closest pair in the game** (a status, then a move that removes the member). The Tentacles' answer is to break the holder; the Poltrgeist's is to cure Stop or break him. If that is too close, the Poltrgeist's hook becomes its Fire 3 answer to every hit (few, large actions). |
 | a body the party must not hit beside one it must | Whelk (WoB), Presenter (the tomb's chest), Chadarnook's goddess | The Presenter is the Whelk on purpose. Chadarnook's hook is the window (four actions), not the mistake. |
 | WallChange | Number 024 (WoB), MagiMaster, Master Pug | What turns the wall: 024 its own turns, MagiMaster the party's hits, the Master Pug a clock, with its spell as the tell. |
-| parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. The proposal gives it Octopath's guarding adds instead. The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
+| parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. What sets it apart now is that an arm broken or felled takes the body's shields (block 24). The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
 | a self-buff phase | Umaro (Green Cherry), KatanaSoul (power up), Doom (aura): the last two set the same three statuses, Image, Reflect, Haste (`ai_script.asm:5801-5803`, :5908-5910) | Umaro's is the telegraph and can be denied; KatanaSoul's is a clock to beat; Doom's is the door to his real hook. |
-| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** The Stooges' fight is the trio's jobs; Inferno's becomes its guarding arms (7.1). |
+| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** The Stooges' fight is the trio's jobs; Inferno's is its arms, whose breaks count against the body (block 24). |
 | a reviver | Curley (Life 2), the Girl (Life 2 when alone), the Magic (Life 3) | The Stooges' is a kill order among three equals; the Girl's is one small body beside one large. Close in shape, and far apart in the game. |
 | a member leaves the battle | Chupon's Sneeze (WoB), Phunbaba's BabaBreath | Sneeze cannot be stopped; BabaBreath can, by the break (block 4). |
 | Condemned | Nerapa (WoB, once, under a clock), Skull Drgn, the Sleep | The Skull Dragon's hook is the bar's fourth beat, not the count. |
@@ -2032,8 +2032,8 @@ Levels at Guardian's save: TERRA 63, CELES 58, CYAN 55, SHADOW 56, RELM
 
 Party 3 (`wor_kt_inferno.log:2607`). Formation 484, event battle 114.
 
-**Built.** Inferno 4, spear and ranged; Striker 2, dagger and katana;
-Rough 2, katana and blunt (`ot6_hud.asm`; 6, 3 and 3 before the guard). A triangle of
+**Built.** Inferno 6, spear and ranged; Striker 3, dagger and katana;
+Rough 3, katana and blunt (2026-11-24: party 3's points and SABIN's blows, battle_rejoin_inferno) (`ot6_hud.asm`). A triangle of
 elements: Inferno weak to bolt and drinking fire, Striker weak to fire
 and drinking ice, Rough weak to ice and drinking bolt.
 
@@ -2055,66 +2055,67 @@ flagged in 2.1. And the line's party never looked at the arms: it broke the
 body and killed it with both at full HP.
 
 **What it gets, and built** (section 7.1; `battle_inferno`,
-`battle_infernotake`): **the arms guard the engine.** While Striker and Rough
-both stand unbroken, nothing takes Inferno's last shield, so it cannot be
-Broken. Break either arm, or fell it, and the last shield can be taken until
-that arm recovers or comes back. Inferno's first turn says "Its arms guard its
-last shield!" (battle dialogue `$AA`), and a hit that would have broken it
-says "Break or fell an arm first!" (battle message `$4C`). No announced move.
-`Ot6Guarded` and `Ot6GuardTbl` (`ot6_break.asm`); every take that would be the
-last asks it: element and class hits, Filch, the Break spell, Bum Rush, Break
-Blade, Cleave. Stays verbatim: the arms' clocks, Delta Hit, Giga Volt, Bolt 3
-and Meteor once an arm is down, TekBarrier; damage.
+`battle_infernotake`): **an arm takes shields with it.** The break of
+Striker or Rough, or the blow that fells one unbroken, takes two shields off
+Inferno, with "Inferno's arm gives way!" (battle message `$4C`). Its count
+falls with the hit on the arm (`Ot6ArmShown`), before the line comes up. The
+last one breaks Inferno by the normal rules. A blade that is no key to the body is a key to an arm, so the members
+who could only hit Inferno's HP now have a way to its gauge. Everything else is
+vanilla's and v0.57's: the scripts, the clocks, 6, 3 and 3 shields, damage.
 
-**The exact rule, and what the labs threw out.**
-
-- *One arm is enough.* Both arms down at once lasts under 640 frames, two or
-  three actions; nobody would break four shields in it.
-- *A Broken arm guards nothing.* A break lasts 2,159 frames, longer than
-  either arm stays away (640 and 1,280), and a Broken arm draws no Bolt 3 or
-  Meteor. Leaving it Broken is the better play, and a player can find it.
-- *The last shield, not all of them.* The first cut shut the whole gauge. The
-  one member whose weapon opens Inferno then wasted every hit until an arm was
-  down, and at 6, 3 and 3 shields a party that read the guard won 7 of 15 keys
-  where one that ignored it won 13. Now keyed hits count from the first turn,
-  and the party splits: a spear for the body, blades for the arms.
-- *Nobody is stuck.* Nothing about damage changed, so a party that never
-  downs an arm can still kill it through its shields.
+- *The break and the fall, once between them.* The blow that fells an arm with
+  shields left breaks it (`Ot6ArmFell`), and an arm broken first and felled
+  after has paid. With the break alone, CYAN's blade, which can slay an arm
+  outright, took the arm and the pay with it, and left only Bolt 3 and Meteor,
+  vanilla's answer to a fallen arm.
+- *Once a break, with nothing to remember.* `Ot6ArmGives` is asked where every
+  break passes (`Ot6HitBroke`), and a Broken arm cannot be broken again until
+  it recovers, or falls and comes back.
+- *Nothing from a body that cannot pay.* Inferno Broken, fallen, absent or at
+  0 HP: no shield, no line. The count stops at 0.
 
 **The labs** (party 3 at the factory's save: CYAN 55, SHADOW 55, SABIN 40,
-GOGO 46; 15 distinct keys an arm, 30 where two runs of the same rule are
-pooled). "The line's gear" has a Ribbon on SHADOW, a Thunder Shield and Gaia
-Gear on GOGO (he drinks bolt and earth) and Force Armor on CYAN. "Plain gear"
-has none of them: nobody absorbs, nulls or halves anything, and nobody but
-GOGO is guarded against Petrify.
+GOGO 46). "The line's gear" has a Ribbon on SHADOW, a Thunder Shield and Gaia
+Gear on GOGO and Force Armor on CYAN; "plain" has none of them, and nobody
+absorbs, nulls or halves anything. The walk onto the trigger reaches 15 battle
+keys and no more, so each was fought four times: the party's first command at
+once, and 330, 370 and 410 frames after the open. Sixty fights an arm, on 15
+keys:
 
-| arm | gear | won | median frames | members who fell |
+| arm | gear | won | fell | Inferno broken in |
 |---|---|---|---|---|
-| before: no guard, 6/3/3 | the line's | 12 of 15 | 9,157 | 21 |
-| before | plain | 14 of 15 | 7,053 | 16 |
-| the whole gauge shut, 6/3/3, read | the line's | 7 of 15 (Rough first), 11 of 15 (Striker first) | 15,648; 16,206 | 56; 37 |
-| the whole gauge shut, 3/2/2, read | the line's | 14 of 15 | 9,211 | 17 |
-| the whole gauge shut, 3/2/2, read | plain | 7 of 15 | 11,111 | 36 |
-| **the last shield, 4/2/2, read** | the line's | 26 of 30 | 10,077; 10,296 | 53 |
-| **the last shield, 4/2/2, read** | plain | 19 of 30 | 7,691; 7,140 | 47 |
-| the last shield, 4/2/2, the arms ignored | the line's | 12 of 15 | 14,690 | 34 |
-| the last shield, 4/2/2, the arms ignored | plain | 3 of 15 | 10,431 | 41 |
+| v0.57's fight | the line's | 58 of 60 | 90 | 26 of 60 |
+| **break or fall, going for the arms** | the line's | 58 of 60 | 65 | 55 of 60 |
+| **break or fall, the arms ignored** | the line's | 58 of 60 | 87 | 29 of 60 |
+| the break alone, going for the arms | the line's | 56 of 60 | 66 | 54 of 60 |
+| the break alone, the arms ignored | the line's | 58 of 60 | 90 | 29 of 60 |
+| v0.57's fight | plain | 39 of 60 | 105 | 35 of 60 |
+| **break or fall, going for the arms** | plain | 55 of 60 | 59 | 55 of 60 |
+| **break or fall, the arms ignored** | plain | 41 of 60 | 105 | 37 of 60 |
+| the break alone, going for the arms | plain | 51 of 60 | 64 | 52 of 60 |
+| the break alone, the arms ignored | plain | 39 of 60 | 105 | 35 of 60 |
 
-So reading it pays, in time with good gear and in wins without it; the line's
-party wins as often as before; and **a party in plain gear loses more than it
-did** (19 of 30 against 14 of 15). The longer fight brings Delta Hit, which
-turns a member to stone: somebody was stone in each of the five plain losses
-on the shipped ROM. A Ribbon or a Soft in time is the answer, and the factory's
-save point is a few steps away. Fewer shields did not help (3/1/1 6 of 15,
-2/2/2 8, 2/1/1 7, with the whole gauge shut), nor did taking Bolt 3 and Meteor
-away until both arms are down (8 of 15), so vanilla's answer stays. The labs'
-driver rarely raises the fallen, so a person should do better than these
-numbers. (`build/attempts/wt/v058-bosses2/inferno/lab/`.)
+So the party that goes for the arms does at least as well as before in either
+gear and breaks Inferno in most fights, not half of them; the one that ignores
+them meets much the same fight. On the first fight of each key alone (command
+at once) ignoring the arms in plain gear won 13 of 15 to v0.57's 14, with 20
+falls to 16; over all sixty it is level. The first break of Inferno comes at
+frame 4,657 in the median, not 6,495 (plain: 4,653, not 5,383).
 
-**What the screen could still use** (the shield line is wt/v058-hud's): while
-the guard stands, the last shield drawn as a closed one, for instance the
-emblem in grey or a small lock in the mark's cell. The two messages carry the
-rule without it.
+**Two shields.** Under the break-alone rule, one fight a key, going for the
+arms: one shield won 14 of 15 with 16 falls (plain 15 and 10), two 15 and 9 (15
+and 10), three 15 and 8 (15 and 7). Two and three both do; at three the two
+arms are the whole gauge and Inferno's own keys count for nothing.
+(`build/attempts/wt/v058-bosses2/inferno2/lab/`.)
+
+**Tried first and dropped: the arms guard the engine.** While both arms stood
+unbroken nothing could take Inferno's shields, or, in a second version, its
+last one. It was a tax. With the last shield guarded and 4, 2 and 2 shields, a
+party that read it won 26 of 30 in the line's gear and 19 of 30 in plain; one
+that ignored it won 12 of 15 and 3 of 15. The longer fight brought Delta Hit
+and its stone. Neither fewer shields nor a milder answer to a fallen arm mended
+it. A trick should pay the player who reads it and leave the others where they
+were. (`build/attempts/wt/v058-bosses2/inferno/lab/`; the code is 659cfd76a's.)
 
 **Break story.** SABIN's spear and SHADOW's throws (Ranged) key Inferno; CYAN's
 katana keys both arms (SABIN's claws did until they became Dagger,
@@ -2125,7 +2126,7 @@ healed Inferno"
 **On the line.** Won in 8,579 ticks, no death; Inferno broken at 6,145
 with 11,113 of 30,800 HP; the arms' gauges never reached 0
 (`wor_kt_inferno.log:1985`, :2607). Over draws: 11 or 12 of 12 (section
-6). All before the guard.
+6). All before its arms counted.
 
 ### 25. Atma — the tower's north
 
@@ -2682,7 +2683,7 @@ key, before and after.
 | E (**built**, block 13) | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
 | G (**built**, block 21) | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | its Slow announces Rippler; its shields by lab | `battle_bluedrgn` |
-| H (**built**, blocks 24 and 27) | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_infernotake`, `battle_skulldrgn` |
+| H (**built**, blocks 24 and 27) | Inferno, Skull Drgn (Guardian stays vanilla) | the arms whose breaks count; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_infernotake`, `battle_skulldrgn` |
 | I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
 | J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |
 | K | the CzarDragon, if wanted | section 6 | `battle_czardragon` |
@@ -2717,7 +2718,7 @@ Dying attacks stay as vanilla has them, also when the boss dies Broken
 | Dream Stooges | `if_monsters_alive {1, 2, 3} / attack DELTA_HIT`, `if_monsters_dead MONSTER_2 / attack LIFE_2`, `dlg $5b` "Larry ran away" and `dlg $64` "Larry came back": a kill order among three jobs | stays vanilla |
 | Wrexsoul | `attack ZINGER`: he hides in a member and only that member's fall brings him out | stays vanilla |
 | Blue Drgn | `attack SLOW` on itself, then `attack RIPPLER` on a Hasted member: a trade of statuses. Both in one turn, so the player sees a Slow and a lost Haste and not the trade | a turn between the two |
-| Inferno | `if_monsters_dead MONSTER_4 / if_monster_timer 20 / restore_monsters MONSTER_4`: arms that grow back. Number 128 is that fight already, and the Delta Hit block is the Stooges' own | the arms guard the engine (block 24) |
+| Inferno | `if_monsters_dead MONSTER_4 / if_monster_timer 20 / restore_monsters MONSTER_4`: arms that grow back. Number 128 is that fight already, and the Delta Hit block is the Stooges' own | an arm broken or felled takes two of its shields (block 24) |
 | Skull Drgn | Three rolls of three and `attack DISASTER`. No trick a player could name, but a lost line, `$75` "Skull Dragon lives on magic pwr!", 1,999 MP and the flag "dies at 0 MP" | its line, and the MP fight it describes |
 | Guardian | `dlg $7e` "Ran Ultros's battle program!" and its three sisters, each ending in that boss's finisher | stays vanilla |
 | Doom | `dlg $88` "Doom's aura is shaking!", then ForceField every 20 counts: the elements close one by one; Targetting marks whom he hits next | stays vanilla |
@@ -2731,7 +2732,7 @@ Dying attacks stay as vanilla has them, also when the boss dies Broken
 Five fights get one thing each. No two are alike: a wizard who can be
 drained in secret (MagiMaster), a dragon that says it can be drained (Skull
 Drgn), a fall and then a quake (Dirt Drgn), a theft to interrupt (Blue
-Drgn), a last shield behind two guards (Inferno).
+Drgn), two arms whose breaks count (Inferno).
 
 **MagiMaster.** Most of the owner's design is in the game already, unseen.
 Vanilla gives his record the flag "dies when MP runs out" (`monster_prop.dat`
@@ -2797,7 +2798,8 @@ Each can be answered in a sentence.
    as the lanes have them?**
 10. **Hooks that need new code, borrowed from Octopath:** the growing
     gauge (Storm Drgn) and the guarding arms (Inferno). Welcome, or
-    should every hook be vanilla's?
+    should every hook be vanilla's? (The guarding arms were tried and
+    dropped: block 24.)
 11. **Hidon: is GrandTrain a fuse the player is meant to leave alone,**
     so STRAGO learns it? **Moot:** Hidon stays vanilla (7.1).
 12. **The CzarDragon:** wanted? If so, where does it wait, and what does
