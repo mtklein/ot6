@@ -1909,12 +1909,13 @@ OT6_RUN_JOIN   = 8
         cmp     OT6_LRHEAD
         bne     :+
         rts                     ; nothing pressed
-:       inc     OT6_LRTAIL
-        longa
+:       longa
         and     #$0007
         tax
         shorta0
         lda     OT6_LRQ,x
+        inc     OT6_LRTAIL      ; (read first: the nmi may fill the cell now)
+        sta     OT6_LRNOW
         pha                     ; [$01,s] the press
         and     #$0c
         cmp     #OT6_LR_RUN
@@ -1963,6 +1964,8 @@ OT6_RUN_JOIN   = 8
         bne     @next
         cmp     OT6_LRBACK
         beq     @next
+        jsr     @picked
+        bcs     @next
         lda     OT6_LRBACK
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click, as L's
@@ -1984,13 +1987,40 @@ OT6_RUN_JOIN   = 8
         jsr     Ot6CommittedSlot
 :       ply
         rts
-; Z clear: y is not the character whose window is up
-@theirs:
+; carry set: y's window is at the target select of a row picked from a list.
+; The boost is the one the list showed as the row was picked (#555), so a press
+; still waiting then moves nothing.  Keeps A.
+@picked:
+        pha
         tya
         lsr
         eor     $62ca
         and     #$03
+        bne     @open
+        lda     $7bc2
+        cmp     #$38
+        bne     @open
+        lda     OT6_MENU_RETURN
+        cmp     #$05
+        beq     @open
+        pla
+@lrpick:                        ; (mutant_rom.py's seam: the carry)
+        sec
         rts
+@open:  pla
+        clc
+        rts
+; Z clear: the press is priced by no row: no list was up as it was made, or
+; another character's window is up now
+@theirs:
+        lda     OT6_LRNOW
+@lrcmd:                         ; (mutant_rom.py's seam: the branch)
+        bmi     @bare
+        tya
+        lsr
+        eor     $62ca
+        and     #$03
+@bare:  rts
 @act:
         bit     #$10            ; R: boost up
         beq     @tryl
@@ -2013,7 +2043,9 @@ OT6_RUN_JOIN   = 8
 :       pla
         jsl     Ot6RaiseUnpaid  ; #555: nor past what the MP pays for the
         bcs     @deny           ;   action under the cursor at that boost
-@store: sta     OT6_BOOST_REVEALED,y
+@store: jsr     @picked
+        bcs     @show
+        sta     OT6_BOOST_REVEALED,y
         inc     $6281           ; ching (spc $2c): boost committed
         bra     @refold
 @deny:  inc     $95             ; error buzz: at cap or out of bp
@@ -2023,6 +2055,8 @@ OT6_RUN_JOIN   = 8
         lda     OT6_BOOST_REVEALED,y
         beq     @show
         dec     a
+        jsr     @picked
+        bcs     @show
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
 @refold:
@@ -2073,6 +2107,7 @@ OT6_LR_ALONE    = $00
 OT6_LR_NEAR     = $04
 OT6_LR_FAR      = $08
 OT6_LR_RUN      = $0c
+OT6_LR_BARE     = $80
 .proc Ot6LrFrames
         .a8
         .i16
@@ -2229,13 +2264,21 @@ OT6_LR_RUN      = $0c
         lda     $62ca
         and     #$03
         ora     $01,s
+        sta     $01,s
+        jsr     Ot6ListUp
+        bcs     :+
+        lda     #OT6_LR_BARE    ; made with no list up: R stands whatever the
+        ora     $01,s           ;   row under the cursor when it is taken
         sta     $01,s           ; the press, whole
+:
         lda     OT6_LRHEAD
         sec
         sbc     OT6_LRTAIL
 @lrroom:                        ; (mutant_rom.py's seam: +1 the room)
         cmp     #$08
-        bcs     @done           ; (full)
+        bcc     :+
+        jmp     @done           ; (full)
+:
         phx
         lda     OT6_LRHEAD
         longa
@@ -2248,6 +2291,29 @@ OT6_LR_RUN      = $0c
 @lrlatch:                       ; (mutant_rom.py's seam: the count)
         inc     OT6_LRHEAD
         jmp     @done
+.endproc
+
+; [ is a list up whose rows price R (Ot6RowNoBoost, Ot6RaiseUnpaid)? ]
+; a8, db=$7e.  out: carry set = yes.  Clobbers A.
+.proc Ot6ListUp
+        .a8
+        lda     $7bc2
+        cmp     #$0a            ; Item
+        beq     @yes
+        cmp     #$0e            ; Magic
+        beq     @yes
+        cmp     #$16            ; Summon
+        beq     @yes
+        cmp     #$1b            ; Lore
+        beq     @yes
+        cmp     #$21            ; Dance
+        beq     @yes
+        cmp     #$2a            ; MagiTek
+        beq     @yes
+        cmp     #$30            ; the kits
+        beq     @yes
+        clc
+@yes:   rts                     ; (a compare that met left the carry set)
 .endproc
 
 ; [ is there room for this pending boost? ]  in: A = the pending wanted, y =
@@ -2835,8 +2901,8 @@ Ot6PipRowAddr:
 ; $17/$18, three frames a row) is the exception (#579): it is kept as a fresh
 ; request for the browse state the scroll returns to, so the rows that were
 ; not re-drawn do not keep the old boost's names and greys.  One raised
-; mid-open ($0d, $1f, $2e) is dropped: the open stages every row from live
-; data itself.
+; mid-open ($0d, $1f, $2e, and $01 while the window rises) is kept the same
+; way: the open stages each row once, and may have staged it before the boost.
 ;
 ; Where a row goes (#579): the window's lines are a ring of five that a
 ; scroll walks one line on ($7afd: the line above the window's first; 4 at
@@ -2865,10 +2931,19 @@ Ot6PipRowAddr:
         beq     @hold           ;   request waits the three frames out
         cmp     #$18
         beq     @hold
-        cmp     #$38            ; target select: for the list a B goes back to
+        cmp     #$01            ; a window on its way up: its rows may be drawn
+        beq     @rising         ;   already, and a press from the command window
+        cmp     #$0d            ;   can be taken after its A
+        beq     @rising
+        cmp     #$1f
+        beq     @rising
+        cmp     #$2e
+        bne     @jdrop
+@rising:
+        lda     f:$7e0000+OT6_RESTAGE
 @lrstage:                       ; (mutant_rom.py's seam: the branch)
-        beq     @hold           ;   (a press made there, taken after its A)
-        jmp     @drop
+        bmi     @idle           ; kept, as made, for the list that comes
+@jdrop: jmp     @drop
 @hold:  lda     f:$7e0000+OT6_RESTAGE
         bmi     @idle           ; not started: keep it as it is
         stz     $7ba5           ; started: hand the shared byte back, and

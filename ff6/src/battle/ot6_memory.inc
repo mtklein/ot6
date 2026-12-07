@@ -241,6 +241,7 @@ OT6_FUSEPOLL         := OT6_RVPEND_CLS + 1
 ; glyph|attr words.  CUR/PREV cleared by InitBP's extended shadow clear.
 ; (#589) the wallet's cur/prev, $ed5d-$ed60, and its fifth cell, $ed69, went to
 ; L and R (Ot6LrFrames, Ot6Boost; the rest at OT6_RHELD)
+OT6_LRNOW            := OT6_LASTLR+1    ; the press being taken (main loop only)
 OT6_LRPAIR           := $ed5d   ; 1: one went down alone and is down still, 2:
                                 ;   the other joined it, else 0 (nmi only)
 OT6_LRHEAD           := $ed5e   ; presses queued (nmi only), and
@@ -1030,7 +1031,7 @@ OT6_RT_PIC           := OT6_RT_NEW+2            ; word
 ; (Ot6NeedLine).
 ; L and R: OT6_RHELD and OT6_LHELD, the frames each has been down, and OT6_LRQ,
 ; eight presses the main loop has yet to take (Ot6LrFrames writes all three, in
-; the nmi; a press is %00RL kkss, ss the slot, kk OT6_LR_ALONE...).
+; the nmi; a press is %b0LR kkss, ss the slot, kk OT6_LR_ALONE..., b no list up).
 OT6_GILLINE_LEN      = 14
 OT6_GILLINE          := $f0fa   ; 28 bytes
 OT6_RHELD            := OT6_GILLINE+2*OT6_GILLINE_LEN

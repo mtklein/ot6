@@ -1763,19 +1763,6 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         rtl
 .endproc
 
-; [ the menu state L and R are judged by ]
-; $7bc2, but at a target select the list it was picked from (or $05, the command
-; window): a press made on the list can be taken a few frames after its A.
-; a8.  out: A.  Preserves X and Y.
-.proc Ot6ListState
-        .a8
-        lda     $7bc2
-        cmp     #$38
-        bne     :+
-        lda     OT6_MENU_RETURN
-:       rts
-.endproc
-
 ; [ the row under an open list's cursor has no boost reward ]
 ;
 ; #463.  jsl from Ot6Boost's R arm: R does not raise a boost on a row that
@@ -1822,7 +1809,7 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         and     #$0003
         tax                     ; x = the character slot
         shorta0
-        jsr     Ot6ListState
+        lda     $7bc2
         cmp     #$0e
         jeq     @magic
         cmp     #$0a
@@ -2022,7 +2009,7 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         and     #$0003
         tay                     ; y = the slot, for the cursor bytes
         shorta0
-        jsr     Ot6ListState
+        lda     $7bc2
         cmp     #$0e
         beq     @lmagic
         cmp     #$1b

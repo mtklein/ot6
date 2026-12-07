@@ -7,7 +7,8 @@
 -- and ended between two of its passes was lost.  They are found in the nmi now
 -- (Ot6LrFrames), as the Control Pad's are, and wait for the loop in order.
 --
--- Two fights: the game's first (battle_entry) and one in the Kolts cave.  With
+-- Two fights: the game's first (battle_entry) and one in the Kolts cave (and, for
+-- SETZER's and CELES's lists, one in Darill's Tomb).  With
 -- a command window open, the first enemy action that leaves the loop a gap of
 -- GAP frames is replayed from a snapshot of the machine at its start, once for
 -- each case.  The pad is real; the points are OT6_BOOST_REVEALED.
@@ -18,25 +19,30 @@
 --     1 and 3 points: what those presses make in that order;
 --   RULE hand: R, then X to the next window, inside the gap: the point is his
 --     who was asked, and the next has none;
---   RULE list: R on a Tool and A inside the gap (the press was the list's): the
---     point is raised if the Tool can be paid for with it, refused if not, and
---     the list a B goes back to has the new price;
+--   RULE pick: a press on a list and A on the row inside the gap: the boost is
+--     the one the list showed as the row was picked (#555), there and after B: R
+--     and L on a Tool, R on Fire, R on Coin Toss with a purse for one toss, and L
+--     on Jackpot and Break Blade at three points;
+--   RULE before: R on the command window and A inside the gap, so that it is
+--     taken as or after the list opens: one point, whatever the Tool costs with
+--     it, and the list shows it (the Tool's price, Fire as Fire 2);
 --   RULE aim: R tapped at that Tool's target select inside the gap: nothing;
 --   RULE late: the loop has not come round (staged: Ot6Boost skipped) when the
 --     action is confirmed, or the window is taken away: the tap is gone;
 --   RULE shut: R tapped with no window up, or while the battle is paused:
 --     nothing, then or after; tapped just before the pause: one point;
 --   RULE fresh: presses left in memory by another battle are not this one's.
--- SYNTHETIC (declared writes): BP held at 3 and MP at 500 (RULE list: the
--- Tool's price less one), HP of both sides kept up, the points a case starts
+-- SYNTHETIC (declared writes): BP held at 3 and MP at 500 (RULE before: also the
+-- Tool's raised price less one), the purse (RULE pick), HP of both sides kept up, the points a case starts
 -- from, battle time kept running under an open list, the menu queue byte of a
 -- window taken away, the queue's bytes before the battle (RULE fresh), and the
 -- cpu's pc (Ot6Boost skipped).
 -- Mutants (configure.py), each red at its own rule: lrlatch (no press is kept) at
 -- RULE tap, lrsingle (one is) at RULE two, lrlate (a committed action's press
--- counts) at RULE late, lrpause (the pause is not asked) at RULE shut, lrlist (a
--- press from a list is priced by no row) at RULE list, lrstage (that list is
--- not drawn again) at RULE list.
+-- counts) at RULE late, lrpause (the pause is not asked) at RULE shut, lrpick (a
+-- press waiting as a row is picked counts) at RULE pick, lrcmd (one from the
+-- command window is priced by the list's row) and lrstage (the list keeps the
+-- rows it drew first) at RULE before.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
 local EDGAR, TOOLS = 0x04, 0x09
@@ -248,16 +254,16 @@ local function part(tag)
   load(blob)
 end
 
-local function lists()
-  local s
-  for q = 0, 3 do if H.readByte(0x3ED8 + q * 2) == EDGAR then s = q end end
-  H.assertEq(s ~= nil, true, "EDGAR is seated (kolts_cave)")
+local function seatOf(c) for q = 0, 3 do if H.readByte(0x3ED8 + q * 2) == c then return q end end end
+-- bring up slot s's command window (cmd nil) or the list of its command
+local function bring(s, cmd, rest)
   local row
-  for r = 0, 3 do if H.readByte(0x202E + s * 12 + r * 3) == TOOLS then row = r end end
-  local function list() return H.readByte(MENU) ~= 0 and st() == 0x30 and (H.readByte(ACTOR) & 3) == s end
-  for _ = 1, 2000 do
-    if list() then break end
+  for r = 0, 3 do if H.readByte(0x202E + s * 12 + r * 3) == cmd then row = r end end
+  H.assertEq(s ~= nil and (cmd == nil or row ~= nil), true, string.format("control: slot %s has the command", tostring(s)))
+  local function up(x) return H.readByte(MENU) ~= 0 and st() == x and (H.readByte(ACTOR) & 3) == s end
+  for _ = 1, 4000 do
     local x = st()
+    if up(rest) then break end
     if H.readByte(MENU) == 0 or x == 0x01 then frame({})
     elseif (H.readByte(ACTOR) & 3) ~= s then press(x == 0x05 and "x" or "b")
     elseif x == 0x05 then
@@ -265,38 +271,138 @@ local function lists()
       press(c == row and "a" or c < row and "down" or "up")
     else press("b") end
   end
-  H.assertEq(list(), true, "control: the Tools list is up")
-  idle(20)
-  local tool = H.readByte(0x4005 + (H.readByte(0x895F + s) + H.readByte(0x8967 + s)) * 3)
-  local base = H.abilityCost(tool)
-  local dear = H.toolPrice(s, base, 1, tool)
-  H.log(string.format("[lrtap] the Tool $%02X: %d MP, %d with a point", tool, base, dear))
-  local blob, at = busy(list, "the Tools list open")
-  for _, rich in ipairs({ true, false }) do
-    load(blob)
-    setPend(s, 0)
-    mp = rich and 500 or dear - 1
-    idle(at + 1); hold("r", 2); hold("a", 3)
-    for _ = 1, 60 do if st() == 0x38 then break end frame({}) end
-    local there = st()
-    idle(30)
-    local p = pend(s)
-    press("b"); idle(30)
-    rule("list", string.format("state %02X, %d, then %s MP", there, p, tostring(H.kitSideNeed())), string.format(
-      "state 38, %d, then %d MP", rich and 1 or 0, rich and dear or base), string.format("R then A on the Tool in the gap "
-      .. "with %d MP: the points at its target select, and the list's price after B", mp))
+  H.assertEq(up(rest), true, "control: the window is up")
+  idle(16)
+  return row, function() return up(rest) end
+end
+local function kitId(s) return H.readByte(0x4005 + (H.readByte(0x895F + s) + H.readByte(0x8967 + s)) * 3) end
+local function kitTo(s, id)
+  for _ = 1, 12 do
+    if kitId(s) == id then idle(6); return end
+    local at
+    for k = 0, 7 do if H.readByte(0x4005 + k * 3) == id then at = k end end
+    H.assertEq(at ~= nil, true, string.format("control: the list has $%02X", id))
+    press(H.readByte(0x895F + s) + H.readByte(0x8967 + s) < at and "down" or "up")
   end
-  mp = 500
+  error("the row was not reached", 0)
+end
+-- btn and then A inside the gap of the next busy enemy action, p points pending: at the target select, and back on the list
+local function pick(s, ready, btn, p, what)
+  setPend(s, p)
+  H.writeByte(H.sym("OT6_RESTAGE") & 0xFFFF | 0x7E0000, 0x80)         -- the rows drawn at those points
+  idle(16)
+  local need = H.kitSideNeed()
+  local blob, at = busy(ready, what)
   load(blob)
-  setPend(s, 0)
+  idle(at + 1); hold(btn, 2); hold("a", 3)
+  for _ = 1, 60 do if st() == 0x38 then break end frame({}) end
+  local there = st()
+  idle(30)
+  local q = pend(s)
+  press("b"); idle(30)
+  rule("pick", string.format("state %02X, %d, then %d at %s", there, q, pend(s), tostring(H.kitSideNeed())),
+    string.format("state 38, %d, then %d at %s", p, p, tostring(need)), string.format("%s then A, %s, from %d", btn:upper(), what, p))
+end
+-- the text of Magic cell i in the window
+local function magicName(cell)
+  local row, col = cell // 2, cell % 2
+  local line = H.kitRows.shown()[row + 1]
+  local t = {}
+  for c = 0, 6 do t[#t + 1] = string.format("%02X", emu.readWord((H.KIT_LINES[line + 1] + 3 + col * 9 + c) * 2,
+    emu.memType.snesVideoRam) & 0xFF) end
+  return table.concat(t)
+end
+local function romName(id)
+  local a, t = (H.sym("MagicName") & 0x3FFFFF) + id * 7, {}
+  for k = 0, 6 do t[#t + 1] = string.format("%02X", H.readRomByte(a + k)) end
+  return table.concat(t)
+end
+local function fireCell(s)
+  for i = 0, 7 do if H.readByte(0x208E + s * 0x13C + (1 + i) * 4) == 0x00 then return i end end
+end
+
+local function lists()
+  local e, t = seatOf(EDGAR), seatOf(0x00)
+  local _, tools = bring(e, TOOLS, 0x30)
+  local tool = kitId(e)
+  local base = H.abilityCost(tool)
+  local dear = H.toolPrice(e, base, 1, tool)
+  H.log(string.format("[lrtap] the Tool $%02X: %d MP, %d with a point", tool, base, dear))
+  pick(e, tools, "r", 0, "a Tool")
+  pick(e, tools, "l", 2, "a Tool")
+  -- R at the Tool's target select, then B
+  setPend(e, 0)
   press("a")
   H.assertEq(st(), 0x38, "control: the Tool's target select")
-  local b2, at2 = busy(function() return H.readByte(MENU) ~= 0 and st() == 0x38 and (H.readByte(ACTOR) & 3) == s end,
+  local b2, at2 = busy(function() return H.readByte(MENU) ~= 0 and st() == 0x38 and (H.readByte(ACTOR) & 3) == e end,
     "the Tool's target select open")
   load(b2)
-  setPend(s, 0)
+  setPend(e, 0)
   idle(at2 + 1); hold("r", 2); hold("b", 3); idle(40)
-  rule("aim", string.format("%d, state %02X", pend(s), st()), "0, state 30", "R then B at the Tool's target select in the gap")
+  rule("aim", string.format("%d, state %02X", pend(e), st()), "0, state 30", "R then B at the Tool's target select in the gap")
+  -- Fire
+  local _, magic = bring(t, 0x02, 0x0E)
+  local cell = fireCell(t)
+  H.assertEq(cell ~= nil, true, "TERRA's first four rows hold Fire")
+  for _ = 1, 10 do
+    local c = (H.readByte(0x8913 + t) + H.readByte(0x891B + t)) * 2 + H.readByte(0x8917 + t)
+    if c == cell then break end
+    press(c // 2 < cell // 2 and "down" or c // 2 > cell // 2 and "up" or c < cell and "right" or "left")
+  end
+  pick(t, magic, "r", 0, "Fire")
+  -- from the command window, the A some frames after R, so that the list is at each stage of its opening
+  for _, c in ipairs({ { e, TOOLS, 0x30, 500 }, { e, TOOLS, 0x30, dear - 1 }, { t, 0x02, 0x0E, 500 } }) do
+    local s = c[1]
+    local row, up = bring(s, nil, 0x05)
+    for r = 0, 3 do if H.readByte(0x202E + s * 12 + r * 3) == c[2] then row = r end end
+    for _ = 1, 6 do local k = H.readByte(0x890F + s) & 3; if k == row then break end press(k < row and "down" or "up") end
+    mp = c[4]
+    setPend(s, 0)
+    local blob, at = busy(up, "the command window open")
+    local out, want = {}, {}
+    for o = -6, 8, 2 do
+      load(blob)
+      setPend(s, 0)
+      idle(at + o); hold("r", 2); hold("a", 3)
+      for _ = 1, 120 do if st() == c[3] then break end frame({}) end
+      idle(30)
+      local shown = c[2] == TOOLS and tostring(H.kitSideNeed()) or (magicName(cell) == romName(0x05) and "Fire 2"
+        or magicName(cell) == romName(0x00) and "Fire" or magicName(cell))
+      out[#out + 1] = string.format("%d %s", pend(s), shown)
+      want[#want + 1] = string.format("1 %s", c[2] == TOOLS and tostring(dear) or "Fire 2")
+    end
+    -- and the loop not come round until the list is up (staged)
+    load(blob)
+    setPend(s, 0)
+    idle(at); blind = true; hold("r", 2); hold("a", 3)
+    for _ = 1, 400 do if st() == c[3] then break end frame({}) end
+    local upAt = st()
+    idle(6)
+    blind = false
+    idle(40)
+    out[#out + 1] = string.format("late: %02X, %d %s", upAt, pend(s), c[2] == TOOLS and tostring(H.kitSideNeed())
+      or magicName(cell) == romName(0x05) and "Fire 2" or "Fire")
+    want[#want + 1] = string.format("late: %02X, 1 %s", c[3], c[2] == TOOLS and tostring(dear) or "Fire 2")
+    rule("before", table.concat(out, ", "), table.concat(want, ", "), string.format("R then A on %s, with %d MP: the points and "
+      .. "what the list shows", c[2] == TOOLS and "Tools" or "Magic", mp))
+    mp = 500
+  end
+end
+
+-- SETZER's and CELES's
+local function ultimates()
+  for _ = 1, 4000 do if H.readByte(MENU) ~= 0 and st() == 0x05 then break end frame({}) end
+  local z, c = seatOf(0x09), seatOf(0x06)
+  local function purse(v) H.writeWord(0x1860, v % 0x10000); H.writeByte(0x1862, v // 0x10000) end
+  local _, up = bring(z, 0x0F, 0x30)
+  kitTo(z, 0x59)
+  purse(H.readByte(0x3B18 + z * 2) * 30)
+  pick(z, up, "r", 0, "Coin Toss, a purse for one toss")
+  kitTo(z, 0x5B)
+  pick(z, up, "l", 3, "Jackpot")
+  local _, up2 = bring(c, 0x0B, 0x30)
+  kitTo(c, 0xD9)
+  pick(c, up2, "l", 3, "Break Blade")
 end
 
 -- presses of R left over for every slot, as a battle that ended with them unread would leave them
@@ -331,10 +437,14 @@ H.run({ maxFrames = 900000 }, {
   H.call(leftovers),
   H.paceToEncounter("kolts", 0),
   drive(function() part("the Kolts cave"); lists() end, "the Kolts cave"),
+  H.loadState("build/states/wor_tomb_b1_hunt_b1.mss.lua"),
+  H.waitFrames(30),
+  H.paceToEncounter("tomb", 0),
+  drive(ultimates, "Darill's Tomb"),
   H.release(),
   H.call(function()
     H.assertEq(#bad > 0 and bad[1] or "none", "none", string.format("every press counts once (%d wrong)", #bad))
-    for r, n in pairs({ tap = 36, two = 24, hand = 2, shut = 6, late = 4, fresh = 2, list = 2, aim = 1 }) do
+    for r, n in pairs({ tap = 36, two = 24, hand = 2, shut = 6, late = 4, fresh = 2, pick = 6, before = 3, aim = 1 }) do
       H.assertEq(seen[r], n, "control: the cases played for RULE " .. r)
     end
   end),

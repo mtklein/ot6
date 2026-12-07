@@ -949,15 +949,23 @@ MUTANTS = {
     "runstale": ("@lrexit=eaeaea", None, None),
     "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
     "rununseen": ("@lrgone=eaeaea @lrone=eaeaea @lrnone=eaeaea", None, None),
+    # the pad read whole (battle_padread): no wait for the console's shift; one
+    # that began under the read is not looked for; the wait has no end (its count
+    # never falls)
+    "padwait": ("@padwait=80 @padagain=80", None, None),
+    "padagain": ("@padagain=80", None, None),
+    "padbound": ("Ot6CtrlRead1..@padlook/3a=ea", None, None),
     # a tap between two of the battle loop's passes (battle_lrtap): no press is
     # kept for the loop; only one is; a committed action's counts; the pause is
-    # not asked; a press from a list is priced by no row once its target select
-    # is up; that list is not drawn again
+    # not asked; a press still waiting as a row is picked moves the boost; one from
+    # the command window is priced by the row of the list that opened since; that
+    # list keeps the rows it drew before the press was taken
     "lrlatch": ("@lrlatch=eaeaea", None, None),
     "lrsingle": ("@lrroom+1=01", None, None),
     "lrlate": ("@lrlate=eaea", None, None),
     "lrpause": ("@lrpause=eaea", None, None),
-    "lrlist": ("Ot6ListState+3=60", None, None),
+    "lrpick": ("@lrpick=18", None, None),
+    "lrcmd": ("@lrcmd=eaea", None, None),
     "lrstage": ("@lrstage=eaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1540,12 +1548,16 @@ for tag, t, mutant, want in (
         ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
         ("runboost_runreel", "battle_runboost", "runreel", "RULE exit: the reels"),
         ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
+        ("padread_padwait", "battle_padread", "padwait", "RULE true:"),
+        ("padread_padagain", "battle_padread", "padagain", "RULE true:"),
+        ("padread_padbound", "battle_padread", "padbound", "RULE bound:"),
         ("lrtap_lrlatch", "battle_lrtap", "lrlatch", "RULE tap:"),
         ("lrtap_lrsingle", "battle_lrtap", "lrsingle", "RULE two:"),
         ("lrtap_lrlate", "battle_lrtap", "lrlate", "RULE late:"),
         ("lrtap_lrpause", "battle_lrtap", "lrpause", "RULE shut:"),
-        ("lrtap_lrlist", "battle_lrtap", "lrlist", "RULE list:"),
-        ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE list:"),
+        ("lrtap_lrpick", "battle_lrtap", "lrpick", "RULE pick:"),
+        ("lrtap_lrcmd", "battle_lrtap", "lrcmd", "RULE before:"),
+        ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE before:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

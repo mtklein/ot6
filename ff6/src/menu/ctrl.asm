@@ -46,10 +46,17 @@ UpdateCtrlBattle:
         lda     $1d4f
         and     f:_c3a53d,x
         bne     @a45d
+.if LANG_EN
+@a458:  jsr     Ot6CtrlRead1    ; ot6: both pads, whole (the file's end)
+        bra     @a462
+@a45d:  jsr     Ot6CtrlRead2
+        bra     @a462
+.else
 @a458:  ldx     hSTDCNTRL1L
         bra     @a462
 @a45d:  ldx     hSTDCNTRL2L
         bra     @a462
+.endif
 @a462:  jsr     _c3a483
         jsr     _c3a4bd
         jsr     _c3a4f6
@@ -60,7 +67,11 @@ UpdateCtrlBattle:
 ; [ update controller (menu) ]
 
 UpdateCtrlMenu:
+.if LANG_EN
+@a46e:  jsr     Ot6CtrlRead1
+.else
 @a46e:  ldx     hSTDCNTRL1L
+.endif
         jsr     _c3a483
         jsr     _c3a4bd
         jmp     _c3a527
@@ -70,7 +81,11 @@ UpdateCtrlMenu:
 ; [ update controller (field/world) ]
 
 UpdateCtrlField:
+.if LANG_EN
+@a47a:  jsr     Ot6CtrlRead1
+.else
 @a47a:  ldx     hSTDCNTRL1L
+.endif
         jsr     _c3a483
         jmp     _c3a527
 
@@ -100,9 +115,13 @@ _c3a483:
         sta     z08
         ldy     z06
         sty     z0c
+.if LANG_EN
+        nop8                    ; ot6: z04 is set already, from the same read
+.else
         lda     hSTDCNTRL1L
         ora     hSTDCNTRL2L
         sta     z04
+.endif
         shorta
         rts
 
@@ -280,3 +299,68 @@ SetDefaultBtnMap:
         rts
 
 ; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
+; [ ot6: both controllers, read whole ]
+;
+; The console shifts the pads into $4218-$421b at the top of each vblank, over
+; three scanlines ($4212 bit 0), from the low end: a read made meanwhile has
+; the buttons some places down and the last ones missing, so A can read as R
+; and a button held as let go.  The battle nmi reads them as its last work,
+; which in a busy battle falls just there, a frame after it began.  So: wait for
+; the shift to end, read, and read again if one began under the read.
+; OT6_CTRL_TRIES bounds the wait at three times the shift's length; then the registers
+; are taken as they stand.
+; a8/i16, db=0.  out: X = the pad asked for, z04 = either one's buttons.
+; Clobbers A, B and Y.
+
+.if LANG_EN
+
+.pushseg
+.segment "ot6_menu_ctrl"
+
+OT6_CTRL_TRIES = 100
+
+Ot6CtrlRead2:
+        jsr     Ot6CtrlRead1
+        tyx
+        rts
+
+Ot6CtrlRead1:
+        .a8
+        .i16
+        lda     #OT6_CTRL_TRIES
+        pha                     ; [$01,s] looks left
+@wait:  lda     hHVBJOY
+        lsr
+@padwait:                       ; (mutant_rom.py's seam: the branch)
+        bcc     @padlook
+        lda     $01,s
+        dec
+        sta     $01,s
+        bne     @wait
+@padlook:
+        ldx     hSTDCNTRL1L
+        ldy     hSTDCNTRL2L
+        lda     hHVBJOY
+        lsr
+@padagain:                      ; (mutant_rom.py's seam: the branch)
+        bcc     @whole          ; none began under the read
+        lda     $01,s
+        dec
+        sta     $01,s
+        beq     @whole
+        bpl     @wait
+@whole: pla
+        stx     z04
+        longa
+        tya
+        ora     z04
+        sta     z04
+        shorta
+        rts
+
+.popseg
+
+.endif
