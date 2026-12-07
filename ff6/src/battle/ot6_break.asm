@@ -691,9 +691,9 @@ scale24:
         .a8
         tya                     ; entity offset, width-neutral test
         cmp     #$08
-        bcc     done            ; characters have no shields
+        jcc     done            ; characters have no shields
         lda     OT6_BROKEN_TICKS,y
-        bne     done            ; already broken: no chip until recovery
+        jne     done            ; already broken: no chip until recovery
         lda     $3be0,y
         and     $11a1
         pha                     ; matched weakness bits
@@ -753,6 +753,7 @@ merge:  jsr     Ot6Hold         ; #539: the gauge shows this hit with its hit
         dec     a
         jsr     Ot6Conductor    ; #328: Ramuh's signature takes one more
         jsr     Ot6Underpaint   ; #538: and Underpainting one more
+        jsr     Ot6GuardLast    ; #561: Inferno's arms keep its last one on
         sta     OT6_SHIELD_CUR,y
         bne     done
         lda     #OT6_BREAK_TICKS
@@ -915,12 +916,99 @@ merge:  jsr     Ot6Hold         ; #539: the gauge shows this hit with its hit
         beq     done            ; shieldless monster
         dec     a
         jsr     Ot6Underpaint   ; #538: Underpainting takes one more
+        jsr     Ot6GuardLast    ; #561: Inferno's arms keep its last one on
         sta     OT6_SHIELD_CUR,y
         bne     done
         lda     #OT6_BREAK_TICKS
         sta     OT6_BROKEN_TICKS,y         ; shields down: break
         jsr     Ot6HitBroke                ; #542: this hit is judged shielded
 done:   rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ a body whose partners guard its shields (#561, bosses-wor.md block 24) ]
+
+; Inferno's arms, Rough and Striker, guard the engine: while both stand and
+; neither is Broken, nothing takes its last shield, by any route, so it
+; cannot be Broken.  The others come off as from any body, so no keyed hit
+; is wasted.  Break either arm, or fell it, and the last one can be taken
+; for as long as that arm is Broken or away (each comes back on its own
+; clock: its script).  Damage is untouched: a guarded body is a shielded
+; body, as it was.  Every take that would be the last asks here: the two
+; chips above (Ot6GuardLast), Ot6TakeShields (OT6's Break, Filch, Bum Rush,
+; Break Blade, Cleave's strip) and Filch before it banks its point.  A
+; refusal says why, in the battle message the action ends with.
+;
+; one row a guarded body: its species, and the formation slots of its guards
+; as a monster mask ($3a75's: bit 0 = MONSTER_1).  $ffff ends it.
+Ot6GuardTbl:
+        .word   $010c           ; Inferno: Striker (MONSTER_2), Rough (MONSTER_4)
+        .byte   $0a
+        .word   $ffff
+
+OT6_MSG_GUARDED = $4c           ; "Break or fell an arm first!"
+
+; [ the count a chip leaves, kept at 1 where the guards stand ]
+; a = the new count.  a8, y = the target.  out: a, with Z as of it.
+.proc Ot6GuardLast
+        .a8
+        cmp     #$00
+        bne     @out            ; shields left: no guard asked
+        jsr     Ot6Guarded
+        lda     #$00
+        bcc     @out
+        inc     a
+@out:   rts
+.endproc
+
+; [ do its guards stand? ]
+; y = the target's entity offset (a monster), a8, either index width, db=$7e.
+; out: carry set = guarded, and $3401 holds the message.  preserves a/x/y.
+.proc Ot6Guarded
+        .a8
+        pha
+        phx
+        php                     ; [$01,s] the caller's widths
+        longi
+        ldx     #$0000
+@row:   longa
+        lda     f:Ot6GuardTbl,x
+        cmp     #$ffff
+        beq     @open
+        cmp     OT6_SPECIES-8,y
+        beq     @mine
+        inx3
+        bra     @row
+@mine:  shorta
+        lda     $3a75           ; the monsters standing (what the arms' own
+        and     f:Ot6GuardTbl+2,x       ;   scripts and Delta Hit's ask)
+        cmp     f:Ot6GuardTbl+2,x
+        bne     @open           ; a guard has fallen, or is away
+        ldx     #$0000          ; each guard's break, by slot
+@arm:   lsr
+        bcc     @next
+        pha
+        lda     OT6_BROKEN_TICKS+8,x
+        beq     :+
+        pla
+        bra     @open           ; a Broken guard guards nothing
+:       pla
+@next:  inx2
+        cpx     #$000c
+        bcc     @arm
+        lda     #OT6_MSG_GUARDED
+        sta     $3401
+        plp
+        plx
+        pla
+        sec
+        rts
+@open:  plp                     ; (also restores a8 from the word compares)
+        plx
+        pla
+        clc
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------

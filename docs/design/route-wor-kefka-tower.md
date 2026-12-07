@@ -185,9 +185,9 @@ The lessons:
 | IronHitman `$0FD`, Junk `$0ED`, Sky Base `$0FC` | 52-53 / 2,000-6,000 | weak bolt, water | 2 | Ranged, Spear (each) |
 | Dueller `$0D9`, Innoc `$0F6` | 52-53 / 6,600-7,200 | weak bolt, water | 3 | Ranged, Spear (each) |
 | Fortis `$0EA`, Prometheus `$105`, Scullion `$0A1` | 54-57 / 9,800-27,000 | weak bolt, water | 4 | Ranged, Spear (each) |
-| Inferno `$10C` (battle 114) | 67 / 30,800 | weak bolt; absorbs fire | 6 | Ranged, Spear |
-| Striker `$142` (Inferno's arm) | 67 / 11,000 | weak fire; absorbs ice | 3 | Dagger, Katana |
-| Rough `$141` (Inferno's arm) | 69 / 8,000 | weak ice; absorbs bolt | 3 | Katana, Blunt |
+| Inferno `$10C` (battle 114) | 67 / 30,800 | weak bolt; absorbs fire | 4, the last guarded by its arms (bosses-wor.md block 24) | Ranged, Spear |
+| Striker `$142` (Inferno's arm) | 67 / 11,000 | weak fire; absorbs ice | 2 | Dagger, Katana |
+| Rough `$141` (Inferno's arm) | 69 / 8,000 | weak ice; absorbs bolt | 2 | Katana, Blunt |
 | Guardian `$112` (battle 140) | 67 / 60,000 | weak bolt, water | 10 | Ranged, Spear |
 | Doom `$127` (battle 98) | 73 / 63,000 | weak holy; absorbs ice, poison | 10 | Ranged, Katana |
 | Goddess `$128` (battle 99) | 68 / 44,000 | none; absorbs bolt, holy | 8 | Ranged, Spear |

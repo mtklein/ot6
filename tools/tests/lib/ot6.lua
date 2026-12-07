@@ -9083,7 +9083,46 @@ local activeSlots = M.activeSlots
 -- one shield per matched axis (Ot6ClassChip, Ot6Chip; ot6_break.asm);
 -- a hit that matches both is counted once, so the model only ever
 -- under-promises.
+-- M.gaugeGuards(slot): (#561, wt/v058-bosses2) the monster slots whose bodies guard this one's last shield now, or nil: the ROM's
+-- Ot6GuardTbl (species, then its guards' slots as a mask) read as Ot6Guarded reads it: every guard stands ($3A75) and none is
+-- Broken.  Inferno's arms are the one row
+function M.gaugeGuards(slot)
+  local ok, tbl = pcall(function() return M.sym("Ot6GuardTbl") end)
+  if not ok or not tbl then return nil end
+  tbl = tbl & 0x3FFFFF
+  local sp = M.readWord(0x57C0 + slot * 2)
+  while M.readRomWord(tbl) ~= 0xFFFF do
+    if M.readRomWord(tbl) == sp then
+      local mask, out = M.readRomByte(tbl + 2), {}
+      if M.readByte(0x3A75) & mask ~= mask then return nil end
+      for s = 0, 5 do
+        if mask & (1 << s) ~= 0 then
+          if M.readByte(BATTLE.BRK_TICKS + s * 2) ~= 0 then return nil end
+          out[#out + 1] = s
+        end
+      end
+      return out
+    end
+    tbl = tbl + 3
+  end
+  return nil
+end
+-- M.returnClock(slot): the longest if_monster_timer ($FC $0B n) in the turn script of the body in this slot, 0 for none: how long an
+-- arm that comes back on its own clock stays away
+function M.returnClock(slot)
+  local sp = M.readWord(0x57C0 + slot * 2)
+  if sp >= 0x180 then return 0 end
+  local ai, x, best = M.sym("AIScript") & 0x3FFFFF, M.readRomWord((M.sym("AIScriptPtrs") & 0x3FFFFF) + sp * 2), 0
+  for _ = 1, 400 do
+    local op = M.readRomByte(ai + x)
+    if op == 0xFF then break end
+    if op == 0xFC and M.readRomByte(ai + x + 1) == 0x0B then best = math.max(best, M.readRomByte(ai + x + 2)) end
+    x = x + (op < 0xF0 and 1 or (M.AI_OP_LEN[op] or 1))
+  end
+  return best
+end
 local function hitChips(slot, class, elem)
+  if M.readByte(BATTLE.SH_CUR + slot * 2) == 1 and M.gaugeGuards(slot) then return 0 end
   if class ~= 0 and (M.readByte(BATTLE.RV_CLASS + slot * 2) & class) ~= 0 then
     return 1
   end
@@ -10784,6 +10823,30 @@ end
 -- formation's own scripts (#189), else nil (the engine's default cursor).
 function Driver:focusList()
   if self.opts.focus then return self.opts.focus end
+  -- a body the kill order names whose partners guard its last shield (Inferno, #561: the game says "Its arms guard its last
+  -- shield!" and "Break or fell an arm first!"): while they do, a member whose Fight takes one of its other shields goes on taking
+  -- them, and the rest go for the guard that stays away longest once it falls (its script's own clock, if_monster_timer: Striker's
+  -- 40 counts to Rough's 20); once one is Broken or down, everyone for the body.  opts.guardIgnore: the player who never reads it
+  -- (a lab's)
+  if self.parts and not self.opts.guardIgnore then
+    for _, e in ipairs(M.focusSlots(self.parts.focus)) do
+      local g = monAlive(e.slot) and M.gaugeGuards(e.slot)
+      -- (a member who can take one of its other shields takes it)
+      local actor = M.readByte(0x62CA)
+      if g and actor < 4 and fightChips(actor, e.slot, 0) > 0 then g = nil end
+      if g then
+        table.sort(g, function(x, y)
+          local cx, cy = M.returnClock(x), M.returnClock(y)
+          if cx ~= cy then return cx > cy end
+          return x < y
+        end)
+        local f = {}
+        for _, s in ipairs(g) do f[#f + 1] = { slot = s, mask = 1 << s } end
+        f[#f + 1] = { slot = e.slot, mask = 1 << e.slot }
+        return f
+      end
+    end
+  end
   if self.parts then return self.parts.focus end
   -- the last-stand focus holds while a counted counter body stands beside
   -- a plain one (readLastStand, lastStandFocus)
@@ -12301,33 +12364,8 @@ function Driver:magicOnlyLine(actor, boost)
       end
     end
   end
-  -- opts.drainVs = { [species] = true }: the MP kill (#561, MagiMaster: a body whose record says "dies at 0 MP"
-  -- falls when Rasp or Osmose takes the last of it).  While one of these stands, a member who can cast Rasp ($1A)
-  -- casts it at that body, with every point its bank and its MP can pay (the boost multiplies the MP taken); a member
-  -- who holds only Osmose ($29) casts it once it lacks 200 MP or more itself, or as much as the body has left (Osmose
-  -- takes no more than its caster lacks, FixDrainDmg).  Off unless a leg or a lab sets it
-  local dv = self.opts.drainVs
-  if dv then
-    local body = nil
-    for s = 0, 5 do
-      if monAlive(s) and dv[M.readWord(0x57C0 + s * 2)] and M.readWord(0x3C08 + 8 + s * 2) > 0 then body = body or s end
-    end
-    for _, id in ipairs({ 0x1A, 0x29 }) do
-      local cell, cost = nil, nil
-      local lacks = M.readWord(BATTLE.MAXMP + actor * 2) - M.readWord(BATTLE.CURMP + actor * 2)
-      if body ~= nil and (id ~= 0x29 or lacks >= math.min(200, M.readWord(0x3C08 + 8 + body * 2))) then
-        cell, cost = spellCell(actor, id, true)
-      end
-      if cell ~= nil then
-        local bank = M.readByte(BATTLE.BP + actor * 2)
-        local b = castBoost(actor, id, cost, math.min(3, bank), 0) or 0
-        M.log(string.format("[%s] actor=%d drains slot %d (%d MP left): $%02X at %d point(s), %d MP held", self.tag or
-          "fight", actor, body, M.readWord(0x3C08 + 8 + body * 2), id, b, M.readWord(BATTLE.CURMP + actor * 2)))
-        return { kind = "magic", spell = id, row = cmdRow(actor, BATTLE.CMD_MAGIC), boostLeft = b, aim = body,
-                 vetoOk = true, reason = "drain" }
-      end
-    end
-  end
+  local drain = self:drainLine(actor)
+  if drain then return drain end
   -- opts.reraiseVs = { [species] = fraction }: once one of these stands at
   -- or under that fraction of its HP, Life boosted two points (Life 3: the
   -- member rises once on dying) goes on each living member without it,
@@ -14847,6 +14885,7 @@ function Driver:makePlan(actor)
   plan = self:healWeaponPlan(actor, plan)
   plan = self:coverPlan(actor, plan)
   plan = self:buffPlan(actor, plan)
+  plan = self:drainPlan(actor, plan)
   plan = self:megalixirPlan(actor, plan)
   plan = self:lifeRaisePlan(actor, plan)
   plan = self:boostCurePlan(actor, plan)
@@ -15308,6 +15347,44 @@ function Driver:coverPlan(actor, plan)
         or string.format("command $%02X skill $%02X", alt.cmd, alt.skill)))
   end
   return alt or { kind = "defend", reason = "love_token" }
+end
+
+-- opts.drainVs = { [species] = true }: the MP kill (#561, MagiMaster: a body whose record says "dies at 0 MP"
+-- falls when Rasp or Osmose takes the last of it).  While one of these stands, a member who can cast Rasp ($1A)
+-- casts it at that body, with every point its bank and its MP can pay (the boost multiplies the MP taken); a member
+-- who holds only Osmose ($29) casts it once it lacks 200 MP or more itself, or as much as the body has left (Osmose
+-- takes no more than its caster lacks, FixDrainDmg).  Off unless a leg or a lab sets it
+function Driver:drainLine(actor)
+  local dv = self.opts.drainVs
+  if dv then
+    local body = nil
+    for s = 0, 5 do
+      if monAlive(s) and dv[M.readWord(0x57C0 + s * 2)] and M.readWord(0x3C08 + 8 + s * 2) > 0 then body = body or s end
+    end
+    for _, id in ipairs({ 0x1A, 0x29 }) do
+      local cell, cost = nil, nil
+      local lacks = M.readWord(BATTLE.MAXMP + actor * 2) - M.readWord(BATTLE.CURMP + actor * 2)
+      if body ~= nil and (id ~= 0x29 or lacks >= math.min(200, M.readWord(0x3C08 + 8 + body * 2))) then
+        cell, cost = spellCell(actor, id, true)
+      end
+      if cell ~= nil then
+        local bank = M.readByte(BATTLE.BP + actor * 2)
+        local b = castBoost(actor, id, cost, math.min(3, bank), 0) or 0
+        M.log(string.format("[%s] actor=%d drains slot %d (%d MP left): $%02X at %d point(s), %d MP held", self.tag or
+          "fight", actor, body, M.readWord(0x3C08 + 8 + body * 2), id, b, M.readWord(BATTLE.CURMP + actor * 2)))
+        return { kind = "magic", spell = id, row = cmdRow(actor, BATTLE.CMD_MAGIC), boostLeft = b, aim = body,
+                 vetoOk = true, reason = "drain" }
+      end
+    end
+  end
+  return nil
+end
+-- ... and for a party with its other commands (wt/v058-bosses2, the Skull Dragon): the drain in place of an attack; a heal, an item,
+-- a raise or a defer the rules chose stands
+function Driver:drainPlan(actor, plan)
+  if not self.opts.drainVs or plan == nil or not Driver.BUFF_OVER[plan.kind] or plan.buff
+     or plan.reason == "drain" or cmdRow(actor, BATTLE.CMD_MAGIC) == nil then return plan end
+  return self:drainLine(actor) or plan
 end
 
 -- Wards against a hard caster (#270): opts.buffVs = { [species] = { spell, ... } }.

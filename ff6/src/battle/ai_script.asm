@@ -5009,7 +5009,16 @@ Ot6FuseN128:                    ; the fuse is lit here (Ot6FuseTbl's row)
 ; ------------------------------------------------------------------------------
 
 ; inferno
+; OT6 (bosses-wor.md block 24, #561): its arms guard the engine (Ot6GuardTbl, ot6_break.asm: while Rough and Striker both stand
+; unbroken nothing takes its last shield).  Its first turn says so, "Its arms guard its last shield!" (battle dialogue $AA), with
+; the attack its rotation opens with.  The rest is vanilla's, and so are the arms' scripts.
 AIScript::_268:
+        if_monster_switch_clr 1         ; ot6: once
+                set_monster_switch 1
+                dlg $aa
+; Its arms guard its last shield!
+                attack BOLT_2, ATOMIC_RAY, ATOMIC_RAY
+                end_if
         if_battle_timer 30
         if_monsters_alive {MONSTER_1, MONSTER_2, MONSTER_4}
                 attack DELTA_HIT
@@ -7964,7 +7973,31 @@ AIScript::_336:
 ; ------------------------------------------------------------------------------
 
 ; skull drgn
+; OT6 (bosses-wor.md block 27, #561): it lives on magic, and says so.  Its record says "dies when MP runs out" (vanilla's flag:
+; ApplyDmgMP) and gives it 1,999, and its first turn speaks the line vanilla wrote for it and no script
+; spoke, "Skull Dragon lives on magic pwr!" (battle dialogue $75), with the first beat of its bar.  Vanilla's flag reads MP damage
+; alone, so the first block is for a pool its own last spell empties to exactly zero: it falls on its next turn, and leaves what it
+; carries as from any death.  The bar of four beats, the fourth always Disaster, and the counter are vanilla's.
 AIScript::_337:
+        if_mp SELF, 0                   ; ot6: nothing left to live on
+                kill_monsters_debug SELF, BOSS_DEATH    ; (the exit that counts as a death)
+                end_if
+        if_monster_switch_clr 0         ; ot6: its first bar, with the line
+                dlg $75
+; Skull Dragon lives on magic pwr!
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, ELF_FIRE
+                wait
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, SPECTER
+                wait
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, ELF_FIRE
+                wait
+                set_monster_switch 0    ; (on its last beat: a block's conditions are read again on every turn it waits)
+                set_target RAND_CHAR
+                attack DISASTER
+                end_if
         set_target NOTHING
         attack BATTLE, CONDEMNED, ELF_FIRE
         wait

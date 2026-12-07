@@ -11,6 +11,10 @@ has never seen an earlier version (see the audience rule in
 - The Blue Dragon, in the Ancient Castle, says "Blue Dragon eyes your
   Haste!" a turn before it trades its Slow for it. Break it in time and you
   keep the Haste.
+- Inferno, in Kefka's Tower, keeps its last shield while both its arms are
+  up. Break one or fell one, then break Inferno.
+- The Skull Dragon, in Kefka's Tower, tells you that it lives on magic
+  power. Take its MP and it falls.
 - MagiMaster, at the top of the Fanatics' Tower, has far less MP than in
   FF6, so attacking his MP is worth a try. Ramuh's Rasp does it.
 

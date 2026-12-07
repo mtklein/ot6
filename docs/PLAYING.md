@@ -666,9 +666,14 @@ World of Ruin:
 
 - Where a boss counts what you do (Dadaluma your spells, Nerapa your Fights,
   Dullahan your hits), a break starts the count over.
-- Some enemies fall when their MP runs out, MagiMaster at the top of the
-  Fanatics' Tower among them. Ramuh's Rasp takes MP, and boosting it takes
-  more. Shiva's Osmose takes only as much as its caster is missing.
+- Some enemies fall when their MP runs out. MagiMaster, at the top of the
+  Fanatics' Tower, is one, and Skull Drgn (the Skull Dragon) in Kefka's
+  Tower is another: it says "Skull Dragon lives on magic pwr!" Ramuh's Rasp
+  takes MP, and boosting it takes more. Shiva's Osmose takes only as much as
+  its caster is missing.
+- Inferno, in the factory inside Kefka's Tower, cannot be broken while both
+  its arms are up: its last shield stays on. Break an arm or fell one first.
+  A fallen arm grows back, so a broken one gives you longer.
 - A boss that announces a move cannot be Berserked. You cannot Mute it or
   turn it into an Imp when that would stop the move.
 

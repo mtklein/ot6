@@ -610,6 +610,11 @@ Ot6ThiefBanner:
         bne     @out            ; already broken: no chip until recovery
         lda     OT6_SHIELD_CUR,y
         beq     @out            ; shieldless: plain no-op
+        cmp     #$01
+        bne     :+
+        jsr     Ot6Guarded
+        bcs     @out            ; #561: its arms keep the last: no pip
+:
         lda     OT6_BOOST_REVEALED,x
         and     #$03            ; the points (Ot6Boost caps the spend at 3)
         inc     a               ; one shield, and one more a point

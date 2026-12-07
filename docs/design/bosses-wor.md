@@ -451,10 +451,10 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | "Blue Dragon eyes your Haste!" with its own Slow -> Rippler. **Built** | 6 |
 | 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | stays vanilla: "KatanaSoul's power up!" | 6 |
 | 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | stays vanilla: WallChange -> the matching tier-3 spell | 6 |
-| 24 | Inferno, Striker, Rough | Proposed (Octopath): the arms guard the engine, whose gauge is shut while an arm stands; the arms regrow on a clock | none; gets the guarding arms (7.1) | 6 (arms 3) |
+| 24 | Inferno, Striker, Rough | The arms guard the engine: its last shield cannot be taken until one is Broken or down; they regrow on a clock | none; "Its arms guard its last shield!" once. **Built** | 4 (arms 2) |
 | 25 | Atma | The charge the party arms: thirteen blows and he stops to gather light for two turns, then Ultima | "Unknown light surrounded Atma!" (vanilla) -> Ultima. **Built** | 10 -> 12 |
 | 26 | Gold Drgn | Fights wind it, spells do not: five Fights and it stores energy for two turns | "Gold Dragon begins to store energy!" (vanilla) -> Bolt 3 on all. **Built** | 6 -> 8 |
-| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; gets its lost line, "lives on magic pwr!" (7.1) | 6 -> 8 |
+| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; says "Skull Dragon lives on magic pwr!" and falls at 0 MP. **Built** | 6 |
 | 28 | Guardian | A boss rush in one body: it runs Ultros's, Dadaluma's, the Air Force's and Atma's programs in turn, each ending in that boss's finisher | stays vanilla: "Ran ...'s battle program!" -> Wave Cannon, Flare Star | 10 |
 | 29 | Doom | The field closes: each Force Field nulls one more element for both sides, and only the classes stay open | stays vanilla: Targetting -> Demon Rage on the marked member | 10 |
 | 30 | Goddess | She borrows the party: Love Token makes a member take her hits, Charm turns one | stays vanilla | 8 -> 10 |
@@ -575,7 +575,8 @@ By the body's role in its fight, not its level:
    Dragon 10 growing to 14, the Ice Dragon kept at 6, the Red Dragon 8
    (blocks 6, 7, 14). **Unit F**: the Dirt Dragon kept at 6 (block 18). The
    ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), 6 (Blue, unit G,
-   block 21), then Gold and Skull with unit H.
+   block 21), 6 (Skull, unit H, block 27); Gold
+   is not labbed.
 2. **Atma has fewer shields (10) than the AtmaWeapon it rematches (11).**
    Its row comment calls it "the atmaweapon's row, the rematch"
    (`ot6_hud.asm:3455-3458`). Proposed 12.
@@ -2031,8 +2032,8 @@ Levels at Guardian's save: TERRA 63, CELES 58, CYAN 55, SHADOW 56, RELM
 
 Party 3 (`wor_kt_inferno.log:2607`). Formation 484, event battle 114.
 
-**Built.** Inferno 6, spear and ranged; Striker 3, dagger and katana;
-Rough 3, katana and blunt (2026-11-24: party 3's points and SABIN's blows, battle_rejoin_inferno) (`ot6_hud.asm:3429-3438`). A triangle of
+**Built.** Inferno 4, spear and ranged; Striker 2, dagger and katana;
+Rough 2, katana and blunt (`ot6_hud.asm`; 6, 3 and 3 before the guard). A triangle of
 elements: Inferno weak to bolt and drinking fire, Striker weak to fire
 and drinking ice, Rough weak to ice and drinking bolt.
 
@@ -2050,21 +2051,72 @@ clock, Rough after 20 counts and Striker after 40:
 
 **Hook.** As vanilla wrote it, this is Number 128 again (arms that regrow
 and change the body's script) with the Cranes' wrong-element heal on top:
-flagged in 2.1. Proposed, from Octopath: **the arms guard the engine.**
-While an arm stands, Inferno's gauge is shut and its count is drawn
-locked; an arm's death opens it until that arm's clock brings it back, 20
-or 40 counts. The longer window is Striker's, so which arm to kill is a
-choice. Build: a species flag read in `Ot6Chip` and `Ot6ClassChip`,
-refusing the chip while another body of the formation is present, and one
-HUD state. A returning arm is fresh already (#557, `ot6_break.asm:203`).
+flagged in 2.1. And the line's party never looked at the arms: it broke the
+body and killed it with both at full HP.
 
-**What it gets** (section 7.1): the guarding arms above, and no announced
-move. Stays verbatim: the arms' clocks, Delta Hit, Giga Volt, Meteor,
-TekBarrier.
+**What it gets, and built** (section 7.1; `battle_inferno`,
+`battle_infernotake`): **the arms guard the engine.** While Striker and Rough
+both stand unbroken, nothing takes Inferno's last shield, so it cannot be
+Broken. Break either arm, or fell it, and the last shield can be taken until
+that arm recovers or comes back. Inferno's first turn says "Its arms guard its
+last shield!" (battle dialogue `$AA`), and a hit that would have broken it
+says "Break or fell an arm first!" (battle message `$4C`). No announced move.
+`Ot6Guarded` and `Ot6GuardTbl` (`ot6_break.asm`); every take that would be the
+last asks it: element and class hits, Filch, the Break spell, Bum Rush, Break
+Blade, Cleave. Stays verbatim: the arms' clocks, Delta Hit, Giga Volt, Bolt 3
+and Meteor once an arm is down, TekBarrier; damage.
 
-**Shields.** 6 and 3, 3: a guard and its parts.
+**The exact rule, and what the labs threw out.**
 
-**Break story.** SHADOW's throws (Ranged) key Inferno and Rough; CYAN's
+- *One arm is enough.* Both arms down at once lasts under 640 frames, two or
+  three actions; nobody would break four shields in it.
+- *A Broken arm guards nothing.* A break lasts 2,159 frames, longer than
+  either arm stays away (640 and 1,280), and a Broken arm draws no Bolt 3 or
+  Meteor. Leaving it Broken is the better play, and a player can find it.
+- *The last shield, not all of them.* The first cut shut the whole gauge. The
+  one member whose weapon opens Inferno then wasted every hit until an arm was
+  down, and at 6, 3 and 3 shields a party that read the guard won 7 of 15 keys
+  where one that ignored it won 13. Now keyed hits count from the first turn,
+  and the party splits: a spear for the body, blades for the arms.
+- *Nobody is stuck.* Nothing about damage changed, so a party that never
+  downs an arm can still kill it through its shields.
+
+**The labs** (party 3 at the factory's save: CYAN 55, SHADOW 55, SABIN 40,
+GOGO 46; 15 distinct keys an arm, 30 where two runs of the same rule are
+pooled). "The line's gear" has a Ribbon on SHADOW, a Thunder Shield and Gaia
+Gear on GOGO (he drinks bolt and earth) and Force Armor on CYAN. "Plain gear"
+has none of them: nobody absorbs, nulls or halves anything, and nobody but
+GOGO is guarded against Petrify.
+
+| arm | gear | won | median frames | members who fell |
+|---|---|---|---|---|
+| before: no guard, 6/3/3 | the line's | 12 of 15 | 9,157 | 21 |
+| before | plain | 14 of 15 | 7,053 | 16 |
+| the whole gauge shut, 6/3/3, read | the line's | 7 of 15 (Rough first), 11 of 15 (Striker first) | 15,648; 16,206 | 56; 37 |
+| the whole gauge shut, 3/2/2, read | the line's | 14 of 15 | 9,211 | 17 |
+| the whole gauge shut, 3/2/2, read | plain | 7 of 15 | 11,111 | 36 |
+| **the last shield, 4/2/2, read** | the line's | 26 of 30 | 10,077; 10,296 | 53 |
+| **the last shield, 4/2/2, read** | plain | 19 of 30 | 7,691; 7,140 | 47 |
+| the last shield, 4/2/2, the arms ignored | the line's | 12 of 15 | 14,690 | 34 |
+| the last shield, 4/2/2, the arms ignored | plain | 3 of 15 | 10,431 | 41 |
+
+So reading it pays, in time with good gear and in wins without it; the line's
+party wins as often as before; and **a party in plain gear loses more than it
+did** (19 of 30 against 14 of 15). The longer fight brings Delta Hit, which
+turns a member to stone: somebody was stone in each of the five plain losses
+on the shipped ROM. A Ribbon or a Soft in time is the answer, and the factory's
+save point is a few steps away. Fewer shields did not help (3/1/1 6 of 15,
+2/2/2 8, 2/1/1 7, with the whole gauge shut), nor did taking Bolt 3 and Meteor
+away until both arms are down (8 of 15), so vanilla's answer stays. The labs'
+driver rarely raises the fallen, so a person should do better than these
+numbers. (`build/attempts/wt/v058-bosses2/inferno/lab/`.)
+
+**What the screen could still use** (the shield line is wt/v058-hud's): while
+the guard stands, the last shield drawn as a closed one, for instance the
+emblem in grey or a small lock in the mark's cell. The two messages carry the
+rule without it.
+
+**Break story.** SABIN's spear and SHADOW's throws (Ranged) key Inferno; CYAN's
 katana keys both arms (SABIN's claws did until they became Dagger,
 2026-11-24); bolt is SHADOW's Bolt Edge. "SABIN's Fire Knuckle
 healed Inferno"
@@ -2073,7 +2125,7 @@ healed Inferno"
 **On the line.** Won in 8,579 ticks, no death; Inferno broken at 6,145
 with 11,113 of 30,800 HP; the arms' gauges never reached 0
 (`wor_kt_inferno.log:1985`, :2607). Over draws: 11 or 12 of 12 (section
-6).
+6). All before the guard.
 
 ### 25. Atma — the tower's north
 
@@ -2211,14 +2263,46 @@ Disaster is Dark, Imp, Condemned, Mute, Muddle and Float on one member
 **Hook.** A four-beat bar. The fourth beat is always Disaster, the only
 turn in the game's dragons with no dice in it. A player can count it.
 
-**What it gets** (section 7.1): its own lost line, "Skull Dragon lives on
-magic pwr!" (battle dialogue `$75`, which no script speaks), on its first
-turn. It is true in vanilla: its record holds 1,999 MP and the flag "dies
-at 0 MP" (`monster_prop.dat` `$151` +`$0a`, +`$12` bit 0). It is the second
-fight whose MP is worth attacking, and the one that says so. Its four beats
-stay as they are, Disaster unannounced: a player can count them.
+**What it gets, and built** (section 7.1; `battle_skulldrgn`): its own lost
+line, "Skull Dragon lives on magic pwr!" (battle dialogue `$75`, which no
+script spoke), on its first turn, with the first beat of its bar. It is the
+second fight whose MP is worth attacking, and the one that says so, before
+the party has spent anything. It is true in vanilla: its record holds 1,999 MP
+and the flag "dies at 0 MP" (`monster_prop.dat` `$151` +`$0a`, +`$12` bit 0).
+The flag reads MP damage only, so one block at the head of its script covers a
+pool its own spell empties to zero: it falls on its next turn and leaves what
+it carries. Its four beats stay as they are, Disaster unannounced: a player
+can count them.
 
-**Shields.** 6, the floor's number; proposed 8.
+**The pool: vanilla's 1,999, kept by lab.** It was expected to be too small.
+It is not, because the fight itself is short. The party: CYAN 55, SHADOW 56,
+SABIN 40, GOGO 46. On the drain lines Ramuh comes off EDGAR (party 1: Y, the
+menu, Y) and onto SHADOW, and he and GOGO Rasp in place of attacking while
+the other two break and hit. SHADOW's Rasp takes 185, 417 with a point of
+boost, and 1,604 with a point on a Broken dragon. 14 distinct keys an arm;
+every fight was won.
+
+| line | pool | shields | gear | frames, least / median / most | fell to MP | members who fell |
+|---|---|---|---|---|---|---|
+| breaking and HP | | 6 | the line's | 4,225 / 4,901 / 11,662 | | 7 |
+| draining | **1,999** | **6** | the line's | 5,001 / 5,650 / 9,060 | 13 of 14 | 1 |
+| draining | 3,000 | 6 | the line's | 5,377 / 6,234 / 13,255 | 4 of 14 | 4 |
+| breaking and HP | | 8 | the line's | 4,895 / 7,033 / 11,662 | | 11 |
+| draining | 1,999 | 8 | the line's | 6,411 / 7,769 / 13,187 | 4 of 14 | 7 |
+| breaking and HP | | 6 | plain | 3,827 / 4,572 / 6,598 | | 3 |
+| draining | 1,999 | 6 | plain | 5,015 / 5,930 / 15,655 | 8 of 14 | 4 |
+
+So draining is a little slower and, in the line's gear, safer; breaking helps
+it, since a Broken dragon loses four times the MP. At 3,000 the party's other
+blows kill it first and the Rasps were for nothing. Its own spells cost it 20
+MP at a time, so it never runs dry by waiting. ("Plain" is block 24's: no
+Ribbon on SHADOW and nothing that absorbs, nulls or halves. The labs had no
+party of strong casters; TERRA's or RELM's Rasp would be faster, and so would
+their attacks.) (`build/attempts/wt/v058-bosses2/skull/lab/`.)
+
+**Shields.** 6, kept by the same labs; the survey proposed 8. With eight the
+break comes late, the big Rasps with it, and the dragon falls to HP in ten
+fights of fourteen: the MP line stops being one.
 
 **Break story.** SABIN's Blitz and fists (Blunt) and SHADOW's throws
 (Ranged) key it. Fire is SHADOW's skean and SABIN's; holy is Aura Bolt.
@@ -2598,7 +2682,7 @@ key, before and after.
 | E (**built**, block 13) | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
 | G (**built**, block 21) | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | its Slow announces Rippler; its shields by lab | `battle_bluedrgn` |
-| H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
+| H (**built**, blocks 24 and 27) | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_infernotake`, `battle_skulldrgn` |
 | I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
 | J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |
 | K | the CzarDragon, if wanted | section 6 | `battle_czardragon` |
@@ -2647,7 +2731,7 @@ Dying attacks stay as vanilla has them, also when the boss dies Broken
 Five fights get one thing each. No two are alike: a wizard who can be
 drained in secret (MagiMaster), a dragon that says it can be drained (Skull
 Drgn), a fall and then a quake (Dirt Drgn), a theft to interrupt (Blue
-Drgn), a gauge behind two guards (Inferno).
+Drgn), a last shield behind two guards (Inferno).
 
 **MagiMaster.** Most of the owner's design is in the game already, unseen.
 Vanilla gives his record the flag "dies when MP runs out" (`monster_prop.dat`
