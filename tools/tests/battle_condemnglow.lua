@@ -11,18 +11,26 @@
 -- From wob_esper_mtn_hunt into whatever the mountain deals; the first window
 -- that opens is the subject's.  DECLARED (tools/state_write_waivers.txt): the
 -- subject Condemned (status 2 bit 0 and its count, $3B05, as StartCondemn
--- writes it, held at 47) and its bank at 3; then R, by the pad, to one, two
--- and three points.  Read in the pixels, in the digits' 16x8 box over the
--- body (its sprite's place from OAM), on 48 drawn frames at each boost, from
--- 20 frames after the R (the digits are drawn anew every 16):
---   RULE digits: no pixel of the box has one of the glow's colours;
---   controls: the digits there (their near-white fill, 12 pixels or more on
---     every frame); the glow on the body below them;
---   RULE plain: with nothing raised again, the outline is vanilla's.
+-- writes it, held at 47) and its bank at 3; the party's HP topped up; and the
+-- subject's Fight, once chosen, held waiting.  From a snapshot at the window,
+-- for one, two, three and no points: R by the pad, then Fight by the menu.
+-- Read in the pixels on 48 drawn frames after the command is chosen, when the
+-- turn's pointer, which covers the count, is another's: the count's two 8x8
+-- digits over the body (its sprite's place from OAM), pixel by pixel against
+-- the battle's own numeral tiles ($7F:BE00, 32 bytes a digit).  Only the
+-- digits' own pixels are judged: what shows through a clear one is the halo or
+-- the field behind it.
+--   RULE digits: none of the outline's or the fill's pixels has one of the
+--     glow's colours;
+--   RULE shape: every pixel of the digits' fill is near-white and none of
+--     their outline's is, so the count can be read;
+--   RULE plain: with nothing raised the outline is vanilla's;
+--   controls: the digits' tiles have a fill and an outline; the glow on the
+--     body below them.
 -- Mutant condemnglow (configure.py: the mask gone) red at RULE digits.
 local H = dofile("tools/tests/lib/ot6.lua")
 local COUNT = 47
-local seat, HOLD, R = nil, false, nil
+local seat, HOLD, R, WAIT = nil, false, nil, false
 local function rgb(bgr)
   local function f(v) return (v << 3) | (v >> 2) end
   return (f(bgr & 31) << 16) | (f((bgr >> 5) & 31) << 8) | f((bgr >> 10) & 31)
@@ -37,14 +45,37 @@ end
 -- two and three points brighten a little
 local function bright(p) return (p >> 16) >= 0xF8 and ((p >> 8) & 0xFF) >= 0xF8 and (p & 0xFF) >= 0xD8 end
 
+-- the count's shape: colour 1 (outline) and 2 (fill) at [row * 16 + column],
+-- from the numeral tiles; the count shown is one less than $202A (DrawCondemnNum)
+local function shape(n)
+  local t, fill, outline = {}, 0, 0
+  for k, d in ipairs({ (n - 1) // 10, (n - 1) % 10 }) do
+    for r = 0, 7 do
+      local a = 0x1BE00 + 32 * d + 2 * r
+      local p0, p1 = emu.read(a, emu.memType.snesWorkRam), emu.read(a + 1, emu.memType.snesWorkRam)
+      local p2, p3 = emu.read(a + 16, emu.memType.snesWorkRam), emu.read(a + 17, emu.memType.snesWorkRam)
+      for c = 0, 7 do
+        local b = 7 - c
+        local v = ((p0 >> b) & 1) | ((p1 >> b) & 1) << 1 | ((p2 >> b) & 1) << 2 | ((p3 >> b) & 1) << 3
+        assert(v <= 2, "a numeral tile holds a colour past the fill: " .. v)
+        if v ~= 0 then t[r * 16 + (k - 1) * 8 + c] = v end
+        if v == 2 then fill = fill + 1 elseif v == 1 then outline = outline + 1 end
+      end
+    end
+  end
+  return t, fill, outline
+end
+
+local shown, since = nil, 0         -- $202A, and for how many frames it has stood
 emu.addEventCallback(function()
   if not HOLD or not H.battleActive() then return end
-  -- declared staging: Condemned, its count held; the party lasts
+  -- declared staging: Condemned, its count held; the party lasts; the Fight waits
   H.writeByte(0x3EE5 + seat * 2, H.readByte(0x3EE5 + seat * 2) | 0x01)
   H.writeByte(0x3B05 + seat * 2, COUNT)
   for s = 0, 3 do
     if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2)) end
   end
+  if WAIT then H.writeByte(0x3AB5 + seat * 2, 0) end
   if R then H.requestRender() end
 end, emu.eventType.startFrame)
 -- the subject's body: its top sprite's place (DrawCharSprite's tile and palette)
@@ -58,29 +89,38 @@ local function body()
   end
 end
 emu.addEventCallback(function()
-  if not R or not H.battleActive() or not H.frameDrawn() or R.n >= 48 then return end
-  -- (an attack's picture is not judged: quiet frames only)
-  if H.readByte(0x57BF) ~= 0 or H.readByte(0x62BF) ~= 0 then return end
+  if not seat or not H.battleActive() then return end
+  local n = H.readByte(0x202A + seat)
+  if n ~= shown then shown, since = n, 0 else since = since + 1 end
+  if not R or not H.frameDrawn() or R.n >= 48 then return end
+  -- (an attack's picture is not judged, nor the pointer over the subject, nor
+  -- a count not yet drawn anew: the digits are, every 16 frames)
+  if H.readByte(0x57BF) ~= 0 or H.readByte(0x62BF) ~= 0 or shown == 0 or since < 24 then return end
+  if H.readByte(0x7BCA) ~= 0 and (H.readByte(0x62CA) & 3) == seat then return end
   local x, y = body()
   if not x or y >= 0x90 then return end
   local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
-  local glow, fill, plain, below = 0, 0, 0, 0
+  local want, fills, outlines = shape(shown)
+  R.fills, R.outlines = math.min(R.fills, fills), math.min(R.outlines, outlines)
+  local glow, dim, lit, odd, below = 0, 0, 0, 0, 0
   for r = 0, 23 do
     for c = 0, 15 do
       local p = buf[(y + H.HUD_SPRITE_DY + r) * w + x + c + 1] & 0xFFFFFF
-      if r < 8 then
-        if GLOW[p] then glow = glow + 1 elseif bright(p) then fill = fill + 1 elseif p == PLAIN then plain = plain + 1 end
-      elseif GLOW[p] then below = below + 1 end
+      local v = r < 8 and want[r * 16 + c]
+      if v then
+        if GLOW[p] then glow = glow + 1 end
+        if v == 2 and not bright(p) then dim = dim + 1 end
+        if v == 1 and bright(p) then lit = lit + 1 end
+        if v == 1 and p ~= PLAIN then odd = odd + 1 end
+      elseif r >= 8 and GLOW[p] then below = below + 1 end
     end
   end
   R.n = R.n + 1
-  R.glow = R.glow + glow
-  R.fill = math.min(R.fill, fill)
-  R.plain = R.plain + plain
+  R.glow, R.dim, R.lit, R.odd = R.glow + glow, R.dim + dim, R.lit + lit, R.odd + odd
   if below > 0 then R.below = R.below + 1 end
-  if glow > 0 then R.bad = R.bad + 1 end
 end, emu.eventType.endFrame)
 
+local snap
 local steps = {
   H.waitFrames(20),
   H.loadState("build/states/wob_esper_mtn_hunt.mss.lua"),
@@ -95,38 +135,49 @@ local steps = {
   end),
   H.waitUntil(function() return H.readByte(0x202A + seat) ~= 0 end, 600, "the count is up", 1),
   H.waitFrames(40),
+  H.call(function()
+    H.assertEq(H.readByte(0x7BCA) ~= 0 and (H.readByte(0x62CA) & 3) == seat and H.readByte(0x7BC2) == 0x05, true,
+      "control: the subject's command window is open")
+    snap = H.requestSaveState()
+  end),
+  H.waitFrames(3),
 }
 local function add(s) steps[#steps + 1] = s end
-local function look(name, judge)
-  add(H.waitFrames(20))
-  add(H.call(function() R = { n = 0, glow = 0, fill = 999, plain = 0, below = 0, bad = 0 } end))
-  add(H.waitUntil(function() return R.n >= 48 end, 3000, name .. ": 48 quiet frames read", 1))
+for i, n in ipairs({ 1, 2, 3, 0 }) do
+  local name = n == 0 and "none raised" or n .. " raised"
+  if i > 1 then
+    add(H.call(function() H.setPad({}); WAIT = false; H.requestLoadState(snap.blob) end))
+    add(H.waitFrames(6))
+  end
+  for _ = 1, n do
+    add(H.call(function() H.setPad({ r = true }) end)); add(H.waitFrames(5))
+    add(H.call(function() H.setPad({}) end)); add(H.waitFrames(12))
+  end
   add(H.call(function()
-    H.log(string.format("[condemnglow] %s (seat %d, count %d, raised %d): %d frames; in the digits' box the fewest fill "
-      .. "pixels %d, glow-coloured pixels %d on %d frames, plain-outline pixels %d; the glow on the body on %d frames", name,
-      seat, H.readByte(0x202A + seat), H.readByte(0x3E9D + seat * 2), R.n, R.fill, R.glow, R.bad, R.plain, R.below))
+    H.assertEq(H.readByte(0x3E9D + seat * 2), n, "control: " .. name .. " by the pad")
+    WAIT = true
+  end))
+  add(H.driveUntil(function() return H.readByte(0x32CC + seat * 2) ~= 0xFF end, 400,
+    { H.hold({ "a" }), H.waitFrames(5), H.release(), H.waitFrames(16) }, name .. ": the Fight is in the command list"))
+  add(H.release())
+  add(H.waitFrames(20))
+  add(H.call(function() R = { n = 0, glow = 0, dim = 0, lit = 0, odd = 0, below = 0, fills = 999, outlines = 999 } end))
+  add(H.waitUntil(function() return R.n >= 48 end, 6000, name .. ": 48 quiet frames read after the command", 1))
+  add(H.call(function()
+    H.log(string.format("[condemnglow] %s (seat %d, the count reads %d, raised %d): %d frames; the digits have %d fill and "
+      .. "%d outline pixels at least; of them glow-coloured %d, fill not near-white %d, outline near-white %d, outline not "
+      .. "vanilla's %d (sums over the frames); the glow on the body on %d frames", name, seat, shown - 1,
+      H.readByte(0x3E9D + seat * 2), R.n, R.fills, R.outlines, R.glow, R.dim, R.lit, R.odd, R.below))
     H.screenshot("condemnglow_" .. name:gsub(" ", "_"))
-    H.assertEq(R.fill >= 12, true, "control: " .. name .. ": the digits stand over the body")
-    judge()
+    H.assertEq(R.fills >= 12 and R.outlines >= 12, true, "control: " .. name .. ": the digits' tiles have a fill and an outline")
+    H.assertEq(H.readByte(0x3E9D + seat * 2), n, "control: " .. name .. ": still, the Fight waiting")
+    if n > 0 then H.assertEq(R.below > 0, true, "control: the body glows at " .. n) end
+    H.assertEq(R.glow, 0, "RULE digits: none of the glow's colours in the count's digits with " .. name)
+    H.assertEq(string.format("%d dim, %d lit", R.dim, R.lit), "0 dim, 0 lit", "RULE shape: the count's fill is near-white "
+      .. "and its outline is not, pixel for pixel, with " .. name)
+    if n == 0 then H.assertEq(R.odd, 0, "RULE plain: the count's outline is vanilla's with nothing raised") end
     R = nil
   end))
   add(H.waitFrames(2))
 end
-local function tap(b)
-  add(H.call(function() H.setPad({ [b] = true }) end)); add(H.waitFrames(5))
-  add(H.call(function() H.setPad({}) end)); add(H.waitFrames(12))
-end
-for n = 1, 3 do
-  tap("r")
-  add(H.call(function() H.assertEq(H.readByte(0x3E9D + seat * 2), n, "control: R raised to " .. n) end))
-  look(n .. " raised", function()
-    H.assertEq(R.below > 0, true, "control: the body glows at " .. n)
-    H.assertEq(R.glow, 0, "RULE digits: none of the glow's colours in the count's box at " .. n .. " raised")
-  end)
-end
-for _ = 1, 3 do tap("l") end
-look("none raised", function()
-  H.assertEq(H.readByte(0x3E9D + seat * 2), 0, "control: L took them back")
-  H.assertEq(R.plain > 0 and R.glow == 0, true, "RULE plain: the count's outline is vanilla's with nothing raised")
-end)
-H.run({ maxFrames = 40000 }, steps)
+H.run({ maxFrames = 60000 }, steps)

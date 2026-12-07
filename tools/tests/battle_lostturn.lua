@@ -91,6 +91,7 @@ on(H.sym("UpdateStatus"), function()
   end
   W.landed = H.frame
   W.listed = H.readByte(0x32CC + seat * 2)
+  W.begunThen = W.began ~= nil      -- (read now: the fallen subject's emptied turn passes ExecCmd later)
 end)
 emu.addEventCallback(function()
   if not HOLD or not H.battleActive() then return end
@@ -167,7 +168,7 @@ for i, c in ipairs(CASES) do
     if c.set then H.assertEq(st & c.set, c.set, "control: " .. c.name .. ": the loss landed") end
     if c.gone then H.assertEq(H.readByte(0x3AA0 + seat * 2) & 1, 0, "control: removed: out of the fight") end
     if c.commit and not c.own then
-      H.assertEq(W.listed ~= 0xFF and W.began == nil, true, "control: queued: the Fight was waiting in the command list")
+      H.assertEq(W.listed ~= 0xFF and not W.begunThen, true, "control: queued: the Fight was waiting in the command list")
     end
     -- (asleep, muddled, berserk: the lost turn can earn its regen point
     -- within these frames, as any unboosted turn does)

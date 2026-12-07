@@ -7,7 +7,7 @@
 -- Continue post-opera-v1 (LOCKE, EDGAR, SABIN, CELES seated).  Staged (declared in state_write_waivers.txt, a
 -- mechanism expedient: a signature takes 500 Magic Points in one stone, most of a World of Ruin): on the live
 -- esper page ($317C00), the first seated member holds Carbunkl's signature, the second Phoenix's, the third
--- Fenrir's, and the fourth none (the control).  Then pace into a random battle on the world map and read, at
+-- Fenrir's, and the fourth none (the control); and between the battles the four are raised and healed.  Then pace into a random battle on the world map and read, at
 -- the first frame the battle is up and before anyone acts, against battle A, fought first with nothing staged:
 --   Facet:   the first member's bank (OT6_BP_CLASS, $3E9C + seat*2) is 2; every other member's is 1;
 --   Rebirth: the second member's status 4 ($3EF9 + seat*2) carries Life 3 ($04); nobody else's does;
@@ -75,6 +75,16 @@ H.run({ maxFrames = 400000 }, {
   H.fightBattleByMenu(40000),
   H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000, "back on the map", 2),
   H.call(function()
+    -- and the four stand, at full HP: one who fell in battle A opens B wounded, where Life 3 does not take
+    -- (v0.57's line: EDGAR, whom battle A's draw killed, is the Rebirth holder; build/attempts/wt/v057-rc/
+    -- espersigs_red.log)
+    for c = 0, 11 do
+      if seated(c) then
+        local r = 0x1600 + 37 * c
+        H.writeByte(r + 0x14, H.readByte(r + 0x14) & 0x7F)
+        H.writeWord(r + 0x09, H.readWord(r + 0x0B) & 0x3FFF)
+      end
+    end
     stage(who.facet, CARBUNKL, 500)
     stage(who.rebirth, PHOENIX, 500)
     stage(who.fenrir, FENRIR, 500)

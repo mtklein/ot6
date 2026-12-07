@@ -279,6 +279,9 @@ local steps = {
   end),
 
   -- 2. Ifrit on her
+  -- (care first, as a player would: the Skills menu refuses a member who is wounded, petrified or a Zombie, and
+  -- on v0.57's line battle 2 left SABIN a Zombie, build/attempts/wt/v057-rc/spellblade_esper_red.log)
+  H.fieldCare({ tag = "sbe: care before Ifrit goes on", threshold = 0.95 }),
   H.equipEsper(function() return posOf(CELES) end, IFRIT, { tag = "sbe: Ifrit -> CELES" }),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "sbe: control after the menu", 5),
   listed(2),
@@ -296,6 +299,7 @@ local steps = {
   end),
 
   -- 3. no esper on her
+  H.fieldCare({ tag = "sbe: care before Ifrit comes off", threshold = 0.95 }),
   H.equipEsper(function() return posOf(other) end, IFRIT, { tag = "sbe: Ifrit off CELES" }),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "sbe: control after the menu", 5),
   H.call(function() H.assertEq(worn(CELES), 0xFF, "3: CELES wears no esper (Ifrit went to another member)") end),

@@ -7,7 +7,10 @@
 -- expedient: a signature takes 500 Magic Points in one stone): EDGAR's Ramuh count at 500 on the live esper page.
 -- Then random battles by the opera house until one holds a standing, unbroken monster weak to lightning with two
 -- shields or more; there EDGAR casts Bolt (unboosted) at it through the real menu (H.kitBattle) while the others
--- Defend.  The property, read from every write to that monster's shield count ($3E38 + entity) during EDGAR's
+-- Defend.  EDGAR enters each battle cured, and until the Bolt lands the party's HP is held at each member's maximum
+-- and he cannot take Imp, Mute, Bserk, Muddle or Sleep (declared: v0.57's line saved him as an Imp, his Magic was
+-- refused every turn while the others Defended, and the party fell; build/attempts/wt/v057-rc/esperconductor_red.log).
+-- The property, read from every write to that monster's shield count ($3E38 + entity) during EDGAR's
 -- cast: the Bolt takes two shields where an unboosted weakness hit takes one.  A battle with no such monster is
 -- fought out and the next taken, within the battles that meet every slot of the zone's pool at 99%.  (A negative
 -- for the Magic/X-Magic gate, Ramuh's summon from the Magic list's esper row, is not drivable yet: H.kitBattle's
@@ -48,6 +51,22 @@ local function pick()
   if tgt then plan = { { who = EDGAR, cmd = CMD_MAGIC, spell = BOLT, boost = 0, slot = tgt.slot } } end
 end
 
+-- the party stands, and EDGAR can cast, until the Bolt is out (declared)
+local function hold()
+  for s = 0, 3 do
+    local e = s * 2
+    if H.readByte(0x3ED8 + e) ~= 0xFF and H.readWord(0x3BF4 + e) > 0 then
+      H.writeWord(0x3BF4 + e, H.readWord(0x3C1C + e))
+      if H.readByte(0x3ED8 + e) == EDGAR then
+        -- the battle's own immunity masks: a clear bit keeps the status off
+        H.writeByte(0x331C + e, H.readByte(0x331C + e) & ~0x20 & 0xFF)      -- Imp
+        H.writeByte(0x331D + e, H.readByte(0x331D + e) & ~0xB8 & 0xFF)      -- Mute, Bserk, Muddle, Sleep
+      end
+    end
+  end
+  return false
+end
+
 H.run({ maxFrames = 700000 }, {
   H.bootCheckpoint("post-opera-v1"),
   H.lazy(function()
@@ -78,6 +97,11 @@ H.run({ maxFrames = 700000 }, {
     H.log(string.format("[conductor] the rarest slot %.3f: budget %d battles", pmin, BUDGET))
   end),
   H.driveUntil(function() return done end, 650000, {
+    H.call(function()
+      local r = 0x1600 + 37 * EDGAR
+      H.writeByte(r + 0x14, 0)
+      if H.readWord(r + 0x09) == 0 then H.writeWord(r + 0x09, 1) end
+    end),
     H.driveUntil(function() return H.battleLoadStarted() end, 60000, {
       H.worldNavTo(function() return B[1] end, function() return B[2] end,
         { maxFrames = 3000, arrive = function() return H.battleLoadStarted() end }),
@@ -91,9 +115,9 @@ H.run({ maxFrames = 700000 }, {
       pick()
     end),
     H.cond(function() return tgt ~= nil end,
-      { H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 60000 }),
+      { H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 60000, giveUp = hold }),
         -- the plan is done at the confirm; the Bolt lands when EDGAR's turn resolves
-        H.waitUntilSoft(function() return #writes > 0 or not H.battleLoadStarted() end, 2400, "the Bolt lands"),
+        H.waitUntilSoft(function() hold(); return #writes > 0 or not H.battleLoadStarted() end, 2400, "the Bolt lands"),
         H.waitFrames(30),
         H.call(function()
           H.log(string.format("[conductor] slot %d's shield writes during the cast: %s", tgt.slot,

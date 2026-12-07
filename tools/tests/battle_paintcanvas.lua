@@ -13,6 +13,10 @@
 -- From wob_esper_mtn_hunt into a random battle whose formation is staged
 -- (declared: $11E0 as LoadBattleProp runs, before any graphics load) as the
 -- mountain's own five Slurms (166), and again as one monster alone (170),
+-- from the front both times ($201F as InitBattleType runs: on v0.57's line the
+-- draw was a side attack, whose monsters stand further right, and a shield
+-- line's last cell lay in the part of the screen the pixel check reads,
+-- build/attempts/wt/v057-rc/paintcanvas_red.log),
 -- RELM plays through her list: Makeup on LOCKE, the same with R
 -- pressed (a boost it refuses), and Still Life on a monster.  A row on an ally
 -- has its own effect since (ot6_paintfx.asm, battle_paintally).  The last byte
@@ -36,8 +40,11 @@ local OAM = emu.memType.snesSpriteRam
 local X0, X1, Y0, Y1 = 152, 239, 56, 147       -- right of the monsters and their shield lines
 
 local function seatOf(c) for s = 0, 3 do if H.readByte(0x3ED8 + s * 2) == c then return s end end end
-local form = nil
-local lb = H.sym("LoadBattleProp")
+local form, front = nil, false
+local lb, ibt = H.sym("LoadBattleProp"), H.sym("InitBattleType")
+emu.addMemoryCallback(function()
+  if front then H.writeByte(0x201F, 0); front = false end
+end, emu.callbackType.exec, ibt, ibt)
 emu.addMemoryCallback(function()
   if form then H.writeWord(0x11E0, form); form = nil end
 end, emu.callbackType.exec, lb, lb)
@@ -129,7 +136,7 @@ for _, b in ipairs({ { form = 166, n = 5, tag = "slurms" }, { form = 170, n = 1,
   steps[#steps + 1] = H.loadState("build/states/wob_esper_mtn_hunt.mss.lua")
   steps[#steps + 1] = H.waitFrames(30)
   steps[#steps + 1] = H.call(function()
-    form = b.form
+    form, front = b.form, true
     local sw = R.SW[R.STILL]
     H.writeByte(0x1E80 + (sw >> 3), H.readByte(0x1E80 + (sw >> 3)) | (1 << (sw & 7)))      -- Still Life learned
   end)
@@ -138,6 +145,7 @@ for _, b in ipairs({ { form = 166, n = 5, tag = "slurms" }, { form = 170, n = 1,
     local n = #H.formationSpecies()
     H.log(string.format("[canvas] %s: formation %d, %d monster(s)", b.tag, b.form, n))
     if b.n then H.assertEq(n, b.n, "control: the staged formation stands") end
+    H.assertEq(H.readByte(0x201F), 0, "control: a front attack")
   end)
   for _, a in ipairs({ { name = "Makeup", row = R.PORTRAIT }, { name = "Makeup, R pressed", row = R.PORTRAIT, listR = 1 },
                        { name = "Still Life", row = R.STILL } }) do

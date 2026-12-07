@@ -403,6 +403,14 @@ local function branch(cls, side)
       end),
     }, {})
   end
+  -- the record is closed; the line is read on a frame that shows it: an effect of the body's next action hides every
+  -- line while it plays ("HUD cells 25BF 25BF 25BF 21FF -> 01EE 01EE 01EE 01EE", VARGAS's, build/attempts/wt/
+  -- v057-rc/sixchip_veil_red.log)
+  steps[#steps + 1] = H.call(function() rec = nil end)
+  steps[#steps + 1] = H.waitUntil(function()
+    local t = hudCells(r.slot)
+    return t == nil or t[1] ~= 0x01EE
+  end, 2400, cls.name .. " " .. side .. ": the line on the screen again", 1)
   steps[#steps + 1] = H.call(function()
     rec = nil
     local bit, s, name = cls.bit, r.slot, cls.name .. " " .. side

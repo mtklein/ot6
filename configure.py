@@ -1269,6 +1269,8 @@ for tag, t, mutant, want in (
         ("charweak_halfoff", "battle_charweak", "halfoff", "RULE shielded-half"),
         ("laterhits_brk2x", "battle_laterhits", "brk2x", "RULE breaking-hit"),
         ("laterhits_nobrk", "battle_laterhits", "nobrk", "RULE broken-x2"),
+        # #573 A1: the lines ride a critical hit's scroll on hudscroll
+        ("hudscroll_hudscroll", "battle_hudscroll", "hudscroll", "RULE scroll:"),
         ("hudanim16_flushveil", "battle_hudanim16", "flushveil", "no hud cell rendered from a painted glyph"),
         # #573 point 3: the flashback's soldiers held to no HUD at all on the
         # screen watch (battle_flashmark runs it), a gauge or a mark brought back
@@ -1317,10 +1319,11 @@ for tag, t, mutant, want in (
 # #573: the opening's Vargas leg (Mt. Kolts's summit fights, formation $01C
 # among them, then Vargas, SABIN alone at the end) played on each HUD mutant
 # must fail its shield lines' screen watch (OT6_HUDSCREEN, gen_vargas): the
-# scroll veil gone (A1), the numeral's line test gone (A5), the emptied
-# party row's blank gone (A4).  It Continues the summit capture the Kolts
+# numeral's line test gone (A5), the emptied party row's blank gone (A4).  (The
+# scroll veil's mutant has battle_hudscroll: the scroll comes with a critical
+# hit, which the leg's draw may not deal.)  It Continues the summit capture the Kolts
 # leg made, publishes nothing, and its screenshots stay in its own directory.
-for mutant in ("hudscroll", "pipgone", "hudstage"):
+for mutant in ("pipgone", "hudstage"):
     t, tag = "gen_vargas", f"vargas_{mutant}"
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
