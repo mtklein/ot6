@@ -1145,6 +1145,10 @@ MUTANTS = {
     # the load the jsr replaced and `rts`, in mode 7's place)
     "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
     "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    # the boost cells of the list an ally is chosen from: not painted by the flush
+    # (its third map the second again); as old as the names in the map sent to it
+    "pipthird": ("@pipthird+1=0000", None, None),
+    "pipallies": ("Ot6PipAllies=60", None, None),
     # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
     "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
@@ -1482,6 +1486,8 @@ for tag, t, mutant, want in (
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
         ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
+        ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),
+        ("pipcopy_pipallies", "battle_pipcopy", "pipallies", "RULE sent:"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case

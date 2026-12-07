@@ -1590,13 +1590,12 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; face does and a write the ppu dropped is made again within four
         ; frames (the old live cell's steady rewrite, which needed no
         ; lateness gate either; a late nmi skips the row, below).  the
-        ; party window is double-buffered: each
-        ; name row is staged at map row 1+2r and at 9+2r (+$100 words) and
-        ; the scroll picks a band, so both are painted.  a row with no
-        ; character (word 0) is left alone.
-        shorta0
-        lda     f:$7e0000+OT6_PIPLIVE
-        beq     @pdone          ; the party window not drawn yet this battle
+        ; party list stands in three maps, $100 words apart, and the scroll
+        ; picks one: $7800, $7900 with the command window, and $7a00, the
+        ; list an ally is chosen from (Magic, Item and the others' target
+        ; window) and the one beside Row and Def.  each row is painted in
+        ; all three, so they always agree.  a row with no character (word 0,
+        ; which every row is until the party window is drawn) is left alone.
         ; while an attack plays with the lines' rows cut out of it (#590), only a
         ; row that changed: the rewrite in turn waits, for the time it takes
         lda     f:$7e0000+OT6_RT_ON
@@ -1607,10 +1606,10 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; late (v past 255, #571)?  then no row this nmi: the dirty bit and
         ; the turn stay, so the row is painted on the next one, and the
         ; vanilla tail after this flush (~2 lines) still ends inside vblank
-        lda     f:hSLHV         ; software-latch the h/v counters
-        lda     f:hSTAT78       ; reset the opvct read flip-flop
-        lda     f:hOPVCT        ; v low byte (unused)
-        lda     f:hOPVCT        ; v bit 8 (in bit 0)
+        lda     hSLHV           ; software-latch the h/v counters (db = 0)
+        lda     hSTAT78         ; reset the opvct read flip-flop
+        lda     hOPVCT          ; v low byte (unused)
+        lda     hOPVCT          ; v bit 8 (in bit 0)
         lsr
         bcs     @pdone
         ldx     #$0000
@@ -1641,20 +1640,23 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
                                         ;   reads it, the old live cell's word)
         ; #563: the cell before it, the name's sixth, as the name buffer
         ; holds it: a rune's sign (Ot6RuneSignStage) or the name's own cell.
-        ; the sign, then the pip (the port steps on), at the row and at its
-        ; band twin (+$100 words)
+        ; the sign, then the pip (the port steps on), in each of the maps
         dec     a
         sta     hVMADDL
-        clc
-        adc     #$0100
-        pha                     ; the twin's sign cell
+        pha                     ; the first map's sign cell
         lda     f:Ot6SignOffTbl,x
         tax
         lda     f:$7e0000+OT6_SIGN_CELL,x
-        sta     hVMDATAL        ; the sign
-        sty     hVMDATAL        ; the pip
         tax                     ; x = the sign word
+        stx     hVMDATAL        ; the sign
+        sty     hVMDATAL        ; the pip
         pla
+        adc     #$0100          ; (carry 0 since the row's asl)
+        sta     hVMADDL
+        stx     hVMDATAL
+        sty     hVMDATAL
+@pipthird:                      ; (mutant_rom.py's seam: +1 the step)
+        adc     #$0100
         sta     hVMADDL
         stx     hVMDATAL
         sty     hVMDATAL
@@ -2444,6 +2446,7 @@ OT6_RUN_JOIN   = 8
         ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So every
         ; tick the staged faces go into the buffer as well.  (A row with no
         ; character, never drawn or blanked, is left to the engine.)
+        ; And into the ally list's while it is on its way to vram.
         longa
         .repeat 4, I
         lda     OT6_PIPROWW+2*I
@@ -2453,10 +2456,55 @@ OT6_RUN_JOIN   = 8
         sta     $5855+2*($34+$40*I)     ; Ot6PipRowAddr's cell
 :
         .endrepeat
-        shorta0
+        lda     $7bc0
+        cmp     #OT6_ALLYBUF
+        bne     :+
+        lda     $7bbb
+        and     #$00ff
+        beq     :+
+        jsr     Ot6PipAllies
+:       shorta0
 @out:   ply
         plx
         rts
+.endproc
+
+; [ the staged faces into the ally list's buffer ]
+; w7e8d13 + 64: the map sent to $7a00, laid out as w7e5855 is.  a16, db = $7e.
+; clobbers a.
+OT6_ALLYBUF = $8d13 + 64
+.proc Ot6PipAllies
+        .a16
+        .repeat 4, I
+        lda     OT6_PIPROWW+2*I
+        beq     :+
+        sta     OT6_ALLYBUF+2*($34+$40*I)
+:
+        .endrepeat
+        rts
+.endproc
+
+; [ a window of $7a00's is about to be sent: its boost cells ]
+; jsl from Ot6AllyTfr_c1 (btlgfx): the ally list, made from the names' buffer
+; (its points as old as the names, and in the active character's colour), and the
+; party beside Row and Def., a copy as old as the last window that closed.  The
+; flush would mend them in four frames, but not while an attack plays, when it
+; paints only a row that changes (#590).
+; a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipAllies_ext
+        .a8
+        .i16
+        phb
+        pha
+        lda     #$7e
+        pha
+        plb
+        longa
+        jsr     Ot6PipAllies
+        shorta0
+        pla
+        plb
+        rtl
 .endproc
 
 ; [ stage one name row's boost cell, and the rune's sign beside its name ]

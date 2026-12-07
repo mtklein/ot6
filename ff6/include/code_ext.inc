@@ -14,7 +14,7 @@ CODE_EXT_INC = 1
 .global Ot6AbilityPad_ext
 .global Ot6ListIcon_ext, Ot6MagitekIcon_ext, Ot6LoreIcon_ext
 .global Ot6ToolListIcon_ext
-.global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext
+.global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext, Ot6PipAllies_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals
 .global Ot6NumLift_ext  ; #573 a numeral above its target's shield line
 .global Ot6NameBoxOpen_ext, Ot6SpecialBoxOpen_ext, Ot6NameBoxShow_ext
