@@ -329,6 +329,13 @@ Ot6FuseTbl:
         ; restarts it, as the Red Dragon's
         ot6_fuse $014C, Ot6FuseDirt, Ot6FuseDirt, $ff, $ff, OT6_FUSE_TIMER | OT6_FUSE_SETB0
         ; ---- end wt/v058-bosses ----
+        ; ---- wt/v058-bosses2: World of Ruin unit G (bosses-wor.md block 21) ----
+        ; the Blue Dragon: "Blue Dragon eyes your Haste!" with its Slow on
+        ; itself, Rippler on its next turn (monster switch 2; 0 is its
+        ; opening's and 1 its "once a rotation", both kept, so a cancel leaves
+        ; the rotation to run before it can try again)
+        ot6_fuse $0152, Ot6FuseBlue, Ot6FuseBlue, $fb, $ff, 0
+        ; ---- end wt/v058-bosses2 ----
         .word   $ffff
 
 ; the announce lines a counter speaks (a `dlg` id, low byte; every id is

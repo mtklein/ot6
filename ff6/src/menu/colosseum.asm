@@ -880,14 +880,8 @@ _b263:  pha
         and     #$40
         beq     @b273
         pla
-        jsr     _c380ce
-        clr_a
-.if LANG_EN
-        sta     $7e9e98
-.else
-        sta     $7e9e94
-.endif
-        jmp     DrawPosTextBuf
+        jmp     Ot6ColosseumName        ; ot6 #591: the name without its colon,
+        .res    8, $ea                  ;   and the element's icon
 _b286:  ldy     #near ColosseumUnknownPrizeText
         jsr     DrawPosText
         rts

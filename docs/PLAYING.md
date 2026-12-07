@@ -90,8 +90,10 @@ table is in [Reference](#who-can-use-which-weapon-type).
 ### Elements
 
 The eight elements are Fire, Ice, Bolt (lightning), Wind, Pearl (holy),
-Poison, Earth and Water. A spell hits with its element. A hit on an elemental
-weakness also does the extra damage it does in FF6.
+Poison, Earth and Water. A spell with an element has its icon in the Magic
+list, the same icon you see under an enemy that is weak to it. A weapon with
+an element, such as the Flame Sabre, has the icon after its name. A hit on an
+elemental weakness also does the extra damage it does in FF6.
 
 ### Marks in front of the shield
 
@@ -660,15 +662,20 @@ World of Ruin:
 | Ice Dragon | one of the eight dragons, on Narshe's cliffs | "The air goes still!" | Absolute 0, a turn later, when one of your characters is Frozen at its turn. Thaw the character with Fire first and it does not start. |
 | Red Dragon | one of the eight dragons, in the Phoenix Cave | "Its scales turn white!" | Flare Star on its next turn |
 | Dirt Drgn (the Dirt Dragon) | one of the eight dragons, on the Opera House stage | "Dirt Dragon got mad!" | It pulls everyone down with 50 Gs, then casts Quake on its next turn. Quake misses a floating character, so you can also cast Float again in between. A Cherub Down keeps its wearer floating through 50 Gs. |
+| Blue Drgn (the Blue Dragon) | one of the eight dragons, in the Ancient Castle | "Blue Dragon eyes your Haste!" | It Slows itself, then casts Rippler on its next turn to trade its Slow for a character's Haste. With nobody Hasted it does not try. |
 | Gold Drgn (the Gold Dragon) | one of the eight dragons, in Kefka's Tower | "Gold Dragon begins to store energy!" | Bolt 3 |
 | Atma | the guardian inside Kefka's Tower | "Unknown light surrounded Atma!" | Ultima |
 | Kefka | the last battle, at the top of his tower | "The end comes…beyond chaos." | Goner. He announces it again on his first turn after a break. |
 
 - Where a boss counts what you do (Dadaluma your spells, Nerapa your Fights,
   Dullahan your hits), a break starts the count over.
-- Some enemies fall when their MP runs out, MagiMaster at the top of the
-  Fanatics' Tower among them. Ramuh's Rasp takes MP, and boosting it takes
-  more. Shiva's Osmose takes only as much as its caster is missing.
+- Some enemies fall when their MP runs out. MagiMaster, at the top of the
+  Fanatics' Tower, is one, and Skull Drgn (the Skull Dragon) in Kefka's
+  Tower is another: it says "Skull Dragon lives on magic pwr!" Ramuh's Rasp
+  takes MP, and boosting it takes more. Shiva's Osmose takes only as much as
+  its caster is missing.
+- Breaking or felling one of Inferno's arms, in the factory inside Kefka's
+  Tower, takes two shields off Inferno as well.
 - A boss that announces a move cannot be Berserked. You cannot Mute it or
   turn it into an Imp when that would stop the move.
 

@@ -513,7 +513,7 @@ H.run({ maxFrames = 60000 }, {
   -- the beams that broke the head went through the magitek list, whose
   -- rendered rows persist in the menu map: assert the colored element icon
   -- right of "Fire Beam".  A blank icon here would mean only the pre-render
-  -- is present, so the real list draw lost its icon column.
+  -- is present, so the real list draw lost its icon.
   H.call(function()
     local vr = emu.memType.snesVideoRam
     local best = nil
@@ -521,7 +521,7 @@ H.run({ maxFrames = 60000 }, {
       if (emu.readWord(w*2, vr) & 0xFF) == 0x85
         and (emu.readWord(w*2+2, vr) & 0xFF) == 0xA2
         and (emu.readWord(w*2+4, vr) & 0xFF) == 0xAB then
-        local icon = emu.readWord((w + 10) * 2, vr)
+        local icon = emu.readWord((w + 9) * 2, vr)          -- (#591: right after the last letter)
         if best == nil or icon == 0x3DEB then best = icon end
       end
     end

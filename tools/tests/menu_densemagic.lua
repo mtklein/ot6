@@ -132,7 +132,8 @@ end
 local function nameOf(id)
   local out = {}
   for k = 0, 6 do out[#out + 1] = H.readRomByte(MAGICNAME + 7 * id + k) end
-  return out
+  H.elem.name(out, H.elem.attack(id), "dot", "icon")     -- #591: the element in the dot's place
+  return { table.unpack(out, 1, 7) }
 end
 local BLANK = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }
 

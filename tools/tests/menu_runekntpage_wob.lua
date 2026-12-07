@@ -256,8 +256,12 @@ local steps = {
         H.assertEq(H.readByte(0x9d89 + i), IDX_LOCKED, string.format("row %d's help line is line 10, how it is "
           .. "learned", i))
       else
+        local name = {}
+        for k = 0, NAME_SIZE - 1 do name[k + 1] = H.readRomByte(RUNE_NAME + (r[1] + 8) * NAME_SIZE + k) end
+        -- #591: a blade row's element (rows 1-8) after its name
+        if r[1] >= 1 and r[1] <= 8 then H.elem.name(name, 1 << (r[1] - 1), "after", "icon") end
         for k = 0, NAME_SIZE - 1 do
-          H.assertEq(cell(NAME_COL + k, y), H.readRomByte(RUNE_NAME + (r[1] + 8) * NAME_SIZE + k), string.format(
+          H.assertEq(cell(NAME_COL + k, y), name[k + 1], string.format(
             "row %d is %s: Ot6RuneName's record %d, cell {%d,%d}", i, ROWNAME[r[1]], r[1] + 8, NAME_COL + k, y))
         end
         H.assertEq(attr(NAME_COL, y), TEXT_DEFAULT, string.format("row %d's name is white", i))

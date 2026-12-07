@@ -384,8 +384,8 @@ DrawPartyEquipItems:
 @8fc0:  ply
         clr_a
         lda     $001f,y
-        jsr     _c38fe1
-        jsr     DrawPosTextBuf
+        jsr     Ot6SlotName             ; ot6 #591: _c38fe1, DrawPosTextBuf and
+        nop3                            ;   the element's icon after the name
         ply
         iny
         plx
@@ -398,7 +398,9 @@ DrawPartyEquipItems:
 
 PartyEquipItemsXTbl:
 .if LANG_EN
-@8fd5:  .byte   $02,$11,$02,$11,$02,$11
+@8fd5:  .byte   $02,$10,$02,$10,$02,$10 ; ot6 #591: the right column was $11; a
+                                        ;   ThunderBlade's icon needs the cell
+                                        ;   before the window's edge
 .else
         .byte   $07,$15,$07,$15,$07,$15
 .endif
@@ -1016,8 +1018,8 @@ _c393fc:
 .endif
         jsr     _c3946d
         lda     $001f,y
-        jsr     _c38fe1
-        jsr     DrawPosTextBuf
+        jsr     Ot6SlotName             ; ot6 #591
+        nop3
         jsr     _c3941d
 .if LANG_EN
         ldx_pos BG3A, {9, 9}
@@ -1121,8 +1123,8 @@ _c3946d:
 ; [  ]
 
 _c39479:
-@9479:  jsr     _c38fe1
-        jmp     DrawPosTextBuf
+@9479:  jmp     Ot6SlotName             ; ot6 #591
+        nop3
 
 ; ------------------------------------------------------------------------------
 
@@ -2458,7 +2460,8 @@ DrawEquipItemListRow:
         lda     ze5
         tay
         jsr     LoadEquipListItemName
-        jmp     DrawPosTextBuf
+        jmp     Ot6EquipRowName         ; ot6 #591: DrawPosTextBuf, and the
+                                        ;   element's icon after the name
 
 ; ------------------------------------------------------------------------------
 

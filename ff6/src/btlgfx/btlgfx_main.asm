@@ -10750,7 +10750,10 @@ get_attr_info2:
 .if LANG_EN
 
 EquipListText:
-@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$ff,$04,$21,$0e,$00,$ff,$00
+; ot6 #591: the left hand one cell further left (the $07, which draws nothing,
+; was a blank), and its heading and cursor with it: the icon after a
+; ThunderBlade there lay on the window's edge
+@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$07,$04,$21,$0e,$00,$ff,$00
 
 .else
 
@@ -15324,7 +15327,7 @@ ListTextCmd_0f:
         bne     @65a8
         lda     w7e6168             ; ot6: an empty blitz cell must blank the
         beq     :+                  ;   whole attack-name column -- MagicName's
-        lda     #AttackName::ITEM_SIZE  ;   narrower blank would leave the right
+        lda     #AttackName::ITEM_SIZE+1 ;  narrower blank would leave the right
         jmp     _c166a5             ;   of the cell stale.  spell rows (flag 0)
 :       lda     #MagicName::ITEM_SIZE   ;   keep the vanilla width.
         jmp     _c166a5
@@ -15333,7 +15336,7 @@ ListTextCmd_0f:
 .if LANG_EN
         cmp     #$51
         bcc     @65cc
-        jsl     Ot6KitListName  ; ot6: a kit list whose names are not in
+        jsl     Ot6KitListElem  ; ot6: a kit list whose names are not in
         bcc     @atkname        ;   AttackName draws them in bank F0: SwdTech's
         rts                     ;   from BushidoName (bushido mode), Locke's
                                 ;   later rows from Ot6ThiefName (thief mode).
@@ -15374,6 +15377,11 @@ ListTextCmd_0f:
         dec     $40
         bne     @65db
         rts
+.if LANG_EN
+@65e8:  jsl     Ot6SpellListName ; ot6 #591: the name, its element's icon in
+        rts                     ;   the dot's place (bank F0)
+        .res    19, $ea         ; (the old body's bytes)
+.else
 @65e8:  lda     #MagicName::ITEM_SIZE
         sta     $2e
         sta     $40
@@ -15385,6 +15393,7 @@ ListTextCmd_0f:
         dec     $40
         bne     @65f3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -15471,7 +15480,13 @@ ListTextCmd_1a:
         bne     @668d
         lda     #$08
         jmp     _c166a5
-@668d:  lda     #$08
+@668d:
+.if LANG_EN
+        jsl     Ot6EsperListName ; ot6 #591: the name and its attack's element
+        rts
+        .res    19, $ea         ; (the old body's bytes)
+.else
+        lda     #$08
         sta     $2e
         sta     $40
         jsr     Mult8NoHW
@@ -15482,6 +15497,7 @@ ListTextCmd_1a:
         dec     $40
         bne     @6698
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -19839,9 +19855,9 @@ set_scr_line_tfr_poi:
 MagicCursorXPosTbl:
 @8280:  .byte   $08,$50,$70
 
-; equip window cursor x positions
+; equip window cursor x positions (ot6 #591: the left hand's was $78)
 EquipCursorXPosTbl:
-@8283:  .byte   $00,$78
+@8283:  .byte   $00,$70
 
 ; tools list cursor x positions
 ToolsCursorXPosTbl:
@@ -45281,8 +45297,8 @@ MenuText::_9:
 
 ; menu text region $06: "r-hand", "l-hand"
 MenuText::_6:
-@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$09,$8b,$c4,$87,$9a,$a7,$9d
-        .byte   $05,$07,$00
+@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$08,$8b,$c4,$87,$9a,$a7,$9d
+        .byte   $05,$08,$00             ; ot6 #591: was 9 and 7 (EquipListText)
 
 .else
 MenuText::_8:

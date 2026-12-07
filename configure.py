@@ -930,6 +930,26 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #591, an element's icon (battle_elemicons, menu_elemicons): a spell keeps
+    # its dot; a weapon's is read from the spell it casts at random (ItemProp
+    # +18); armour's bytes count; the cell after a full name is not taken from
+    # the row; a tool in the list has no weapon type; a field spell keeps its
+    # dot; the cell after a name is not cleared; BG1's icons lack their colour's
+    # two bits; a price of five digits gives way
+    "elemspell": ("@elemspell=a900ea", None, None),
+    "elemrandom": ("@elemprop+1=12", None, None),
+    "elemarmour": ("@elemweap+1=a3", None, None),
+    "elemrow": ("Ot6ListTakeCell=3860", None, None),
+    "elemtool": ("@elemtool=80", None, None),
+    # an icon in the field's last cell, not right after the last letter (the
+    # walk back over the blanks gone): the battle's lists, then the menus
+    "elemgap": ("@elemback=eaeaeaea", None, None),
+    "elemtypegap": ("@typeback=eaeaeaea", None, None),      # ... a tool's weapon type
+    "menugap": ("@menuback=eaeaeaea", None, None),
+    "menuspell": ("Ot6MenuSpellIcon=6b", None, None),
+    "menustale": ("@elemclear=eaeaea", None, None),
+    "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
+    "menuprice": ("@elemprice=80", None, None),
     # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
     # 0; it names one toss's price whatever the boost; a fifth digit has no
     # cell; CELES's ultimate reads "Break" again
@@ -1563,6 +1583,20 @@ for tag, t, mutant, want in (
         ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
         ("runboost_runreel", "battle_runboost", "runreel", "RULE exit: the reels"),
         ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
+        # #591: the element icons, each mutant red at its own rule
+        ("elemicons_elemspell", "battle_elemicons", "elemspell", "RULE spell:"),
+        ("elemicons_elemrandom", "battle_elemicons", "elemrandom", "RULE none:"),
+        ("elemicons_elemarmour", "battle_elemicons", "elemarmour", "RULE armour:"),
+        ("elemicons_elemrow", "battle_elemicons", "elemrow", "RULE row:"),
+        ("elemicons_elemtool", "battle_elemicons", "elemtool", "RULE kit:"),
+        ("elemicons_signblue", "battle_elemicons", "signblue", "RULE rim:"),
+        ("elemicons_elemgap", "battle_elemicons", "elemgap", "RULE after:"),
+        ("elemicons_elemtypegap", "battle_elemicons", "elemtypegap", "RULE after:"),
+        ("elemicons_menugap", "menu_elemicons", "menugap", "RULE after:"),
+        ("elemicons_menuspell", "menu_elemicons", "menuspell", "RULE spell:"),
+        ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
+        ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
+        ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas
@@ -1878,6 +1912,12 @@ check("six_classes",
       ["tools/check_six_classes.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "build/mutants/sixpike.sfc", "ff6/tools/char_table/text_en.json",
        "ff6/tools/char_table/small_symbols_en.json"])
+# #591: the data the element icons' layout counts on (one element a weapon, a
+# black dot under each elemental spell, room after the names); the selftest
+# breaks each rule once.
+check("elem_icons",
+      "python3 tools/check_elem_icons.py --selftest && python3 tools/check_elem_icons.py",
+      ["tools/check_elem_icons.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc")])
 # #571: one weakness order (Octopath's, with OT6's keys) everywhere a row or
 # the six types are listed: the ROM's draw-order table the HUD walks, and the
 # lists and tables of the player docs, the booklet's source and the school's

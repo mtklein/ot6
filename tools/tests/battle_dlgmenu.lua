@@ -25,7 +25,7 @@ local function claimedCells()
   local rom = emu.memType.snesPrgRom
   local claimed, elemIcons = {}, {}
   for cell, c in pairs(H.ot6FontCells()) do claimed[cell] = c.rom end
-  local iconCells = H.sym("Ot6ElemGlyphTbl") & 0x3FFFFF
+  local iconCells = H.sym("Ot6SignGlyphTbl") & 0x3FFFFF     -- the lists' icons (#591: Ice and Water rimmed)
   for k = 1, 8 do
     elemIcons[emu.read(iconCells + k - 1, rom)] = k  -- 1-based element index, fire..water
   end
@@ -69,13 +69,9 @@ end
 -- OT6 element icons.  Anything else means garbage got staged.
 
 -- The icon half is part of the rule, not an exception to it.  Ability list
--- rows are drawn by Ot6ListIconCommon and Ot6AbilityPad_ext (ot6.asm), which
--- append the ability's element glyph from Ot6ElemGlyphTbl, and that
--- table puts poison at font cell $64, below the text range, with a
--- comment giving the reason: "$ee is vanilla's border junk fill!"
--- (ot6.asm:1158).  The other seven icons land at $eb $ec $ed
--- $ef $fb $fc $fd, all >= $80, which is why a $80+-only rule
--- looked correct.
+-- rows are drawn by Ot6ListIconCommon (ot6_icons.asm) and ot6_elemicon.asm,
+-- which put the element's glyph from Ot6SignGlyphTbl, and that table has
+-- poison ($64), wind ($62), ice ($7e) and water ($7f) below the text range.
 
 -- The allowed set is derived rather than listed here: claimedCells() finds
 -- the icon data in bank F0 by signature scan, and assertFontIntact() then

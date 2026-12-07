@@ -224,7 +224,7 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 ; they cannot step outside the font.
 ;
 ; What it costs, per menu open: eight tiles.  The 4bpp pass writes 8 data
-; words + 8 zero words each = 128 word writes; the 2bpp pass 8 each = 64.
+; words + 8 colour words each = 128 word writes; the 2bpp pass 8 each = 64.
 ; The font expansions they hook into write 4096 and 3072 words respectively
 ; (and LoadFontGfx4bpp then streams 2048 more for WindowGfx before our hook
 ; runs at all), so this is +3.1% and +2.1% of an upload already happening, and
@@ -264,10 +264,8 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
         adc     #$5000
         sta     hVMADDL
         jsr     Ot6MenuIconArt  ; the tile's eight art words (exits a16)
-        ldy     #$0008
-:       stz     hVMDATAL        ; bitplanes 2/3: the art is 2bpp, as
-        dey                     ;   vanilla's own expansion leaves them
-        bne     :-              ;   (menu_gfx.asm:164)
+        jsr     Ot6MenuIconHue  ; bitplanes 2/3: which four of the palette's
+                                ;   colours (#591)
         shorta
         inx
         cpx     #$0008
@@ -320,6 +318,42 @@ Ot6MenuIconCell:
         lda     f:Ot6ElemGlyphTbl,x
         and     #$00ff
         rts
+
+; x = icon index -> the tile's other two bitplanes to hVMDATAL: every dot of
+; the art has the two low bits of the icon's colour (Ot6MenuElemPalTbl), and
+; the clear ones stay clear, so BG1 draws the icon in the colours BG3 does.
+; a16, x preserved; clobbers a, y.
+Ot6MenuIconHue:
+        .a16
+        .i16
+        phx
+        lda     f:Ot6MenuElemPalTbl,x
+        and     #$0003
+        asl
+        phx
+        tax
+        lda     f:Ot6HueMaskTbl,x
+        plx
+        pha                     ; [1,s] the bitplanes the colour sets
+        txa
+        asl4
+        tax                     ; the art
+        ldy     #$0008
+:       lda     f:Ot6FontIcons,x
+        xba
+        ora     f:Ot6FontIcons,x ; both bytes: the row's dots
+        and     $01,s
+        sta     hVMDATAL
+        inx2
+        dey
+        bne     :-
+        pla
+        plx
+        rts
+
+; a colour's low two bits -> the bitplanes they set (plane 2 low, 3 high)
+Ot6HueMaskTbl:
+        .word   $0000,$00ff,$ff00,$ffff
 
 ; x = icon index -> the icon's eight art words to hVMDATAL.  a16, x preserved.
 Ot6MenuIconArt:
@@ -415,53 +449,8 @@ Ot6MenuIconArt:
 
 ; ------------------------------------------------------------------------------
 
-; [ element icon after an ability name in a battle list window ]
-
-; called after ListTextCmd_0f's name loops (battle ability lists draw
-; through the LIST text system, not the menu text system). $2c = ability
-; id, y = list column, b = tile attribute (must be preserved), ($53)/($51)
-; = list buffer pointers, $55 = second-plane attribute word.
-
-; common core: a = GLOBAL ability id; draws the element icon (if any)
-; at the current list column, preserving b (the tile attribute) for the
-; caller but recoloring our own icon via the palette bits: the battle
-; menu ships text palettes 0..7 with distinct color-3 hues (0 white,
+; The battle menu ships text palettes 0..7 with distinct color-3 hues (0 white,
 ; 1 gray, 2 yellow, 3 blue, 6 green, 7 red).
-.proc Ot6ListIconCommon
-        .a8
-        .i16
-        sta     OT6_SCR_IDX     ; ability id
-        xba
-        pha                     ; save the tile attribute living in b
-        xba
-        lda     OT6_SCR_IDX
-        jsr     Ot6ElemGlyphFor ; glyph in a, element index in OT6_SCR_COLS,
-        sta     OT6_SCR_BIT     ;   b cleared internally
-        cmp     #$ff
-        beq     @keep           ; no element: blank glyph, caller's attr
-        phx
-        lda     OT6_SCR_COLS    ; element index 0-7
-        tax                     ; (b = 0 here, so tax is safe)
-        lda     f:Ot6ElemPalTbl,x
-        plx
-        sta     OT6_SCR_COLS    ; palette bits for this element
-        pla                     ; caller attr ...
-        and     #%11100011      ; ... palette bits swapped for our color
-        ora     OT6_SCR_COLS
-        bra     @attr
-@keep:  pla
-@attr:  xba                     ; b = attr for the 16-bit store
-        lda     OT6_SCR_BIT     ; glyph, or $ff = blank: always draw, so the
-        longa                   ; icon column cannot go stale on reused
-        sta     ($53),y         ; row buffers (replicates DrawListLetter)
-        lda     $55
-        sta     ($51),y
-        shorta                  ; b holds our attr; caller reloads per char
-        iny
-        iny
-        rts
-.endproc
-
 ; element index -> tilemap palette bits (palette << 2); indices 8-13 are
 ; the six weapon classes (Ot6ElemGlyphFor's class fallback): menu-white,
 ; the same way these icons render as item-name leading glyphs
@@ -481,15 +470,6 @@ Ot6ElemPalTbl:
         .byte   0 << 2          ; katana: white
         .byte   0 << 2          ; spear: white
 
-; generic battle lists ($2c already holds a global ability id)
-.proc Ot6ListIcon_ext
-        .a8
-        .i16
-        lda     $2c
-        jsr     Ot6ListIconCommon
-        rtl
-.endproc
-
 ; magitek list: $2c is a local index into the magitek attacks (base $83)
 .proc Ot6MagitekIcon_ext
         .a8
@@ -497,7 +477,7 @@ Ot6ElemPalTbl:
         lda     $2c
         clc
         adc     #$83
-        jsr     Ot6ListIconCommon
+        jsr     Ot6ListAttackIcon ; (ot6_elemicon.asm)
         rtl
 .endproc
 
@@ -508,7 +488,7 @@ Ot6ElemPalTbl:
         lda     $2c
         clc
         adc     #$8b
-        jsr     Ot6ListIconCommon
+        jsr     Ot6ListAttackIcon
         rtl
 .endproc
 
@@ -517,16 +497,14 @@ Ot6ElemPalTbl:
 ; [ class icon after a tool name in the battle Tools list ]
 
 ; tail of ListTextCmd_0e, the item-name drawer every battle item list
-; shares. only the tools window decorates ($7bc2 holds menu state $2e
-; for every row it stages): item/throw/equip rows already carry a
-; weapon's class as the leading name icon, and a second copy there
-; would be redundant. tools keep their vanilla wrench icons ✦, so the
-; class goes after the name, where abilities show theirs.
-; the icon replaces the name field's trailing blank (the field is
-; always fully rewritten by the name loop, so the column cannot go
-; stale); a full 13-char name has no blank and keeps all its letters,
-; e.g. autocrossbow, by the same rule that trims 10-char ability names in
-; Ot6AbilityPad. classless tools ($00) and null-break rows draw
+; shares. only the tools window's rows get a class: item/throw/equip rows
+; already carry a weapon's class as the leading name icon, and a second copy
+; there would be redundant. tools keep their vanilla wrench icons ✦, so the
+; class goes right after the name's last letter, where every icon goes.
+; it stands in a blank of the name's field or, after a full 13-char name
+; (autocrossbow), in the blank every tools row has behind it (both are
+; rewritten by each row, so neither cell can go stale).
+; classless tools ($00) and null-break rows draw
 ; nothing. a8/i16, db=$7e, $2c = the item id just named, y = list
 ; column past the name, b = tile attribute (preserved).
 
@@ -536,9 +514,13 @@ Ot6ElemPalTbl:
         xba
         pha                     ; stash the tile attr living in b
         xba
-        lda     a:$7bc2         ; battle menu state under update
-        cmp     #$2e            ; $2e = the tools window staging its rows
-        bne     @out
+        phy                     ; a Tools row has a run of blanks after its name
+        ldy     #$0001          ;   (Ot6KitRowFrame); a colon or a blank letter
+        lda     ($4f),y         ;   follows everywhere else.  (the menu state,
+        ply                     ;   read here before, is $2e only as the window
+        cmp     #$05            ;   opens: a tool scrolled into view had no icon)
+@elemtool:
+        bne     @elem
         phx
         lda     $2c             ; the item id the row just named
         longa
@@ -556,7 +538,7 @@ Ot6ElemPalTbl:
                                 ; would fall through on a classless tool and
                                 ; @bit would spin on a zero OT6_SCR_BIT
                                 ; forever.
-        beq     @out            ; classless tool: nothing to teach
+        beq     @elem           ; classless tool: an element, or nothing
         bmi     @out            ; null-break: teaches nothing, shows nothing
         sta     OT6_SCR_BIT
         phx
@@ -567,28 +549,12 @@ Ot6ElemPalTbl:
         bra     @bit
 @glyph: lda     f:Ot6ClassGlyphTbl,x
         plx
-        sta     OT6_SCR_BIT     ; the class glyph
-        dey
-        dey                     ; back onto the name's last column
-        lda     ($53),y
-        cmp     #$ff
-        bne     @full           ; 13-char name: no room for an icon
-        pla                     ; the caller's attr ...
-        xba                     ; ... into b for the 16-bit store
-        lda     OT6_SCR_BIT
-        longa
-        sta     ($53),y         ; glyph | attr<<8 (replicates DrawListLetter)
-        lda     $55
-        sta     ($51),y
-        shorta                  ; b holds the attr; caller reloads per char
-        iny
-        iny
-        rtl
-@full:  iny
-        iny
+        jsr     Ot6ListGlyphAfter ; right after the name's last letter
 @out:   pla
         xba                     ; restore b for the caller
         rtl
+@elem:  jsr     Ot6ItemListElem ; #591: what the item hits with, after its
+        bra     @out            ;   name (ot6_elemicon.asm); moves y on
 .endproc
 
 ; ------------------------------------------------------------------------------

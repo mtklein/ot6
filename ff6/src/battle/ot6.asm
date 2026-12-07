@@ -159,6 +159,10 @@
 ; the shield lines while an attack plays (#590), appended for the same reason.
         .include "ot6_raster.asm"
 
+; an element's icon beside what carries it (#591), appended for the same
+; reason.
+        .include "ot6_elemicon.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.
