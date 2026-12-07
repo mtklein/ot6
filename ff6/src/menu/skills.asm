@@ -2265,8 +2265,10 @@ Ot6ThiefTitleBoxOff:
         ldy     #near SkillsMPWindow
         jsr     DrawWindow
         jsr     Ot6ThiefTitleBoxDMA
-        ldy     #near SkillsThiefTitleBlankText
-        jsr     DrawPosKana
+        ldy     #near SkillsThiefTitleBlankText ; (the bytes a blank title took)
+@title: jsr     _c3a662                 ; the help window's cells again, the
+                                        ;   title's among them: blanks there cut
+                                        ;   the next page's second line (#592)
         jsr     InitDMA1BG3ScreenB
         jsr     WaitVblank
         jmp     InitDMA1BG1ScreenA

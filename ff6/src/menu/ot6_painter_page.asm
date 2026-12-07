@@ -317,12 +317,15 @@ DrawPainterMenu:
 ; ---- leaving the page: the title gone ----
 ; The other pages write their shorter titles at column 23 and clear nothing,
 ; so "Painter" must not outlast the page (Espers over it would read
-; "Espersr").  Blanked as Ot6ThiefTitleBoxOff blanks the long title (the same
-; blank run, columns 15-29), pushed up in one vblank, and DMA 1 put back on
-; BG1 screen A so the list's cleared BG1 reaches VRAM.
+; "Espersr").  The title's cells are the help window's, the lower half of its
+; second line, so they are given back rather than blanked (#592: blanks from
+; column 15 on cut that line on every page opened after this one).  Pushed up in
+; one vblank, and DMA 1 put back on BG1 screen A so the list's cleared BG1
+; reaches VRAM.
 Ot6PainterTitleOff:
-        ldy     #near SkillsThiefTitleBlankText
-        jsr     DrawPosKana
+        ldy     #near SkillsThiefTitleBlankText ; (the bytes a blank title took)
+@helpcells:
+        jsr     _c3a662
         jsr     InitDMA1BG3ScreenB
         jsr     WaitVblank
         jmp     InitDMA1BG1ScreenA

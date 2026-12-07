@@ -437,9 +437,11 @@ OT6_BREAK_SFX        = $be      ; vanilla's Odin/Raiden cleave sfx
 ; entity offset (0/2/4/6), in OT6_BRKTICK's odd bytes (every BRKTICK store is
 ; a byte at an even slot offset); zeroed by InitBP.
 OT6_RUNESEEN         := OT6_BRKTICK + 1
-; (#592) the tile of the boost cell in Short's command window, 0 for none, in
-; the fifth of those odd bytes (RUNESEEN has four; every BRKTICK store is a byte)
-OT6_SHORTPIP         := OT6_BRKTICK + 9
+; and the last two of those odd bytes (RUNESEEN has four): the name row whose
+; points Short's command window shows, * 2 + 1, 0 for none (#592), and the row
+; the flush rewrites next (OT6_PIPRR, above)
+OT6_SHORTROW         := OT6_BRKTICK + 9
+OT6_PIPRR            := OT6_BRKTICK + 11
 .assert OT6_BRKTICK > OT6_SHADOW + $70 - 1, error, "break-flash state sits PAST InitBP's shadow clear (Ot6SeedShields zeroes it per slot)"
 .assert OT6_BRKPAL + 12 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 .assert OT6_RUNICTURNS >= OT6_BRKPAL + 12, error, "runic duration must not collide with the break-flash palette bank"
@@ -540,9 +542,8 @@ OT6_SHPEND           := $edcc
 OT6_RT_SCROLL        := $edaa   ; 19 bytes
 OT6_RT_BG1           := $edbd   ; word
 OT6_RT_FREE          := $edbf
-OT6_DEFBOX           := $edbf   ; bit 0: Short's Def. box stands over the first two
-                                ;   name rows' boost cells (Ot6PipDef_ext); bit 1:
-                                ;   Short's command window, over all four (#592)
+OT6_DEFBOX           := $edbf   ; nonzero: Short's Row or Def. box is up, in the
+                                ;   ally list's map (Ot6PipDef_ext)
 OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
 OT6_RT_DIR1          := OT6_PIPCELL
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
@@ -801,12 +802,15 @@ OT6_BPDEFER          := $eef2
 OT6_PIPROWW          := $eef3   ; 4 words, by menu row
 OT6_PIPDIRTY         := $eefb
 OT6_PIPLIVE          := $eefc
-OT6_PIPRR            := $eefd   ; the row the flush rewrites next
+OT6_PIPLIVE_ON       = $07      ;   (what it is then: the flush's eor, $34 ^ $33)
+OT6_PIPMAP           := $eefd   ; the flush's other factor, the byte after it: 1,
+                                ;   the rows are painted in the map at $7900 too;
+                                ;   0, they are not (Short, #592: Ot6ShortStage)
 .assert OT6_BPMARK = OT6_EVQ + OT6_EVN * OT6_EVLEN, error, "the boost marks must follow the event ring"
 .assert OT6_PIPROWW = OT6_BPDEFER + 1, error, "the pip rows must follow the absorb marks"
 .assert OT6_PIPDIRTY = OT6_PIPROWW + 8, error, "the dirty mask must follow the pip rows"
-.assert OT6_PIPRR = OT6_PIPLIVE + 1, error, "the flush's row turn must follow the live flag"
-.assert OT6_PIPRR <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
+.assert OT6_PIPMAP = OT6_PIPLIVE + 1, error, "the flush reads the two as a word"
+.assert OT6_PIPMAP <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
 
 ; Relm's kit (#538, ot6_paint.asm; docs/design/kit-relm.md).  All battle
 ; state, cleared by InitBP; the three monster masks also per slot by
@@ -847,7 +851,7 @@ OT6_STILLLATE        := OT6_TINTELEM + 5
 ; of them, and the off hand sits it out (Ot6SwingPower).  OT6_TINTELEM's last
 ; odd byte; cleared with OT6_PASSRETARGET at every action's start and end.
 OT6_EXTRASW          := OT6_TINTELEM + 7
-.assert OT6_TINT = OT6_PIPRR + 1, error, "the painter's state must follow the flush's row turn"
+.assert OT6_TINT = OT6_PIPMAP + 1, error, "the painter's state must follow the flush's map"
 .assert OT6_TINTELEM = OT6_TINT + 8, error, "the Tint colours must follow the Tint turns"
 .assert OT6_GIFT = OT6_TINTELEM + 8, error, "the gift mask must follow the Tint colours"
 .assert OT6_UNDERPAINT = OT6_GIFT + 6, error, "the painter's masks are six bytes"

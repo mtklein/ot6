@@ -10275,7 +10275,7 @@ _c148cb:
 @48e7:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6DefTfr_c1  ; update battle menu tile data (-> $7a00 vram)
                               ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
@@ -38878,7 +38878,7 @@ Ot6SwingPal_c1:
 Ot6AllyTfr_c1:
         jsl     Ot6PipAllies_ext
         jmp     _c14721
-Ot6DefTfr_c1:
+Ot6DefTfr_c1:                   ; Row and Def. (in Short, boxes over the commands)
         jsl     Ot6PipDef_ext
         jmp     _c14721
 
