@@ -26585,7 +26585,10 @@ local function traceTick()
   -- the world map keeps its party tile in $e0/$e2, not the field object (#288)
   local world = M.worldMode ~= nil and M.worldMode()
   if world then
-    if not M.worldAligned() then return end
+    -- (a battle and a menu use $E0/$E2 for their own, and the party flying or on a chocobo stands nowhere: only the
+    -- party's own steps are tiles it stood on, #568)
+    if not M.worldAligned() or not M.worldHasControl() then return end
+    if (M.readByte(0x11FA) & 3) ~= 0 or M.readByte(0x11F3) ~= 0 then return end
   elseif not M.tileAligned() then return end
   if M.TRACE_HOLD ~= false and M.frame <= M.traceHoldUntil then return end
   M.traceLastSample = M.frame

@@ -1642,13 +1642,14 @@ check("break_reach", "python3 tools/check_break_reach.py --strict-holders",
        "ff6/src/battle/battle_main.asm", "ff6/src/battle/ot6_break_floor.inc",
        "ff6/src/menu/item_prop_en.dat", "ff6/src/field/char_prop.asm"]
       + glob("src/battle/ot6_*.asm", "ff6"))
-# #566: the area dress's table (M.LEG_SPECIES, ot6_field.lua) against the replayed line's legs (their maps' pools,
-# the sectors walked, the battles opened), read from the play's own logs: a report, not a failure (the table is
-# read from play, so a strict check is circular; leg_species.py's header).  --strict makes it fail.
-check("leg_species", "python3 tools/six_classes/leg_species.py build/states --covers",
-      ["tools/six_classes/leg_species.py", "tools/six_classes/stages.py", "tools/tests/lib/ot6_field.lua",
-       "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat", "ff6/src/field/rand_battle_group.dat",
-       "ff6/src/field/world_battle_group.dat", "ff6/src/battle/battle_monsters.dat"] + all_stamps)
+# #566, #568: the area dress's table (M.LEG_SPECIES, ot6_field.lua).  It is the built ROM's: every species the pools of
+# each leg's ground hold (leg_ground.txt: the maps, the world map's battle cells, the event battles), so no draw is in it;
+# and the replayed line's legs walked no ground and met no battle it lacks.
+check("leg_species", "python3 tools/six_classes/leg_species.py --check && "
+      "python3 tools/six_classes/leg_species.py --covers build/states",
+      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
+       "tools/route_data.py", "tools/ot6_class.py", "tools/tests/lib/ot6_field.lua", "ff6/rom/ff6-en.dbg",
+       copy_if_changed_from("build/ot6.sfc")] + all_stamps)
 # The $1600-$1FFF save block is a compatibility contract
 # (docs/design/save-layout.md): every OT6 symbol in it is documented at the
 # address and width the build assembled it at, no two fields overlap, and none
