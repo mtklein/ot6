@@ -25,7 +25,8 @@
 --     new element's sign;
 --   RULE late: within 4 frames of the numeral it shows it, and still does
 --     60 frames on (the flush paints one name row a frame); an arm with no
---     numeral on her (a blade row) resolves as its script ends, 30 frames;
+--     numeral on her (a blade row) resolves as its script ends, 30 frames
+--     (the 60 end early at the next arm);
 --   RULE order: the name was written before the numeral.
 -- Then CELES takes her list's first blade row (her own Ice: TunnelArmr
 -- casts no Ice, so it is a second element whatever the absorb's was), which
@@ -75,12 +76,33 @@ local function fail(fmt, ...)
   bad = bad + 1
   if bad <= 20 then H.log("[runesign] VIOLATION " .. string.format(fmt, ...)) end
 end
+-- an arm's follow-up is over: 60 frames past its numeral, or at the next arm
+-- if that comes sooner (#583: with fewer dropped frames an action can follow
+-- 56 frames on); `vram` is the cell then
+local function close(vram)
+  if vram ~= cur.want then
+    fail("RULE late: f%d the %s sign is gone %d frames after the numeral (VRAM $%04X)", H.frame,
+      NAMES[1 << lowBit(cur.rune)], H.frame - cur.numeral, vram or 0)
+  end
+  if not cur.name or cur.name > cur.numeral then
+    fail("RULE order: the %s spell's name (f%s) was not written before the numeral (f%d)",
+      NAMES[1 << lowBit(cur.rune)], tostring(cur.name), cur.numeral)
+  end
+  H.log(string.format("[runesign] the %s arm%s: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s, "
+    .. "followed to f%d, %d frame(s) early", NAMES[1 << lowBit(cur.rune)], cur.blade and " (a blade row)" or "",
+    cur.armed, tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown), H.frame, cur.early or 0))
+  arms[#arms + 1] = cur
+  cur = nil
+end
 emu.addEventCallback(function()
   if not H.battleActive() then return end
   local s = seat()
   if not s then return end
   local r = H.readByte(RUNE + 2 * s)
   if r ~= last and r ~= 0 and (last == 0 or lowBit(r) ~= lowBit(last)) then
+    -- (a new arm does not move the sign until it lands, so the cell still
+    -- shows the last one's)
+    if cur and cur.numeral then close(signOnScreen(s)) end
     if cur then fail("an arm at f%d came before the last one's numeral (f%d's)", H.frame, cur.armed) end
     -- the blade row's arm is its element after her pick (a Runic stance
     -- still up from her last turn can absorb a spell in between: that arm
@@ -127,21 +149,7 @@ emu.addEventCallback(function()
     fail("RULE late: f%d the %s sign is not on the screen %d frames after the %s (f%d; VRAM $%04X)",
       H.frame, NAMES[1 << lowBit(cur.rune)], slack, cur.kind, cur.numeral, vram or 0)
   end
-  if H.frame == cur.numeral + 60 then
-    if vram ~= cur.want then
-      fail("RULE late: f%d the %s sign is gone 60 frames after the numeral (VRAM $%04X)", H.frame,
-        NAMES[1 << lowBit(cur.rune)], vram or 0)
-    end
-    if not cur.name or cur.name > cur.numeral then
-      fail("RULE order: the %s spell's name (f%s) was not written before the numeral (f%d)",
-        NAMES[1 << lowBit(cur.rune)], tostring(cur.name), cur.numeral)
-    end
-    H.log(string.format("[runesign] the %s arm%s: armed f%d, name f%s, resolved f%d (%s), sign on the screen f%s, "
-      .. "%d frame(s) early", NAMES[1 << lowBit(cur.rune)], cur.blade and " (a blade row)" or "", cur.armed,
-      tostring(cur.name), cur.numeral, cur.kind, tostring(cur.shown), cur.early or 0))
-    arms[#arms + 1] = cur
-    cur = nil
-  end
+  if H.frame == cur.numeral + 60 then close(vram) end
 end, emu.eventType.endFrame)
 
 -- a Runic absorb followed to its sign (its numeral on her)

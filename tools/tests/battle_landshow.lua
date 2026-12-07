@@ -99,11 +99,24 @@ local W = nil         -- the action watched: { p, seat, before, began, landed, h
 -- points it pays as the action begins (a boost's; the one Bestow hands over,
 -- p.pays; the gift a Fight spends), and the point a turn earned shows when its character's next window
 -- opens (OT6_BPMARK's high nibble, #540)
-local function otherPip(k)
+local PIPS = H.sym("Ot6PipCellTbl") & 0x3FFFFF
+local function pipAfter(w)          -- the cell with one point more
+  for i = 0, 4 do if H.readRomByte(PIPS + i) == w then return H.readRomByte(PIPS + i + 1) end end
+end
+local function otherPip(k, w)
   if k:sub(1, 1) ~= "p" then return false end
   local seat = H.readByte(0x64D6 + tonumber(k:sub(2)))
   if seat == W.seat and ((W.p.boost or 0) > 0 or W.p.pays) then return true end
-  return (W.owed >> (4 + seat)) & 1 == 1 and (H.readByte(0xEEF1) >> (4 + seat)) & 1 == 0
+  -- the owed point shown: that one step of the cell, once; what the cell
+  -- shows from then on is what the action's change is held against (a window
+  -- that opened in the action used to excuse the cell for good, and Bestow's
+  -- pip, seen on the merge with #583, was never counted)
+  if (W.owed >> (4 + seat)) & 1 == 1 and (H.readByte(0xEEF1) >> (4 + seat)) & 1 == 0 and w == pipAfter(W.before[k]) then
+    W.owed = W.owed & ~(1 << (4 + seat))
+    W.before[k] = w
+    return true
+  end
+  return false
 end
 local done = 0
 local last = nil      -- the screen a frame ago
@@ -116,6 +129,7 @@ emu.addEventCallback(function()
   local busy = H.readByte(0x57BF) ~= 0
   if W and W.armed and not W.began and (H.readByte(0xEEF1) >> W.seat) & 1 == 1 then
     W.began, W.before, msgAt, W.busy, W.owed = H.frame, last, nil, false, H.readByte(0xEEF1)
+    if W.p.still and W.p.ally and H.readByte(0x32CC + 2 * seatOf(W.p.ally)) ~= 0xFF then W.queued = true end
   end
   if W and W.began and not W.over then
     if W.busy == nil then W.busy = false end
@@ -131,7 +145,7 @@ emu.addEventCallback(function()
       W.frames = (W.frames or 0) + 1
       for k, w in pairs(now) do
         local b = W.before[k]
-        if b and w ~= b and not otherPip(k) and not (k:sub(1, 1) == "m" and not k:find("tile") and (blank(w))) then
+        if b and w ~= b and not otherPip(k, w) and not (k:sub(1, 1) == "m" and not k:find("tile") and (blank(w))) then
           W.early = (W.early or 0) + 1
           if W.early <= 2 then
             H.log(string.format("[landshow] f%d VIOLATION %s: %s shows $%04X (was $%04X) %d frames into the action, "
@@ -146,7 +160,7 @@ emu.addEventCallback(function()
     if not W.shown and W.p.what then
       for k, w in pairs(now) do
         local b = W.before[k]
-        if b and w ~= b and k:sub(1, 1) == (W.p.what == "line" and "m" or "p") and not blank(w) and not otherPip(k)
+        if b and w ~= b and k:sub(1, 1) == (W.p.what == "line" and "m" or "p") and not blank(w) and not otherPip(k, w)
         then W.shown, W.key = H.frame, k end
       end
     end
@@ -161,14 +175,20 @@ end, emu.eventType.endFrame)
 -- still: the others stopped too, so the gift finds an ally with no action
 -- queued (a committed one's boost is frozen, and shows no arrow); the two
 -- gifts come first in their battle, before any ally has been given a turn
+local stopped = nil
 local function hold(p)
   if p.still then
     for s = 0, 3 do
       if H.readByte(0x3ED8 + s * 2) ~= p.who then
         H.writeByte(0x3EF8 + s * 2, H.readByte(0x3EF8 + s * 2) | 0x10)
-      end
+        H.writeWord(0x3218 + s * 2, 0x0100)     -- and its gauge empty ($3219 is 0 once full): a draw that fills it first
+      end                                       --   (an early turn) queued the ally's Defend
     end
   end
+  if not p.still and stopped then               -- the gifts are done: the allies move again
+    for s = 0, 3 do H.writeByte(0x3EF8 + s * 2, H.readByte(0x3EF8 + s * 2) & 0xEF) end
+  end
+  stopped = p.still
   for s = 0, 3 do H.writeWord(0x3C08 + s * 2, 999) end
   for m = 0, 5 do
     if (H.readByte(0x3AA8 + m * 2) & 1) == 1 and H.readWord(0x3BFC + m * 2) > 0 then
@@ -224,6 +244,7 @@ for _, f in ipairs(FIXTURES) do
       end, giveUp = function() hold(p); if #(H.vars.kit or {}) > 0 then W.armed = true end; return W.over end })
     steps[#steps + 1] = H.call(function()
       H.assertEq(W.over, true, p.name .. ": played, and followed past its script's end")
+      H.assertEq(W.queued == nil, true, p.name .. ": precondition: the ally it is given to has no action queued")
       H.log(string.format("[landshow] %s: began f%d, landed f%d (%s), script end f%d, its change shown %s (%s); %d "
         .. "frames watched before it landed, %d early", p.name, W.began, W.landed, W.how, W.ended, tostring(W.shown),
         tostring(W.key), W.frames or 0, W.early or 0))
