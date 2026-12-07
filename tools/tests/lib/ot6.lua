@@ -5299,7 +5299,29 @@ function M.hudNoGauge(sp)
   M.hudNoGaugeCache[sp] = c
   return c
 end
+-- #578: a body that comes, goes or changes is followed by its line, not joined
+-- by it.  The builder runs in the main loop and the flush a frame after it, and
+-- a tick can take two or three frames, so for that long a new body has no line
+-- and one that has just gone still has.  v0.57's replay (32 legs, 197
+-- stretches) had nothing else left: 1 to 4 frames each.  M.hudYoung(k): slot
+-- k's body was shown, hidden, killed, raised or swapped in the last
+-- M.HUD_FOLLOW frames.  A line later than that, or one left behind longer, is
+-- a violation on every leg.
+M.HUD_FOLLOW, M.hudSig, M.hudSince, M.hudWas = 5, {}, {}, {}
+function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW end
+function M.hudFollow()
+  local shown = M.readByte(0x201e)
+  for k = 0, 5 do
+    local o = 2 * k
+    local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
+      | ((M.readByte(0x3eec + o) & 0xC2) ~= 0 and 4 or 0) | M.readWord(0x57c0 + o) << 3
+    if sig ~= M.hudSig[k] then M.hudSig[k], M.hudSince[k] = sig, M.frame end
+    local at = M.hudAt(k)
+    if at ~= 0 then M.hudWas[k] = { at, M.frame } end
+  end
+end
 function M.hudScreenCheck(buf, width)
+  M.hudFollow()
   local vr = emu.memType.snesVideoRam
   local bad, sum = {}, { lines = 0, shown = 0 }
   local reg = M.readByte(0x897b)
@@ -5407,7 +5429,7 @@ function M.hudScreenCheck(buf, width)
   for _, b in ipairs(boxes) do
     local k = b[1]
     local sp = M.readWord(0x57c0 + 2 * k)
-    if M.hudNoGauge(sp) then
+    if M.hudNoGauge(sp) and not M.hudYoung(k) then
       sum.nogauge = (sum.nogauge or 0) + 1
       local cur = M.hudAt(k)
       if M.readByte(0xEF16 + k) ~= 0 then
@@ -5496,7 +5518,7 @@ function M.hudScreenCheck(buf, width)
       if home then sum.found = sum.found or {}; sum.found[home] = true end
       sum.leadsFound = sum.leadsFound or {}
       sum.leadsFound[#sum.leadsFound + 1] = { x, y }
-      if home and M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) then
+      if home and M.hudNoGauge(M.readWord(0x57c0 + 2 * home)) and not M.hudYoung(home) then
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) stands under monster %d, "
           .. "species $%03X, which has no gauge (a scripted or shieldless body)", lw, x, y, home,
           M.readWord(0x57c0 + 2 * home))
@@ -5513,7 +5535,15 @@ function M.hudScreenCheck(buf, width)
           .. "is scrolled ($%04X,$%04X): the scroll veil did not hide it", lw, x, y, M.readWord(0x4af5),
           M.readWord(0x4af7))
       end
-      if not home and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
+      -- a line whose body has just gone (or whose slot's has just changed)
+      local left = false
+      for k = 0, 5 do
+        local was = M.hudWas[k]
+        if was and M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW
+            and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
+            and math.abs(y - (((was[1] - 1 - base) >> 5) & 31) * 8) <= 8 then left = true end
+      end
+      if not home and not left and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
         local near = {}
         for _, b in ipairs(boxes) do near[#near + 1] = string.format("%d@x%d-%d,by%d", b[1], b[4], b[5], b[3]) end
         bad[#bad + 1] = string.format("a shield line's lead ($%04X) at screen (%d,%d) is under no monster (sprites: %s)",
@@ -5719,13 +5749,6 @@ function M.hudScreenCheck(buf, width)
   --     neighbour's emblem and count).
   -- The screen-side tests above look for the leads lines HAVE; this is the
   -- one that misses a line that should be there.
-  -- consecutive checked frames each slot has been shown, living and gauged
-  M.hudShownRun = M.hudShownRun or {}
-  do
-    local on = {}
-    for _, b in ipairs(boxes) do on[b[1]] = true end
-    for k = 0, 5 do M.hudShownRun[k] = on[k] and (M.hudShownRun[k] or 0) + 1 or 0 end
-  end
   -- v0.56 (the owner: "in fights with six enemies, does every enemy show its shields?"), read in the PIXELS:
   -- on a frame with six living, gauged monsters shown and no whole-battle hide (the reasons above: an
   -- animation's 16x16 bg3, an entry or exit, a dialogue, bg3 off or scrolled), six leads are found on the
@@ -5741,7 +5764,7 @@ function M.hudScreenCheck(buf, width)
       for _, b in ipairs(boxes) do
         local k = b[1]
         local r = sum.hidden[k]
-        if r and r ~= "sprite-over" and r ~= "script-hold" and (M.hudShownRun[k] or 0) >= 2 then
+        if r and r ~= "sprite-over" and r ~= "script-hold" and not M.hudYoung(k) then
           short[#short + 1] = k .. "=" .. r
         end
       end
@@ -5775,15 +5798,14 @@ function M.hudScreenCheck(buf, width)
       if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
         sum.gauged = (sum.gauged or 0) + 1
         local sk = spans[k]
-        -- (the frame a monster is first shown, the builder, which runs in
-        -- the main loop, may not have placed its line yet: arvis_wake's
-        -- Whelk head, one frame each time it comes back out of the shell)
+        -- (a body just shown: M.hudYoung; and a slot between two bodies, its
+        -- species not set: the last battle's tiers)
         -- (nor while a battle script runs: the builder holds every anchor
         -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
         -- on gets its line as the script ends: falls_done's Piranhas, called
         -- in by the Rizopas, 12 frames each time)
         if not sk then
-          if (M.hudShownRun[k] or 0) >= 2 and M.readByte(0x57BF) == 0 then
+          if not M.hudYoung(k) and M.readByte(0x57BF) == 0 and sp ~= 0xFFFF then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6011,7 +6033,7 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if r == "map-blank" or r == "line-off" then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) then
             bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
               (sum.live or 0) - nh)
           end
@@ -28407,7 +28429,10 @@ function M.run(opts, steps)
           -- v0.56: a leg that did not opt in (OT6_HUDSCREEN) runs the watch
           -- as a survey of the whole line: its violations are logged above,
           -- one [hudscreen] line each, and summed here, not fatal, so one
-          -- leg's finding does not stop the legs after it
+          -- leg's finding does not stop the legs after it.  (#578: v0.57's
+          -- findings were all a line following its body by 1-4 frames, which
+          -- M.hudYoung allows now.  Once a whole replay shows no SURVEY line,
+          -- drop this branch: the check is then fatal on every leg.)
           M.log(string.format("[hudscreen] SURVEY: the shield lines' screen invariant failed on %d frame(s), "
             .. "first f%d: %s (a survey leg: not fatal)", S.bad, S.first, S.firstWhy or "?"))
         elseif S.bad > 0 then
