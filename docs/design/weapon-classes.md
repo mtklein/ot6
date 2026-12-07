@@ -96,7 +96,7 @@ Where a weapon sits badly in its class (`classes.py` says each once):
   has a rule of its own (`OT6_CLS_FANG`): his hands then hold the beast's
   graphics code, not an item. Three rows that had Dagger for him take Blunt:
   Aspik (Dagger, Blunt), Rhyos (Dagger, Blunt) and Allo Ver (Curved, Blunt;
-  its line has no fifth cell).
+  its line had no fifth cell then).
 
 ## How the four became six
 
@@ -181,11 +181,13 @@ The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new
 The first hit on a hidden weakness names it: "Weak against swords",
 "spears", "daggers", "katanas", "ranged" or "blunt".
 
-The line under a monster has four weakness cells, in the one weakness
+The line under a monster has a cell for each weakness, in the one weakness
 order (#571, DESIGN.md; `Ot6WeakOrderTbl`): the types first, Sword, Spear,
 Dagger, Katana, Ranged, Blunt, then the elements, Fire, Ice, Bolt, Wind,
-Pearl, Poison, Earth, Water. A body with more weaknesses than cells has
-them all the same. A body every class breaks (the Intangir, the Speck)
+Pearl, Poison, Earth, Water. Until v0.58 a line stopped at four cells, and 18
+kinds had a weakness with none (#572). The longest list is the Hidonite's,
+nine; Debilitators can bring a body with three types to eleven. An element
+the body also absorbs is not shown: the hit heals it. A body every class breaks (the Intangir, the Speck)
 shows one cell for the six, at the first type's place: a '?' until any
 weapon chips it, then the any-weapon mark, vanilla's sparkle at $df
 (`OT6_ANYWEAPON`; no class wears it).

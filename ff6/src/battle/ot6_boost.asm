@@ -200,6 +200,26 @@
         inx
         cpx     #OT6_LK_SIZE
         bcc     @clr4
+        ldx     #$0000          ; #572: no wide line either
+@clr5:  sta     f:$7e0000+OT6_WIDEBLOCK,x
+        inx
+        inx
+        cpx     #OT6_WIDEBLOCK_SIZE
+        bcc     @clr5
+        ldx     #$0000          ; #590: bg3 whole, its tables to be laid out
+@clr6:  sta     f:$7e0000+OT6_RT_SCROLL,x
+        inx
+        inx
+        cpx     #OT6_RT_FREE+1-OT6_RT_SCROLL
+        bcc     @clr6
+        sta     f:$7e0000+OT6_RT_NEW    ; (the bytes went with OT6_LK, and
+        sta     f:$7e0000+OT6_RT_PIC    ;   _DIR3 and _DIR1 above)
+        sta     f:$7e0000+OT6_RT_MODE   ; (0 is no mode: the first frame sets them)
+        shorta
+        lda     #$33                    ; bg3's window as InitHardware leaves it
+        sta     f:$7e0000+OT6_RT_W34
+        longa
+        lda     #$0000
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr
                                         ;   loop covered them)

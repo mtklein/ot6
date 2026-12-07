@@ -1,12 +1,13 @@
 -- @suite savestate=kolts_cave
--- battle_hudscroll: the shield lines hide while a critical hit scrolls the
+-- battle_hudscroll: the shield lines never ride a critical hit's scroll of the
 -- battlefield's text layer (#573, A1).
 --
 -- A critical hit's flash scrolls bg3 (h $FF28, v $FFAA) in 8x8 mode, so the
 -- flush's 16x16 test (battle_hudanim16) does not see it: the lines are placed
 -- for the resting scroll and would ride it 40 px right and 86 px up.  The
--- flush veils them while either scroll is nonzero (Ot6BgHudFlush_ext,
--- @flushscroll).
+-- flush takes them out of that map while either scroll is nonzero
+-- (Ot6BgHudFlush_ext, @flushscroll), and they are shown from a map of their own,
+-- at rest (#590, ot6_raster.asm).
 --
 -- The mutant hudscroll (the two loads dropped) used to be held red on the
 -- Vargas leg, whose fights show the scroll only when the draw deals a
@@ -74,6 +75,6 @@ H.run({ maxFrames = 40000 }, {
     H.log(string.format("[hudscroll] %d critical swing(s), the layer scrolled %d time(s) in 8x8 mode under a live line, "
       .. "%d frames; %d battle frames checked, %d with a violation", crits, flashes, frames, S.frames, S.bad))
     H.assertEq(frames >= 30, true, "control: the critical hits scrolled bg3 in 8x8 mode under a live line")
-    H.assertEq(S.bad, 0, "RULE scroll: no shield line shows while the field's text layer is scrolled")
+    H.assertEq(S.bad, 0, "RULE scroll: no shield line moves with the field's text layer")
   end),
 })

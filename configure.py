@@ -1052,12 +1052,12 @@ MUTANTS = {
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
-    "hudclamp": ("@clamp+1=ff @anchorfit=8010", None, None),
+    "hudclamp": ("@clamp+1=ff @anchorfit=8014", None, None),
     # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
     # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
     # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
     # (@clear's bcc two nops)
-    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8010", None, None),
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8014", None, None),
     # v0.56: a body with no gauge draws its weaknesses' cells again (the
     # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
     "nogaugeweak": ("@nogaugeweak=80", None, None),
@@ -1077,6 +1077,10 @@ MUTANTS = {
     # #582: the names coloured with no sign put back (the Def. window's white
     # sign)
     "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
+    # #589: Ice's sign the list's blue icon again; and no background has clouds
+    # (@clouds' store made stz)
+    "signblue": ("Ot6SignGlyphTbl+1=ec", None, None),
+    "clouds": ("@clouds=9c", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
     # nops): the Speck's line over the message box
@@ -1104,21 +1108,60 @@ MUTANTS = {
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
+    # #572: every weakness its cell.  A line stops at four again; a wide line
+    # that ends leaves its tail in the map (@widetail's beq a bra); one at the
+    # right edge is held as if it had six cells (@wideclamp's bcs a bra, and
+    # the commit's range test jumped over); an absorbed element gets a cell
+    # (both `eor #$ff` made `lda #$ff`: nothing absorbed); a line that grew
+    # waits for the script's end (@grow's bne a bra); and a veiled line's fill
+    # written on every nmi again (@veilonce's beq a bra)
+    "fourcells": ("@weakcap+1=08", None, None),
+    "widetail": ("@widetail=80", None, None),
+    "wideclamp": ("@wideclamp=80 @anchorfit=8014", None, None),
+    "absorbcell": ("@absorbkey=a9ff @absorbset=a9ff", None, None),
+    "widegrow": ("@grow=80", None, None),
+    "veilonce": ("@veilonce=80", None, None),
+    # #572: a numeral's lift takes every line for six cells (@numwide's bne two
+    # nops)
+    "numwide": ("@numwide=eaea", None, None),
+    # #590: the battlefield never divided: every line hidden for an effect's
+    # length again (Ot6RasterVeil's first test always true)
+    "rasteroff": ("@rasteron=a9ff00", None, None),
+    # #590: no bg3 picture is seen to reach a line's row (the store made stz):
+    # the line cuts through it; black bg3 taken for clear whatever bg1 has
+    # under it (the beq a bra); the lines' map on rows 16 on of $7c00, the
+    # R-Hand/L-Hand window's (its scroll, its clear and its copy); and a line
+    # copied there at the width the builder wants, not the one it was placed
+    # with (`lda OT6_WIDE,x` made `lda OT6_LINEW,y`)
+    "rastercut": ("@rowsdrawn=9c", None, None),
+    "rasterblack": ("@bg1+3=80", None, None),
+    "rasterhand": ("@maprow1+1=7f @maprow2+2=7e @maprow3+1=10", None, None),
+    # (and only shown from row 18 on, the hands' names: they stand on the field)
+    "rasternames": ("@maprow1+1=8f", None, None),
+    "rasterwide": ("@copywide=b988ef", None, None),
+    # a row given back to its line on every picture that leaves it clear (and the
+    # battlefield kept divided for it); and some sixty scanlines of main loop
+    # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
+    # the load the jsr replaced and `rts`, in mode 7's place)
+    "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
+    "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
+    "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
-    "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
+    "hudclampmin": ("@clampmin=80 @anchorfit=8014", None, None),
     # (each of the three placement mutants above also jumps over the
     # commit's range test, @anchorfit's bra: v0.56's review made the builder
     # refuse an anchor off the field, which would hide their bad lines)
     # v0.56 review: the numeral lift's scratch back on the hud builder's
     # stage (its four words' addresses, OT6_NUMLIFT+0..+6 = $7EEE09..,
-    # rewritten OT6_HUDSTAGE+0..+6 = $7EEDAA.., in Ot6NumLift_ext up to
+    # rewritten OT6_HUDSTAGE+0..+6 = $7EEFA4.., in Ot6NumLift_ext up to
     # @liftend): the lift, inside the NMI, writes the main loop's scratch
-    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=aaed7e Ot6NumLift_ext..@liftend/0bee7e=aced7e "
-                   "Ot6NumLift_ext..@liftend/0dee7e=aeed7e Ot6NumLift_ext..@liftend/0fee7e=b0ed7e", None, None),
+    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=a4ef7e Ot6NumLift_ext..@liftend/0bee7e=a6ef7e "
+                   "Ot6NumLift_ext..@liftend/0dee7e=a8ef7e Ot6NumLift_ext..@liftend/0fee7e=aaef7e", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
     # column 1, under the cursor (Lore's rows start in column 3)
@@ -1393,6 +1436,24 @@ for tag, t, mutant, want in (
         # the message box; on speckweak: weak to the magic it absorbs
         ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
         ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # #572: every weakness its cell, each mutant at its own rule
+        ("weakcells_fourcells", "battle_weakcells", "fourcells", "RULE atma: the line shows a cell for each"),
+        ("weakcells_widetail", "battle_weakcells", "widetail", "RULE tail:"),
+        ("weakcells_wideclamp", "battle_weakcells", "wideclamp", "RULE edge:"),
+        ("weakcells_absorbcell", "battle_weakcells", "absorbcell", "RULE absorb:"),
+        ("weakcells_veilonce", "battle_weakcells", "veilonce", "RULE nmi:"),
+        ("weakcells_numwide", "battle_weakcells", "numwide", "RULE busy:"),
+        ("landshow_widegrow", "battle_landshow", "widegrow", "RULE late: Debilitator, a fifth weakness"),
+        # #590: the lines while an attack plays
+        ("effectlines_rasteroff", "battle_effectlines", "rasteroff", "RULE shown: Fire Beam"),
+        ("effectlines_rastercut", "battle_effectlines", "rastercut", "RULE same: Fire Beam"),
+        ("effectlines_rasterblack", "battle_effectlines", "rasterblack", "RULE same: Engulf"),
+        ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
+        ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
+        ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
+        ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
+        ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
@@ -1413,6 +1474,8 @@ for tag, t, mutant, want in (
         # #582: the same suite on bladesign: a blade row's sign after its hit
         ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
         ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
+        ("runesign_signblue", "battle_runesign", "signblue", "RULE rim: the ice sign"),
+        ("clouds_clouds", "battle_clouds", "clouds", "RULE edged: over the sky"),
         # #582: a blade row's swing, each mutant red at its own rule
         ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
         ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),
@@ -1835,6 +1898,9 @@ check("numeral_font", "python3 tools/numeral_font.py",
 # #292/#397: the HUD's shield-count tiles are generated (counts 1-9 from the
 # battle font's numerals); the checked-in .inc must be what the generator
 # writes.
+check("effect_rows", "python3 ff6/tools/gen_effect_rows.py --check",
+      ["ff6/tools/gen_effect_rows.py", "ff6/src/battle/ot6_effect_rows.inc", "build/ot6.sfc",
+       "ff6/rom/ff6-en.dbg"])
 check("shield_glyphs", "python3 ff6/tools/gen_shield_glyphs.py --check",
       ["ff6/tools/gen_shield_glyphs.py", "ff6/src/battle/ot6_shield_glyphs.inc",
        "ff6/src/gfx/small_font_en.2bpp"])

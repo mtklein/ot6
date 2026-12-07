@@ -73,6 +73,7 @@
         lda     #$ff                    ; #583: and the builder looks at every
         sta     f:$7e0000+OT6_LK_PAINT  ;   line again (no mask is $ff)
         jsr     Ot6LoadElemIcons
+        jsr     Ot6LoadPlateGlyphs
         jsr     Ot6LoadBgGlyphsA
         jsr     Ot6LoadBgGlyphsB
         plb
@@ -122,6 +123,58 @@
         rts
 .endproc
 
+; [ re-lay slice: the icons over clouds and the window's signs (#589) ]
+
+; ten tiles (160 bytes).  a8/i16, db = $00, vmainc $80. exits a8. clobbers a/x/y.
+.proc Ot6LoadPlateGlyphs
+        .a8
+        .i16
+        ldx     #$0000
+        ldy     #$0000          ; the tile
+@tile:  phx
+        tyx
+        lda     f:Ot6PlateCellTbl,x
+        plx
+        longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        clc
+        adc     #$5800
+        sta     hVMADDL
+        .repeat 8, i
+        lda     f:Ot6PlateGlyphs+2*i,x
+        sta     hVMDATAL
+        .endrepeat
+        txa
+        clc
+        adc     #$0010
+        tax
+        shorta
+        iny
+        cpy     #OT6_PLATES
+        bcc     @tile
+        rts
+.endproc
+
+; their cells, blank in the font and named by no battle tilemap: the six types
+; (Ot6ClassGlyphTbl's order), wind, any weapon; Ice's sign, Water's
+OT6_PLATES      = 10
+OT6_PLATE_WIND  = $7c
+OT6_PLATE_ANY   = $7d
+OT6_SIGN_ICE    = $7e
+OT6_SIGN_WATER  = $7f
+Ot6PlateCellTbl:
+        .byte   $6e,$6f,$70,$63,$7a,$7b,OT6_PLATE_WIND,OT6_PLATE_ANY
+        .byte   OT6_SIGN_ICE,OT6_SIGN_WATER
+.assert * - Ot6PlateCellTbl = OT6_PLATES, error, "a cell for each"
+
+; an element's sign beside a name in the party window (#563): its icon, but
+; Ice's and Water's, blue on the window's blue, have a light rim there (#589)
+Ot6SignGlyphTbl:
+        .byte   $eb,OT6_SIGN_ICE,$ed,$64,OT6_WIND,$fb,$fc,OT6_SIGN_WATER
+
 ; element bit (fire $01 .. water $80) -> small font glyph/tile code.
 ; the weakness strip draws from this same table.
 Ot6ElemGlyphTbl:
@@ -129,11 +182,14 @@ Ot6ElemGlyphTbl:
         .byte   $ec             ; ice
         .byte   $ed             ; lightning
         .byte   $64             ; poison ($ee is vanilla's border junk fill)
-        .byte   $ef             ; wind
+        .byte   OT6_WIND        ; wind (not $ef: the fill, $1ee, is drawn in
+                                ;   16x16 tiles as $1ee, $1ef, $1fe and $1ff,
+                                ;   and Ultima and Alexandr were full of it)
         .byte   $fb             ; holy
         .byte   $fc             ; earth
         .byte   $fd             ; water
 
+OT6_WIND  := $62                ; wind's cell: blank in both fonts, as $64 is
 OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 
 ; ------------------------------------------------------------------------------
@@ -160,7 +216,7 @@ OT6_QMARK := $bf                ; '?' glyph (unrevealed weakness slot)
 ; Free space, measured rather than assumed: gfx/small_font_en.2bpp is 4096
 ; bytes / 256 tiles, and cells $00-$7f, $d0-$d1, $eb-$ef and $fb-$ff are
 ; sixteen zero bytes each.  So all eight cells Ot6ElemGlyphTbl names above
-; ($eb $ec $ed $64 $ef $fb $fc $fd) are blank in the field font as
+; ($eb $ec $ed $64 $62 $fb $fc $fd) are blank in the field font as
 ; they are in the battle one, and the menu text codec cannot spell them
 ; (small_symbols_en.json stops at $ea and resumes at $f0; text_en.json's
 ; letters start at $80).  Nothing had to move to make room, and both loops

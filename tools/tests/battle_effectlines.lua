@@ -1,0 +1,295 @@
+-- @suite savestate=battle_entry savestate=kolts_cave
+-- battle_effectlines.lua -- the shield lines stay up while an attack plays, and
+-- the attack looks and lasts as it did (#590).
+--
+-- The lines are bg3 cells, and an attack's animation takes bg3 whether or not it
+-- draws there.  While it has the layer, hdma gives each line's eight scanlines to
+-- a map of the lines' own, until the effect's picture reaches them
+-- (ot6_raster.asm).
+--
+-- Three stages: the opening's Guards, with TERRA's Magitek; three enemies of the
+-- cave, with TERRA's Fire; and the same with an enemy acting.  In each the fight
+-- is played to the moment the command is carried out (ExecCmd) and kept; every
+-- attack is then played from there by its number (DECLARED,
+-- tools/state_write_waivers.txt: $B5/$B6, the command and the attack, as
+-- battle_fontrestore's), twice:
+--   as it is;
+--   and its twin, the same to the cycle but for the lines: each frame, once the
+--   nmi has chosen the rows (Ot6RasterDone), every row's span of the hdma tables
+--   is pointed back at the effect, and bg3's window is the effect's.
+-- Both are read in the pixels, frame N against frame N:
+--   RULE same: outside the lines' own cells no pixel differs, on any frame;
+--   RULE shown: the lines are there (the two differ in a line's cells) on so much
+--     of the animation, on the target's and on all;
+--   RULE steady: a line the effect has hidden comes back once at most;
+--   RULE length: the animation, InitAnimType to its last end (_c1b085), takes no
+--     longer than v0.57's, which hid the lines and did nothing else (LENGTH:
+--     measured on v0.57's code from this same stage; a few frames to spare, for
+--     it varies by that with the frame the command comes on);
+--   RULE width: a line is copied to the second map at the width it stands with on
+--     the field, whatever the builder is about to ask for (DECLARED: the width
+--     asked for, OT6_LINEW, raised by three cells for the length of each copy, and
+--     every slot's asked for, OT6_RT_COPY).
+-- DECLARED too: the cave's formation, and both sides' HP and MP held.
+-- Controls: both runs are as long, and 40 frames or more; the lines' rows were cut
+-- out of the effect on some frame of each case; the twin has no line then.
+-- Mutants (configure.py): rasteroff red at RULE shown, rastercut and rasterblack
+-- at RULE same, rasterblink at RULE steady, rasterslow at RULE length, rasterwide
+-- at RULE width.
+local H = dofile("tools/tests/lib/ot6.lua")
+local VR = emu.memType.snesVideoRam
+local LINEW, WIDE, RT2, RT3, RT6, W34 = 0xEF88, 0xEFBE, 0xF066, 0xF091, 0xF0BC, 0xEF43
+local FORM = 0x01D                                         -- three of the cave's
+local STAGES = {
+  { name = "the opening", state = "build/states/battle_entry.mss.lua", npc = true, cmd = 0x1D, plan = { who = 0x00, cmd = 0x1D, mtek = 0, boost = 0 },
+    cases = {
+      { 0x83, "Fire Beam", shown = 85, all = 80 },
+      { 0x84, "Bolt Beam", shown = 80, all = 75 },
+      { 0x85, "Ice Beam", shown = 85, all = 80 },
+    } },
+  { name = "the cave", state = "build/states/kolts_cave.mss.lua", cmd = 0x02, plan = { who = 0x00, cmd = 0x02, spell = 0x00, boost = 0 }, width = true,
+    cases = {
+      { 0x00, "Fire", shown = 95, all = 95 },
+      { 0x3A, "Terrato", steady = true, length = 401 },
+      { 0x36, "Ramuh", steady = true }, { 0x37, "Ifrit", steady = true },
+      { 0x45, "Crusader", steady = true }, { 0x46, "Ragnarok", steady = true },
+      { 0x4D, "Unicorn", steady = true }, { 0x42, "Raiden", steady = true },
+      { 0xB6, "Diffuser", steady = true, length = 165 },
+      { 0x67, "Rage (a dance step)", length = 236 },
+      { 0x89, "X-fer", length = 331 },
+    } },
+  { name = "an enemy's turn", state = "build/states/kolts_cave.mss.lua", enemy = true, cmd = 0x02, plan = nil,
+    cases = { { 0xD5, "Engulf", steady = true } } },
+}
+
+local st, want, blob, trial, hold, form
+emu.addMemoryCallback(function()
+  if form then H.writeWord(0x11E0, form); form = nil end
+end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
+emu.addEventCallback(function()
+  if trial then H.requestRender() end
+  if not hold or not H.battleActive() then return end
+  for c = 0, 3 do if H.readWord(0x3BF4 + 2 * c) > 0 then H.writeWord(0x3BF4 + 2 * c, 999); H.writeWord(0x3C08 + 2 * c, 500) end end
+  for m = 0, 5 do if H.readWord(0x3BFC + 2 * m) > 0 then H.writeWord(0x3BFC + 2 * m, 30000) end end
+end, emu.eventType.startFrame)
+local function at(sym, f) emu.addMemoryCallback(f, emu.callbackType.exec, sym, sym) end
+at(H.sym("ExecCmd@battle_code"), function()
+  if not want or blob then return end
+  local x, c = emu.getState()["cpu.x"] & 0xFF, H.readByte(0xB5)
+  if st.enemy and x >= 8 and x < 20 and c == 0 or not st.enemy and x < 8 and c == st.cmd then
+    blob = emu.createSavestate()
+    H.log(string.format("[effectlines] %s: kept at f%d, actor %d, command %02X attack %02X, formation %03X", st.name, H.frame, x, c,
+      H.readByte(0xB6), H.readWord(0x11E0) & 0x3FF))
+  end
+end)
+at(H.sym("InitAnimType"), function() if trial and trial.live then trial.f0 = trial.f0 or #trial.fr end end)
+at(H.sym("_c1b085"), function() if trial and trial.live then trial.f1 = #trial.fr end end)
+
+-- the twin: no row is its line's
+at(H.sym("Ot6RasterDone"), function()
+  if not trial or not trial.live or trial.pass ~= 2 then return end
+  for r = 0, H.readByte(H.HUD_RT_ROWS) - 1 do
+    local x = (H.readByte(H.HUD_RT_ROW + r) & 15) * 3
+    H.writeWord(RT2 + 1 + x, 0x4AF5); H.writeWord(RT3 + 1 + x, 0xEF82); H.writeWord(RT6 + 1 + x, 0x897B)
+  end
+  H.writeByte(0x2124, H.readByte(W34))
+end)
+
+-- RULE width: while the copy runs, the builder wants three cells more
+local widen
+at(H.sym("Ot6RasterCopy"), function()
+  if not widen or widen.old then return end
+  widen.old = {}
+  for k = 0, 5 do
+    widen.old[k] = H.readWord(LINEW + 2 * k)
+    H.writeWord(LINEW + 2 * k, math.max(12, H.readWord(WIDE + 28 * k + 26)) + 6)
+  end
+  widen.n = widen.n + 1
+end)
+at(H.sym("Ot6ScreenOn"), function()
+  if not widen or not widen.old then return end
+  for k = 0, 5 do H.writeWord(LINEW + 2 * k, widen.old[k]) end
+  widen.old = nil
+end)
+
+local FMT = ("<I4"):rep(256)
+local function rows(prev)
+  local buf, t = emu.getScreenBuffer(), {}
+  for y = 0, 238 do
+    local s = string.pack(FMT, table.unpack(buf, y * 256 + 1, y * 256 + 256))
+    if prev and prev[y] == s then s = prev[y] end
+    t[y] = s
+  end
+  return t
+end
+local function places()
+  local t = {}
+  for k = 0, 5 do
+    for o = 0, 2, 2 do                                    -- where it stands, and where the field's map has it
+      local a = H.readWord(H.shadowLine(k) + o)
+      if a ~= 0 and (H.readByte(0x201E) >> k) & 1 == 1 then t[#t + 1] = { k, ((a - 0x5400) >> 5) & 31, a & 31, math.max(H.hudLast(k), H.readWord(LINEW + 2 * k) // 2 - 2) } end
+    end
+  end
+  return t
+end
+-- frame n of the twin against frame n of the attack: the pixels outside every
+-- line's cells, and each line's that differ
+local function differ(a, before, r)
+  local out, seen = 0, {}
+  for y = 0, 238 do
+    if a.r[y] ~= r[y] then
+      local p, q = { string.unpack(FMT, a.r[y]) }, { string.unpack(FMT, r[y]) }
+      for x = 0, 255 do
+        if p[x + 1] ~= q[x + 1] then
+          local hit
+          for _, f in ipairs({ a, before }) do
+            for _, l in ipairs(f.ln) do
+              if y >= l[2] * 8 + 6 and y < l[2] * 8 + 14 and x >= (l[3] - 2) * 8 and x < (l[3] + l[4] + 1) * 8 then hit = l[1] end
+            end
+          end
+          if hit then seen[hit] = (seen[hit] or 0) + 1 else out = out + 1 end
+        end
+      end
+    end
+  end
+  return out, seen
+end
+emu.addEventCallback(function()
+  if not trial or not trial.live then return end
+  local n = #trial.fr + 1
+  local f = { on = H.readByte(H.HUD_RT_ON) ~= 0, veil = H.hudVeiled(), ln = places(), live = {} }
+  for k = 0, 5 do f.live[k] = H.readWord(0x3BFC + 2 * k) > 0 end        -- (a killed enemy's line is empty)
+  trial.fr[n] = f
+  if H.frameDrawn() then
+    if trial.pass == 1 then
+      f.r = rows(trial.fr[n - 1] and trial.fr[n - 1].r)
+      if f.on and not trial.shot and n % 30 == 0 then trial.shot = true; H.screenshot("effectlines_" .. trial.name:gsub("%W", "")) end
+    else
+      local a = trial.twin.fr[n]
+      if a and a.r then
+        f.out, f.seen = differ(a, trial.twin.fr[n - 1] or a, rows())
+        a.r = nil
+      end
+    end
+  end
+  if trial.f1 and H.readByte(0x57BF) == 0 then trial.tail = (trial.tail or 0) + 1 end
+  if (trial.tail or 0) > 30 or n > 1500 then trial.over = true end
+end, emu.eventType.endFrame)
+
+local function play(c, pass, twin)
+  return H.seqStep({
+    H.call(function()
+      H.setPad({})
+      trial = { pass = pass, twin = twin and twin(), fr = {}, name = c[2] }
+      local me, ref, done = trial, nil, false
+      local req = H.requestLoadState(blob)
+      ref = emu.addMemoryCallback(function()
+        if done or not req.done then return end
+        done = true
+        H.writeByte(0xB5, st.enemy and 0x02 or st.cmd); H.writeByte(0xB6, c[1])
+        me.live = true
+        emu.removeMemoryCallback(ref, emu.callbackType.exec, 0, 0xFFFFFF)
+      end, emu.callbackType.exec, 0, 0xFFFFFF)
+    end),
+    H.waitUntil(function() return trial.over end, 2200, c[2] .. ": played", 1),
+  })
+end
+
+local steps = { H.call(H.renderAlways), H.waitFrames(20) }
+local function add(s) steps[#steps + 1] = s end
+for _, s in ipairs(STAGES) do
+  local target
+  add(H.call(function() hold, want, blob, trial, st = false, false, nil, nil, s; form = not s.npc and FORM or nil end))
+  add(H.loadState(s.state))
+  add(H.waitFrames(10))
+  add(s.npc and H.enterEncounter() or H.paceToEncounter("effectlines", 0))
+  add(H.waitUntil(function() return H.battleActive() end, 3000, s.name .. ": the battle is up", 5))
+  add(H.lazy(function()
+    hold, want = true, true
+    for m = 5, 0, -1 do if H.readWord(0x3BFC + 2 * m) > 0 and (H.readByte(0x3AA8 + 2 * m) & 1) == 1 then target = m end end
+    local p = {}
+    for k, v in pairs(s.plan or STAGES[2].plan) do p[k] = v end
+    p.slot = target
+    local function kept() return blob ~= nil end
+    return H.kitBattle({ p }, { idle = "defend", care = false, maxFrames = 20000, untilPlanDone = true, planDone = kept, giveUp = kept })
+  end))
+  if s.width then
+    add(H.waitUntil(function() return H.readByte(H.HUD_RT_STATE) == 2 and H.readByte(H.HUD_RT_COPY) == 0 end, 900, "the second map is ready", 1))
+    add(H.call(function() widen = { n = 0 }; H.writeByte(H.HUD_RT_COPY, 0xBF) end))
+    add(H.waitFrames(2))
+    add(H.waitUntil(function() return H.readByte(H.HUD_RT_COPY) == 0 and H.readByte(H.HUD_RT_STATE) == 2 end, 900, "the lines are copied again", 1))
+    add(H.call(function()
+      H.assertEq(widen.n, 7, "control: the map was cleared and six slots copied")
+      widen = nil
+      local n, cells, bad = 0, {}, nil
+      for k = 0, 5 do
+        local a = H.hudAt(k)
+        for b = 0, H.readByte(H.HUD_RT_ROWS) - 1 do
+          if a ~= 0 and H.readByte(H.HUD_RT_ROW + b) >> 4 == (((a - 0x5400) >> 5) & 31) - H.HUD_FIELD_TOP then
+            n = n + 1
+            local at = H.HUD_RT_MAP + 32 * b + (a & 31)
+            for i = -2, math.max(4, H.readWord(WIDE + 28 * k + 26) // 2 - 2) do cells[at + i] = true end
+          end
+        end
+      end
+      for a = H.HUD_RT_MAP, H.HUD_RT_MAP + 6 * 32 - 1 do
+        local v = emu.readWord(a * 2, VR)
+        if not cells[a] and v ~= 0x0101 then bad = bad or string.format("$%04X has %04X", a, v) end
+      end
+      H.log(string.format("[effectlines] %d lines copied with three cells more asked for: outside their own cells, %s", n, bad or "all empty"))
+      H.assertEq(n > 0, true, "control: lines were copied")
+      H.assertEq(bad, nil, "RULE width: a line's copy is as wide as the line on the field")
+    end))
+  end
+  for _, c in ipairs(s.cases) do
+    local A
+    add(play(c, 1))
+    add(H.call(function() A = trial; trial = nil end))
+    add(play(c, 2, function() return A end))
+    add(H.call(function()
+      local B = trial
+      trial = nil
+      local on, off, first, ghost, up, shown, tup, tshown, back = 0, 0, nil, 0, 0, 0, 0, 0, 0
+      local was = {}
+      for n = 3, math.min(#A.fr, #B.fr) do
+        local a, b = A.fr[n], B.fr[n]
+        if a.on then on = on + 1 end
+        if b.out then
+          if b.out > 0 then off = off + 1; first = first or string.format("frame %d, %d pixels", n, b.out) end
+          local here = {}
+          for _, l in ipairs(a.ln) do if a.live[l[1]] then here[l[1]] = true end end
+          for k in pairs(here) do
+            -- in the field's own map, or different from the twin, which has none
+            local there = not a.veil or (b.seen[k] or 0) >= 60
+            if n >= (A.f0 or 0) and n <= (A.f1 or 0) then
+              up = up + 1; if there then shown = shown + 1 end
+              if k == target then tup = tup + 1; if there then tshown = tshown + 1 end end
+            end
+            if there and was[k] == false then was[k .. "n"] = (was[k .. "n"] or 0) + 1; back = math.max(back, was[k .. "n"]) end
+            was[k] = there
+          end
+        end
+      end
+      local len = (A.f1 or 0) - (A.f0 or 0)
+      local pt, pa = 100 * tshown / math.max(1, tup), 100 * shown / math.max(1, up)
+      H.log(string.format("[effectlines] %02X %s: %d frames of animation (%d and %d in all), the rows cut out on %d; the target's line up on "
+        .. "%.0f%%, all lines %.0f%%; a line came back %d times at most; frames that differ outside the lines: %d%s", c[1], c[2], len,
+        #A.fr, #B.fr, on, pt, pa, back, off, first and " (first " .. first .. ")" or ""))
+      H.assertEq(len >= 40, true, c[2] .. ": control: the attack played, 40 frames or more")
+      H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
+      H.assertEq(off, 0, "RULE same: " .. c[2] .. ": outside the lines it is the picture it has without them")
+      if c.shown then
+        H.assertEq(pt >= c.shown, true, string.format("RULE shown: %s: the target's line is up on %d%% of it or more (%.0f%%)", c[2], c.shown, pt))
+        H.assertEq(pa >= c.all, true, string.format("RULE shown: %s: every line is, on %d%% (%.0f%%)", c[2], c.all, pa))
+      end
+      if c.steady then H.assertEq(back <= 1, true, string.format("RULE steady: %s: a hidden line does not come and go (back %d times)", c[2], back)) end
+      if c.length then
+        H.assertEq(len <= c.length + 8, true, string.format("RULE length: %s: %d frames, v0.57's %d", c[2], len, c.length))
+      end
+      H.assertEq(on > 0, true, c[2] .. ": control: the lines' rows were cut out of it on some frame")
+      A = nil
+      collectgarbage()
+    end))
+  end
+end
+H.run({ maxFrames = 200000 }, steps)

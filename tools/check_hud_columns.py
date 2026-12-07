@@ -69,7 +69,7 @@ LIVE = {
 
 def symbols(dbg, names):
     out = {}
-    pat = re.compile(r'^sym\t.*name="([A-Za-z0-9_]+)".*val=0x([0-9A-F]+),seg=\d+,type=lab')
+    pat = re.compile(r'^sym\t.*name="([@A-Za-z0-9_]+)".*val=0x([0-9A-F]+),seg=\d+,type=lab')
     with open(dbg, encoding="latin-1") as f:
         for line in f:
             m = pat.match(line)

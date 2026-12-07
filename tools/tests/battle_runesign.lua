@@ -47,13 +47,37 @@
 -- timing) red at RULE early; mutant bladesign (no sign as the swing is drawn)
 -- at RULE blade: the sign comes with the hit's numeral; mutant signwhite (the
 -- names coloured, the signs not put back) at RULE colour.
+--   RULE rim (#589): Ice's and Water's signs are blue on the window's blue, so
+--     no blue pixel of either touches the window (her Ice row shows Ice's;
+--     Water's tile is read too).  Mutant signblue (the list's Ice icon) red.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, CHID = 0x7BCA, 0x62CA, 0x3ED8
 local CELES = 0x06
 local RUNE = 0xED8F                 -- OT6_RUNE, by entity offset
 local NAMES = { [1] = "fire", [2] = "ice", [4] = "bolt", [8] = "poison", [16] = "wind", [32] = "pearl",
   [64] = "earth", [128] = "water" }
-local PAL, GLY = H.sym("Ot6ElemPalTbl") & 0x3FFFFF, H.sym("Ot6ElemGlyphTbl") & 0x3FFFFF
+local PAL, GLY = H.sym("Ot6ElemPalTbl") & 0x3FFFFF, H.sym("Ot6SignGlyphTbl") & 0x3FFFFF
+-- #589: a sign's blue pixels with the window beside them (colour 3 next to a
+-- clear pixel), as VRAM has the tile
+local function bareBlue(cell)
+  local v, n = {}, 0
+  for r = 0, 7 do
+    local w = emu.readWord((0x5800 + cell * 8 + r) * 2, emu.memType.snesVideoRam)
+    v[r] = {}
+    for x = 0, 7 do v[r][x] = ((w >> (7 - x)) & 1) | ((w >> (15 - x)) & 1) << 1 end
+  end
+  for r = 0, 7 do
+    for x = 0, 7 do
+      if v[r][x] == 3 then
+        for _, d in ipairs({ { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } }) do
+          local q = v[r + d[1]] and v[r + d[1]][x + d[2]]
+          if q == nil or q == 0 then n = n + 1; break end
+        end
+      end
+    end
+  end
+  return n
+end
 
 local function seat()
   for s = 0, 3 do if H.readByte(CHID + 2 * s) == CELES then return s end end
@@ -317,6 +341,11 @@ H.run({ maxFrames = 60000 }, {
     for _, a in ipairs(arms) do els[lowBit(a.rune)] = true end
     local n = 0
     for _ in pairs(els) do n = n + 1 end
+    for _, e in ipairs({ 1, 7 }) do
+      local c = H.readRomByte(GLY + e)
+      H.log(string.format("[runesign] the %s sign's cell $%02X: %d blue pixels against the window", NAMES[1 << e], c, bareBlue(c)))
+      H.assertEq(bareBlue(c), 0, "RULE rim: the " .. NAMES[1 << e] .. " sign is blue only inside its rim")
+    end
     H.assertEq(n >= 2, true, "control: two elements' signs followed (the absorb's and the blade's)")
   end),
 })

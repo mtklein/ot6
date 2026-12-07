@@ -1442,7 +1442,7 @@ OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
         lda     f:Ot6ElemPalTbl,x
         ora     #$21
         xba
-        lda     f:Ot6ElemGlyphTbl,x
+        lda     f:Ot6SignGlyphTbl,x
         plx
         bra     @have
 @none:  lda     #$21
@@ -1515,7 +1515,7 @@ Ot6SignOffTbl:
         beq     @yes
         phx
         ldx     #$0007
-:       cmp     f:Ot6ElemGlyphTbl,x
+:       cmp     f:Ot6SignGlyphTbl,x
         beq     @yesx
         dex
         bpl     :-

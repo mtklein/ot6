@@ -587,8 +587,8 @@ one:
 
 ### The shield line
 
-- The line under an enemy has room for four weaknesses; an enemy can have
-  more than it shows.
+- The line shows every weakness an enemy has. Most have one to four; a few
+  have five or more. A Debilitator's new weakness gets its own cell.
 - An enemy that any weapon can break shows a single cell for that, which
   turns into a sparkle once a weapon has hit it.
 

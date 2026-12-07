@@ -85,8 +85,8 @@ Narshe, TERRA takes a sword at South Figaro.
 6. Fliers take a point or a missile: Dagger or Ranged on the Dark Wind, the
    Hornet, the Cirpius and the Vulture, Sword or Ranged on the Pterodon,
    Katana or Ranged on the Beakor. The AutoCrossbow teaches it at Figaro.
-7. Elements and classes together fit the HUD's four cells (elements are
-   drawn first). One body cannot: the FossilFang, with four vanilla elements.
+7. Elements and classes together make four weaknesses or fewer, a line read
+   at a glance. One body has more: the FossilFang, with four vanilla elements.
 
 ## The areas
 
@@ -637,18 +637,16 @@ The story puts LOCKE (and early TERRA, with her knife) in each party that
 must fight them; at Narshe and Kohlingen LOCKE, GAU and SABIN (a claw)
 hold one.
 
-## The HUD's four cells
+## More than four weaknesses
 
-Every row here fits the four cells with its elements, except:
+These rows were written when a line had four cells. Since #572 it has one for
+each weakness, so nothing is hidden on the two rows with more:
 
-- **FossilFang** (fire, ice, holy, water vanilla; Spear, Blunt): its four
-  elements fill the line and no class is ever drawn. The classes are kept:
-  a pick with none of those elements (LOCKE, EDGAR, CYAN, GAU) still breaks
-  it with EDGAR's Drill. The honest alternatives are no weapon weakness, or
-  one element fewer.
+- **FossilFang** (fire, ice, holy, water vanilla; Spear, Blunt). The classes
+  are there for a pick with none of those elements (LOCKE, EDGAR, CYAN, GAU),
+  who breaks it with EDGAR's Drill.
 - **Ultros 4** (`$168`, past the opening): it takes Ultros 1's row by
-  `pins.FAMILY` and has three elements (the bolt add), so it shows Sword and
-  never Ranged.
+  `pins.FAMILY` and has three elements (the bolt add).
 
 ## Bosses 1-11, restated
 
