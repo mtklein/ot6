@@ -665,6 +665,9 @@ World of Ruin:
 
 - Where a boss counts what you do (Dadaluma your spells, Nerapa your Fights,
   Dullahan your hits), a break starts the count over.
+- Some enemies fall when their MP runs out, MagiMaster at the top of the
+  Fanatics' Tower among them. Ramuh's Rasp takes MP, and boosting it takes
+  more. Shiva's Osmose takes only as much as its caster is missing.
 - A boss that announces a move cannot be Berserked. You cannot Mute it or
   turn it into an Imp when that would stop the move.
 

@@ -10,7 +10,8 @@ Dragon and Kefka, with the World of Balance's AtmaWeapon; section 1.5: the
 Tentacles, Dullahan, Phunbaba's second visit, Chadarnook, Umaro and Tritoch,
 with the release and the denied buff; section 1.6: the Storm, Ice and Red
 Dragons, with the growing gauge). Section 7.1 settles what each boss of
-units E to J gets: five get one thing each, the rest stay vanilla. Each block says what is built, what the vanilla script
+units E to J gets: five get one thing each, the rest stay vanilla; units E
+and F are built (blocks 13 and 18). Each block says what is built, what the vanilla script
 offers as a wind-up, and what is proposed.
 
 The owner's rulings on the contract (2026-11-23), written into
@@ -439,7 +440,7 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 10 | Pugs x3 (Umaro's cave's chest) | A tug of war: each Pug steps forward every turn and stabs when it arrives; three Fights knock it back; a spell draws Pearl | stays vanilla: the steps forward -> Knife | 4 each |
 | 11 | Chadarnook | Two bodies in one frame: the demon stands for four of the party's actions or 40 counts; bank on the goddess, spend on him | "The paint runs!" -> the swap. **Built** | 0 / 6 |
 | 12 | White Drgn | No weapons and no weakness: in the tower only the Break spell opens it, and every spell cast draws Dispel on the party | stays vanilla | 6 |
-| 13 | MagiMaster | Every hit re-rolls his wall and a break freezes it; his death is Ultima | none; gets an MP pool worth draining (7.1) | 8 |
+| 13 | MagiMaster | Every hit re-rolls his wall and a break freezes it; his death is Ultima | none; his MP can be drained, and he falls at zero. **Built** | 8 |
 | 14 | Red Dragon | A clock, not a counter: every 40 counts a fire burst on the party, whatever the party does; a break in the fuse buys a fresh clock | "Its scales turn white!" -> Flare Star, a roll of one in three a clock. **Built** | 8 (was 6) |
 | 15 | Doom Gaze | The hunt: he flees on his third turn and keeps his wounds; Broken, he cannot flee | stays vanilla | 8 |
 | 16 | SrBehemoth, twice | The fight turns round: the first beast's death brings its corpse in from behind, undead, with its elements inverted | stays vanilla: Hypno Gas (Sleep) -> "4 attacks!!" | 6 + 6 |
@@ -1431,13 +1432,48 @@ takes no turns and draws no counters, so his wall stands still for the
 window" (route-wor-thamasa.md 12.3). One hit a wall outside the window,
 every hit on a known wall inside it. And his death is Ultima.
 
-**What it gets** (section 7.1; the owner, 2026-11-27): his MP can be
-attacked. He falls at once when it reaches zero, and the Ultima he
-threatens as he falls has nothing to pay for it: "No MP!". His script does
-not change: WallChange on every hit, the spell loop and the dying Ultima
-stay, and a break cancels none of them.
+**What it gets, and built** (section 7.1; the owner, 2026-11-27;
+`battle_magimaster`): his MP can be attacked. MP damage that empties his pool
+is his death, the Ultima he then reaches for cannot be paid for, and the
+screen shows "Ultima", then "No MP!", then his fall
+(`build/attempts/wt/v058-bosses/magi/drained_strip.png`). Vanilla's record,
+counter and refusal do all of it; what OT6 adds:
 
-**Shields.** 8, the boss band.
+- the pool, 9,000 MP where vanilla had 50,000 (`MAGIMASTER_MP_OT6`);
+- the words: battle message `$28` read "Need MP" and reads "No MP!", for
+  every cast that cannot be paid for, a member's or a monster's. A drained
+  boss's announced spell says it too;
+- one block at the head of his script. Vanilla's flag reads MP damage only,
+  so a spell of his own that took the last of it would have left him standing
+  at zero. On his next turn at zero he reaches for Ultima, cannot pay, and
+  falls, leaving what he carries as from any death.
+
+**The pool, by lab** (the party of `gen_wor_tower` at the top, with Ramuh
+taken from EDGAR before the climb; RELM Rasps, TERRA has Osmose; every fight
+its own battle key). **Rasp is the tool**: RELM's takes about 210 MP, twice
+that for a point of boost, and four times as much while he is Broken (1,866
+with one point), so breaking and draining help each other. Osmose takes no
+more than its caster lacks (`FixDrainDmg`), so it only finishes or refills.
+
+| line | pool | won | frames, least / median / most | how he fell |
+|---|---|---|---|---|
+| breaking and HP, as the line plays him | 50,000 | 10 of 10 | 31,867 / 46,467 / 90,483 | HP, and his Ultima on the party |
+| breaking and HP | 9,000 | 10 of 10 | 23,591 / 36,109 / 65,208 | HP, and his Ultima; 6,762 MP or more left |
+| RELM Rasps, the rest as above | 12,000 | 5 of 5 | 43,327 / 44,511 / 72,196 | MP |
+| RELM Rasps | **9,000** | 10 of 10 | 33,311 / 38,027 / 59,095 | MP |
+| RELM Rasps | 7,000 | 10 of 10 | 29,540 / 32,291 / 51,583 | MP |
+
+(The first row is from another climb, on v0.57's ROM; the rest are one climb,
+so compare those.) At 9,000 the two lines take the same time, and draining spares the party the
+Ultima that takes all four to 0 (each HP win ended on Life 3's revival, one
+or two members down in two of them; each MP win ended with all four up).
+Fourteen to twenty Rasps do it. At 7,000 draining is simply better; at 12,000
+it is slower than breaking. He spends 700 to 3,100 MP of his own a fight, so
+9,000 is never spent by waiting.
+
+**Not changed.** WallChange on every hit, the spell loop, the dying Ultima
+when he can pay for it, and his eight shields (the labs broke him up to five
+times a fight, mostly two or three).
 
 **Break story.** Inside the tower no class applies. The keys are the
 element his wall shows (Maduin's fire, ice and bolt answer three walls in
@@ -2527,7 +2563,7 @@ key, before and after.
 | B (**built**, section 1.5) | Tentacles, Dullahan, Phunbaba | the first authored lines; the hostage release; the hit counter cleared by a break | `battle_tentacles`, `battle_dullahan`, `battle_phunbaba` |
 | C (**built**, section 1.5) | Chadarnook, Umaro, Tritoch | a window fight, a buff denied, a command-keyed boss | `battle_chadarnook`, `battle_umaroboss` (`battle_umaro` is UMARO's own kit), `battle_tritoch` |
 | D (**built**, section 1.6) | Storm, Ice and Red Dragons | the growing gauge; a rotation fuse; a clock reset by the break | `battle_stormdrgn`, `battle_icedragon`, `battle_reddragon` |
-| E | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
+| E (**built**, block 13) | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
 | G | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | a turn between its Slow and Rippler; its shields by lab | `battle_bluedrgn` |
 | H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
@@ -2589,7 +2625,8 @@ counter, `attack ULTIMA`, which costs 80 MP. A cast that cannot be paid for
 is refused in `CalcAttackEffect`, a monster's as a character's, and vanilla
 shows a message for it: battle message `$28`, "Need MP". What hides all this
 is his pool: 50,000 MP, which no party drains. So he needs a smaller pool,
-chosen by lab, and the message's words, "No MP!", for everyone. No code. A
+chosen by lab, the message's words, "No MP!", for everyone, and a block of
+script for a pool his own last spell empties. No code. A
 MagiMaster killed by HP with 80 MP or more left still casts his Ultima; one
 left with less cannot pay, whichever way he falls. He is not announced
 ("No MP!" is what the player earns, the owner's exception to "don't announce

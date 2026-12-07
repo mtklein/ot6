@@ -11,10 +11,10 @@
 -- walks onto his tile, and plays from a snapshot at the battle's open (every staging DECLARED at its case; the menus, the
 -- casts and everything he does are the game's):
 --   record    his pool and flag as the battle loaded them.
---   paid      his HP staged to 1 and his MP left alone; the next hit fells him (TERRA's Drain, or a spell of his own off a
+--   paid      his HP held at 1 and his MP left alone; the next hit fells him (TERRA's Drain, or a spell of his own off a
 --             Wall Ring): his Ultima is paid for (80 MP), every standing member loses HP, and "No MP!" is not shown.  The
 --             control for the three below.
---   drained   his MP staged to 40, his HP left whole; TERRA's Osmose takes the 40: he falls on that cast, reaches for Ultima
+--   drained   his MP held at 40 until she casts, his HP left whole; TERRA's Osmose takes the 40: he falls on that cast, reaches for Ultima
 --             once, is refused, "No MP!" is shown, nobody loses HP, and the battle is won.
 --   short     his MP staged to 5: his next spell is refused with "No MP!", and he stands.
 --   spent     his MP staged to 0 with no drain (what a spell of his own that takes the last of it leaves): on his next turn
@@ -26,7 +26,7 @@ local function setWord(a, v) H.writeWord(a, v) end      -- the suite's one decla
 
 local MAGIMASTER, TERRA = 0x166, 0
 local MAGIC, ULTIMA, DRAIN, OSMOSE = 0x02, 0x14, 0x04, 0x29
-local POOL = 7000               -- MAGIMASTER_MP_OT6 (battle_main.asm), chosen by lab (bosses-wor.md block 13)
+local POOL = 9000               -- MAGIMASTER_MP_OT6 (battle_main.asm), chosen by lab (bosses-wor.md block 13)
 local NO_MP = 0x28              -- the battle message a refused cast shows
 local E = 8                     -- his entity offset (formation 354: slot 1, alone)
 local HP, MP, MAXHP, MAXMP = 0x3BF4, 0x3C08, 0x3C1C, 0x3C30
@@ -100,6 +100,7 @@ local function watch()
   emu.addEventCallback(function()
     if C and C.shotAt and H.frame == C.shotAt then H.screenshot("magi_" .. C.name) end
     if C == nil or C.fell or not H.battleActive() then return end
+    if C.hold then C.hold() end
     if H.readByte(0x3EE4 + E) & 0x80 ~= 0 then C.fell = true; ev("he falls") end
   end, emu.eventType.endFrame)
 end
@@ -147,7 +148,8 @@ local function fizzled(name)
   })
 end
 
-H.run({ maxFrames = 90000 }, {
+-- The cap: 15 keys ended at 6,008 to 7,256 frames (build/attempts/wt/v058-bosses/magi/suite/); 25,000 is over 3x.
+H.run({ maxFrames = 25000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control at the tower's top", 1),
   -- @@idle (a grid's idle frames go here: they move the game clock, and so the battle's key)
@@ -170,9 +172,11 @@ H.run({ maxFrames = 90000 }, {
   H.waitFrames(3),
 
   -- ---- paid: killed by HP, his Ultima lands ----
-  case("paid", "his HP 1, TERRA's HP 500 under her maximum (Drain takes no more than its caster lacks)", function()
+  case("paid", "his HP held at 1 until he falls (his own spells come back off the Wall Rings, and his wall may drink one), "
+    .. "TERRA's HP 500 under her maximum (Drain takes no more than its caster lacks)", function()
     local t = seatOf(TERRA)
     setWord(HP + E, 1)
+    C.hold = function() if H.readWord(HP + E) > 1 then setWord(HP + E, 1) end end
     setWord(HP + 2 * t, H.readWord(MAXHP + 2 * t) - 500)
   end, DRAIN, function()
     local u = find("he casts", ULTIMA)
@@ -194,9 +198,11 @@ H.run({ maxFrames = 90000 }, {
   end),
 
   -- ---- drained: the last of his MP taken ----
-  case("drained", "his MP 40, TERRA's MP 200 under her maximum (Osmose takes no more than its caster lacks)", function()
+  case("drained", "his MP held at 40 until TERRA casts (his own spells cost him 20 and more), TERRA's MP 200 under her "
+    .. "maximum (Osmose takes no more than its caster lacks)", function()
     local t = seatOf(TERRA)
     setWord(MP + E, 40)
+    C.hold = function() if find("a member casts", OSMOSE) == nil then setWord(MP + E, 40) end end
     setWord(MP + 2 * t, H.readWord(MAXMP + 2 * t) - 200)
   end, OSMOSE, function() return C.fell end),
   H.call(function()

@@ -17136,7 +17136,7 @@ GHOSTTRAIN_HP_OT6    = 2600
 ; bit 0, ApplyDmgMP), but with 50,000 MP; sized by lab so that draining him is
 ; a line beside breaking him.
 MAGIMASTER_MP_AT     = $166 * MONSTER_PROP_REC + 10
-MAGIMASTER_MP_OT6    = 7000
+MAGIMASTER_MP_OT6    = 9000
 OT6_IMM1             = 20                       ; +$14: blocked status 1
 OT6_IMM2             = 21                       ; +$15: blocked status 2
 .macro ot6_imm2 species, value
