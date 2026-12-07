@@ -1451,9 +1451,11 @@ STATES = [
     # (docs/design/route-wor-kefka-tower.md).  A cut.  wor_kt_doom below
     # boots its checkpoint.  Re-cut by checkpoint_drift.py --recut.
     # golddrgn_entry: its second artifact, party 2 two tiles below the Gold
-    # Dragon before the talk -- battle_golddrgn's fixture.
+    # Dragon before the talk -- battle_golddrgn's fixture.  skulldrgn_entry:
+    # party 3 two tiles below the Skull Dragon (battle_skulldrgn,
+    # wt/v058-bosses2).
     S("wor_kt_guardian", gen="gen_wor_kt_guardian", prev="wor_kt_atma",
-      checkpoint="wor-kt-atma-v1", also=["golddrgn_entry"], timeout=7200),
+      checkpoint="wor-kt-atma-v1", also=["golddrgn_entry", "skulldrgn_entry"], timeout=7200),
 
     # wor-kt-guardian-v1 -> Doom's save point, map 355 (64,11): party 2
     # opens the cell doors (337 (8,6)) and stays there; party 3 down the west
