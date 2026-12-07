@@ -8,26 +8,24 @@ has never seen an earlier version (see the audience rule in
 
 - Battles run more smoothly, above all with many enemies on screen or a boost
   raised.
-- Scrolling a list (Tools, Blitz, Dance, Magic and the rest) while pressing R
-  or L shows each skill once, in order.
-- The weakness a Debilitator adds appears with its message. The points from
-  Filch and Bestow, and Relm's marks and free points, also appear as the move
-  lands.
-- With two weapons (the Genji Glove), a boosted Fight's extra hits all come
-  from the weapon in the right hand. The one in the left hand hits once.
-- Celes's blades (Ice Blade, Fire Blade and the rest) put their element on her
-  sword and hit the enemy you pick in the same turn. Break Blade hits too.
-- The element icon beside Celes's name keeps its colour while a Def. or Row window
-  is open.
-- Gau's bare hands, and his Fight in a rage, are Blunt.
-- Relm's move that gives an ally a free point is called Makeup.
-- Relm's Painter moves draw the monster they're used on. On an ally they show a
-  quick brush stroke, a wash of colour (Tint's is the element you chose) and a
-  sparkle.
-- Enemies don't counter Relm's Painter moves when she uses them on an ally, and
-  a Mimic of one goes to the same ally.
-- Wearing the Dragoon Boots doesn't let a character equip a spear. A spear held
-  that way goes back to the bag when you load.
+- Skill lists, such as Edgar's Tools and Mog's Dances, scroll correctly while
+  you press R or L to boost: each skill shows once, in order.
+- When Edgar uses the Debilitator, the enemy's new weakness appears as the
+  machine takes effect. The Boost Points Locke takes with Filch or gives with
+  Bestow also appear as the move lands.
+- Celes swings her sword once at the enemy you pick when she puts an element
+  on it with Ice Blade, Fire Blade or another of her blades. She swings with
+  Break Blade too.
+- Relm paints an ally with a quick brush stroke, a wash of colour and a
+  sparkle. When she paints an enemy, her canvas shows that enemy.
+- Relm's skill that gives an ally a free Boost Point is called Makeup.
+- When Gogo mimics a skill Relm used on an ally, it goes to the same ally.
+- Gau's bare hands are Blunt, in a rage too.
+- A character holding two weapons with the Genji Glove makes the extra hits of
+  a boosted Fight with the right hand's weapon. The left hand hits once.
+- Characters can't equip a spear just by wearing the Dragoon Boots. If your
+  save has one held that way, it loads with the spear back in your bag and
+  that hand empty.
 
 ## Saves
 

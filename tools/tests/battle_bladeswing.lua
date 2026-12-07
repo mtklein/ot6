@@ -32,7 +32,8 @@
 --   RULE mimic: a Mimic of the row arms the mimic's weapon and swings it once
 --     at the same body, for nothing;
 --   RULE berserk: under Bserk she Fights, arming nothing; the sword's element
---     stays on it;
+--     stays on it (the enemy is the engine's own draw, so its shields are read
+--     on the body hit);
 --   RULE pace: an unboosted blade's turn (case 1) is a Fight's (the Bserk
 --     case's: one sword, one hit, the same weakness) and at most 60 frames;
 --   RULE paid: the row's MP is gone before its first hit;
@@ -228,6 +229,7 @@ steps[#steps + 1] = H.call(function()
   for i, c in ipairs(CASES) do
     local g = results[i]
     local a, n = g.a, c.want[1] + c.want[2]
+    if c.berserk and a.hits[1] then g.target = (a.hits[1].y - 8) // 2 end   -- Bserk picks the body
     local function rule(r, got, want, what)
       H.assertEq(got, want, string.format("RULE %s: case %d (%s, %d BP): %s", r, i, c.rule, c.boost, what))
     end
