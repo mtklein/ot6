@@ -548,7 +548,12 @@ Ot6KitBarStep:
         jsl     Ot6BushidoRowGrey ; ...and the BP reason the same row took
         ply
         plp                     ; caller's index width back (and its flags)
-        bra     Ot6ConfirmVerdict
+        cmp     #$04
+        bne     Ot6ConfirmVerdict
+@onesound:                      ; (mutant_rom.py's seam)
+        stz     $96             ; refused: the buzz alone, as on a spell there is
+        bra     Ot6ConfirmVerdict ;  no MP for.  this window has its "chosen"
+                                ;   sound on the way before it asks (#592)
 .endproc
 
 ; The Dance entry.  Dance is a second priced window with a second confirm
@@ -592,11 +597,8 @@ Ot6KitBarStep:
         .a8
         cmp     #$04            ; the disabled bit: this row is greyed
         bne     @pay
-@onesound:                      ; (mutant_rom.py's seam)
-        stz     $96             ; refuse: C1 buzzes and leaves the list open.
-        clc                     ;   the buzz alone, as on a spell there is no MP
-        rtl                     ;   for: the kit window had its "chosen" sound
-                                ;   on the way already (#592)
+        clc                     ; refuse: C1 buzzes and leaves the list open
+        rtl
 @pay:   sec
         rtl
 .endproc
