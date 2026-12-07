@@ -182,6 +182,7 @@
         lda     #$7e
         pha
         plb
+        jsr     Ot6NoFoeSet
         jsr     Ot6ShowFlush
         jsr     Ot6PipPending   ; and a deferred point shows (#540)
         plb
@@ -288,7 +289,9 @@
 :       lda     OT6_FUSEPOLL    ; or a body with a fuse stands in this battle
         and     #$80            ;   (#561).  a live Slow or Stop: below
         tsb     OT6_LK_MARKS
-        lda     a:$201e
+        lda     a:$201e         ; the bodies on the screen: both masks, as the
+@bodies:                        ;   sprites' drawers have it (mutant_rom.py's
+        and     a:$61ab         ;   seam: the and)
         sta     OT6_LK_SHOWN
         ; #589: a battle over clouds (the airship's deck, the sky the Air
         ; Force is met in) draws the white icons edged in black
@@ -320,11 +323,16 @@
         ; and DoMonsterEntryExit SETS a monster's bit as its entry completes,
         ; :45554) holds 0 for the whole fade-in window.  gating the hud on
         ; the same mask the sprites use keeps it from painting an entering
-        ; monster's shield/'?' cells before the sprite exists.  a dead
+        ; monster's shield/'?' cells before the sprite exists.  the drawers
+        ; test w7e61ab with it, which an animation clears when it takes its
+        ; body off the screen: an Escape does some twenty frames before $201e
+        ; goes, and its line stood on the bare ground that long.  a dead
         ; monster also clears its $201e bit, but the gauge's dead bit already
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
         ; (the flush blanks the old cells once)
+@left:  plp
+        bra     @gone
 @gone1: lsr     OT6_LK_HELD
 @gone:  lda     OT6_LK_GR,y
         beq     @off            ; off already
@@ -342,7 +350,32 @@
 @slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
         bcc     @gone1
         lsr     OT6_LK_HELD     ; carry = its held bit
-        lda     $3aa8,y
+        ; while a script runs the line stays where the body last stood quiet
+        ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
+        ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
+        ; moves one past 8 or 15) has no line there until the script is over
+        lda     OT6_SCRIPTBUSY
+@away:                          ; (mutant_rom.py's seam: +0 the beq)
+        beq     @home
+        php                     ; (the held bit)
+        lda     $804b,y         ; the sprite's last row, as at @pos
+        sec
+        sbc     $8057,y
+        sec
+        sbc     OT6_LK_POS+1,y
+        clc
+        adc     #10
+        cmp     #2*10+1
+        bcs     @left
+        lda     $800f,y         ; its column
+        sec
+        sbc     OT6_LK_POS,y
+        clc
+        adc     #18
+        cmp     #2*18+1
+        bcs     @left
+        plp
+@home:  lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
         bcc     @gone
         bmi     @held
@@ -2111,6 +2144,9 @@ OT6_RUN_JOIN   = 8
 @act:
         bit     #$10            ; R: boost up
         beq     @tryl
+        lda     OT6_NOFOE       ; the fight is over: nothing to raise for
+@overdeny:                      ; (mutant_rom.py's seam: the bmi)
+        bmi     @deny
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
         bcs     @deny           ;   on (Filch, Bestow, a status cure...)
         lda     OT6_BOOST_REVEALED,y
@@ -2358,7 +2394,17 @@ OT6_RUN_JOIN   = 8
         phy
         jsr     Ot6BpWindowSeen ; a window open: its earned point shows
         clr_a                   ; b = 0
-        lda     OT6_PIPLIVE
+        lda     $3a77
+        bne     @foe
+        lda     OT6_SCRIPTBUSY
+        bne     @foes
+        jsr     Ot6NoFoeSet     ; no enemy is left standing
+        bra     @foes
+@foe:   lda     OT6_NOFOE
+        lsr
+        bcc     @foes
+        jsr     Ot6NoFoeClear   ; one stands again
+@foes:  lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
         jsr     Ot6ShortStage   ; Short's command window
         lda     OT6_DEFBOX
@@ -2685,6 +2731,30 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
         rtl
 .endproc
 
+; [ no enemy is left standing ]
+; $3a77, the battle's count of the enemies in the fight.  It is made anew after an
+; action's script, so the last one's fall has been seen by then; but another script
+; may run already, so it is asked on a tick with none and as each one ends.  One that
+; comes, or comes back, counts from the next tick.  a8, db = $7e.  clobber a.
+.proc Ot6NoFoeSet
+        .a8
+        lda     $3a77
+@nofoe:                         ; (mutant_rom.py's seam: the bne)
+        bne     @out
+        lda     #$01
+        tsb     OT6_NOFOE
+        bne     @out            ; (so already)
+        sta     OT6_PK_FORCE    ; every name's cell is staged again
+@out:   rts
+.endproc
+.proc Ot6NoFoeClear
+        .a8
+        lda     #$01
+        trb     OT6_NOFOE
+        sta     OT6_PK_FORCE
+        rts
+.endproc
+
 ; [ stage one name row's boost cell, and the rune's sign beside its name ]
 ; x = menu row * 2.  a8/i16, db=$7e, b = 0.  preserves x; clobbers a and y.
 .proc Ot6PipRow
@@ -2830,6 +2900,8 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
         lda     f:$7e0000+OT6_BPMARK
         and     $01,s
         bne     @pips           ; the action has begun: the spend shows
+        lda     f:$7e0000+OT6_NOFOE
+        bne     @pips           ; no enemy stands: nothing raised is shown
         lda     f:$7e0000+OT6_GIFTLATE
         and     $01,s
         beq     :+

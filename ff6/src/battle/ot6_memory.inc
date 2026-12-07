@@ -1026,6 +1026,10 @@ OT6_RT_MODE          := OT6_RT_ROW+6            ; 4 bytes
 OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
 OT6_RT_NEW           := OT6_RT_SC+4             ; word
 OT6_RT_PIC           := OT6_RT_NEW+2            ; word
+; nonzero: no glow and no arrow but an action's under way.  Bit 0, no enemy is left
+; standing (set once no script runs, cleared by the tick that finds one); bit 7,
+; the fight has been called over (Ot6FightOver)
+OT6_NOFOE            := OT6_RT_PIC+2            ; byte
 ; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
 ; price line for Coin Toss, then Hired Help, seven words each, made as the row
 ; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
@@ -1046,7 +1050,7 @@ OT6_LRBACK           := OT6_RHELD+3
 OT6_LRLEFT           := OT6_RHELD+4
 OT6_LRWHO            := OT6_RHELD+5
 OT6_LRSHUT           := OT6_RHELD+6
-.assert OT6_GILLINE >= OT6_RT_PIC + 2, error, "the raster's tables run into the gil lines"
+.assert OT6_GILLINE >= OT6_NOFOE + 1, error, "the raster's tables run into the gil lines"
 .assert OT6_LRSHUT + 2 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

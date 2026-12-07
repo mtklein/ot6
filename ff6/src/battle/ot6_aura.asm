@@ -137,9 +137,16 @@
 ; The gift's raise is left out until Relm's Makeup or Masterpiece lands (#580,
 ; OT6_GIFTLATE).  in: x = the entity offset, a8, db=$7e.  out: A, and Z from
 ; it.  preserves x and y.
+; While no enemy stands (OT6_NOFOE) only an action under way glows.
 .proc Ot6AuraPend
         .a8
+        lda     OT6_NOFOE
+        beq     @show
         lda     f:Ot6CharBitTbl,x
+        and     OT6_BPMARK      ; its begun bit
+        bne     @show
+        rts
+@show:  lda     f:Ot6CharBitTbl,x
         and     OT6_GIFTLATE
         beq     :+
         lda     #$ff

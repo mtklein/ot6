@@ -19,7 +19,10 @@
 --   3. the point an unboosted turn earns at its end (Ot6ActionEnd's regen)
 --      does not show until that character is active again: its command
 --      window opens, or its next action begins;
---   4. otherwise the cell is the bank.
+--   4. otherwise the cell is the bank;
+--   5. and while no enemy is left standing ($3A77, the battle's count) a pending
+--      boost is not shown: the cell is the bank (v0.58; the arrows may stand until
+--      the script the last one fell in is over.  battle_fightover times it).
 -- Each row is read from VRAM (the party window's map, $7834 + 64*row) every
 -- frame; a cell that disagrees with the rule for six frames running is a
 -- violation (the nmi flush rewrites one row a frame, the lowest changed one
@@ -193,6 +196,7 @@ local function sample()
       local want, alt
       if p > 0 and not s.begun then
         want = "a" .. math.min(p, 3)
+        if H.readByte(0x3A77) == 0 then want, alt = "p" .. math.min(5, math.max(0, b - (s.owed and 1 or 0))), want end   -- (5)
       elseif s.begun then
         want = "p" .. math.max(0, b - p)
         if p > 0 then alt = "a" .. math.min(p, 3) end   -- a kept boost (2)

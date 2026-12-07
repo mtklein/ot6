@@ -5320,8 +5320,17 @@ end
 -- a violation on every leg.
 M.HUD_FOLLOW, M.hudSig, M.hudSince, M.hudWas = 5, {}, {}, {}
 function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW end
+-- the bodies on the screen, by slot: the sprites are drawn by both masks, $201e and
+-- w7e61ab, which an animation clears when it takes its body away (an Escape, some
+-- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
+-- check, wt/v058-pips)
+function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
+-- a battle script ended this frame or in the two before it: a body it brought back to
+-- its place has its line placed on the first quiet tick, and drawn by the nmi after
+function M.hudSettling() return M.frame - (M.hudBusyAt or -99) <= 2 end
 function M.hudFollow()
-  local shown = M.readByte(0x201e)
+  if M.readByte(0x57BF) ~= 0 then M.hudBusyAt = M.frame end
+  local shown = M.hudBodies()
   for k = 0, 5 do
     local o = 2 * k
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
@@ -5421,7 +5430,7 @@ function M.hudScreenCheck(buf, width)
     end
   end
   local boxes = {}
-  local shown = M.readByte(0x201e)
+  local shown = M.hudBodies()
   for k = 0, 5 do
     if (shown >> k) & 1 == 1 and (M.readByte(0x3aa8 + 2 * k) & 1) == 1 then
       local cx, left = M.readByte(0x800f + 2 * k), M.readByte(0x80c3 + 2 * k)
@@ -5551,7 +5560,9 @@ function M.hudScreenCheck(buf, width)
       local left = false
       for k = 0, 5 do
         local was = M.hudWas[k]
-        if was and M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW
+        -- (or whose line was switched off this frame or the last, its body
+        -- thrown off its place: the nmi wipes it next)
+        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudAt(k) == 0 and M.frame - was[2] <= 2)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - (((was[1] - 1 - base) >> 5) & 31) * 8) <= 8 then left = true end
       end
@@ -5817,7 +5828,7 @@ function M.hudScreenCheck(buf, width)
         -- on gets its line as the script ends: falls_done's Piranhas, called
         -- in by the Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and M.readByte(0x57BF) == 0 and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudSettling() and sp ~= 0xFFFF then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6045,7 +6056,7 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudSettling() then
             bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
               (sum.live or 0) - nh)
           end

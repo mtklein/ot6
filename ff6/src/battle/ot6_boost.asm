@@ -220,6 +220,8 @@
         sta     f:$7e0000+OT6_RT_PIC    ;   _DIR3 and _DIR1 above)
         sta     f:$7e0000+OT6_RT_MODE   ; (0 is no mode: the first frame sets them)
         shorta
+        lda     #$00
+        sta     f:$7e0000+OT6_NOFOE
         lda     #$33                    ; bg3's window as InitHardware leaves it
         sta     f:$7e0000+OT6_RT_W34
         longa
@@ -1599,6 +1601,10 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
 ; A command chosen and not begun will never run now, so its points go back too.
 ; An action under way (OT6_BPMARK's begun bit) is left to Ot6ActionEnd: a
 ; counter's scene can come inside it.
+; The command window can stand open for seconds after that (on the raft), so R is
+; refused from here on (OT6_NOFOE's bit 7).  And an ending that is only lines and a
+; death, or a wait between two sets of enemies, calls nothing over: while no enemy
+; stands nothing raised is shown (its bit 0: Ot6NoFoeSet, Ot6NoFoeClear).
 ;
 ; a8, either index width, db = $7e.  Preserve x and y; clobber a.
 .proc Ot6FightOver
@@ -1607,6 +1613,9 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         php
         longi
         .i16
+        lda     #$80
+        tsb     OT6_NOFOE       ; and no more are raised (Ot6Boost)
+        sta     OT6_PK_FORCE
         ldx     #$0006
 :       jsl     Ot6RanAway
         dex
