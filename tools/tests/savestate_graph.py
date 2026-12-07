@@ -1153,8 +1153,10 @@ STATES = [
     # there: the `wor-thamasa-v1` checkpoint
     # (docs/design/route-wor-thamasa.md).  A cut.  wor_phoenix below boots
     # its checkpoint.  Re-cut by checkpoint_drift.py --recut.
+    # also: wor_tower_magimaster, the party at the top before MagiMaster's
+    # tile, dressed for him (battle_magimaster, wt/v058-bosses).
     S("wor_tower", gen="gen_wor_tower", prev="wor_relm",
-      checkpoint="wor-tower-v1", timeout=7200),
+      checkpoint="wor-tower-v1", timeout=7200, also=["wor_tower_magimaster"]),
 
     # wor-thamasa-v1 -> the Phoenix Cave's save point, map 315 (37,28):
     # Thamasa's inn and item counter, the Falcon to the cave (Doom Gaze may

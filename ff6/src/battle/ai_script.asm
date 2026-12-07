@@ -3613,7 +3613,17 @@ AIScript::_356:
 ; ------------------------------------------------------------------------------
 
 ; magimaster
+; OT6 (bosses-wor.md block 13, #561): his MP can be drained.  His record says "dies when MP runs out" (vanilla's flag), his
+; pool is MAGIMASTER_MP_OT6 (battle_main.asm; vanilla's 50,000 no party could drain), and MP damage that empties it is his
+; death: the counter below, whose Ultima he then cannot pay for ("No MP!").  Vanilla's flag reads MP damage alone, so the
+; first block is for the pool his own last spell empties to exactly zero: on his next turn he reaches for Ultima, has
+; nothing to pay with, and falls.  The rest is vanilla's.
 AIScript::_358:
+        if_mp SELF, 0                   ; ot6: nothing left
+                set_target NOTHING
+                attack ULTIMA           ; ("No MP!")
+                kill_monsters_debug SELF, FADE_HORIZONTAL       ; (the exit that counts as a death: he
+                end_if                                          ;   leaves what he carries)
         if_status_set ALL_MONSTERS, REFLECT
                 attack FIRE_3, ICE_3, BOLT_3
                 end_if
@@ -7803,18 +7813,35 @@ Ot6FuseStorm:                   ; the fuse is lit here (Ot6FuseTbl's row)
 ; ------------------------------------------------------------------------------
 
 ; dirt drgn
+; OT6 (bosses-wor.md block 18, #561): the fall is followed by the quake.  Vanilla's clock, every 20 counts: if one member
+; picked at random floats, 50 Gs on the party, and a turn like any other after it.  Now every time the clock comes it says
+; "Dirt Dragon got mad!" (battle dialogue $74, a vanilla line no script spoke), glows and casts 50 Gs on the party, and its
+; next turn is Quake.  Quake comes only so: Magnitude8 and Slide take its three picks in the rotation.  Float cast again in
+; between is an answer (Quake misses whoever floats), and so is a break (Ot6FuseTbl).  The clock runs through a break, so
+; the cancel sets battle switch 0 (OT6_FUSE_SETB0) and its first turn back restarts the clock, as the Red Dragon's does.
+; The counter (its tusk) is vanilla's.
 AIScript::_332:
-        if_monster_timer 20
+        if_battle_switch_set 0, 0       ; ot6: a break cancelled its Quake (OT6_FUSE_SETB0)
+                clr_battle_switch 0, 0  ;   the clock restarts on its first turn back
                 reset_monster_timer
-                if_status_set RAND_CHAR, FLOAT
-                        set_target ALL_CHARS
-                        attack FIFTY_GS
-                        end_if
-        attack BATTLE, QUAKE, QUAKE
+                attack BATTLE, MAGNITUDE8, SLIDE
+                end_if
+        if_monster_timer 20             ; ot6: the fuse block (the clock only climbs until the move or the restart)
+                dlg $74
+; Dirt Dragon got mad!
+                short_glow MONSTER_1
+                set_target ALL_CHARS
+                attack FIFTY_GS
+                wait
+Ot6FuseDirt:                    ; the fuse is lit here (Ot6FuseTbl's row)
+                reset_monster_timer     ; the trigger's clear first, then the move
+                attack QUAKE
+                end_if
+        attack BATTLE, MAGNITUDE8, SLIDE        ; ot6: no Quake unannounced (vanilla BATTLE, QUAKE, QUAKE)
         wait
         attack BATTLE, MAGNITUDE8, SLIDE
         wait
-        attack BATTLE, MAGNITUDE8, QUAKE
+        attack BATTLE, MAGNITUDE8, SLIDE        ; ot6: (vanilla BATTLE, MAGNITUDE8, QUAKE)
         wait
         attack BATTLE, BATTLE, SLIDE
         end_if

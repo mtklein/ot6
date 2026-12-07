@@ -444,7 +444,7 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 15 | Doom Gaze | The hunt: he flees on his third turn and keeps his wounds; Broken, he cannot flee | stays vanilla | 8 |
 | 16 | SrBehemoth, twice | The fight turns round: the first beast's death brings its corpse in from behind, undead, with its elements inverted | stays vanilla: Hypno Gas (Sleep) -> "4 attacks!!" | 6 + 6 |
 | 17 | Hidon | The fuse the party wants: GrandTrain comes only when he stands alone, and STRAGO has to see it | stays vanilla: a glow, GrandTrain | 6 (Hidonites 2) |
-| 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | "Dirt Dragon got mad!" with 50 Gs -> Quake | 6 -> 8 |
+| 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | "Dirt Dragon got mad!" with 50 Gs -> Quake. **Built** | 6 |
 | 19 | Dream Stooges | A trio with jobs: Curley raises the fallen, Larry runs and comes back, and Delta Hit comes only while all three stand | stays vanilla | 4 each |
 | 20 | Wrexsoul | He hides inside a party member; only felling the host brings him out | stays vanilla | 6 (SoulSavers 2) |
 | 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | its own Slow -> Rippler, a turn later (7.1) | 6 -> 8 |
@@ -518,7 +518,7 @@ unbroken.
 | Doom Gaze | 68 / 55,555 | 8 | three meetings; 3,162 in the first | 8 |
 | SrBehemoth, then its corpse | 43, 49 / 19,000 each | 6, 6 | 6,737; 1,720 and 5,008 | 6, 6 |
 | Hidon | 43 / 25,000 | 6 (Hidonites 2) | 14,937; 5,560 | 6 |
-| Dirt Drgn | 53 / 28,500 | 6 | 8,339; never (lowest 2) | 8 |
+| Dirt Drgn | 53 / 28,500 | 6 | 8,339; never (lowest 2) | 6 (kept, unit F) |
 | Curley, Larry, Moe | 47 / 15,000, 10,000, 12,500 | 4 each | 11,616; 534 | 4 each |
 | Wrexsoul | 53 / 23,066 | 6 (SoulSavers 2) | 11,162; 9,302 at 3,535 HP | 6 |
 | Blue Drgn | 65 / 26,900 | 6 | 3,429; 1,760 | 8 |
@@ -572,8 +572,9 @@ By the body's role in its fight, not its level:
    White Dragon stays at 6 because one spell is its only key. Each change
    is a lab, not an edit. **Unit D (section 1.6)**, by lab: the Storm
    Dragon 10 growing to 14, the Ice Dragon kept at 6, the Red Dragon 8
-   (blocks 6, 7, 14). The ladder so far: 10-14, 6, 6 (White), 8 (Red),
-   then Dirt, Blue, Gold and Skull with units F to H.
+   (blocks 6, 7, 14). **Unit F**: the Dirt Dragon kept at 6 (block 18). The
+   ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), then Blue, Gold
+   and Skull with units G and H.
 2. **Atma has fewer shields (10) than the AtmaWeapon it rematches (11).**
    Its row comment calls it "the atmaweapon's row, the rematch"
    (`ot6_hud.asm:3455-3458`). Proposed 12.
@@ -1718,14 +1719,31 @@ spends its turns pulling Float down. Measured: with a Cherub Down on each
 member, "the dragon spent 136 actions on 50 Gs ... and its 37 Quakes took
 nothing" (route-wor-gogo.md section 4).
 
-**What it gets** (section 7.1): the fall is followed by the quake. Every
-20 counts of its clock it casts 50 Gs on the party with the line "Dirt
-Dragon got mad!" (battle dialogue `$74`, written for the game and never
-used), and its next turn is Quake, certain. Two answers: break it, or be
-back in the air before its turn comes. Stays verbatim: Honed Tusk on a
-third of the hits, Float from a relic, which 50 Gs does not take.
+**What it gets, and built** (section 7.1; `battle_dirtdrgn`): the fall is
+followed by the quake. Every time its clock reaches 20 counts its turn says
+"Dirt Dragon got mad!" (battle dialogue `$74`, a vanilla line no script
+spoke), glows and casts 50 Gs on the party, and its next turn is Quake,
+certain (`Ot6FuseDirt`). Quake comes only so; Magnitude8 and Slide took its
+three picks in the rotation. It is the dragon's big move by measure: 1,642
+to 1,855 from a member with 4,117 to 4,774 HP, where Magnitude8 takes 600 to
+850. Two answers: break it, or be back in the air before its turn comes
+(STRAGO's Float on CELES between the two: she loses nothing, RELM loses
+1,700). The cancel clears the clock and sets battle switch 0, and its first
+turn back restarts the clock, as the Red Dragon's does, since a clock runs
+through a break. Stays verbatim: its tusk on a third of the hits, the Float
+a Cherub Down gives, which 50 Gs does not take. It was immune to Berserk,
+Mute and Imp already.
 
-**Shields.** 6; proposed 8.
+**Shields.** 6, kept by lab; the survey proposed 8. From the line to Quake
+the party gets five or six actions. A party that saves its points and begins
+to strike at the line, from a full gauge, broke it in time on 10 of 12
+battle keys with six shields and on 8 of 12 with eight; the line's own
+driver, which plays to kill and not to break, cancelled a Quake on 5 of 15
+keys with six and on none of 15 with eight. The fight is a dozen actions
+long, so eight would have taken the break out of most of them. Every lab
+fight was won: 16 of 16 on the old script, 15 of 15 on the new one, 21 of 21
+with eight shields, the party on the ground in all of them, no member
+fallen (`build/attempts/wt/v058-bosses/dirt/lab/`).
 
 **Break story.** The rods and RELM's brush are Blunt and key it (CELES's
 blade, a Sword, does not); STRAGO's Aqua Rake is the wind and water.
@@ -2510,7 +2528,7 @@ key, before and after.
 | C (**built**, section 1.5) | Chadarnook, Umaro, Tritoch | a window fight, a buff denied, a command-keyed boss | `battle_chadarnook`, `battle_umaroboss` (`battle_umaro` is UMARO's own kit), `battle_tritoch` |
 | D (**built**, section 1.6) | Storm, Ice and Red Dragons | the growing gauge; a rotation fuse; a clock reset by the break | `battle_stormdrgn`, `battle_icedragon`, `battle_reddragon` |
 | E | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
-| F | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
+| F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
 | G | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | a turn between its Slow and Rippler; its shields by lab | `battle_bluedrgn` |
 | H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
 | I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |

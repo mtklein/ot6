@@ -6,6 +6,9 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground,
+  and casts Quake on its next turn. Break it or cast Float again in time.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

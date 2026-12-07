@@ -1062,6 +1062,10 @@
       <p class="boss"><b>Hidon</b>, the beast Strago has hunted all his life. Six shields; Dagger, Blunt, Fire, Pearl and Earth break it, and it absorbs Poison. Among its Hidonites, one absorbs every element but Earth (use weapons) and one is weak to all of them.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3182, ff6/src/battle/ot6_hud.asm:3185, ff6/src/battle/ot6_hud.asm:3188, ff6/src/battle/ot6_hud.asm:3191, ff6/src/battle/ot6_hud.asm:3194, ff6/src/battle/monster_prop.dat species $123 -->
     </div>
+    <div class="area"><h3>The Opera House</h3>
+      <p class="boss"><b>Dirt Drgn</b> (Dirt Dragon), one of the eight dragons, on the stage (optional). Six shields; Dagger, Blunt, Wind and Water break it. Float keeps you clear of its earthquakes. When it gets mad it pulls you down, and Quake follows on its next turn.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $014c; ff6/src/battle/monster_prop.dat species $14C (weak wind|water); ff6/src/battle/ai_script.asm AIScript::_332 -->
+    </div>
   </div>
 </section>
 <section class="page">
@@ -1082,8 +1086,8 @@
     <div class="area"><h3>The Fanatics' Tower</h3>
       <p>Only magic works inside. Fire and Pearl break L.10 and L.50 Magic; Poison breaks L.30 and L.80; Bolt L.40; Fire L.60. L.20 and L.70 Magic carry Reflect, but Quake still reaches them, and both break to Earth. L.90 Magic has no shields and takes full damage. The Magic Urn heals you and leaves.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2982-3004 (Ot6ShieldTbl, the tower rows); ff6/src/battle/ot6_break.asm:206-211 (L.20 and L.70 + earth); docs/design/route-wor-thamasa.md:221-238 (section 4.2) -->
-      <p class="boss"><b>MagiMaster</b>, the boss at the top of the tower. Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; docs/design/route-wor-thamasa.md:236 -->
+      <p class="boss"><b>MagiMaster</b>, the boss at the top of the tower. Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness. He is nothing without his MP, and Ramuh's Rasp can take it.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; ff6/src/battle/battle_main.asm MAGIMASTER_MP_OT6; docs/design/route-wor-thamasa.md:236 -->
       <p class="boss"><b>White Drgn</b>, one of the eight dragons, in the tower's treasure room (optional). Six shields and no weakness at all: only the Break spell removes its shields.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3005-3007; docs/design/route-wor-thamasa.md:235 -->
     </div>

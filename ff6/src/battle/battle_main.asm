@@ -17131,6 +17131,12 @@ GHOSTTRAIN_HP_OT6    = 2600
 ;                    wt/v052-tg-wor2)
 ;   $150 Gold Dragon $EB -> $FB (Berserk)
 ;   $155 Rizopas     $09 -> $19 (Berserk)
+; OT6 (#561, wt/v058-bosses; bosses-wor.md block 13): MagiMaster's max MP, the
+; word at +$0a.  Vanilla's record already says "dies when MP runs out" (+$12
+; bit 0, ApplyDmgMP), but with 50,000 MP; sized by lab so that draining him is
+; a line beside breaking him.
+MAGIMASTER_MP_AT     = $166 * MONSTER_PROP_REC + 10
+MAGIMASTER_MP_OT6    = 7000
 OT6_IMM1             = 20                       ; +$14: blocked status 1
 OT6_IMM2             = 21                       ; +$15: blocked status 2
 .macro ot6_imm2 species, value
@@ -17155,7 +17161,9 @@ MonsterProp:
         ot6_imm2 $150, $FB
         .incbin "monster_prop.dat", $150 * 32 + OT6_IMM2 + 1, $155 * 32 - $150 * 32 - 1
         ot6_imm2 $155, $19
-        .incbin "monster_prop.dat", $155 * 32 + OT6_IMM2 + 1, MONSTER_PROP_SIZE - ($155 * 32 + OT6_IMM2 + 1)
+        .incbin "monster_prop.dat", $155 * 32 + OT6_IMM2 + 1, MAGIMASTER_MP_AT - ($155 * 32 + OT6_IMM2 + 1)
+        .word   MAGIMASTER_MP_OT6                       ; $166 +$0a (was 50000)
+        .incbin "monster_prop.dat", MAGIMASTER_MP_AT + 2, MONSTER_PROP_SIZE - (MAGIMASTER_MP_AT + 2)
 .assert * - MonsterProp = MONSTER_PROP_SIZE, error, "MonsterProp splice changed the table length"
 
 ; cf/3000
