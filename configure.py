@@ -1062,6 +1062,10 @@ MUTANTS = {
     "toprow": ("@rowtop=80 @trytop=eaea", None, None),
     # the Speck weak to Bolt and Water again (monster_prop.dat +25)
     "speckweak": ("MonsterProp+10457=84", None, None),
+    # points raised for a lost turn kept (Ot6LostTurn returns at once), and
+    # dropped inside the character's own action too (its bne two nops)
+    "lostturn": ("Ot6LostTurn=6b", None, None),
+    "lostbegun": ("@begun=eaea", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1347,6 +1351,10 @@ for tag, t, mutant, want in (
         # the message box; on speckweak: weak to the magic it absorbs
         ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
         ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # points raised for a turn that is lost (battle_lostturn), each at its
+        # own case
+        ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
+        ("lostturn_lostbegun", "battle_lostturn", "lostbegun", "RULE back: acting:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),

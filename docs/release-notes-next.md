@@ -21,6 +21,8 @@ has never seen an earlier version (see the audience rule in
 - Relm's skill that gives an ally a free Boost Point is called Makeup.
 - When Gogo mimics a skill Relm used on an ally, it goes to the same ally.
 - Gau's bare hands are Blunt, in a rage too.
+- A character who falls, or loses the turn another way, after you raise Boost
+  Points but before you choose a command gets the points back.
 - An enemy's shields and weaknesses never cover the message at the top of the
   screen.
 - A character holding two weapons with the Genji Glove makes the extra hits of
