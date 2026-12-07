@@ -85,7 +85,9 @@ local function findWorse()
   return worse
 end
 
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.loadState(STATE),
   H.waitFrames(30),
   H.call(function()

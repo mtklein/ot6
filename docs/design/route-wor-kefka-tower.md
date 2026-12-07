@@ -762,6 +762,16 @@ line's logs (`tools/tests` legs' `[key]`, `[death]` and care `fenix=` lines;
   G). SABIN, 15 levels behind, is most of the deaths; nobody in party 3 can
   wear the bag's Memento Ring but SHADOW. The Kohlingen stop buys 45 Fenix
   Downs for the tower (`gen_wor_kt_factory`), not 35.
+- **The lap is the cost, not the walk (v0.58, #576).** From v0.57's
+  `wor-kt-guardian-v1`, shifts 0, 13, 31 and 45, every run passing on
+  its first attempt: with the lap (eight runs, two drivers), 17 to 20 random battles and 4 to 7 deaths a
+  run, Doom's one included; walking straight to Doom (`KT_TRAIN = 1`), two
+  random battles and 2 or 3 deaths, Doom beaten four times of four by CYAN
+  L55, SHADOW L56, GOGO L46 and SABIN L41
+  (`build/attempts/wt/v058-tests/summary/doom_lap.txt`). A player's third party is likely to
+  hold someone as far behind as SABIN, since only a seated member earns and the
+  tower asks for twelve; but a player who does not train here meets the
+  Scullion about twice. Whether to keep the lap is the route's question.
 
 Labbed from the line's `wor-kt-atma-v1` capture (62a8b621), the Guardian
 leg at shifts 0-15, one attempt a run (`b1/g*`, `gtally.txt`,

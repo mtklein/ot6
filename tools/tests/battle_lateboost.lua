@@ -128,7 +128,9 @@ end
 
 local plan, idx, goal = nil, 1, { 82, 56 }
 
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(10),

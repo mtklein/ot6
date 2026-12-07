@@ -629,7 +629,8 @@ end
 -- (vanilla's fight again, 2026-11-28; it was a telegraph's three cases,
 -- 22,325 frames on wt/v051-tg-wob1, when 90,000 was set: 2.0x the longest
 -- before plus that, kept as a bound on the shorter section).
-H.run({ maxFrames = 90000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   H.loadState(DOOR),
   H.waitFrames(30),
   H.call(function()

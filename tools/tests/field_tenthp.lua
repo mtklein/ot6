@@ -187,7 +187,9 @@ end
 
 local holesA                          -- A's hole, reused by B and E
 
-H.run({ maxFrames = 300000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 300000 }, {
   -- ---- A. Potions only: priced in Potions, the Tent ------------------------
   boot("A"),
   H.call(function()

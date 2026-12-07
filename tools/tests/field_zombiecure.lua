@@ -98,7 +98,9 @@ end
 local RESERVE_B = {}   -- filled once the bag is read: every Revivify held back
 local RESERVE_E = {}   -- every Antidote and Remedy held back
 
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState("build/states/thamasa_night.mss.lua"),
   H.waitFrames(30),
   H.call(function()
@@ -141,7 +143,8 @@ H.run({ maxFrames = 60000 }, {
   reload("boot snapshot reload for B"),
   stage(ZOMBIE, "B"),
   remember(),
-  H.fieldCare({ tag = "B", reserve = RESERVE_B }),
+  -- (statusTent off: since v0.58 care pitches a Tent for a Zombie the bag cannot cure, #565; B is the reserve's rule)
+  H.fieldCare({ tag = "B", reserve = RESERVE_B, statusTent = false }),
   H.call(function()
     H.assertEq(said("[B] plan:"), false, "B: nothing planned")
     H.assertEq(said(string.format("zombie: revivify %d in the bag, floor %d",

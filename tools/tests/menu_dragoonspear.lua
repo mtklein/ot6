@@ -246,7 +246,8 @@ local preWho, postWho = {}, {}
 local preShop, postShop = {}, {}
 local opt = {}
 local heldR, heldL = nil, nil
-H.run({ maxFrames = 200000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 200000 }, {
   H.loadState("build/states/wor_leo_pre.mss.lua"),
   H.waitFrames(30),
   stageBootsSlot(),

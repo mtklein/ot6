@@ -241,7 +241,9 @@ local function terraRow()
   error("TERRA is not in the active party", 0)
 end
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.waitFrames(20),
   H.loadState("build/states/fc_landing.mss.lua"),
   H.waitFrames(30),

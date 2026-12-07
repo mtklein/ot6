@@ -346,7 +346,8 @@ end
 -- (The run's wall clock is configure.py's OT6_TIMEOUT, whose comment still
 -- derives it from the old four-rung ladder; at its 80.7 frames/s, 188k
 -- frames is ~2,330 s against its 1,800.)
-H.run({ maxFrames = 120000 + 16000 * ATTEMPTS }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 + 16000 * ATTEMPTS }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

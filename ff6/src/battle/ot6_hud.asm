@@ -4352,8 +4352,10 @@ Ot6ShieldTbl:
                                 ;   poison vanilla
         ; ---- the world of ruin: the colosseum's own bodies (route-wor-
         ; colosseum.md section 3) ----------------------------------------------
-        ; One fighter, sent by the player, auto-battles each; these three are
-        ; met nowhere else.  The fighter's weapon is the key a player chooses
+        ; One fighter, sent by the player, auto-battles each; siegfried and
+        ; chupon are met nowhere else, and $07f is also the veldt cave's
+        ; second srbehemoth (its first body's change_battle 424,
+        ; ai_script.asm).  The fighter's weapon is the key a player chooses
         ; by choosing who fights.  Vanilla elements stay.
         .word   $0037
         .byte   6, OT6_SPEAR|OT6_KATANA ; siegfried (the impostor): a
@@ -4364,7 +4366,7 @@ Ot6ShieldTbl:
                                 ;   colosseum will not take; it sneezes the
                                 ;   fighter out, so no gauge
         .word   $007f
-        .byte   6, OT6_SPEAR|OT6_RANGED ; srbehemoth (the colosseum's): the
+        .byte   6, OT6_SPEAR|OT6_RANGED ; srbehemoth (the undead one): the
                                 ;   dead beast, as the veldt cave's; a dagger
                                 ;   or a rod.  fire|holy vanilla; absorbs poison
         ; ---- the world of ruin: the side trips by the falcon (route-wor-side-

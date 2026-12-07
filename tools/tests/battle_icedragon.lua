@@ -16,7 +16,8 @@
 -- snapshot at the battle's open:
 --   landed    (M.fuseLanded) the party's HP held at each member's maximum until Absolute 0 is dispatched (declared,
 --             cfg.holdParty), nothing else staged: the party Defends and thaws no one; a member is frozen, the line
---             comes, and Absolute 0 on its next turn, and lands: a member's HP falls (each member's effect logged).
+--             comes, and Absolute 0 on its next turn, and lands: a target's HP falls, or the game writes it a Miss, or
+--             healing where it absorbs ice (each member's effect logged).
 --             The hold is the precondition that a member Absolute 0 can hurt still stands when it comes: unheld, the
 --             replay at #570 (its first freeze on the dragon's 14th turn) left only MOG, whom it does not hurt,
 --             standing ("seat 3 char $0A a target: 2208 -> 2208", build/attempts/wt/v054-hud-namebox/).
@@ -37,6 +38,8 @@
 --   arms (switch 0 read set at the later turn) exactly when it was read with switch 0 clear and a member Frozen; and
 --   Absolute 0 comes only announced; the script names Absolute 0 once.
 -- A mechanism test, not play (the landed and thaw cases only hold the party's HP).
+-- Mutant, in qualification: icearm (the four arming blocks ask whether a member is NOT Frozen) keeps the line, the move
+-- and the landed hit, and is red at "RULE arming".
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge and the row's classes, and holds the party's HP, through
 -- them, and nothing else)
@@ -65,9 +68,19 @@ local S = {}
 local gen = 0
 -- every dispatch of the line or of Absolute 0, over the suite
 local seen, unannounced = {}, 0
+-- the game's damage write after each Absolute 0 (_writedamage, the first after it; battle_tritoch's reading, #569):
+-- { f, miss = $3A5A's character bits, healed = the targets it wrote healing }
+local writes, pendingAbs = {}, false
 -- the dragon's turns as its script is read: { f, frozen, sw (monster switch 0), gen }; its breaks
 local turns, brks = {}, {}
 local function watchAll()
+  emu.addMemoryCallback(function()
+    if not pendingAbs or H.readByte(0xB5) ~= 0x0C or H.readByte(0xB6) ~= ABS0 then return end
+    pendingAbs = false
+    local healed = 0
+    for i = 0, 3 do if H.readWord(0x33E4 + 2 * i) ~= 0xFFFF then healed = healed | (1 << i) end end
+    writes[1] = { f = H.frame, miss = H.readByte(0x3A5A) & 0x0F, healed = healed }
+  end, emu.callbackType.exec, H.sym("_writedamage"), H.sym("_writedamage"))
   emu.addMemoryCallback(function()
     local x = emu.getState()["cpu.x"] & 0xFF
     if x < 8 or x > 18 or H.readWord(0x57C0 + (x - 8)) ~= ICEDRAGON then return end
@@ -76,6 +89,7 @@ local function watchAll()
     if cmd == 0x0C and arg == ABS0 then
       local ok = #seen > 0 and not seen[#seen].move
       seen[#seen + 1] = { f = H.frame, move = true }
+      writes, pendingAbs = {}, true
       if not ok then unannounced = unannounced + 1 end
       H.log(string.format("[icedragon] f%d Absolute 0 dispatched: %s", H.frame, ok
         and "its line came since the Absolute 0 before" or "UNANNOUNCED (no line since the Absolute 0 before)"))
@@ -93,22 +107,51 @@ local function watchAll()
     if y == ent() then brks[#brks + 1] = { f = H.frame, gen = gen } end
   end, emu.callbackType.exec, H.sym("Ot6HitBroke"), H.sym("Ot6HitBroke"))
 end
+-- the targets that took the move: those whose HP fell, and those the game wrote a Miss or healing (a member who absorbs
+-- ice: with only such members its targets, no HP falls)
 local function effect(tag, m)
-  local t, fell = {}, 0
+  local t, took = {}, 0
   for i = 0, 3 do
     local id = H.readByte(0x3ED8 + 2 * i)
     if id ~= 0xFF then
       local now, mx = H.readWord(0x3BF4 + 2 * i), H.readWord(0x3C1C + 2 * i)
       local hit = m.tchars & (1 << i) ~= 0
-      if hit and now < m.hp[i] then fell = fell + 1 end
-      t[#t + 1] = string.format("seat %d char $%02X %s: %d -> %d of %d (%d%% of max), status $%02X/$%02X", i, id,
-        hit and "a target" or "NOT a target", m.hp[i], now, mx, mx > 0 and (m.hp[i] - now) * 100 // mx or 0,
+      local w = writes[1]
+      local how = now < m.hp[i] and "its HP fell" or w and w.miss & (1 << i) ~= 0 and "the game wrote its Miss"
+        or w and w.healed & (1 << i) ~= 0 and "the game wrote it healing" or nil
+      if hit and how then took = took + 1 end
+      t[#t + 1] = string.format("seat %d char $%02X %s (%s): %d -> %d of %d (%d%% of max), status $%02X/$%02X", i, id,
+        hit and "a target" or "NOT a target", how or "nothing", m.hp[i], now, mx, mx > 0 and (m.hp[i] - now) * 100 // mx or 0,
         H.readByte(0x3EE4 + 2 * i), H.readByte(0x3EF8 + 2 * i))
     end
   end
   H.log(string.format("[%s] effect: the move ($%02X/$%02X, targets $%02X) on the party: %s", tag, m.cmd, m.arg,
     m.tchars, table.concat(t, "; ")))
-  return fell
+  return took
+end
+-- RULE arming: over every pair of the dragon's consecutive turns in one case with no break between, the earlier turn
+-- arms exactly when it was read with switch 0 clear and a member Frozen.  Judged after each part of the suite (#569: an
+-- arming rule gone wrong used to be red at a case's own step, never here); nArmed, armed turns seen at least
+local function judgeArming(where, nArmed)
+  local npairs, armed, bad = 0, 0, {}
+  for k = 1, #turns - 1 do
+    local a, b = turns[k], turns[k + 1]
+    if a.gen == b.gen and a.sw == 0 then
+      local broke = false
+      for _, br in ipairs(brks) do if br.gen == a.gen and br.f > a.f and br.f <= b.f then broke = true end end
+      if not broke then
+        npairs = npairs + 1
+        local want = a.frozen ~= 0 and 1 or 0
+        if want == 1 then armed = armed + 1 end
+        if b.sw ~= want then bad[#bad + 1] = string.format("f%d (Frozen $%X) -> switch %d", a.f, a.frozen, b.sw) end
+      end
+    end
+  end
+  H.log(string.format("[icedragon] arming (%s): %d unarmed turns judged, %d with a member Frozen; mismatches: %s", where,
+    npairs, armed, #bad > 0 and table.concat(bad, "; ") or "none"))
+  H.assertEq(table.concat(bad, "; "), "", "RULE arming (" .. where .. "): a turn arms (monster switch 0 set) exactly when "
+    .. "it is read with a member Frozen")
+  H.assertEq(armed >= nArmed, true, string.format("RULE arming (%s): %d or more armed turns seen", where, nArmed))
 end
 
 -- ---- the thaw case ----
@@ -255,8 +298,10 @@ H.run({ maxFrames = 140000 }, {
     tag = "icedragon", species = ICEDRAGON, line = LINE, move = { cmd = 0x0C, atk = ABS0 }, turns = 1,
     holdParty = true, write = WRITE,
     landed = function(Wl, l, m)
-      local fell = effect("icedragon", m)
-      H.assertEq(fell >= 1, true, "icedragon landed: Absolute 0 landed (a target's HP fell within 420 frames)")
+      local took = effect("icedragon", m)
+      H.assertEq(took >= 1, true, "icedragon landed: Absolute 0 landed (a target's HP fell within 420 frames, or the game "
+        .. "wrote it a Miss, or healing where it absorbs ice)")
+      judgeArming("landed", 1)
     end,
   }),
   H.fuseRestore(S, "icedragon landed"),
@@ -276,6 +321,7 @@ H.run({ maxFrames = 140000 }, {
     H.assertEq(T.thawed ~= nil, true, "icedragon thaw: a member thawed before the dragon's turn was seen (in six "
       .. "freezes)")
     H.assertEq(T.armed ~= nil, true, "icedragon thaw: an arming before the thaw was seen (in six freezes)")
+    judgeArming("thaw", 1)
   end),
   H.fuseRestore(S, "icedragon thaw"),
   H.call(function() gen = gen + 1 end),
@@ -299,25 +345,7 @@ H.run({ maxFrames = 140000 }, {
     end,
   }),
   H.call(function()
-    -- arms exactly when a member is Frozen: every pair of consecutive turns of one case with no break between
-    local npairs, armed, bad = 0, 0, {}
-    for k = 1, #turns - 1 do
-      local a, b = turns[k], turns[k + 1]
-      if a.gen == b.gen and a.sw == 0 then
-        local broke = false
-        for _, br in ipairs(brks) do if br.gen == a.gen and br.f > a.f and br.f <= b.f then broke = true end end
-        if not broke then
-          npairs = npairs + 1
-          local want = a.frozen ~= 0 and 1 or 0
-          if want == 1 then armed = armed + 1 end
-          if b.sw ~= want then bad[#bad + 1] = string.format("f%d (Frozen $%X) -> switch %d", a.f, a.frozen, b.sw) end
-        end
-      end
-    end
-    H.log(string.format("[icedragon] arming: %d unarmed turns judged, %d with a member Frozen; mismatches: %s", npairs,
-      armed, #bad > 0 and table.concat(bad, "; ") or "none"))
-    H.assertEq(armed >= 2 and table.concat(bad, "; "), "", "icedragon: a turn arms (monster switch 0 set) exactly "
-      .. "when it is read with a member Frozen (two or more armed turns seen)")
+    judgeArming("the suite", 2)
     local n = 0
     for _, x in ipairs(seen) do if x.move then n = n + 1 end end
     H.log(string.format("[icedragon] Absolute 0 dispatched %d time(s) over the suite, %d unannounced", n, unannounced))

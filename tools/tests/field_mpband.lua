@@ -121,7 +121,9 @@ end
 
 local DRY = nil                   -- the staged member, resolved per boot
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   -- ---- A. the band ---------------------------------------------------------
   boot(HIDEOUT, "A"),
   H.call(function()

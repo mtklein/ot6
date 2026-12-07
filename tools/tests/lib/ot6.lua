@@ -6344,7 +6344,18 @@ function M.kitListCheck()
   if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
     M.kitList.mpWaive = nil
   end
-  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
+  -- (an action's MP shows with its animation: the line is drawn from the party text's own copy, $2EB9, which the graphics
+  -- take from $2E88 as the script ends.  CYAN's Retort counters while his list is open, and the line keeps the pool from
+  -- before it until it has played: battle_bushidogrey at shift 5, build/attempts/wt/v058-tests/mp_dbg/.  So while a script
+  -- runs, OT6_SCRIPTBUSY, the line may show that copy, and for three frames after it the copy it showed)
+  local copy = M.readWord(0x2EB9 + a0 * 0x20)
+  local C = M.kitMpCopy
+  if C == nil or C.a ~= a0 or C.now ~= copy then
+    M.kitMpCopy = { a = a0, now = copy, was = C and C.a == a0 and C.now or copy, at = M.frame }
+    C = M.kitMpCopy
+  end
+  local playing = (M.readByte(0x57BF) ~= 0 and mpIs(copy, mpMax)) or (M.frame - C.at <= 3 and mpIs(C.was, mpMax))
+  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or playing or (prev.mp and mpIs(prev.mp, prev.max))
       or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
       .. "%d/%d", table.concat(mpLine, "/"), mpWords, mpNow, mpMax)
@@ -6414,8 +6425,12 @@ function M.kitListCheck()
   -- The watch skips the frames a list is not resting open, so the price
   -- before this one is kept with the frame it was replaced on: the screen
   -- may show it for three frames after that.
-  if shown ~= nil and shown ~= M.kitWantNow then
-    M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, shown, M.frame
+  -- (until the boost has held its 8 frames no price is judged, and the number the window holds stands for it: a cursor
+  -- moved on the frame the judging began was read against a price from an earlier list, battle_kitrefuse at shift 13,
+  -- build/attempts/wt/v058-tests/kl_dbg/)
+  local stood = shown or need
+  if stood ~= M.kitWantNow then
+    M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, stood, M.frame
   end
   local lagOk = M.kitWantPrior ~= nil and needIs(M.kitWantPrior) and M.frame - (M.kitWantSince or 0) <= 3
   if settled and shown ~= nil and not (needIs(shown) or lagOk) then
@@ -6573,6 +6588,24 @@ function M.kitListWatch()
       end
     end
   end, emu.eventType.endFrame)
+end
+
+-- #576: a waiver ends.  With the list open, up to `max` frames (600) for the side window's MP line to show the pool
+-- again, and the rule: it did.  Every suite that sets M.kitList.mpWaive ends it here; a run that passes with a waiver
+-- still standing fails at its end.
+function M.mpLineBack(tag, max)
+  return M.seqStep({
+    M.lazy(function()
+      local t0 = M.frame
+      return M.driveUntil(function() return not M.kitList.mpWaive or M.frame - t0 >= (max or 600) end, (max or 600) + 60,
+        { M.waitFrames(1) }, "the side window's MP line shows the pool (" .. tag .. ")")
+    end),
+    M.call(function() M.mpLineRule(tag) end),
+  })
+end
+function M.mpLineRule(tag)
+  M.assertEq(M.kitList.mpWaive, nil, "RULE mp-line: " .. tag .. ": the side window's MP line on the screen shows the "
+    .. "caster's pool again, so its waiver is over")
 end
 
 function M.fieldHudPresent()
@@ -16759,8 +16792,20 @@ function Driver:makePlanRules(actor)
     -- model still decides between them on the same terms, at the boost
     -- that will actually go through, and a tie goes to the reach and
     -- then the boost (above).
+    -- (EDGAR's, and GOGO's when his kit holds Tools, as the Tools line below: #565.  The configured tool, and one of
+    -- M.KEY_TOOLS in its place on a body it chips nothing off and that one does: the Drill is a Spear, the Chain Saw a
+    -- Sword)
     local tool = self.opts.tool or BATTLE.AUTOCROSSBOW
-    if self.parkDropN < 3 and self.opts.tactical and self.opts.tools ~= false and id == 4
+    if (id == 4 or id == 0x0C) and not M.lever("KEYLINES_OFF") and toolChips(slot, tool) == 0 then
+      for _, t in ipairs(M.KEY_TOOLS) do
+        if t ~= tool and toolChips(slot, t) > 0 and self:battInvIdx(t) and M.kitBoost(actor, t, 0) ~= nil then
+          tool = t
+          break
+        end
+      end
+    end
+    if self.parkDropN < 3 and self.opts.tactical and self.opts.tools ~= false
+       and (id == 4 or (id == 0x0C and not M.lever("KEYLINES_OFF")))
        and cmdRow(actor, BATTLE.CMD_TOOLS) and self:battInvIdx(tool) then
       local tb = M.kitBoost(actor, tool, bp)
       if tb ~= nil then
@@ -16768,7 +16813,18 @@ function Driver:makePlanRules(actor)
                 row = cmdRow(actor, BATTLE.CMD_TOOLS), boostLeft = tb,
                 chips = toolChips(slot, tool), hits = BATTLE.TOOL_HITS[tool] or 1,
                 bodies = (tool == BATTLE.AUTOCROSSBOW or tool == M.BIO_BLASTER) and #standingSlots() or 1,
+                aimHard = (tool == 0xA8 or tool == 0xA6) and slot or nil,
                 what = string.format("Tools $%02X at %d BP", tool, tb) })
+      end
+    end
+    -- a thrown star or skean (SHADOW's, and GOGO's when his kit holds Throw), where the Fight holds no key to this body
+    -- and it does: a hit is one chip at any boost (#565)
+    if self.parkDropN < 3 and self.opts.tactical and self.opts.throw ~= false and not M.lever("KEYLINES_OFF")
+       and cmdRow(actor, BATTLE.CMD_THROW) and fightChips(actor, slot, bp) == 0 then
+      local t = self:throwKey(slot)
+      if t ~= nil then
+        offer({ kind = "throw", item = t, row = cmdRow(actor, BATTLE.CMD_THROW), boostLeft = bp, chips = 1, hits = 1,
+                aim = slot, aimHard = slot, what = string.format("a thrown $%02X at %d BP", t, bp) })
       end
     end
     -- the configured Blitz, whichever it is (#425 review: with Air Blade
@@ -18197,6 +18253,10 @@ function Driver:makePlanRules(actor)
       local useBp, why = M.keyBoost({ need = sh, chipsAt = chipsAt, bank = boost })
       if useBp ~= nil then
         if self.opts.keyBoost == true then useBp = boost end
+        -- a throw is one hit whatever the boost: one that does not break this turn keeps its points (#565)
+        if lines[useBp].kind == "throw" and chipsAt[0] >= chipsAt[useBp] then
+          useBp, why = 0, "one hit at any boost"
+        end
         local line = lines[useBp]
         line.reason = "keyed"
         M.log(string.format("[%s] actor=%d KEYED: %s lands %d chip(s) on slot %d's %d "
@@ -18389,6 +18449,34 @@ function Driver:makePlanRules(actor)
   local fb = boost
   if standBoost ~= nil then fb = standBoost; M.log(standSay) end   -- the last-stand trim (#454, #462)
   return { kind = "fight", row = fight, boostLeft = fb, aim = self:chipAim(actor, fb) }
+end
+
+-- The thrown key (#565): what a Throw owner throws at a body whose revealed cells (the HUD's) a thrown star or skean
+-- answers, by its class (Ranged: Ot6WeapClassTbl $41-$43, Ot6SkillClassTbl $51-$53) or the skean's element.  The cheapest
+-- that some shop sells, from above the bag's reserve; in a random battle only one a hundredth of the purse buys, so the
+-- stars go first and a dear one is kept for a boss.  The lab lever KEYLINES_OFF is the driver before.
+M.KEY_TOOLS = { 0xA8, 0xA6 }        -- the Drill, the Chain Saw
+--   o.items   { { id, price, sold, class, elem, spare }, ... }; o.rvClass, o.rvElem the body's revealed cells
+--   o.random  a random battle; o.gil the purse
+function M.throwKeyPick(o)
+  local best
+  for _, it in ipairs(o.items) do
+    if it.spare and it.sold and ((it.class & o.rvClass) ~= 0 or (it.elem & o.rvElem) ~= 0)
+       and (not o.random or it.price * 100 <= o.gil) and (best == nil or it.price < best.price) then
+      best = it
+    end
+  end
+  return best and best.id or nil
+end
+function Driver:throwKey(slot)
+  local items = {}
+  for _, id in ipairs({ 0x41, 0x42, 0x43, 0xAB, 0xAC, 0xAD }) do
+    items[#items + 1] = { id = id, price = M.itemPrice(id), sold = M.itemSold(id), spare = self:battInvIdx(id) ~= nil,
+      class = id >= 0xAB and M.skillClass(0x51 + id - 0xAB) or M.weaponClass(id), elem = BATTLE.SKEAN_ELEM[id] or 0 }
+  end
+  return M.throwKeyPick({ items = items, rvClass = M.readByte(BATTLE.RV_CLASS + slot * 2),
+    rvElem = M.readByte(BATTLE.RV_ELEM + slot * 2), random = M.readByte(0x57BD) ~= 0,
+    gil = M.readByte(0x1860) | (M.readByte(0x1861) << 8) | (M.readByte(0x1862) << 16) })
 end
 
 -- SHADOW's trap (#546; docs/design/kit-shadow-pin.md section 6).  Every Throw of his hobbles (Slows) a free
@@ -21518,6 +21606,20 @@ function M.fuseWatch(species, write)
   return W
 end
 
+-- A race between a monster's next turn and a member's blow, taken out of the draw (#569): M.turnHold(write) returns
+-- T; while T.ent names an entity (its offset), its ATB gauge is emptied on every frame it is not yet full ($3219,
+-- which reads 0 once full: a turn already due is not touched), so its next turn waits until the suite sets T.ent to
+-- nil.  DECLARED staging, through the suite's writers.
+function M.turnHold(write)
+  local T = { ent = nil, frames = 0 }
+  emu.addEventCallback(function()
+    if T.ent == nil or not M.battleLoadStarted() or M.readByte(0x3219 + T.ent) == 0 then return end
+    write.word(0x3218 + T.ent, 0x0100)
+    T.frames = T.frames + 1
+  end, emu.eventType.endFrame)
+  return T
+end
+
 -- ---- a fight that announces nothing (the owner's ruling, 2026-11-28) -------
 -- "for fights that already have a gimmick (eg whelk, vargas, magi master,
 -- chupon, tentacles, zone eater, maybe more..) no need to change it": the
@@ -21833,6 +21935,10 @@ function M.fuseCases(cfg)
   local W = M.fuseWatch(cfg.species, cfg.write)
   local D = cfg.lineText and M.monsterDlgReads() or nil
   if cfg.breaker then W.partyCmd = cfg.breaker.cmd end
+  -- (DECLARED, #569: from the moment a breaking hit is staged until it lands, the boss's next turn waits (M.turnHold), so
+  -- the hit does not race the move or the announce.  A turn already due when the hit is staged is not held: the tries
+  -- below are for that, and for a breaker a status stops)
+  local turnWait = M.turnHold(cfg.write)
   local measure = rawget(_G, "FUSE_MEASURE") == true
   local snap, req = nil, nil
   local C = nil                 -- the case in play
@@ -21946,6 +22052,7 @@ function M.fuseCases(cfg)
         req = req or false
         W.reset()
         W.on = true
+        turnWait.ent = nil
         W.pin = { boss = (name == "outside" and cfg.outsideHp) or cfg.bossHp,
           party = rawget(_G, "FUSE_DMG") == true and "max" or true }
         C = { name = name }
@@ -22078,6 +22185,7 @@ function M.fuseCases(cfg)
   local function stageBreak(why)
     local e = W.ent()
     cfg.write.byte(0x3E9C + e, 0x3F)      -- every class: the six (#566; $0F was the four)
+    turnWait.ent = e
     stage(1, why .. "; every class a key")
   end
   -- `via` (optional): { name, who, cmd, row or spell } -- the breaking action is that character's command instead
@@ -22197,6 +22305,7 @@ function M.fuseCases(cfg)
     for _ = 1, 3 do steps[#steps + 1] = M.cond(function() return replan end, planOnce(), {}) end
     for _, s in ipairs({
       M.call(function()
+        turnWait.ent = nil
         standing()
         C.missed = nil
         if #W.breaks == C.nBreaks and miss ~= nil and (miss() or replan) then
@@ -26745,7 +26854,10 @@ local function traceTick()
   -- the world map keeps its party tile in $e0/$e2, not the field object (#288)
   local world = M.worldMode ~= nil and M.worldMode()
   if world then
-    if not M.worldAligned() then return end
+    -- (a battle and a menu use $E0/$E2 for their own, and the party flying or on a chocobo stands nowhere: only the
+    -- party's own steps are tiles it stood on, #568)
+    if not M.worldAligned() or not M.worldHasControl() then return end
+    if (M.readByte(0x11FA) & 3) ~= 0 or M.readByte(0x11F3) ~= 0 then return end
   elseif not M.tileAligned() then return end
   if M.TRACE_HOLD ~= false and M.frame <= M.traceHoldUntil then return end
   M.traceLastSample = M.frame
@@ -27531,6 +27643,31 @@ function M.segmentBody(fn)
   end
 end
 
+-- M.run's opts.whole (#569), a suite's own byte writer: the active party begins the suite whole -- HP and MP at their
+-- maximum, no status -- whatever the play that made its fixture left (DECLARED: the suite's waiver names it).  Who is an
+-- Imp, down, or out of MP at a save is that play's luck (v0.57's line saved EDGAR an Imp), not what the suite tests.
+-- Written for the first ten frames from the boot point.
+function M.makeWhole(write)
+  local cur, said = M.readByte(0x1A6D) & 7, {}
+  for c = 0, 15 do
+    local r = 0x1600 + 37 * c
+    if cur > 0 and (M.readByte(0x1850 + c) & 0x47) == (0x40 | cur) then
+      for _, f in ipairs({ { 9, M.charMaxHp(c) }, { 13, M.charMaxMp(c) } }) do
+        if M.readWord(r + f[1]) ~= f[2] then
+          said[c] = true
+          write(r + f[1], f[2] & 0xFF)
+          write(r + f[1] + 1, f[2] >> 8)
+        end
+      end
+      for _, f in ipairs({ { 20, 0x08 }, { 21, 0x00 } }) do       -- (Magitek stays)
+        local v = M.readByte(r + f[1])
+        if (v & f[2]) ~= v then said[c] = true; write(r + f[1], v & f[2]) end
+      end
+    end
+  end
+  for c in pairs(said) do M.log(string.format("[whole] f%d character %d made whole (declared)", M.frame, c)) end
+end
+
 -- Called by M.loadState once the fixture is in, and by assertEntryContract
 -- once a cold Continue has landed: the point the replay is equivalent
 -- from, and where this attempt's seed variation goes in.
@@ -27539,6 +27676,11 @@ function M.bootMark(what)
   RUN.bootMarked = true
   RUN.bootFrame = M.frame
   if RUN.probe then RUN.trace = { n = 0, key = nil, prev = M.seedPhase() } end
+  if RUN.opts and RUN.opts.whole then
+    local until_ = M.frame + 10
+    M.makeWhole(RUN.opts.whole)         -- (now: the next step can read or snapshot the party on this very frame)
+    rawAddEventCallback(function() if M.frame <= until_ then M.makeWhole(RUN.opts.whole) end end, emu.eventType.endFrame)
+  end
   M.log(string.format("[retry] boot point: %s at f%d (attempt %d/%d, "
     .. "$021e=%d, seed shift %d idle frames)", tostring(what), M.frame,
     RUN.attempt, RUN.attempts, M.seedPhase(), RUN.shift))
@@ -28446,6 +28588,11 @@ function M.run(opts, steps)
         M.log(string.format("[kitlist] run total: %d frames with the kit window open checked, %d with a "
           .. "violation%s; at most %d lines drawn, %d named; %d with the side window's price checked", K.frames, K.bad,
           K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.named or 0, K.needs or 0))
+        if K.mpWaive then
+          M.log("FAIL: [kitlist] RULE mp-line: the run ended with the side window's MP line still waived")
+          stopRun(1)
+          return
+        end
         if K.bad > 0 or K.frames == 0 then
           M.log(string.format("FAIL: [kitlist] the kit window's layout %s", K.frames == 0
             and "was never checked (no frame with the window open)"
