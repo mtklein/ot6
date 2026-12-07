@@ -223,7 +223,8 @@ local function npcBoss(x, y, species, mapId, shown, what, entry)
     H.absorbSafeArms(nil, { species }, { tag = "arms for " .. what }),
     H.fieldCare({ threshold = 1.0, tag = "before " .. what }),
     H.call(function() say("boss", "before " .. what) end),
-    -- (entry: a state saved here, before the talk -- golddrgn_entry, battle_golddrgn's fixture; also= in the graph)
+    -- (entry: a state saved here, before the talk -- golddrgn_entry, battle_golddrgn's fixture, and
+    -- skulldrgn_entry, battle_skulldrgn's; also= in the graph)
     entry and H.saveState(entry) or H.call(function() end),
     T.touchBoss(x, y, mapId, function() return sw(shown) == 0 end, what, BOSS_FIGHT),
   })
@@ -275,7 +276,7 @@ H.run({ maxFrames = 3000000 }, {
   H.call(function() say("route", "the door (334 (30,50)) opened for party 1 ($007F)") end),
   door(37, 51, 293, "party 3: 334 (37,51) -> 293 (52,14)"),
   door(52, 2, 354, "party 3: 293 (52,2) -> 354 (82,42)"),
-  npcBoss(82, 33, SKULL, 354, 0x06B4, "the Skull Dragon (354 NPC_2)"),
+  npcBoss(82, 33, SKULL, 354, 0x06B4, "the Skull Dragon (354 NPC_2)", "skulldrgn_entry.mss"),
   door(63, 41, 337, "party 3: 354 (63,41) -> 337 (11,27)"),
   walk(12, 12, "party 3 onto the east plate (337 (12,12))"),
   H.waitUntil(function() return sw(0x02CC) == 1 and settled() end, 1200, "the east plate held ($02CC)", 1),

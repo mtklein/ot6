@@ -450,13 +450,13 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 18 | Dirt Drgn | Fight from the air: Float dodges everything it casts, and it spends turns pulling Float down | "Dirt Dragon got mad!" with 50 Gs -> Quake. **Built** | 6 |
 | 19 | Dream Stooges | A trio with jobs: Curley raises the fallen, Larry runs and comes back, and Delta Hit comes only while all three stand | stays vanilla | 4 each |
 | 20 | Wrexsoul | He hides inside a party member; only felling the host brings him out | stays vanilla | 6 (SoulSavers 2) |
-| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | its own Slow -> Rippler, a turn later (7.1) | 6 -> 8 |
+| 21 | Blue Drgn | The thief of buffs: it Slows itself, then Ripplers its statuses for a Hasted member's | "Blue Dragon eyes your Haste!" with its own Slow -> Rippler. **Built** | 6 |
 | 22 | KatanaSoul (the castle's chest) | The mirror duelist: steel is answered with steel, magic with thrown blades and coin | stays vanilla: "KatanaSoul's power up!" | 6 |
 | 23 | Master Pug (the cave's chest) | The spell is the tell: its wall turns every 15 counts and the spell it casts names the weakness it wears | stays vanilla: WallChange -> the matching tier-3 spell | 6 |
-| 24 | Inferno, Striker, Rough | Proposed (Octopath): the arms guard the engine, whose gauge is shut while an arm stands; the arms regrow on a clock | none; gets the guarding arms (7.1) | 6 (arms 3) |
+| 24 | Inferno, Striker, Rough | An arm broken or felled takes two shields off the engine with it; the arms regrow on a clock | none; "Inferno's arm gives way!" at the break. **Built** | 6 (arms 3) |
 | 25 | Atma | The charge the party arms: thirteen blows and he stops to gather light for two turns, then Ultima | "Unknown light surrounded Atma!" (vanilla) -> Ultima. **Built** | 10 -> 12 |
 | 26 | Gold Drgn | Fights wind it, spells do not: five Fights and it stores energy for two turns | "Gold Dragon begins to store energy!" (vanilla) -> Bolt 3 on all. **Built** | 6 -> 8 |
-| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; gets its lost line, "lives on magic pwr!" (7.1) | 6 -> 8 |
+| 27 | Skull Drgn | A four-beat bar: three beats of Condemned and fire, then Disaster on the fourth, every time | none; says "Skull Dragon lives on magic pwr!" and falls at 0 MP. **Built** | 6 |
 | 28 | Guardian | A boss rush in one body: it runs Ultros's, Dadaluma's, the Air Force's and Atma's programs in turn, each ending in that boss's finisher | stays vanilla: "Ran ...'s battle program!" -> Wave Cannon, Flare Star | 10 |
 | 29 | Doom | The field closes: each Force Field nulls one more element for both sides, and only the classes stay open | stays vanilla: Targetting -> Demon Rage on the marked member | 10 |
 | 30 | Goddess | She borrows the party: Love Token makes a member take her hits, Charm turns one | stays vanilla | 8 -> 10 |
@@ -478,9 +478,9 @@ the two apart, or with a proposal where nothing does.
 | a status marks the victim, the payoff comes next turn | Tentacles (Slow -> Seize), Poltrgeist (Stop -> Blaster), Doom (Targetting -> Demon Rage), the second SrBehemoth (Sleep -> four attacks) | What the payoff is: a hostage, an execution, a single heavy blow, a flurry. **Flag: the Tentacles and the Poltrgeist are the closest pair in the game** (a status, then a move that removes the member). The Tentacles' answer is to break the holder; the Poltrgeist's is to cure Stop or break him. If that is too close, the Poltrgeist's hook becomes its Fire 3 answer to every hit (few, large actions). |
 | a body the party must not hit beside one it must | Whelk (WoB), Presenter (the tomb's chest), Chadarnook's goddess | The Presenter is the Whelk on purpose. Chadarnook's hook is the window (five hits), not the mistake. |
 | WallChange | Number 024 (WoB), MagiMaster, Master Pug | What turns the wall: 024 its own turns, MagiMaster the party's hits, the Master Pug a clock, with its spell as the tell. |
-| parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. The proposal gives it Octopath's guarding adds instead. The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
+| parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. What sets it apart now is that an arm broken or felled takes the body's shields (block 24). The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
 | a self-buff phase | Umaro (Green Cherry), KatanaSoul (power up), Doom (aura): the last two set the same three statuses, Image, Reflect, Haste (`ai_script.asm:5801-5803`, :5908-5910) | Umaro's is the telegraph and can be denied; KatanaSoul's is a clock to beat; Doom's is the door to his real hook. |
-| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** The Stooges' fight is the trio's jobs; Inferno's becomes its guarding arms (7.1). |
+| Delta Hit while all three stand | the Stooges and Inferno run the same block (`ai_script.asm:5544-5549`, :4754-4758) | **Flag.** The Stooges' fight is the trio's jobs; Inferno's is its arms, whose breaks count against the body (block 24). |
 | a reviver | Curley (Life 2), the Girl (Life 2 when alone), the Magic (Life 3) | The Stooges' is a kill order among three equals; the Girl's is one small body beside one large. Close in shape, and far apart in the game. |
 | a member leaves the battle | Chupon's Sneeze (WoB), Phunbaba's BabaBreath | Sneeze cannot be stopped; BabaBreath can, by the break (block 4). |
 | Condemned | Nerapa (WoB, once, under a clock), Skull Drgn, the Sleep | The Skull Dragon's hook is the bar's fourth beat, not the count. |
@@ -576,8 +576,9 @@ By the body's role in its fight, not its level:
    is a lab, not an edit. **Unit D (section 1.6)**, by lab: the Storm
    Dragon 10 growing to 14, the Ice Dragon kept at 6, the Red Dragon 8
    (blocks 6, 7, 14). **Unit F**: the Dirt Dragon kept at 6 (block 18). The
-   ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), then Blue, Gold
-   and Skull with units G and H.
+   ladder so far: 10-14, 6, 6 (White), 8 (Red), 6 (Dirt), 6 (Blue, unit G,
+   block 21), 6 (Skull, unit H, block 27); Gold
+   is not labbed.
 2. **Atma has fewer shields (10) than the AtmaWeapon it rematches (11).**
    Its row comment calls it "the atmaweapon's row, the rematch"
    (`ot6_hud.asm:3455-3458`). Proposed 12.
@@ -1912,13 +1913,45 @@ Rippler exchanges the caster's statuses with the target's.
 the member's Haste for its Slow, and whatever else that member wears. The
 party's own preparation is what it takes.
 
-**What it gets** (section 7.1): a `wait` between its Slow on itself and
-Rippler, so the theft is a move the party sees coming and a break can stop.
-Today both happen in one turn. Break it in between and it keeps its Slow
-with nothing traded. Stays verbatim: CleanSweep's clock, the Aqua Rake
-phase under 16,384.
+**What it gets, and built** (section 7.1; `battle_bluedrgn`): the theft is
+seen coming. On a turn when a member is Hasted (and it has neither Haste nor
+Safe itself, once a rotation: vanilla's conditions) it says "Blue Dragon eyes
+your Haste!" (battle dialogue `$A9`), glows and Slows itself; its next turn is
+Rippler (`Ot6FuseBlue`). A `wait` alone would have shown a dragon Slowing
+itself for no reason, so it speaks. Choices made in the building:
 
-**Shields.** 6; proposed 8.
+- **Whom it robs.** The first Hasted seat, as vanilla's four blocks picked. If
+  nobody is Hasted by then (the member fell, or the party took the Haste off),
+  any standing member, so an announced Rippler always comes.
+- **After a break** it keeps its Slow and nothing is traded; it runs its
+  rotation of two turns before it may try again (the cancel clears monster
+  switch 2 and leaves 1, vanilla's "once a rotation").
+- **The party's other answers** are vanilla's rules: Dispel takes a stolen
+  Haste off it, and a dragon given Haste in between has nothing to take.
+- **Rippler can miss**, as in vanilla: it rolls against magic block. In the
+  labs 12 of 22 landed, 3 of 10 on CELES behind her shield and 9 of 12 on
+  CYAN. Left alone: the hit rules are not this unit's, and the spell is also
+  STRAGO's Lore.
+
+It was immune to Berserk, Mute and Imp already. Stays verbatim: CleanSweep's
+clock, both rotations, the counter.
+
+**Shields.** 6, kept by lab; the survey proposed 8. Every fight was won, at
+ten distinct battle keys an arm, and nobody fell:
+
+| arm | won | frames, least / median / most | broken in the fuse |
+|---|---|---|---|
+| the script before, nobody Hasted (the line's play) | 10 of 10 | 3,249 / 3,967 / 4,745 | |
+| the script before, CELES casting Haste | 10 of 10 | 5,948 / 6,907 / 8,439 | |
+| announced, 6 shields, CELES casting Haste | 10 of 10 | 5,730 / 6,572 / 7,507 | 6 |
+| announced, 8 shields, the same | 10 of 10 | 6,430 / 7,417 / 9,317 | 2 |
+
+From a full gauge, a party that saves its points and begins at the line broke
+it in time on 5 of 10 keys with six shields and on 3 of 10 with eight: its
+Slow gives the party four to six actions. The party: CELES 55, RELM 56, CYAN
+44, TERRA 56 in the line's gear; nobody absorbs, nulls or halves water, nobody
+is immune to Slow, nobody wears a Haste relic
+(`build/attempts/wt/v058-bosses2/blue/lab/`).
 
 **Break story.** CYAN's katana keys it; the two swords do not. Bolt from
 the Maduin or Tritoch wearer. CYAN returns from his dream with every SwdTech.
@@ -2011,7 +2044,7 @@ Levels at Guardian's save: TERRA 63, CELES 58, CYAN 55, SHADOW 56, RELM
 Party 3 (`wor_kt_inferno.log:2607`). Formation 484, event battle 114.
 
 **Built.** Inferno 6, spear and ranged; Striker 3, dagger and katana;
-Rough 3, katana and blunt (2026-11-24: party 3's points and SABIN's blows, battle_rejoin_inferno) (`ot6_hud.asm:3429-3438`). A triangle of
+Rough 3, katana and blunt (2026-11-24: party 3's points and SABIN's blows, battle_rejoin_inferno) (`ot6_hud.asm`). A triangle of
 elements: Inferno weak to bolt and drinking fire, Striker weak to fire
 and drinking ice, Rough weak to ice and drinking bolt.
 
@@ -2029,21 +2062,97 @@ clock, Rough after 20 counts and Striker after 40:
 
 **Hook.** As vanilla wrote it, this is Number 128 again (arms that regrow
 and change the body's script) with the Cranes' wrong-element heal on top:
-flagged in 2.1. Proposed, from Octopath: **the arms guard the engine.**
-While an arm stands, Inferno's gauge is shut and its count is drawn
-locked; an arm's death opens it until that arm's clock brings it back, 20
-or 40 counts. The longer window is Striker's, so which arm to kill is a
-choice. Build: a species flag read in `Ot6Chip` and `Ot6ClassChip`,
-refusing the chip while another body of the formation is present, and one
-HUD state. A returning arm is fresh already (#557, `ot6_break.asm:203`).
+flagged in 2.1. And the line's party never looked at the arms: it broke the
+body and killed it with both at full HP.
 
-**What it gets** (section 7.1): the guarding arms above, and no announced
-move. Stays verbatim: the arms' clocks, Delta Hit, Giga Volt, Meteor,
-TekBarrier.
+**What it gets, and built** (section 7.1; `battle_inferno`,
+`battle_infernotake`): **an arm takes shields with it.** The break of
+Striker or Rough, or the blow that fells one unbroken (slain outright and
+turned to stone count), takes two shields off
+Inferno, with "Inferno's arm gives way!" (battle message `$4C`). Its count
+falls with the hit on the arm (`Ot6ArmShown`), or, where there is no such hit
+to ride (an arm slain or stone, two arms in one attack), as the line comes up
+(`Ot6ArmMsg`). In an area attack the arm's line is the one shown, over a
+weakness another body taught. The
+last one breaks Inferno by the normal rules. A blade that is no key to the body is a key to an arm, so the members
+who could only hit Inferno's HP now have a way to its gauge. Everything else is
+vanilla's and v0.57's: the scripts, the clocks, 6, 3 and 3 shields, damage.
 
-**Shields.** 6 and 3, 3: a guard and its parts.
+- *The break and the fall, once between them.* The blow that fells an arm with
+  shields left breaks it (`Ot6ArmFell`: 0 HP, wounded or stone, of an arm that
+  stood when the attack began), and an arm broken first and felled after has
+  paid. With the break alone, an arm felled unbroken took its pay with it and
+  left only Bolt 3 and Meteor, vanilla's answer to a fallen arm.
+- *Once a break, with nothing to remember.* `Ot6ArmGives` is asked where every
+  break passes (`Ot6HitBroke`), and a Broken arm cannot be broken again until
+  it recovers, or falls and comes back.
+- *Nothing from a body that cannot pay.* Inferno Broken, fallen, absent or at
+  0 HP: no shield, no line. The count stops at 0.
 
-**Break story.** SHADOW's throws (Ranged) key Inferno and Rough; CYAN's
+**The labs** (party 3 at the factory's save: CYAN 55, SHADOW 55, SABIN 40,
+GOGO 46). "The line's gear" has a Ribbon on SHADOW, a Thunder Shield and Gaia
+Gear on GOGO and Force Armor on CYAN; "plain" has none of them, and nobody
+absorbs, nulls or halves anything. The walk onto the trigger reaches 15 battle
+keys and no more, so each was fought four times: the party's first command at
+once, and 330, 370 and 410 frames after the open. Sixty fights an arm, on 15
+keys. **These are builds from before the merge with v0.58. "Break or
+fall" is 7b087470b's ROM, where an arm slain outright (CYAN's Scimitar) or
+stone did not yet pay: 26 of 95 arm falls in the line's gear and 13 of 68 in
+plain. "v0.57's fight" is that branch with no rule, "the break alone" the build
+between.** The shipped rule's own numbers follow.
+
+| arm | gear | won | fell | Inferno broken in |
+|---|---|---|---|---|
+| v0.57's fight | the line's | 58 of 60 | 90 | 26 of 60 |
+| **break or fall, going for the arms** | the line's | 58 of 60 | 65 | 55 of 60 |
+| **break or fall, the arms ignored** | the line's | 58 of 60 | 87 | 29 of 60 |
+| the break alone, going for the arms | the line's | 56 of 60 | 66 | 54 of 60 |
+| the break alone, the arms ignored | the line's | 58 of 60 | 90 | 29 of 60 |
+| v0.57's fight | plain | 39 of 60 | 105 | 35 of 60 |
+| **break or fall, going for the arms** | plain | 55 of 60 | 59 | 55 of 60 |
+| **break or fall, the arms ignored** | plain | 41 of 60 | 105 | 37 of 60 |
+| the break alone, going for the arms | plain | 51 of 60 | 64 | 52 of 60 |
+| the break alone, the arms ignored | plain | 39 of 60 | 105 | 35 of 60 |
+
+So the party that goes for the arms does at least as well as before in either
+gear and breaks Inferno in most fights, not half of them; the one that ignores
+them meets much the same fight. On the first fight of each key alone (command
+at once) ignoring the arms in plain gear won 13 of 15 to v0.57's 14, with 20
+falls to 16; over all sixty it is level. The first break of Inferno comes at
+frame 4,657 in the median, not 6,495 (plain: 4,653, not 5,383).
+
+**The shipped rule, on v0.58's merged ROM** (slain and stone pay; the party's
+dress and the driver are v0.58's, so these fights are easier than those above
+and the two tables are not to be compared). "The rule off" is the same ROM with
+one call taken out. One fight on each of 15 keys:
+
+| arm | gear | won | fell | Inferno broken in | its first break, median frame |
+|---|---|---|---|---|---|
+| the rule off | the line's | 15 of 15 | 8 | 13 of 15 | 5,581 |
+| going for the arms | the line's | 14 of 15 | 7 | 14 of 15 | 4,092 |
+| the arms ignored | the line's | 15 of 15 | 6 | 13 of 15 | 5,575 |
+| the rule off | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
+| going for the arms | plain | 14 of 15 | 7 | 14 of 15 | 4,017 |
+| the arms ignored | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
+
+(`build/attempts/wt/v058-bosses2/inferno3/lab/`.)
+
+**Two shields.** Under the break-alone rule, one fight a key, going for the
+arms: one shield won 14 of 15 with 16 falls (plain 15 and 10), two 15 and 9 (15
+and 10), three 15 and 8 (15 and 7). Two and three both do; at three the two
+arms are the whole gauge and Inferno's own keys count for nothing.
+(`build/attempts/wt/v058-bosses2/inferno2/lab/`.)
+
+**Tried first and dropped: the arms guard the engine.** While both arms stood
+unbroken nothing could take Inferno's shields, or, in a second version, its
+last one. It was a tax. With the last shield guarded and 4, 2 and 2 shields, a
+party that read it won 26 of 30 in the line's gear and 19 of 30 in plain; one
+that ignored it won 12 of 15 and 3 of 15. The longer fight brought Delta Hit
+and its stone. Neither fewer shields nor a milder answer to a fallen arm mended
+it. A trick should pay the player who reads it and leave the others where they
+were. (`build/attempts/wt/v058-bosses2/inferno/lab/`; the code is 659cfd76a's.)
+
+**Break story.** SABIN's spear and SHADOW's throws (Ranged) key Inferno; CYAN's
 katana keys both arms (SABIN's claws did until they became Dagger,
 2026-11-24); bolt is SHADOW's Bolt Edge. "SABIN's Fire Knuckle
 healed Inferno"
@@ -2052,7 +2161,7 @@ healed Inferno"
 **On the line.** Won in 8,579 ticks, no death; Inferno broken at 6,145
 with 11,113 of 30,800 HP; the arms' gauges never reached 0
 (`wor_kt_inferno.log:1985`, :2607). Over draws: 11 or 12 of 12 (section
-6).
+6). All before its arms counted.
 
 ### 25. Atma — the tower's north
 
@@ -2190,14 +2299,46 @@ Disaster is Dark, Imp, Condemned, Mute, Muddle and Float on one member
 **Hook.** A four-beat bar. The fourth beat is always Disaster, the only
 turn in the game's dragons with no dice in it. A player can count it.
 
-**What it gets** (section 7.1): its own lost line, "Skull Dragon lives on
-magic pwr!" (battle dialogue `$75`, which no script speaks), on its first
-turn. It is true in vanilla: its record holds 1,999 MP and the flag "dies
-at 0 MP" (`monster_prop.dat` `$151` +`$0a`, +`$12` bit 0). It is the second
-fight whose MP is worth attacking, and the one that says so. Its four beats
-stay as they are, Disaster unannounced: a player can count them.
+**What it gets, and built** (section 7.1; `battle_skulldrgn`): its own lost
+line, "Skull Dragon lives on magic pwr!" (battle dialogue `$75`, which no
+script spoke), on its first turn, with the first beat of its bar. It is the
+second fight whose MP is worth attacking, and the one that says so, before
+the party has spent anything. It is true in vanilla: its record holds 1,999 MP
+and the flag "dies at 0 MP" (`monster_prop.dat` `$151` +`$0a`, +`$12` bit 0).
+The flag reads MP damage only, so one block at the head of its script covers a
+pool its own spell empties to zero: it falls on its next turn and leaves what
+it carries. Its four beats stay as they are, Disaster unannounced: a player
+can count them.
 
-**Shields.** 6, the floor's number; proposed 8.
+**The pool: vanilla's 1,999, kept by lab.** It was expected to be too small.
+It is not, because the fight itself is short. The party: CYAN 55, SHADOW 56,
+SABIN 40, GOGO 46. On the drain lines Ramuh comes off EDGAR (party 1: Y, the
+menu, Y) and onto SHADOW, and he and GOGO Rasp in place of attacking while
+the other two break and hit. SHADOW's Rasp takes 185, 417 with a point of
+boost, and 1,604 with a point on a Broken dragon. 14 distinct keys an arm;
+every fight was won.
+
+| line | pool | shields | gear | frames, least / median / most | fell to MP | members who fell |
+|---|---|---|---|---|---|---|
+| breaking and HP | | 6 | the line's | 4,225 / 4,901 / 11,662 | | 7 |
+| draining | **1,999** | **6** | the line's | 5,001 / 5,650 / 9,060 | 13 of 14 | 1 |
+| draining | 3,000 | 6 | the line's | 5,377 / 6,234 / 13,255 | 4 of 14 | 4 |
+| breaking and HP | | 8 | the line's | 4,895 / 7,033 / 11,662 | | 11 |
+| draining | 1,999 | 8 | the line's | 6,411 / 7,769 / 13,187 | 4 of 14 | 7 |
+| breaking and HP | | 6 | plain | 3,827 / 4,572 / 6,598 | | 3 |
+| draining | 1,999 | 6 | plain | 5,015 / 5,930 / 15,655 | 8 of 14 | 4 |
+
+So draining is a little slower and, in the line's gear, safer; breaking helps
+it, since a Broken dragon loses four times the MP. At 3,000 the party's other
+blows kill it first and the Rasps were for nothing. Its own spells cost it 20
+MP at a time, so it never runs dry by waiting. ("Plain" is block 24's: no
+Ribbon on SHADOW and nothing that absorbs, nulls or halves. The labs had no
+party of strong casters; TERRA's or RELM's Rasp would be faster, and so would
+their attacks.) (`build/attempts/wt/v058-bosses2/skull/lab/`.)
+
+**Shields.** 6, kept by the same labs; the survey proposed 8. With eight the
+break comes late, the big Rasps with it, and the dragon falls to HP in ten
+fights of fourteen: the MP line stops being one.
 
 **Break story.** SABIN's Blitz and fists (Blunt) and SHADOW's throws
 (Ranged) key it. Fire is SHADOW's skean and SABIN's; holy is Aura Bolt.
@@ -2576,8 +2717,8 @@ key, before and after.
 | D (**built**, section 1.6) | Storm, Ice and Red Dragons | the growing gauge; a rotation fuse; a clock reset by the break | `battle_stormdrgn`, `battle_icedragon`, `battle_reddragon` |
 | E (**built**, block 13) | MagiMaster (White Drgn and Doom Gaze stay vanilla) | his MP pool, sized by lab; "No MP!" | `battle_magimaster` |
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
-| G | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | a turn between its Slow and Rippler; its shields by lab | `battle_bluedrgn` |
-| H | Inferno, Skull Drgn (Guardian stays vanilla) | the guarding arms; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_skulldrgn` |
+| G (**built**, block 21) | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | its Slow announces Rippler; its shields by lab | `battle_bluedrgn` |
+| H (**built**, blocks 24 and 27) | Inferno, Skull Drgn (Guardian stays vanilla) | the arms whose breaks count; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_infernotake`, `battle_skulldrgn` |
 | I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
 | J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |
 | K | the CzarDragon, if wanted | section 6 | `battle_czardragon` |
@@ -2612,7 +2753,7 @@ Dying attacks stay as vanilla has them, also when the boss dies Broken
 | Dream Stooges | `if_monsters_alive {1, 2, 3} / attack DELTA_HIT`, `if_monsters_dead MONSTER_2 / attack LIFE_2`, `dlg $5b` "Larry ran away" and `dlg $64` "Larry came back": a kill order among three jobs | stays vanilla |
 | Wrexsoul | `attack ZINGER`: he hides in a member and only that member's fall brings him out | stays vanilla |
 | Blue Drgn | `attack SLOW` on itself, then `attack RIPPLER` on a Hasted member: a trade of statuses. Both in one turn, so the player sees a Slow and a lost Haste and not the trade | a turn between the two |
-| Inferno | `if_monsters_dead MONSTER_4 / if_monster_timer 20 / restore_monsters MONSTER_4`: arms that grow back. Number 128 is that fight already, and the Delta Hit block is the Stooges' own | the arms guard the engine (block 24) |
+| Inferno | `if_monsters_dead MONSTER_4 / if_monster_timer 20 / restore_monsters MONSTER_4`: arms that grow back. Number 128 is that fight already, and the Delta Hit block is the Stooges' own | an arm broken or felled takes two of its shields (block 24) |
 | Skull Drgn | Three rolls of three and `attack DISASTER`. No trick a player could name, but a lost line, `$75` "Skull Dragon lives on magic pwr!", 1,999 MP and the flag "dies at 0 MP" | its line, and the MP fight it describes |
 | Guardian | `dlg $7e` "Ran Ultros's battle program!" and its three sisters, each ending in that boss's finisher | stays vanilla |
 | Doom | `dlg $88` "Doom's aura is shaking!", then ForceField every 20 counts: the elements close one by one; Targetting marks whom he hits next | stays vanilla |
@@ -2626,7 +2767,7 @@ Dying attacks stay as vanilla has them, also when the boss dies Broken
 Five fights get one thing each. No two are alike: a wizard who can be
 drained in secret (MagiMaster), a dragon that says it can be drained (Skull
 Drgn), a fall and then a quake (Dirt Drgn), a theft to interrupt (Blue
-Drgn), a gauge behind two guards (Inferno).
+Drgn), two arms whose breaks count (Inferno).
 
 **MagiMaster.** Most of the owner's design is in the game already, unseen.
 Vanilla gives his record the flag "dies when MP runs out" (`monster_prop.dat`
@@ -2692,7 +2833,8 @@ Each can be answered in a sentence.
    as the lanes have them?**
 10. **Hooks that need new code, borrowed from Octopath:** the growing
     gauge (Storm Drgn) and the guarding arms (Inferno). Welcome, or
-    should every hook be vanilla's?
+    should every hook be vanilla's? (The guarding arms were tried and
+    dropped: block 24.)
 11. **Hidon: is GrandTrain a fuse the player is meant to leave alone,**
     so STRAGO learns it? **Moot:** Hidon stays vanilla (7.1).
 12. **The CzarDragon:** wanted? If so, where does it wait, and what does

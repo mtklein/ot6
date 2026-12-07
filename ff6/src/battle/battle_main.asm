@@ -8531,6 +8531,7 @@ ExecAttack:
         shorta
         jsr     UpdateStatus
         jsr     CheckWeaponMagic
+        jsl     Ot6ArmFell              ; ot6 #561: the blow that fells Inferno's arm breaks it
         lda     $3401
         cmp     #$ff
         beq     @3262       ; branch if there is no battle message
@@ -17142,6 +17143,8 @@ GHOSTTRAIN_HP_OT6    = 2600
 ; a line beside breaking him.
 MAGIMASTER_MP_AT     = $166 * MONSTER_PROP_REC + 10
 MAGIMASTER_MP_OT6    = 9000
+; (The Skull Dragon, $151, has the same flag and keeps vanilla's 1,999 MP: the
+; labs of bosses-wor.md block 27 found it the right size.)
 OT6_IMM1             = 20                       ; +$14: blocked status 1
 OT6_IMM2             = 21                       ; +$15: blocked status 2
 .macro ot6_imm2 species, value

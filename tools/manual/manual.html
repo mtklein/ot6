@@ -1117,8 +1117,8 @@
     <div class="area"><h3>Ancient Castle</h3>
       <p>Curved swords break every enemy: Goblin, Figaliz, Enuo, Boxed Set and Lethal Wpn. Pearl hits Goblins, Enuo and Boxed Sets.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3273-3282, sub_battle_group.dat maps 401, 406, 407; ff6/src/battle/ot6_hud.asm:3268-3272 comment (reflect and high magic defense: a source comment, not re-measured: UNVERIFIED) -->
-      <p class="boss"><b>Blue Drgn</b>, one of the eight dragons (optional). Six shields; Spear, Curved and Bolt break it, and it absorbs Water.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:3285, ff6/src/battle/monster_prop.dat species $152 (weak bolt, absorbs water) -->
+      <p class="boss"><b>Blue Drgn</b>, one of the eight dragons (optional). Six shields; Spear, Curved and Bolt break it, and it absorbs Water. Haste a friend and it will try to trade its own Slow for that Haste. It says so first: break it then.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $0152, ff6/src/battle/monster_prop.dat species $152 (weak bolt, absorbs water); ff6/src/battle/ai_script.asm AIScript::_338 -->
     </div>
     <div class="area"><h3>Kefka's Tower</h3>
       <p>Machines (Dueller, Fortis, Junk, IronHitman, Innoc, Scullion, Prometheus, Sky Base) break to Spear or Ranged and to Bolt or Water. Ghosts and casters (Dark Force, Didalos, Madam, Hemophyte, Vectagoyle) break to Ranged; only Dark Force and Didalos also break to Pearl.</p>
@@ -1127,11 +1127,11 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:3443, ff6/src/battle/ot6_hud.asm:3447, ff6/src/battle/ot6_hud.asm:3450, ff6/src/battle/monster_prop.dat species $127, $128, $129 -->
       <p class="boss"><b>Guardian</b>, the machine that barred the way in Vector. Ten shields; Spear, Ranged, Bolt and Water break it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3438, ff6/src/battle/monster_prop.dat species $112 (weak bolt|water) -->
-      <p class="boss"><b>Inferno</b> and its two arms, Striker and Rough. Inferno: six shields; Spear, Ranged, Bolt; absorbs Fire. Striker: Dagger, Curved, Fire; absorbs Ice. Rough: Curved, Blunt, Ice; absorbs Bolt.</p>
+      <p class="boss"><b>Inferno</b> and its two arms, Striker and Rough. Breaking or felling an arm takes two shields off Inferno too. Inferno: six shields; Spear, Ranged, Bolt; absorbs Fire. Striker: Dagger, Curved, Fire; absorbs Ice. Rough: Curved, Blunt, Ice; absorbs Bolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3428, ff6/src/battle/ot6_hud.asm:3432, ff6/src/battle/ot6_hud.asm:3435, ff6/src/battle/monster_prop.dat species $10c, $142, $141 -->
       <p class="boss"><b>Atma</b>, a guardian on one of the tower's three paths. Ten shields; Spear or Curved breaks it. It absorbs Wind, Pearl, Poison, Earth and Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3454, ff6/src/battle/monster_prop.dat species $17d (absorb byte) -->
-      <p class="boss"><b>Gold Drgn and Skull Drgn</b> (the Gold and Skull Dragons), the last two of the eight dragons. Six shields each. Gold: Spear, Curved, Water; absorbs Bolt. Skull: Ranged, Blunt, Fire, Pearl; absorbs Poison.</p>
+      <p class="boss"><b>Gold Drgn and Skull Drgn</b> (the Gold and Skull Dragons), the last two of the eight dragons. Six shields each. Gold: Spear, Curved, Water; absorbs Bolt. Skull: Ranged, Blunt, Fire, Pearl; absorbs Poison. It lives on its MP, so Rasp can fell it too.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3458, ff6/src/battle/ot6_hud.asm:3462, ff6/src/battle/monster_prop.dat species $150, $151 -->
     </div>
   </div>
