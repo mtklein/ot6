@@ -239,7 +239,8 @@ end
 local function nameBytes(idx)
   local t = {}
   for k = 0, NAME_SIZE - 1 do t[k + 1] = H.readRomByte(RUNE_NAME + (idx + 8) * NAME_SIZE + k) end
-  return t
+  -- #591: a blade row's element (rows 1-8) after its name
+  return idx >= 1 and idx <= 8 and H.elem.name(t, 1 << (idx - 1), "after", "icon") or t
 end
 local function lockedBytes()
   local t = {}

@@ -6457,13 +6457,44 @@ end
 -- BushidoName, the thief's, Relm's and the Rune Knight's from their own
 -- tables (a boosted blade reads as its tier), a dance's from DanceName, a
 -- spell's (two a row) from MagicName, a boosted one's as its tier.
+-- #591: the element's icon is part of the name.  M.elem.attack(id) and
+-- M.elem.item(id) are the element bits the ROM's data gives an attack
+-- (MagicProp +1) and an item (a weapon's ItemProp +15; the Skeans' and the Bio
+-- Blaster's attack; nothing for armour), computed here from the data, not from
+-- the routine under test.  M.elem.name(t, bits, how, glyphs) is the name t as
+-- it is drawn: how "dot" (a spell: the icon in the first cell, a second one
+-- after the name) or "after" (right after the last letter); glyphs "sign" (the battle's lists: Ice and Water with a
+-- light rim) or "icon" (the menus).
+M.elem = {}
+function M.elem.attack(id) return M.readRomByte((M.sym("MagicProp") & 0x3FFFFF) + 14 * id + 1) end
+function M.elem.item(id)
+  local cast = ({ [0xA4] = 0x7D, [0xAB] = 0x51, [0xAC] = 0x52, [0xAD] = 0x53 })[id]
+  if cast then return M.elem.attack(cast) end
+  local prop = (M.sym("ItemProp") & 0x3FFFFF) + 30 * id
+  return (M.readRomByte(prop) & 7) == 1 and M.readRomByte(prop + 15) or 0
+end
+function M.elem.glyphs(bits, glyphs)
+  local out, tbl = {}, (glyphs == "icon" and M.sym("Ot6ElemGlyphTbl") or M.sym("Ot6SignGlyphTbl")) & 0x3FFFFF
+  for e = 0, 7 do if bits & (1 << e) ~= 0 then out[#out + 1] = M.readRomByte(tbl + e) end end
+  return out
+end
+function M.elem.name(t, bits, how, glyphs)
+  local g, n, at = M.elem.glyphs(bits, glyphs), #t, #t + 1
+  if how == "dot" then
+    if g[1] then t[1] = table.remove(g, 1) end
+  elseif g[1] then
+    while at > 1 and t[at - 1] == 0xFF do at = at - 1 end
+  end
+  for k, v in ipairs(g) do t[at + k - 1] = v end
+  return t
+end
 M.kitRows = {}
 function M.kitRows.names(mode, id)
   local out = {}
-  local function add(sym, size, rec)
+  local function add(sym, size, rec, bits, how)
     local t = {}
     for k = 0, size - 1 do t[#t + 1] = M.readRomByte((sym & 0x3FFFFF) + size * rec + k) end
-    out[#out + 1] = t
+    out[#out + 1] = bits and M.elem.name(t, bits, how) or t
   end
   if id == 0xFF then return { {} } end
   if mode == 0xDA then add(M.sym("DanceName"), 12, id)
@@ -6476,14 +6507,25 @@ function M.kitRows.names(mode, id)
         if f == 0 then names[4] = 0x14 end       -- Terra's fourth: Ultima
       end
     end
-    for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n) end
-  elseif mode == 0 then add(M.sym("ItemName"), 13, id)
+    for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n, M.elem.attack(n), "dot") end
+  elseif mode == 0 then
+    add(M.sym("ItemName"), 13, id, M.elem.item(id), "after")
+    -- a tool's weapon type right after its name, where no element stands
+    local cls = M.readRomByte((M.sym("Ot6WeapClassTbl") & 0x3FFFFF) + id)
+    if M.elem.item(id) == 0 and cls > 0 and cls < 0x80 then
+      local b = 0
+      while cls & (1 << b) == 0 do b = b + 1 end
+      local at = 14
+      while out[1][at - 1] == 0xFF do at = at - 1 end
+      out[1][at] = M.readRomByte((M.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + b)
+    end
   elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
   elseif mode == 7 then
-    add(M.sym("Ot6RuneName"), 12, id - 0xC8)
+    local bits = id >= 0xD1 and id <= 0xD8 and 1 << (id - 0xD1) or nil
+    add(M.sym("Ot6RuneName"), 12, id - 0xC8, bits, "after")
     if id >= 0xD1 and id <= 0xD4 then
-      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1))
-      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1) + 1)
+      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1), bits, "after")
+      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1) + 1, bits, "after")
     end
   elseif mode == 5 or mode == 6 then add(M.sym("Ot6PaintName"), 10, id - 0xE8)
   elseif mode == 3 then
@@ -6492,7 +6534,7 @@ function M.kitRows.names(mode, id)
         add(M.sym("Ot6ThiefName"), 10, r)
       end
     end
-  else add(M.sym("AttackName"), 10, id - 0x51) end
+  else add(M.sym("AttackName"), 10, id - 0x51, mode == 1 and M.elem.attack(id) or nil, "after") end
   return out
 end
 -- the map lines in the window, top to bottom, by BG3's scroll
@@ -6523,7 +6565,7 @@ function M.kitRows.lineIs(mode, a, line, row)
   if mode == 0x0E then
     local base = 0x208E + a * 0x13C
     local function id(i) return i < 54 and M.readByte(base + (1 + i) * 4) or 0xFF end
-    return cell(id(2 * row), 3, 9) and cell(id(2 * row + 1), 12, 18)
+    return cell(id(2 * row), 3, 10) and cell(id(2 * row + 1), 12, 19)
   end
   local id = 0xFF
   if row < 8 then id = mode == 0xDA and M.readByte(0x267E + row) or M.readByte(0x4005 + row * 3) end

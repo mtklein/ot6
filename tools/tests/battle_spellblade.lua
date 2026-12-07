@@ -244,7 +244,8 @@ end
 local function nameRecord(id)
   local t = {}
   for i = 0, 11 do t[#t + 1] = H.readRomByte((H.sym("Ot6RuneName") & 0x3FFFFF) + (id - ROW_TIERED) * 12 + i) end
-  return t
+  local e = id < 0xD0 and (id - ROW_TIERED) // 2 or id - 0xD1      -- #591: its element's icon after the name
+  return e >= 0 and e <= 7 and H.elem.name(t, 1 << e, "after") or t
 end
 local function tilesText(t)
   local s = ""

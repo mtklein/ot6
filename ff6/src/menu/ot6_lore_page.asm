@@ -172,7 +172,7 @@ Ot6DrawLoreName:
         sta     $f1
         lda     $e5
         jsr     LoadArrayItem           ; write the name into $7e9e8b
-        jmp     DrawPosTextBuf
+        jmp     Ot6LoreRowName          ; #591: ... and its element's icon
 @blank: ldx     #$9e8b                  ; the rage page's 10-cell marker: same
         stx     hWMADDL                 ;   field width, same overwrite property
         ldx     #$0000
@@ -182,7 +182,7 @@ Ot6DrawLoreName:
         inx
         bra     :-
 :       stz     hWMDATA
-        jmp     DrawPosTextBuf
+        jmp     Ot6LoreRowName          ; #591: ... and its element's icon
 
 ; ---- blank the 5-cell price field.  in: A = row, X = col ----
 Ot6LoreBlankCost:

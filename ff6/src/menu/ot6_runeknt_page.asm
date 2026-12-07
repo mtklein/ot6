@@ -185,7 +185,7 @@ Ot6RuneKntPageDraw:
         ldy     #12                     ; OT6_RUNE_NAMELEN (ot6_rune.asm)
         sty     $eb
         ldy     #near Ot6RuneName
-        jsr     Ot6KitDrawName
+        jsr     Ot6RuneRowName          ; #591: Ot6KitDrawName, then the icon
         ldx     $e2
         lda     f:OT6_RPAGE_COST,x      ; (Runic's 0 draws blank)
         bra     @cost

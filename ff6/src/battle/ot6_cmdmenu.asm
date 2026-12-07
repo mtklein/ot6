@@ -167,8 +167,12 @@
         sta     $5755           ; +0: blanks
         lda     #$03
         sta     $5756           ; +1: three (Lore's)
-        stz     $575b           ; +6: end (the price is laid after the draw)
-        jsr     Ot6KitPriceKeep ; the price, for the side window
+        jsr     Ot6KitPriceKeep ; the price ($575c), for the side window
+        lda     #$05            ; +6: one blank after the name: a full name's
+        sta     $575b           ;   icon stands there (AutoCrossbow's, #591),
+        lda     #$01            ;   and the next row drawn clears it
+        sta     $575c
+        stz     $575d           ; +8: end
         plp
         rtl
 .endproc
