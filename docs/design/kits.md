@@ -1885,7 +1885,7 @@ the pips pending are the plan's) with `MIMIC_OFF` as the control.
 Both learn an open-ended collection and equip a curated subset, so the
 player prunes the kit all game. Same model, different collection verbs:
 
-- **Gau — Beast Tamer (Dagger: his fangs, bare-handed or raging)**: `kit-gau.md`.
+- **Gau — Beast Tamer (Blunt, bare-handed or raging)**: `kit-gau.md`.
 - **Strago — Scholar (Blunt: rod)**: Lores by observation ✦
   (Cyrus/Hikari). Aqua Rake free ✦; **Analyze** cheap and early ✦
   (full weakness reveal, the party's scouting tool). Learns every lore

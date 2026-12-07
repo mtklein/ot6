@@ -957,9 +957,27 @@ with no weakness of any kind, and `Ot6ElemAddTbl` carries `$09`
 (poison|fire) outright. +$2957/+$2958 are both `$00`, so nothing is
 absorbed or nulled. The 6 shields and the two classes were already in
 `Ot6ShieldTbl`. Kefka's own row is deliberately broad (poison|fire +
-sword, dagger): a squad with a sword (CELES; TERRA and EDGAR while they hold one), a dagger (LOCKE; TERRA's Mithril Knife, which the line's dress puts back in her hand for him) or GAU's fangs in it, or one that brings fire or poison (TERRA's Fire, EDGAR's Bio Blaster), can break him. His waves (Trooper, HeavyArmor, Rider) carry their own rows
-(see "The imperial soldier line" below). The katana is not on his row:
-a squad of CYAN and SABIN alone keys him with SABIN's claw (a Mithril Claw is a Dagger) or his Fire Dance (level 15), and with GAU it has his fangs (opening.md 10).
+sword, dagger): a squad with a sword (CELES; TERRA and EDGAR while they hold one), a dagger (LOCKE; SABIN with a claw; TERRA's Mithril Knife, which the line's dress puts back in her hand for him) in it, or one that brings fire or poison (TERRA's Fire, EDGAR's Bio Blaster, SABIN's Fire Dance at level 15), can break him. His waves (Trooper, HeavyArmor, Rider) carry their own rows
+(see "The imperial soldier line" below). The katana is not on his row,
+and neither is Blunt, GAU's class since v0.57 (#581).
+
+**Which squads hold a key** (every squad of one to four from the seven,
+from the built ROM's rows: `build/attempts/wt/v058-tests/narshe/keys.txt`).
+Dressed from the shops (SABIN a Mithril Claw from Mobliz or Narshe, EDGAR
+the Bio Blaster, a sword for CELES), every squad of two or more can break
+Kefka but CYAN and GAU together; the Troopers, the Bounty Man and Fidor
+fall to every squad but GAU alone; and the HeavyArmor, one draw in four of
+battle 23, is keyed only by LOCKE, SABIN's claw or EDGAR's Bio Blaster (or
+a Dirk in TERRA's, EDGAR's or CELES's hand).
+Left as they joined, SABIN, CYAN and GAU, the squad their own scenario
+makes, have **no key to Kefka or the HeavyArmor** (CYAN's katana does the
+rest), SABIN and GAU alone none to anything, and nor have CELES and GAU
+while she is unarmed. GAU's fangs covered all of these from v0.51 to v0.56.
+What GAU brings now is what he has hunted: a raging GAU casts his beast's
+spell on about half his turns, and the Were-Rat's Poison keys Kefka, the
+Troopers, the Rider and the HeavyArmor, the Rhinotaur's Mega Volt the
+HeavyArmor (the line's GAU knows both here). A squad without a key wins by
+damage, at the shielded half.
 
 - **Telegraph:** he giggles and frost crawls the ground → **Ice**
   across the engaged squad (Ice 2 in this block's first design; the
@@ -997,7 +1015,8 @@ a squad of CYAN and SABIN alone keys him with SABIN's claw (a Mithril Claw is a 
   the fight teaches banking across a sequence of fights: earn BP on
   the waves, arrive holding 4–5 BP, and break him on the first fuse.
   The broad row means most squads you route to him can break him (one
-  needs a sword, a dagger, fire or poison), and the squad layer makes the
+  needs a sword, a dagger, fire or poison; the squads without are listed
+  above), and the squad layer makes the
   routing the player's decision.
 - **Jank:** the strategy layer is untouched, and his spell list stays
   low-tier, matching where he is in the story.
@@ -1020,8 +1039,8 @@ it* can reach:
 | Grunt | `$014F` | 2 · blunt\|katana | Doma defense `b13` (Cyan's katana + Sabin's knuckles and Blitz) | two heroes overwhelm a footman |
 | Cadet | `$0176` | 3 · blunt\|katana | Doma defense `b14` (same two) | ditto, a bigger body |
 | Officer | `$0175` | 2 · dagger | Locke SOLO S.Figaro `b9` | the thief's dagger finds the seam |
-| Trooper | `$0065` | 2 · sword\|dagger\|katana | Narshe waves — a squad with a sword, a dagger or a katana | sword for Terra/Celes/Edgar's blade, dagger for Locke and for Gau's fangs, katana for Cyan; Sabin's knuckles hold none, his claw (Dagger since 2026-11-24) does |
-| Rider | `$003F` | 3 · dagger\|katana | Narshe waves — a squad with a dagger or a katana | Locke's dagger, Gau's fangs, Sabin's claw, Cyan's katana; Terra's Fire and Edgar's poison (fire still breaks it on the train) |
+| Trooper | `$0065` | 2 · sword\|dagger\|katana | Narshe waves — a squad with a sword, a dagger or a katana | sword for Terra/Celes/Edgar's blade, dagger for Locke, katana for Cyan; Sabin's knuckles and Gau's bare hands hold none, Sabin's claw (Dagger since 2026-11-24) does |
+| Rider | `$003F` | 3 · dagger\|katana | Narshe waves — a squad with a dagger or a katana | Locke's dagger, Sabin's claw, Cyan's katana; Terra's Fire and Edgar's poison (fire still breaks it on the train) |
 | HeavyArmor | `$009F` | 3 · dagger | Locke SOLO `b11` (dagger) + Narshe wave (a dagger, or bolt, water or poison) | heavy plate; a blade at the seams |
 
 Shields track the early-war stretch (2 basic infantry, 3 for the elite /
@@ -1050,10 +1069,10 @@ Rider dagger\|katana: vanilla poison stays the Edgar squad's key, and
 the class is the key of any squad with a dagger or a katana in it (or,
 on the Trooper, a sword). Formation 88 (Trooper+HeavyArmor, `battle 23`,
 event_main.asm:108505) is breakable by those squads, not by Edgar alone;
-the HeavyArmor takes only the dagger, so a squad without LOCKE or GAU
-breaks it with bolt, water or poison. A squad of SABIN and GAU alone
-holds Blunt and a Dagger (GAU's fangs): the fangs key every wave body,
-SABIN's knuckles none.
+the HeavyArmor takes only the dagger, so a squad without LOCKE or SABIN's
+claw breaks it with bolt, water or poison. SABIN's knuckles and GAU's bare
+hands (Blunt, #581) key no wave body: a squad of those two alone needs
+SABIN's claw, which keys them all, or GAU's Were-Rat (Poison).
 
 **M-TekArmor.** It is breakable by the party that fights it (Shadow's
 Bolt Edge, or the Magitek bolt beam at the camp); it carries the bolt
@@ -1077,16 +1096,16 @@ rule that Sabin's fights are Blunt.
 Sabin + Cyan + Gau ride the trench (`battle 19`/`20`/`21`, UNDERWATER,
 event_main.asm:21194+; the party is placed together at the ride's entry
 `_ca8ae3`). The classes they can field are **blunt** (Sabin's knuckles,
-fists and Blitz), **katana** (Cyan's katana and SwdTech) and **dagger**
-(Gau's fangs: his bare hand; Sabin's claws once he owns a pair, since
+fists and Blitz; Gau's bare hands, #581), **katana** (Cyan's katana and
+SwdTech) and **dagger** (Sabin's claws once he owns a pair, since
 2026-11-24), and nothing else. Every trench
 aquatic was a formula species whose vanilla element the party cannot
 reach: Anguiform is bolt-only and the party has no bolt, and
 Actaneon/Aspik are fire-weak but Sabin's Fire Dance needs level 15. All
 three **absorb water**, so an element add would heal them. Class rows
-are the answer, and the three keys are split across the three creatures
-to match the party, one per member: SABIN's Blunt, CYAN's Katana and
-GAU's fangs (a Dagger):
+are the answer, and the keys are split across the three creatures to
+match the party: CYAN's Katana for one, SABIN's and GAU's Blunt for the
+other two, and SABIN's claw (a Dagger) for the Aspik:
 
 | species | id | shields · class | thematic |
 |---|---|---|---|
@@ -1125,7 +1144,7 @@ Party: any four of the seven.
 
 **Shields:** 6 (Iron Fists 2) · **Weak:** poison + dagger,
 blunt. Iron Fists: blunt, ranged. A pick of four holds one of his
-classes when LOCKE (dagger), GAU (fangs) or SABIN (knuckles and Blitz)
+classes when LOCKE (dagger), GAU (bare hands) or SABIN (knuckles and Blitz)
 is in it. The one pick without them, TERRA, CELES, CYAN and EDGAR, keys
 him with EDGAR's Bio Blaster (poison) and the Iron Fists with his
 AutoCrossbow (opening.md 11).

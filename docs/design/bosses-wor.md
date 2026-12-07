@@ -129,9 +129,11 @@ reads the variable before that run's own `add`. A tally that says "n or
 more" after an add is met by the run after the nth: Atma charges on the
 **thirteenth** counted hit (`battle_atma`: "the tally climbed from 0 to
 13"), the Gold Dragon on the **fifth** Fight (`battle_golddrgn`: "the
-count climbed from 0 to 5"). By the same reading Dullahan's combo is armed
-by the ninth counter and the demon Chadarnook leaves on the fifth, as the
-route documents said; those two are not measured.
+count climbed from 0 to 5"), and the demon Chadarnook leaves on the **fifth**
+hit (`battle_chadarnook`'s counted case, v0.58). Dullahan's test is in his
+turn's script, not his counter's, so every add has run when it is read: his
+line comes on his first turn with **eight** counted (`battle_dullahan`: his
+turn 9 read 7 and said nothing, his turn 10 read 8 and spoke).
 
 ### 1.2 How a telegraph is built
 
@@ -437,7 +439,7 @@ script. Shields are today's; an arrow is a proposal (section 3).
 | 8 | Tritoch | It answers the command, not the hit: any skill command draws Cold Dust on its user, fire draws Rasp, plain Fight draws nothing, and defence 254 makes Fight a chip and nothing more | "Frost climbs the cliff!" -> Ice 3. **Built** | 10 |
 | 9 | Umaro | The recruit's audition: he Jumps at the third spell, Tackles at fire, and under 10,240 HP eats a Green Cherry | "He digs out a Green Cherry!" -> the cherry; a break denies it. **Built** | 6 |
 | 10 | Pugs x3 (Umaro's cave's chest) | A tug of war: each Pug steps forward every turn and stabs when it arrives; three Fights knock it back; a spell draws Pearl | the steps forward (vanilla) -> Knife | 4 each |
-| 11 | Chadarnook | Two bodies in one frame: the demon stands for four of the party's actions or 40 counts; bank on the goddess, spend on him | "The paint runs!" -> the swap. **Built** | 0 / 6 |
+| 11 | Chadarnook | Two bodies in one frame: the demon stands for five of the party's hits or 40 counts; bank on the goddess, spend on him | "The paint runs!" -> the swap. **Built** | 0 / 6 |
 | 12 | White Drgn | No weapons and no weakness: in the tower only the Break spell opens it, and every spell cast draws Dispel on the party | none natural | 6 |
 | 13 | MagiMaster | Every hit re-rolls his wall and a break freezes it; his death is Ultima | "MagiMaster gathers the last of his magic" -> Ultima (a dying move: open question 4) | 8 |
 | 14 | Red Dragon | A clock, not a counter: every 40 counts a fire burst on the party, whatever the party does; a break in the fuse buys a fresh clock | "Its scales turn white!" -> Flare Star, a roll of one in three a clock. **Built** | 8 (was 6) |
@@ -471,9 +473,9 @@ the two apart, or with a proposal where nothing does.
 
 | shape | who | kept apart by |
 |---|---|---|
-| a hit counter arms the big move | Dullahan (8), Atma (12), Doom (8, R.Polarity), Goddess (8, Overcast), Poltrgeist (8, Wave Cannon), Hidon (10), KatanaSoul (6 Fights), Gold Drgn (4 Fights), the demon Chadarnook (4); in the WoB Nerapa and Dadaluma | The counter is the hook for three only: Dullahan teaches it, Atma pays two idle turns for it, the Gold Dragon counts Fights alone. The statues keep their counters as vanilla detail and take other hooks (rows 29-31). **Flag: before this table, six bosses read "hit it N times and something lands".** |
+| a hit counter arms the big move | Dullahan (8), Atma (12), Doom (8, R.Polarity), Goddess (8, Overcast), Poltrgeist (8, Wave Cannon), Hidon (10), KatanaSoul (6 Fights), Gold Drgn (4 Fights), the demon Chadarnook (5); in the WoB Nerapa and Dadaluma | The counter is the hook for three only: Dullahan teaches it, Atma pays two idle turns for it, the Gold Dragon counts Fights alone. The statues keep their counters as vanilla detail and take other hooks (rows 29-31). **Flag: before this table, six bosses read "hit it N times and something lands".** |
 | a status marks the victim, the payoff comes next turn | Tentacles (Slow -> Seize), Poltrgeist (Stop -> Blaster), Doom (Targetting -> Demon Rage), the second SrBehemoth (Sleep -> four attacks) | What the payoff is: a hostage, an execution, a single heavy blow, a flurry. **Flag: the Tentacles and the Poltrgeist are the closest pair in the game** (a status, then a move that removes the member). The Tentacles' answer is to break the holder; the Poltrgeist's is to cure Stop or break him. If that is too close, the Poltrgeist's hook becomes its Fire 3 answer to every hit (few, large actions). |
-| a body the party must not hit beside one it must | Whelk (WoB), Presenter (the tomb's chest), Chadarnook's goddess | The Presenter is the Whelk on purpose. Chadarnook's hook is the window (four actions), not the mistake. |
+| a body the party must not hit beside one it must | Whelk (WoB), Presenter (the tomb's chest), Chadarnook's goddess | The Presenter is the Whelk on purpose. Chadarnook's hook is the window (five hits), not the mistake. |
 | WallChange | Number 024 (WoB), MagiMaster, Master Pug | What turns the wall: 024 its own turns, MagiMaster the party's hits, the Master Pug a clock, with its spell as the tell. |
 | parts that return | Number 128's blades (WoB), Inferno's arms, the Hidonites, the SoulSavers | **Flag: Inferno reads as Number 128** (regrowing arms that change the body's script) with the Cranes' absorb triangle on top. The proposal gives it Octopath's guarding adds instead. The Hidonites are the fuse's switch; the SoulSavers are a trap (fighting them never ends). |
 | a self-buff phase | Umaro (Green Cherry), KatanaSoul (power up), Doom (aura): the last two set the same three statuses, Image, Reflect, Haste (`ai_script.asm:5801-5803`, :5908-5910) | Umaro's is the telegraph and can be denied; KatanaSoul's is a clock to beat; Doom's is the door to his real hook. |
@@ -1310,21 +1312,21 @@ he left sets how long she stays (`ai_script.asm:6874-6879`, :6909-6917,
 ```
 
 Gone on his clock (variable 3 at 1) she takes three turns before he
-returns; driven off by four hits (variable 3 at 0) she takes one.
+returns; driven off by five hits (variable 3 at 0) she takes one.
 
 **Hook.** Two bodies in one frame, and a window the party sets. The demon
-stands for four of the party's actions or 40 counts. Four small hits
-waste the window; four boosted ones are the fight. It is the banking
+stands for five of the party's hits or 40 counts. Five small hits
+waste the window; five boosted ones are the fight. It is the banking
 exam: earn on the goddess's turns without touching her, spend on his.
 
 **Telegraph.** "The paint runs" on the turn before he leaves by the
 clock; the swap is the move. A break in the fuse holds him on the canvas
 for the window, where every hit doubles. His hit counter still counts
 while he is Broken, because its block holds `show_monsters`, a story
-command (section 1.1), so the fourth hit still sends him off;
+command (section 1.1), so the fifth hit still sends him off;
 route-wor-thamasa.md 5.2 left that as a lab question. Proposed: the
-species table zeroes variable 0 at the break, so a break buys four more
-actions. Stays verbatim: Phantasm, Doom Kiss, Charm, the demon's Bolt 2
+species table zeroes variable 0 at the break, so a break buys five more
+hits. Stays verbatim: Phantasm, Doom Kiss, Charm, the demon's Bolt 2
 counter, Flash Rain under 15,360.
 
 **Built (wt/v052-tg-wor1, `battle_chadarnook`).** The demon's turn with his
@@ -1646,8 +1648,8 @@ line is a fuse and not a caption. The first body gets none.
 
 **Shields.** 6 and 6, guards' counts for a two-stage fight.
 
-**Break story.** On the first body TERRA's dagger and GAU's fangs are
-Daggers and RELM's brush is Blunt; no member holds the second body's
+**Break story.** On the first body TERRA's dagger is a Dagger, and RELM's
+brush and GAU's bare hands are Blunt (#581); no member holds the second body's
 Spear or Ranged, so its keys are fire (TERRA's) and holy. GAU's Were-Rat
 poison, the first body's vanilla key (:3079), heals the second.
 
