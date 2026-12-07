@@ -138,7 +138,7 @@ end
 local function stage(slot, p) H.writeByte(0x3E9D + slot * 2, p); idle(4) end
 
 local OTHER = { l = "r", r = "l" }
-local hasPair, PAIR = pcall(H.sym, "OT6_LRPAIR")        -- (a ROM from before the rule has no such byte)
+local hasPair, PAIR = pcall(function() return H.sym("OT6_LRPAIR") end)        -- (a ROM from before the rule has no such byte)
 if not hasPair then PAIR = nil end
 local function pairByte() return PAIR and tostring(H.readByte(0x7E0000 + (PAIR & 0xFFFF))) or "-" end
 local function up() local x = st(); return x == 0x05 or x == 0x30 or x == 0x2A end

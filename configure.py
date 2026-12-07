@@ -947,6 +947,7 @@ MUTANTS = {
     "runsoon": ("@lrtime+1=02 @lrtime+8=02", None, None),
     "runfar": ("@lrjoin+1=ff", None, None),
     "runstale": ("@lrexit=eaeaea", None, None),
+    "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
     "rununseen": ("@lrgone=eaeaea @lrone=eaeaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1435,6 +1436,7 @@ for tag, t, mutant, want in (
         ("runboost_runsoon", "battle_runboost", "runsoon", "RULE roll:"),
         ("runboost_runfar", "battle_runboost", "runfar", "RULE long:"),
         ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
+        ("runboost_runreel", "battle_runboost", "runreel", "RULE exit: the reels"),
         ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),

@@ -1702,6 +1702,7 @@ OT6_RUN_JOIN   = 8
         lda     $7b92           ; reel-1 press latch: the spin has begun
         beq     :+
         pla
+@lrreel:                        ; (mutant_rom.py's seam: the store)
         stz     OT6_LRPAIR
         rts                     ; latched spin: display only, silently
 :       pla
