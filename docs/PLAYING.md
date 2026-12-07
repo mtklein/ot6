@@ -90,9 +90,8 @@ table is in [Reference](#who-can-use-which-weapon-type).
 ### Elements
 
 The eight elements are Fire, Ice, Bolt (lightning), Wind, Pearl (holy),
-Poison, Earth and Water. A spell hits with its element, and the Magic list
-shows each spell's element as an icon. A hit on an elemental weakness also
-does the extra damage it does in FF6.
+Poison, Earth and Water. A spell hits with its element. A hit on an elemental
+weakness also does the extra damage it does in FF6.
 
 ### Marks in front of the shield
 

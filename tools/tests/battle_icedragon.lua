@@ -201,8 +201,9 @@ local function oneTry()
       -- whether enough tries were judged)
       if try.caster == nil then try.skip = true; H.log("[icedragon] no one stands to cast Fire: the try is skipped") end
       -- the mode: thaw at once until a thaw in time has been seen; then wait for the dragon's turn (it arms) and thaw
-      -- after it
-      try.late = T.thawed ~= nil
+      -- after it.  With several Frozen one Fire is no thaw in time, so such a freeze is the late try's if that is
+      -- still to be seen (all six tries went on the first rule on one draw, build/attempts/wt/v058-rc/suites-3/)
+      try.late = T.thawed ~= nil or (T.armed == nil and (try.mask & (try.mask - 1)) ~= 0)
       H.log(string.format("[icedragon] this try thaws %s", try.late and "after the dragon's next turn (armed, then "
         .. "thawed)" or "at once"))
     end),
@@ -251,7 +252,8 @@ local function oneTry()
         local l = lineAfter(try.thawF)
         H.log(string.format("[icedragon] thawed: its turn at f%d read no one Frozen; at its next (f%d) monster switch 0 "
           .. "%d; a line %s", after.f, nxt.f, nxt.sw, l and ("at f" .. l.f) or "none"))
-        if nxt.frozen == 0 then
+        -- (whoever is Frozen by the next turn: it is read before its script arms on them)
+        do
           H.assertEq(nxt.sw, 0, "icedragon thawed: the member thawed before the dragon's turn, and that turn armed "
             .. "nothing (monster switch 0 clear at its next)")
           H.assertEq(l == nil or l.f > nxt.f, true, "icedragon thawed: no line on the turn after the thawed turn")
