@@ -66,6 +66,10 @@ local st, want, blob, trial, hold, form
 emu.addMemoryCallback(function()
   if form then H.writeWord(0x11E0, form); form = nil end
 end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
+-- (DECLARED: a front attack; the lines' places, and what an effect passes over, are measured in one)
+emu.addMemoryCallback(function()
+  if H.readByte(0x201F) ~= 0 then H.writeByte(0x201F, 0) end
+end, emu.callbackType.exec, H.sym("InitBattleType"), H.sym("InitBattleType"))
 emu.addEventCallback(function()
   if trial then H.requestRender() end
   if not hold or not H.battleActive() then return end
@@ -292,4 +296,5 @@ for _, s in ipairs(STAGES) do
     end))
   end
 end
-H.run({ maxFrames = 200000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 200000 }, steps)

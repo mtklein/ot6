@@ -204,7 +204,8 @@ local function guards()
   return g
 end
 
-H.run({ maxFrames = 40000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
   H.waitFrames(20),
   H.loadState("build/states/battle_entry.mss.lua"),
   H.waitFrames(10),

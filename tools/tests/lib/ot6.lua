@@ -6428,7 +6428,7 @@ function M.kitListCheck()
   -- (until the boost has held its 8 frames no price is judged, and the number the window holds stands for it: a cursor
   -- moved on the frame the judging began was read against a price from an earlier list, battle_kitrefuse at shift 13,
   -- build/attempts/wt/v058-tests/kl_dbg/)
-  local stood = shown or need
+  local stood = shown or gil or need    -- (a gil row's w7e6178 is its mark, not a price)
   if stood ~= M.kitWantNow then
     M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, stood, M.frame
   end
@@ -27646,7 +27646,7 @@ end
 -- M.run's opts.whole (#569), a suite's own byte writer: the active party begins the suite whole -- HP and MP at their
 -- maximum, no status -- whatever the play that made its fixture left (DECLARED: the suite's waiver names it).  Who is an
 -- Imp, down, or out of MP at a save is that play's luck (v0.57's line saved EDGAR an Imp), not what the suite tests.
--- Written for the first ten frames from the boot point.
+-- Written for the first ten frames from the boot point, and from each fixture a suite loads after it.
 function M.makeWhole(write)
   local cur, said = M.readByte(0x1A6D) & 7, {}
   for c = 0, 15 do
@@ -27672,15 +27672,15 @@ end
 -- once a cold Continue has landed: the point the replay is equivalent
 -- from, and where this attempt's seed variation goes in.
 function M.bootMark(what)
-  if RUN.bootMarked then return end
-  RUN.bootMarked = true
-  RUN.bootFrame = M.frame
-  if RUN.probe then RUN.trace = { n = 0, key = nil, prev = M.seedPhase() } end
-  if RUN.opts and RUN.opts.whole then
+  if RUN.opts and RUN.opts.whole then    -- (at every fixture the suite loads, not only its boot point)
     local until_ = M.frame + 10
     M.makeWhole(RUN.opts.whole)         -- (now: the next step can read or snapshot the party on this very frame)
     rawAddEventCallback(function() if M.frame <= until_ then M.makeWhole(RUN.opts.whole) end end, emu.eventType.endFrame)
   end
+  if RUN.bootMarked then return end
+  RUN.bootMarked = true
+  RUN.bootFrame = M.frame
+  if RUN.probe then RUN.trace = { n = 0, key = nil, prev = M.seedPhase() } end
   M.log(string.format("[retry] boot point: %s at f%d (attempt %d/%d, "
     .. "$021e=%d, seed shift %d idle frames)", tostring(what), M.frame,
     RUN.attempt, RUN.attempts, M.seedPhase(), RUN.shift))

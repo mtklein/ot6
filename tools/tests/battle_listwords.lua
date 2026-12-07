@@ -232,7 +232,8 @@ local function walk()
 end
 
 local co
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState("build/states/wor_tomb_b1_hunt_b1.mss.lua"),
   H.waitFrames(30),

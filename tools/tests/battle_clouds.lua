@@ -28,6 +28,10 @@ emu.addMemoryCallback(function()
   if stage.bg then H.writeWord(0x11E2, stage.bg) end
   stage = nil
 end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
+-- (DECLARED: a front attack; the lines' places, and what an effect passes over, are measured in one)
+emu.addMemoryCallback(function()
+  if H.readByte(0x201F) ~= 0 then H.writeByte(0x201F, 0) end
+end, emu.callbackType.exec, H.sym("InitBattleType"), H.sym("InitBattleType"))
 local function rom(sym, i) return H.readRomByte((H.sym(sym) & 0x3FFFFF) + i) end
 
 -- the pixels of font cell c: lit ones (colours 2 and 3) with a clear one beside
@@ -97,4 +101,5 @@ for _, b in ipairs(BGS) do
     end
   end))
 end
-H.run({ maxFrames = 60000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, steps)
