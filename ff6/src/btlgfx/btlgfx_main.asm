@@ -9812,7 +9812,8 @@ disp_window_open:
         jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jsr     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jsr     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
         lda     #$01
         sta     w7e7b85
         stz     $10
@@ -10226,7 +10227,8 @@ ken_window_data_set:
         jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -10249,7 +10251,8 @@ def_window_data_set:
 @48c0:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6DefTfr_c1  ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -10271,7 +10274,8 @@ _c148cb:
 @48e7:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -38867,6 +38871,15 @@ _c1_rune_open:
 ; returns to InitWeaponAnim.
 Ot6SwingPal_c1:
         jml     Ot6SwingPal_ext
+
+; The windows sent to $7a00 (the list an ally is chosen from, Row, Def.): the
+; boost cells in their buffer first (ot6_hud.asm), then _c14721.
+Ot6AllyTfr_c1:
+        jsl     Ot6PipAllies_ext
+        jmp     _c14721
+Ot6DefTfr_c1:
+        jsl     Ot6PipDef_ext
+        jmp     _c14721
 
 ; The names' colours set (_c14780: white, the active character's yellow),
 ; which takes the name buffer's sixth cell with them: a rune's sign there gets

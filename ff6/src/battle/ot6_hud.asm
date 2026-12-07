@@ -1590,13 +1590,12 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; face does and a write the ppu dropped is made again within four
         ; frames (the old live cell's steady rewrite, which needed no
         ; lateness gate either; a late nmi skips the row, below).  the
-        ; party window is double-buffered: each
-        ; name row is staged at map row 1+2r and at 9+2r (+$100 words) and
-        ; the scroll picks a band, so both are painted.  a row with no
-        ; character (word 0) is left alone.
-        shorta0
-        lda     f:$7e0000+OT6_PIPLIVE
-        beq     @pdone          ; the party window not drawn yet this battle
+        ; party list stands in three maps, $100 words apart, and the scroll
+        ; picks one: $7800, $7900 with the command window, and $7a00, the
+        ; list an ally is chosen from (Magic, Item and the others' target
+        ; window) and the one beside Row and Def.  each row is painted in
+        ; all three, so they always agree.  a row with no character (word 0,
+        ; which every row is until the party window is drawn) is left alone.
         ; while an attack plays with the lines' rows cut out of it (#590), only a
         ; row that changed: the rewrite in turn waits, for the time it takes
         lda     f:$7e0000+OT6_RT_ON
@@ -1607,10 +1606,10 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; late (v past 255, #571)?  then no row this nmi: the dirty bit and
         ; the turn stay, so the row is painted on the next one, and the
         ; vanilla tail after this flush (~2 lines) still ends inside vblank
-        lda     f:hSLHV         ; software-latch the h/v counters
-        lda     f:hSTAT78       ; reset the opvct read flip-flop
-        lda     f:hOPVCT        ; v low byte (unused)
-        lda     f:hOPVCT        ; v bit 8 (in bit 0)
+        lda     hSLHV           ; software-latch the h/v counters (db = 0)
+        lda     hSTAT78         ; reset the opvct read flip-flop
+        lda     hOPVCT          ; v low byte (unused)
+        lda     hOPVCT          ; v bit 8 (in bit 0)
         lsr
         bcs     @pdone
         ldx     #$0000
@@ -1641,20 +1640,23 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
                                         ;   reads it, the old live cell's word)
         ; #563: the cell before it, the name's sixth, as the name buffer
         ; holds it: a rune's sign (Ot6RuneSignStage) or the name's own cell.
-        ; the sign, then the pip (the port steps on), at the row and at its
-        ; band twin (+$100 words)
+        ; the sign, then the pip (the port steps on), in each of the maps
         dec     a
         sta     hVMADDL
-        clc
-        adc     #$0100
-        pha                     ; the twin's sign cell
+        pha                     ; the first map's sign cell
         lda     f:Ot6SignOffTbl,x
         tax
         lda     f:$7e0000+OT6_SIGN_CELL,x
-        sta     hVMDATAL        ; the sign
-        sty     hVMDATAL        ; the pip
         tax                     ; x = the sign word
+        stx     hVMDATAL        ; the sign
+        sty     hVMDATAL        ; the pip
         pla
+        adc     #$0100          ; (carry 0 since the row's asl)
+        sta     hVMADDL
+        stx     hVMDATAL
+        sty     hVMDATAL
+@pipthird:                      ; (mutant_rom.py's seam: +1 the step)
+        adc     #$0100
         sta     hVMADDL
         stx     hVMDATAL
         sty     hVMDATAL
@@ -2328,6 +2330,10 @@ OT6_RUN_JOIN   = 8
         clr_a                   ; b = 0
         lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        lda     OT6_DEFBOX
+        beq     :+
+        jsr     Ot6PipDefGone   ; Short's Def. box closed?
+:
         ; the pulsing character, + 1: the open window's, with a boost pending
         ldx     #$0000
         lda     $7bca
@@ -2398,6 +2404,8 @@ OT6_RUN_JOIN   = 8
 :       txa
         asl
         tax
+        jsr     Ot6PipCovered
+        bcs     @synced
         lda     $01,s
         dec     a
         jsr     Ot6PipRowFace
@@ -2423,11 +2431,13 @@ OT6_RUN_JOIN   = 8
         sta     OT6_PK+14
         shorta0
         ldx     #$0000                  ; menu row * 2
-:       jsr     Ot6PipRow
-        inx
+:       jsr     Ot6PipCovered
+        bcs     :+
+        jsr     Ot6PipRow
+:       inx
         inx
         cpx     #$0008
-        bcc     :-
+        bcc     :--
 @synced:
         pla
         ; the party window's buffered copy of each row's boost cell.
@@ -2444,6 +2454,7 @@ OT6_RUN_JOIN   = 8
         ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So every
         ; tick the staged faces go into the buffer as well.  (A row with no
         ; character, never drawn or blanked, is left to the engine.)
+        ; And into the ally list's while it is on its way to vram.
         longa
         .repeat 4, I
         lda     OT6_PIPROWW+2*I
@@ -2453,10 +2464,135 @@ OT6_RUN_JOIN   = 8
         sta     $5855+2*($34+$40*I)     ; Ot6PipRowAddr's cell
 :
         .endrepeat
-        shorta0
+        lda     $7bc0
+        cmp     #OT6_ALLYBUF
+        bne     :+
+        lda     $7bbb
+        and     #$00ff
+        beq     :+
+        jsr     Ot6PipAllies
+:       shorta0
 @out:   ply
         plx
         rts
+.endproc
+
+; [ the staged faces into the ally list's buffer ]
+; w7e8d13 + 64: the map sent to $7a00, laid out as w7e5855 is.  a16, db = $7e.
+; clobbers a.
+OT6_ALLYBUF = $8d13 + 64
+.proc Ot6PipAllies
+        .a16
+        .repeat 4, I
+        lda     OT6_PIPROWW+2*I
+        beq     :+
+        sta     OT6_ALLYBUF+2*($34+$40*I)
+:
+        .endrepeat
+        rts
+.endproc
+
+; [ Short's Def. box ]
+; With Config's Cmd. Set on Short, Def. is drawn over the first two name rows of
+; the ally list's map, its right border where their boost cells are.  While it is
+; up those two rows' words are 0, which every painter takes for "no cell here":
+; the flush, the buffers' writers, and the stage, which leaves them alone
+; (Ot6PipCovered).  The maps under the box are not on the screen meanwhile, and
+; the rows are staged anew the tick after it has closed.
+
+; jsl from Ot6DefTfr_c1 (btlgfx), as Ot6PipAllies_ext for the others: the box is
+; drawn and about to be sent.  a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipDef_ext
+        .a8
+        .i16
+        pha
+        lda     f:$7e2f2e
+@defshort:                      ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+              ; Window: the box is beside the names
+        lda     #$01
+        sta     f:$7e0000+OT6_DEFBOX
+        longa
+        lda     #$0000
+        sta     f:$7e0000+OT6_PIPROWW
+        sta     f:$7e0000+OT6_PIPROWW+2
+        shorta0
+:       pla
+        jml     Ot6PipAllies_ext
+.endproc
+
+; is this row under it?  x = menu row * 2 -> carry set = yes.  a8/i16, db = $7e.
+; clobbers a (b kept).
+.proc Ot6PipCovered
+        .a8
+        .i16
+        lda     OT6_DEFBOX
+        beq     @no
+        cpx     #$0004
+        bcs     @no
+        sec
+        rts
+@no:    clc
+        rts
+.endproc
+
+; each tick while the flag stands: the box is up, or opening or closing, in menu
+; states $25-$27 and in $01 (a window moving) between them.  a8/i16, db = $7e.
+; clobbers a (b = 0) and x.
+.proc Ot6PipDefGone
+        .a8
+        .i16
+        lda     $7bca
+        beq     @gone
+        lda     $7bc2
+        cmp     #$01
+        beq     @out
+        cmp     #$25
+        bcc     @gone
+        cmp     #$28
+        bcc     @out
+@gone:  stz     OT6_DEFBOX
+        lda     #$01
+        sta     OT6_PK_FORCE    ; every row is staged on this tick
+        ldx     #$0000
+:       lda     $64d6,x         ; a row whose character has left meanwhile: blank
+        cmp     #$ff
+        bne     :+
+        phx
+        longa
+        txa
+        asl
+        tax
+        lda     #$2100
+        sta     OT6_PIPROWW,x   ; (Ot6PipRow blanks it: neither 0 nor $21ff)
+        shorta0
+        plx
+:       inx
+        cpx     #$0002
+        bcc     :--
+@out:   rts
+.endproc
+
+; [ a window of $7a00's is about to be sent: its boost cells ]
+; jsl from Ot6AllyTfr_c1 (btlgfx): the ally list, made from the names' buffer
+; (its points as old as the names, and in the active character's colour), and the
+; party beside Row and Def., a copy as old as the last window that closed.  The
+; flush would mend them in four frames, but not while an attack plays, when it
+; paints only a row that changes (#590).
+; a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipAllies_ext
+        .a8
+        .i16
+        phb
+        pha
+        lda     #$7e
+        pha
+        plb
+        longa
+        jsr     Ot6PipAllies
+        shorta0
+        pla
+        plb
+        rtl
 .endproc
 
 ; [ stage one name row's boost cell, and the rune's sign beside its name ]
@@ -2934,13 +3070,18 @@ Ot6RestageRing:                 ; (the mutant listring's seam)
         pla
         jsr     Ot6PipFace      ; a = tile, b = attribute
         pha
+        lda     f:$7e0000+OT6_DEFBOX
+        beq     :+
+        cpx     #$0004
+        bcc     @held           ; under Short's Def. box
+:       lda     $01,s
         longa
         sta     f:$7e0000+OT6_PIPROWW,x
         shorta
         lda     f:Ot6CharBitTbl,x
         ora     f:$7e0000+OT6_PIPDIRTY
         sta     f:$7e0000+OT6_PIPDIRTY
-        lda     #$01
+@held:  lda     #$01
         sta     f:$7e0000+OT6_PIPLIVE
         tdc                     ; b = 0, as the text engine's 16-bit reads of
         pla                     ;   a expect (the old body left it so); a =

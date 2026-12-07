@@ -6684,6 +6684,102 @@ function M.fieldHudPresent()
   return false
 end
 
+-- M.pipCopyWatch(): the party list's copies, read from the screen.  The list
+-- stands in three maps ($7800; $7900 with the command window; $7a00, the list an
+-- ally is chosen from and the one beside Row and Def.), and the windows' scroll
+-- picks what each scanline shows.  On every drawn frame of a battle each name row
+-- that is whole on the screen is found by that scroll, its first letter is
+-- checked against the pixels (so the place is right), and the cell beside the
+-- name must have the pixels, shape and colour, of the one the main list has
+-- ($7834 + 64 * row), and so must the sign's cell before it.  The returned table:
+-- n[map] rows read (0-2), bad[map] rows that differ, log their first twelve (each
+-- with the frame, the menu's state, the row and the main list's word), and lost,
+-- rows whose name is not where the scroll says.  W.seen(map, row, word), if set,
+-- is called for every row read.  While W.box is true, Short's Def. box stands over
+-- the first two rows of $7a00: there its seven cells must have the pixels of the
+-- text it was drawn from (w7e5d77), and they are counted in W.boxed and W.boxbad.
+function M.pipCopyWatch()
+  local W, live = { n = { [0] = 0, 0, 0 }, bad = { [0] = 0, 0, 0 }, log = {}, lost = 0, boxed = 0, boxbad = 0 }, 0
+  local vr = emu.memType.snesVideoRam
+  -- every lit pixel of the cell in its colour, and (open) the window's own colour,
+  -- as the empty cell after the points has it on that line, through the rest
+  local function same(buf, w, x, y, word, open)
+    local lit = {}
+    for _, p in ipairs(M.hudTemplate(word)) do
+      lit[p[2] * 8 + p[1]] = true
+      if buf[(y + p[2]) * w + x + p[1] + 1] & 0xFFFFFF ~= p[3] then return false end
+    end
+    for r = 0, open and 7 or -1 do
+      local back = buf[(y + r) * w + open + 1] & 0xFFFFFF
+      for c = 0, 7 do
+        if not lit[r * 8 + c] and buf[(y + r) * w + x + c + 1] & 0xFFFFFF ~= back then return false end
+      end
+    end
+    return true
+  end
+  emu.addEventCallback(function()
+    if not M.battleActive() or M.readByte(0xEEFC) == 0 then live = 0; return end
+    live = live + 1
+    -- (the battle's first frames fade in; a dialogue has the windows' place)
+    if live <= 60 or not M.frameDrawn() or M.readByte(0x64D5) ~= 0 then return end
+    local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
+    local L = 0
+    while L <= 65 do
+      local v = M.readWord(0x4D53 + 4 * L)
+      local my = (152 + L + v) & 255
+      local h = M.readWord(0x4D51 + 4 * L) & 511
+      local row = my >> 3
+      local whole = my & 7 == 0 and row < 24 and row & 1 == 1 and h < 256
+      for i = 1, 7 do
+        if whole and ((152 + L + i + M.readWord(0x4D53 + 4 * (L + i))) & 255 ~= my + i or M.readWord(0x4D51 + 4 * (L + i)) & 511 ~= h) then
+          whole = false
+        end
+      end
+      local x = 160 - h
+      if whole and x >= 48 and x <= 240 then
+        local map, r = row >> 3, (row & 7) >> 1
+        if map == 2 and r < 2 and W.box then
+          local bad
+          for c = 0, 6 do
+            local w2 = M.readWord(0x5D77 + 14 * ((row & 7) + 1) + 2 * c)
+            if not same(buf, w, x - 48 + 8 * c, 152 + L + 6, w2) then bad = bad or string.format("cell %d is not %04X", c, w2) end
+          end
+          W.boxed = W.boxed + 1
+          if bad then W.boxbad = W.boxbad + 1; W.boxlog = W.boxlog or string.format("f%d state %02X row %d: %s", M.frame, M.readByte(0x7BC2), r, bad) end
+        end
+        local word = emu.readWord((0x7834 + 64 * r) * 2, vr)
+        local name = emu.readWord((0x7800 + 32 * row + 14) * 2, vr)
+        if not (map == 2 and W.box) and not W.covered and M.readByte(0x64D6 + r) ~= 0xFF and name & 0xFF >= 0x80 and name & 0xFF ~= 0xFF then
+          local y = 152 + L + 6
+          local ok = true
+          for _, p in ipairs(M.hudTemplate(name)) do
+            if buf[(y + p[2]) * w + x - 48 + p[1] + 1] & 0xFFFFFF ~= p[3] then ok = false; break end
+          end
+          if not ok then W.lost = W.lost + 1
+          else
+            W.n[map] = W.n[map] + 1
+            local sign = emu.readWord((0x7833 + 64 * r) * 2, vr)
+            local letter = sign & 0xFF >= 0x80 and sign & 0xFF < 0xC0      -- (a six-letter name's last: the name's colour)
+            local open = emu.readWord((0x7800 + 32 * row + 21) * 2, vr) & 0xFF == 0xFF and x + 8 or nil   -- (below 1,000 HP)
+            if not same(buf, w, x, y, word, open) or not (letter or same(buf, w, x - 8, y, sign, open)) then
+              W.bad[map] = W.bad[map] + 1
+              if #W.log < 12 then
+                W.log[#W.log + 1] = string.format("f%d menu %02X state %02X: map %d row %d: the main list has %04X, this one %04X", M.frame,
+                  M.readByte(0x7BCA), M.readByte(0x7BC2), map, r, word, emu.readWord((0x7800 + 32 * row + 20) * 2, vr))
+              end
+            end
+            if W.seen then W.seen(map, r, word) end
+          end
+        end
+        L = L + 8
+      else
+        L = L + 1
+      end
+    end
+  end, emu.eventType.endFrame)
+  return W
+end
+
 -- party-window bp pip glyph word for an arbitrary menu row.  Ot6PipStage
 -- derives the same address as $7814 + (2*row + 1)*32 words, which is byte
 -- 0x68 + row*0x80 from this map's base.
