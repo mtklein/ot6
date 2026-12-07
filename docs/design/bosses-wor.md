@@ -1469,7 +1469,9 @@ Ultima that takes all four to 0 (each HP win ended on Life 3's revival, one
 or two members down in two of them; each MP win ended with all four up).
 Fourteen to twenty Rasps do it. At 7,000 draining is simply better; at 12,000
 it is slower than breaking. He spends 700 to 3,100 MP of his own a fight, so
-9,000 is never spent by waiting.
+9,000 is not spent by waiting: against a party that only Defends in Wall
+Rings (3 keys, the review's lab) he spent about 1,300 MP in five minutes, then
+died to his own rebounding spells and wiped the party with a paid Ultima.
 
 **Not changed.** WallChange on every hit, the spell loop, the dying Ultima
 when he can pay for it, and his eight shields (the labs broke him up to five
@@ -1761,7 +1763,7 @@ followed by the quake. Every time its clock reaches 20 counts its turn says
 spoke), glows and casts 50 Gs on the party, and its next turn is Quake,
 certain (`Ot6FuseDirt`). Quake comes only so; Magnitude8 and Slide took its
 three picks in the rotation. It is the dragon's big move by measure: 1,642
-to 1,855 from a member with 4,117 to 4,774 HP, where Magnitude8 takes 600 to
+to 1,869 from a member with 4,117 to 4,774 HP, where Magnitude8 takes 600 to
 850. Two answers: break it, or be back in the air before its turn comes
 (STRAGO's Float on CELES between the two: she loses nothing, RELM loses
 1,700). The cancel clears the clock and sets battle switch 0, and its first
@@ -1777,9 +1779,16 @@ battle keys with six shields and on 8 of 12 with eight; the line's own
 driver, which plays to kill and not to break, cancelled a Quake on 5 of 15
 keys with six and on none of 15 with eight. The fight is a dozen actions
 long, so eight would have taken the break out of most of them. Every lab
-fight was won: 16 of 16 on the old script, 15 of 15 on the new one, 21 of 21
-with eight shields, the party on the ground in all of them, no member
-fallen (`build/attempts/wt/v058-bosses/dirt/lab/`).
+fight was won: 12 battle keys (16 runs) on the old script, 15 on the new one,
+21 runs with eight shields, the party at levels 45 to 54 with no Float
+(`build/attempts/wt/v058-bosses/dirt/lab/`). Those parties were not all
+exposed: GOGO, and STRAGO in most runs, wore Gaia Gear, which absorbs Quake,
+and two of the six eight-shield runs without STRAGO's still had members fall.
+The review ran the shipped six shields with no Gaia Gear: 8 of 8 keys won, a
+member fallen in 4 of them (`build/attempts/review-v058-bosses/logs/`, bare6).
+No lab has a party below level 45. By the ROM's HP table Quake kills a
+grounded level 30 party from full HP and leaves a level 35 one little; FF6's
+own script cast the same Quake about as often, without the warning.
 
 **Break story.** The rods and RELM's brush are Blunt and key it (CELES's
 blade, a Sword, does not); STRAGO's Aqua Rake is the wind and water.
@@ -2637,7 +2646,7 @@ one random member and casts 50 Gs if that member floats. It will cast 50 Gs
 every time, say "Dirt Dragon got mad!" (`$74`, a vanilla line no script
 speaks), and cast Quake on its next turn. Quake leaves its ordinary rotation,
 Magnitude8 and Slide taking its picks, so it comes only announced. The party
-that never thought of Float is shown twice a minute why it would help, the
+that never thought of Float is shown every minute or so why it would help, the
 party that cast Float has one turn to cast it again, and a break stops the
 quake. A clock and a certain move is the Red Dragon's shape; what sets this
 one apart is the second answer, which needs no break.
