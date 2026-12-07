@@ -1069,6 +1069,8 @@ MUTANTS = {
     # the field's two hdma loads of $2105 from w7e896f again: a tile mode
     # flipped mid-frame under lines still in the map
     "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
+    # the fuse's mark drawn as the battle font's own "!", bare on its left
+    "fuseplate": ("Ot6FuseTile=1c181c181c181c181c181c001c181c00", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1360,6 +1362,9 @@ for tag, t, mutant, want in (
         ("lostturn_lostbegun", "battle_lostturn", "lostbegun", "RULE back: acting:"),
         # a tile mode flipped mid-frame (battle_hudanim16's last part)
         ("hudanim16_bgmode", "battle_hudanim16", "bgmode", "RULE flip:"),
+        # the fuse's "!" on its plate (Dullahan, fought from the field:
+        # a battle's own entry state holds the tiles already)
+        ("dullahan_fuseplate", "battle_dullahan", "fuseplate", "RULE plate:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),

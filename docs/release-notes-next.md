@@ -25,6 +25,8 @@ has never seen an earlier version (see the audience rule in
   Points but before you choose a command gets the points back.
 - An enemy's shields and weaknesses never cover the message at the top of the
   screen.
+- The yellow "!" that warns of an enemy's big attack has a dark background, so
+  you can see it in every battle.
 - A character holding two weapons with the Genji Glove makes the extra hits of
   a boosted Fight with the right hand's weapon. The left hand hits once.
 - Characters can't equip a spear just by wearing the Dragoon Boots. If your

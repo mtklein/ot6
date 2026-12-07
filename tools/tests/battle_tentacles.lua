@@ -329,6 +329,7 @@ local function toLine(name, pickSeat)
       H.assertEq(C.seat ~= nil, true, name .. ": the announce claimed exactly one seat (monster switch 0-3)")
       H.assertEq(W.litBit(), true, name .. ": OT6_FUSE's lit bit is set for the announcing body's slot")
       H.assertEq(W.vramMark(), W.FUSE_WORD, name .. ": the lit-fuse mark stands before the announcing body's emblem")
+      H.assertEq(H.hudMarkPlate(W.FUSE_WORD), nil, "RULE plate: " .. name .. ": the mark is dark all round its \"!\"")
     end),
   })
 end

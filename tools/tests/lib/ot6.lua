@@ -5172,6 +5172,38 @@ function M.hudFind(buf, width, tmpl, ymax)
   end
   return out
 end
+-- M.hudMarkPlate(word): nil when the tile a map word draws reads on any
+-- background by itself, else what is wrong: every pixel of its brightest
+-- colour has its four neighbours inside the tile, each that colour or the
+-- palette's colour 1, and colour 1 is dark (no channel past half).  (The
+-- battle font's own "!" has its shadow on the right only: the Tentacles' gold
+-- took its left edge.)
+function M.hudMarkPlate(word)
+  local vr, ch = emu.memType.snesVideoRam, word & 0x3FF
+  local v, n = {}, 0
+  for r = 0, 7 do
+    local p0, p1 = emu.read(0xA000 + ch * 16 + 2 * r, vr), emu.read(0xA000 + ch * 16 + 2 * r + 1, vr)
+    v[r] = {}
+    for c = 0, 7 do v[r][c] = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1) end
+  end
+  for r = 0, 7 do
+    for c = 0, 7 do
+      if v[r][c] == 3 then
+        n = n + 1
+        for _, d in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+          local q = v[r + d[1]] and v[r + d[1]][c + d[2]]
+          if q ~= 1 and q ~= 3 then return string.format("its pixel at row %d column %d is bare on one side", r, c) end
+        end
+      end
+    end
+  end
+  if n == 0 then return "it draws nothing bright" end
+  local bgr = emu.readWord((((word >> 10) & 7) * 4 + 1) * 2, emu.memType.snesCgRam)
+  if (bgr & 31) > 16 or ((bgr >> 5) & 31) > 16 or ((bgr >> 10) & 31) > 16 then
+    return string.format("its plate's colour $%04X is not dark", bgr)
+  end
+  return nil
+end
 -- M.hudNoGauge(sp): true when the species' Ot6ShieldTbl record (species
 -- word, shields, classes) is 0 shields and no classes, the row a scripted or
 -- shieldless body carries (battle_breakwob_events's NO_GAUGE), read from the
@@ -5304,7 +5336,7 @@ function M.hudScreenCheck(buf, width)
           -- cell -2 is the mark's (the dagger, the knife, the fuse's "!");
           -- otherwise it may be a neighbour's line, judged only for a mark
           local drawn = w ~= 0x01EE and (w & 0xFF) ~= 0xFF
-          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x29BE) end
+          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x2978) end
           if drawn then
             bad[#bad + 1] = string.format("monster %d, species $%03X, has no gauge, but its line's cell %d ($%04X) "
               .. "draws $%04X", k, sp, i, cur + i, w)
@@ -20975,7 +21007,7 @@ end
 -- (tools/state_write_waivers.txt), and every staging goes through it.
 function M.fuseWatch(species, write)
   local W = { species = species, on = false, turns = {}, cmds = {}, breaks = {}, snuffs = {}, marks = {},
-    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x29BE }
+    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x2978 }
   local SHADOWL, FUSE = 0x7EECF1, 0x7EED46
   function W.slot()
     for s = 0, 5 do
@@ -21626,6 +21658,7 @@ function M.fuseCases(cfg)
           standing()
           M.assertEq(markOn(), true, string.format("%s: the lit-fuse mark stands before the shield emblem (VRAM "
             .. "$%04X at the anchor - 2)", tag, W.FUSE_WORD))
+          M.assertEq(M.hudMarkPlate(W.FUSE_WORD), nil, "RULE plate: " .. tag .. ": the mark is dark all round its \"!\"")
           M.assertEq(W.litBit(), true, tag .. ": OT6_FUSE's lit bit is set for the boss's slot")
           local l = C.lines[#C.lines]
           l.markF = M.frame

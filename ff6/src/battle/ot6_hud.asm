@@ -1,11 +1,11 @@
 ; [ upload the bg hud glyphs into free font cells ]
 
-; 16 2bpp tiles written to the battle font at vram $5800 + cell*8, as two
-; 8-tile slices (~128 bytes each, one of which fits a vblank-tail re-lay
+; 18 2bpp tiles written to the battle font at vram $5800 + cell*8, as two
+; 9-tile slices (144 bytes each, one of which fits a vblank-tail re-lay
 ; stage): slice A is the six monster slots' shield-count tiles (#292: each
 ; slot's cell holds the tile for ITS live count, OT6_SHHAVE, so a slot with
-; nothing uploaded yet is skipped) plus the broken shield and pips-0; slice B
-; the other pip clusters and the boost cells.
+; nothing uploaded yet is skipped) plus the emblem, pips-0 and pips-1; slice B
+; the other pip clusters, the boost cells and the two marks of our own.
 ; a8/i16, db = $00, vmainc $80. exits a8. clobbers a/x/y.
 
 .macro ot6_glyph_slice first, last
@@ -52,13 +52,13 @@
 @next:  iny
         cpy     #$0006
         bcc     @slot
-        ot6_glyph_slice $0000, $0002
+        ot6_glyph_slice $0000, $0003
 .endproc
 
 .proc Ot6LoadBgGlyphsB
         .a8
         .i16
-        ot6_glyph_slice $0002, $000b
+        ot6_glyph_slice $0003, $000c
 .endproc
 
 ; [ upload one monster slot's shield-count tile (#292) ]
@@ -4262,6 +4262,8 @@ Ot6ShieldSlotCellTbl:
 OT6_EMBLEM      = $71
 OT6_KNIFE       = $74           ; the pin's knife cell (#546): blank in the
                                 ;   font, between the pip cells
+OT6_FUSECELL    = $78           ; a lit fuse's "!" (#561): blank in the font
+                                ;   too, the cell between the last two pips'
 OT6_GAUGE_ATTR  = $21 | (0 << 2)
 OT6_BROKEN_ATTR = $21 | (7 << 2)
 OT6_QMARK_ATTR  = $21 | (1 << 2)
@@ -4296,6 +4298,7 @@ Ot6BgGlyphCellTbl:
         .byte   $6c
         .byte   $6d
         .byte   OT6_KNIFE       ; the pin's knife (#546)
+        .byte   OT6_FUSECELL    ; a lit fuse's "!" (#561)
 
 Ot6BgGlyphData:
 ; the shield gauge's emblem (#397), in text palette 0: a plain white shield
@@ -4333,6 +4336,9 @@ Ot6BgGlyphData:
 ; the pin (#546): a knife standing point-down in its shadow, text palette 0
 ; (gen_shield_glyphs.py draws it, beside the emblem)
         .byte   OT6_KNIFE_TILE
+; a lit fuse (#561): a yellow "!" on a navy plate, text palette 2
+Ot6FuseTile:                    ; (mutant_rom.py's seam: the font's own "!")
+        .byte   OT6_FUSE_TILE
 
 ; the mark before the shield emblem (#546, #561), by OT6_MARKCELL: free
 ; (never drawn: Ot6BgHudFlush_ext writes nothing for it), hobbled (the
@@ -4342,9 +4348,9 @@ Ot6MarkWordTbl:
         .word   $01ee
         .word   (OT6_GAUGE_ATTR << 8) | $d8
         .word   (OT6_GAUGE_ATTR << 8) | OT6_KNIFE
-        ; #561: a lit fuse (OT6_MARK_FUSE, ot6_fuse.asm): the font's own "!"
-        ; ($be), yellow
-        .word   (OT6_FUSE_ATTR << 8) | $be
+        ; #561: a lit fuse (OT6_MARK_FUSE, ot6_fuse.asm): a "!", yellow on
+        ; its own dark plate, so it reads on any battle background
+        .word   (OT6_FUSE_ATTR << 8) | OT6_FUSECELL
 
 ; ------------------------------------------------------------------------------
 
