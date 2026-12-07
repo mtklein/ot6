@@ -101,14 +101,6 @@ Ot6RuneRowName:
         jsl     Ot6MenuRuneIcon
         rts
 
-; [ the Blitz page's icon ]
-Ot6BlitzIcon:
-        pha
-        jsr     Ot6BlitzDrawIcon
-        pla
-        jsl     Ot6MenuIconColor
-        rts
-
 ; what bank F0's half was written against (OT6_MENU_BG2, the colon)
 .assert (wBG2Tiles & $ffff) = $5849, error, "OT6_MENU_BG2 (ot6_elemicon.asm) is wBG2Tiles"
 .assert COLON_CHAR = $c1, error, "Ot6MenuItemIcon compares with COLON_CHAR"

@@ -941,6 +941,11 @@ MUTANTS = {
     "elemarmour": ("@elemweap+1=a3", None, None),
     "elemrow": ("Ot6ListTakeCell=3860", None, None),
     "elemtool": ("@elemtool=80", None, None),
+    # an icon in the field's last cell, not right after the last letter (the
+    # walk back over the blanks gone): the battle's lists, then the menus
+    "elemgap": ("@elemback=eaeaeaea", None, None),
+    "elemtypegap": ("@typeback=eaeaeaea", None, None),      # ... a tool's weapon type
+    "menugap": ("@menuback=eaeaeaea", None, None),
     "menuspell": ("Ot6MenuSpellIcon=6b", None, None),
     "menustale": ("@elemclear=eaeaea", None, None),
     "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
@@ -1552,6 +1557,9 @@ for tag, t, mutant, want in (
         ("elemicons_elemrow", "battle_elemicons", "elemrow", "RULE row:"),
         ("elemicons_elemtool", "battle_elemicons", "elemtool", "RULE kit:"),
         ("elemicons_signblue", "battle_elemicons", "signblue", "RULE rim:"),
+        ("elemicons_elemgap", "battle_elemicons", "elemgap", "RULE after:"),
+        ("elemicons_elemtypegap", "battle_elemicons", "elemtypegap", "RULE after:"),
+        ("elemicons_menugap", "menu_elemicons", "menugap", "RULE after:"),
         ("elemicons_menuspell", "menu_elemicons", "menuspell", "RULE spell:"),
         ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
         ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),

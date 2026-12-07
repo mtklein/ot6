@@ -1966,8 +1966,9 @@ DrawBlitzMenu:
 ;
 ;   col  3..12   the Blitz's name, from AttackName, the table the battle
 ;                list renders from (ListTextCmd_0f), so the two cannot drift
-;   col  14      its probe icon: the element it strikes with, or, when it has
-;                no element, its break class glyph, or blank when it has
+;   after it     its probe icon, in the cell after the last letter (#591): the
+;                element it strikes with, or, when it has no element, its
+;                break class glyph, or nothing when it has
 ;                neither.  Ot6SkillIconGlyph (F0) is a wrapper over
 ;                Ot6ElemGlyphFor, the leaf the battle ability lists decide
 ;                their icon with, which in turn reads MagicProp's element byte
@@ -2044,8 +2045,8 @@ Ot6BlitzPageDraw:
         adc     #OT6_BLITZ_ATK0         ; attack id
         jsl     Ot6SkillIconGlyph       ; F0: A = element glyph, else the
                                         ;   break-class glyph, else $ff
-        ldx     #OT6_BLITZ_ICON_COL
-        jsr     Ot6BlitzIcon            ; #591: an element's in its colour
+        jsl     Ot6MenuBlitzIcon        ; #591: right after the name's last
+        nop2                            ;   letter, an element's in its colour
         lda     $e2
         clc
         adc     #OT6_BLITZ_ATK0

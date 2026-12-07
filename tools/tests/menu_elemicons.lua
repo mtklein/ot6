@@ -10,6 +10,8 @@
 -- colours its own, whichever layer it is on.
 --   RULE spell:  the Magic page, all 54 spells: the icon in the dot's place, a
 --                dot where there is no element, Merton's second icon;
+--   RULE after:  on every page but Magic's and an Esper's, an icon stands in the
+--                cell right after a name's last letter, however short the name;
 --   RULE esper:  the Espers list, all 27, and the spells on an Esper's page;
 --   RULE item:   the Item list: every weapon, every piece of armour (none), the
 --                Skeans and the Bio Blaster; a full name's icon in the colon's
@@ -28,7 +30,7 @@
 -- (shop 52 sells both full names, Fire Knuckle at five digits).
 -- Mutants (configure.py): menuspell, menustale (the cell after the field not
 -- cleared), menuhue (BG1's icons without their colour's bits), menuprice (the
--- icon over the price).
+-- icon over the price), menugap (an icon in the name field's last cell).
 local H = dofile("tools/tests/lib/ot6.lua")
 local vr, rom, cg = emu.memType.snesVideoRam, emu.memType.snesPrgRom, emu.memType.snesCgRam
 local CELES, SABIN = 6, 5
@@ -46,6 +48,12 @@ end
 local function tally(rule, key)
   seen[rule] = seen[rule] or {}
   if not seen[rule][key] then seen[rule][key] = true; count[rule] = (count[rule] or 0) + 1 end
+end
+
+local function verdict(r)
+  local b = bad[r]
+  H.assertEq(b and string.format("RULE %s: %s", r, b[1]) or "none", "none",
+    string.format("RULE %s (%d wrong)", r, b and #b or 0))
 end
 
 -- ---- the screens -------------------------------------------------------------------------------------------------
@@ -71,6 +79,20 @@ local function screens()
     end
   end
   return out
+end
+-- the icons after a name: no blank before one, on the rows of one layer
+local function judgeAfter(scr, where)
+  for _, row in ipairs(scr) do
+    for x = 1, 31 do
+      local g, b = row[x] & 0xFF, row[x - 1] & 0xFF
+      if ICON[g] then
+        if b == 0xFF or b == 0x00 then
+          wrong("after", string.format("%s, BG%d: the icon $%02X at column %d has a blank before it", where, row.bg, g, x))
+        end
+        tally("after", where .. g .. "/" .. b)
+      end
+    end
+  end
 end
 -- an icon's eight by eight dots as the PPU draws them
 local judged = {}
@@ -160,6 +182,7 @@ local itemN = {}
 for id = 0, 0xAF do local n = romName("ItemName", 13, id); itemN[id] = { n, drawn(n, H.elem.item(id), "after") } end
 local function items(rule, ids, tail, where)
   local scr, hits = screens(), 0
+  judgeAfter(scr, where)
   for _, id in ipairs(ids) do
     hits = hits + (find(scr, rule, string.format("item $%02X", id), itemN[id][1], itemN[id][2], tail, where) > 0 and 1 or 0)
   end
@@ -225,6 +248,7 @@ local function walkPages()
   page(1, CELES, 0x1E, 0)
   list("esper", 27, function()
     local scr = screens()
+    judgeAfter(scr, "Espers")
     for k = 0, 26 do
       local n = romName("GenjuName", 8, k)
       find(scr, "esper", "Esper " .. k, n, drawn(n, H.elem.attack(0x36 + k), "after"), 0xC7, "Espers")
@@ -240,21 +264,39 @@ local function walkPages()
   -- the kits
   page(1, CELES, 0x32, 9)
   scr = screens()
+  judgeAfter(scr, "Rune Knight")
   for e = 0, 7 do
     local n = romName("RuneName", 12, 9 + e)
     find(scr, "kit", "blade " .. e, n, drawn(n, 1 << e, "after"), "any", "Rune Knight")
   end
   shot("rune")
   page(1, SABIN, 0x33, 3)
-  for _, row in ipairs(screens()) do
-    for id = 0x5D, 0x64 do                                  -- name, a blank, the icon (or a weapon type's), the price
-      local n, same = romName("AttackName", 10, id - 0x51), true
-      for k = 1, 10 do if (row[2 + k] & 0xFF) ~= n[k] then same = false end end
+  scr = screens()
+  judgeAfter(scr, "Blitz")
+  local TYPE, SKILL = H.sym("Ot6ClassGlyphTbl") & 0x3FFFFF, H.sym("Ot6SkillClassTbl") & 0x3FFFFF
+  for _, row in ipairs(scr) do
+    for id = 0x5D, 0x64 do
+      local n, len, same = romName("AttackName", 10, id - 0x51), 10, true
+      while n[len] == 0xFF do len = len - 1 end
+      for k = 1, len do if (row[2 + k] & 0xFF) ~= n[k] then same = false end end
       if row.bg == 1 and same then
-        local bits, g = H.elem.attack(id), row[14] & 0xFF
-        local want = H.elem.glyphs(bits, "icon")[1]
-        if want and g ~= want or not want and ICON[g] then wrong("kit", string.format("Blitz $%02X: icon $%02X", id, g)) end
-        if want then judgeColour(1, row[14], ICON[want], "Blitz") end
+        -- right after the last letter the element's icon, else the weapon type's, else nothing; then blanks to the price
+        local want = H.elem.glyphs(H.elem.attack(id), "icon")[1]
+        for k = 0, 30, 2 do
+          if want == nil and emu.read(SKILL + k, rom) == 0xFF then break end
+          if want == nil and emu.read(SKILL + k, rom) == id then
+            local b, cls = 0, emu.read(SKILL + k + 1, rom)
+            while cls & (1 << b) == 0 do b = b + 1 end
+            want = emu.read(TYPE + b, rom)
+          end
+        end
+        local x = 3 + len
+        for c = x, 15 do
+          local g = row[c] & 0xFF
+          local ok = c == x and want and g == want or (c > x or not want) and (g == 0xFF or g == 0x00)
+          if not ok then wrong("kit", string.format("Blitz $%02X: column %d holds $%02X", id, c, g)) break end
+        end
+        if want and ICON[want] then judgeColour(1, row[x], ICON[want], "Blitz") end
         tally("kit", "blitz " .. id)
       end
     end
@@ -298,6 +340,7 @@ local function walkPages()
   local s1 = wear(THUNDER, 0)
   local top = {}
   for _, row in ipairs(s1) do if row.bg == 3 then top[#top + 1] = row end end    -- the hands are BG3's, the list BG1's
+  verdict("after")                                          -- (said before a control the same fault would trip)
   H.assertEq(find(top, "equip", "ThunderBlade, worn", itemN[THUNDER][1], itemN[THUNDER][2], nil, "Equip") >= 1, true,
     "control: ThunderBlade shows in a hand")
   shot("equip_worn")
@@ -328,6 +371,7 @@ end
 local function walkLore()
   page(1, 7, 0x80, 4)
   local scr = screens()
+  judgeAfter(scr, "Lore")
   for id = 0, 23 do
     local n = romName("AttackName", 10, 58 + id)
     find(scr, "kit", "lore " .. id, n, drawn(n, H.elem.attack(0x8B + id), "after"), "any", "Lore")
@@ -453,12 +497,8 @@ H.run({ maxFrames = 400000 }, {
     for r, n in pairs(count) do t[#t + 1] = r .. " " .. n end
     table.sort(t)
     H.log("[elemicons] read: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "spell", "granted", "esper", "item", "equip", "stale", "shop", "price", "sell", "colosseum", "kit",
-        "colour" }) do
-      local b = bad[r]
-      H.assertEq(b and string.format("RULE %s: %s", r, b[1]) or "none", "none",
-        string.format("RULE %s (%d wrong)", r, b and #b or 0))
-    end
+    for _, r in ipairs({ "after", "spell", "granted", "esper", "item", "equip", "stale", "shop", "price", "sell", "colosseum", "kit",
+        "colour" }) do verdict(r) end
     H.assertEq(count.spell, 54, "control: every spell was read")
     H.assertEq(count.esper, 27, "control: every Esper")
     H.assertEq(count.item, #ALL, "control: every weapon, piece of armour, tool and Skean")
@@ -466,6 +506,7 @@ H.run({ maxFrames = 400000 }, {
     H.assertEq(count.sell, #ELEM, "control: each of them in the sell list")
     H.assertEq(count.shop, 6, "control: shop 52's six weapons with an element")
     H.assertEq(count.price, 1, "control: Fire Knuckle's price")
+    H.assertEq(count.after >= 20, true, "control: the names with an icon after them")
     H.assertEq(count.stale, 1, "control: RegalCutlass in the hand ThunderBlade left")
     H.assertEq(count.colour >= 12, true, "control: the icons' colours, all eight on BG1 and most on BG3")
   end),

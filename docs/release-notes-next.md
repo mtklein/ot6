@@ -11,16 +11,13 @@ has never seen an earlier version (see the audience rule in
 - Holding L and R to run leaves your Boost Points as they were.
 - The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground, and casts Quake on its next turn. Break it or cast Float again in time.
 - MagiMaster, at the top of the Fanatics' Tower, has far less MP than in FF6, so attacking his MP is worth a try. Ramuh's Rasp does it.
+- Spells and weapons show their element with the icon you see under an enemy: a flame before Fire, a star after Kaiser. Espers, Blitzes, Lores and Celes's blades show theirs too, in battle and in the menus.
 - Setzer's Coin Toss and Hired Help show their price in GP beside the list, with your boost counted in.
+- Edgar's Tools show their weapon type all through the list.
 - Celes's ultimate is named Break Blade in her lists.
 - The white weakness icons have a black edge on the airship's deck and in the sky, so you can read them over the clouds. The Ice and Water signs beside Celes's name have a light rim.
 - Quake, Ultima, Alexandr and Unicorn play without stray Wind icons over the battlefield.
 - The booklet has tips for the plains Celes crosses alone in the World of Ruin and for Tzen's collapsing house.
-
-<!-- v0.59 starts here (wt/v059-icons, #591). The lines above are v0.58's. -->
-
-- Spells, weapons and other attacks show their element with the same icon you see under an enemy: a flame on Fire, a star on Kaiser. A spell's icon stands before its name, a weapon's after it, in battle and in the menus and shops.
-- Tools keep their weapon type icon when you scroll the list.
 
 ## Saves
 

@@ -12,6 +12,10 @@
 --                pending ("Fire 3") and on grey rows;
 --   RULE weapon: every weapon with an element in the Item list: its type icon,
 --                its name, the element's icon;
+--   RULE after:  in every list but Magic, an icon stands in the cell right
+--                after a name's last letter, however short the name: no blank
+--                between (the Item, Throw, hand and summon windows, the blades,
+--                the Blitzes, the Tools' weapon types, the Lores);
 --   RULE none:   a weapon without one has none, whatever it casts at random;
 --   RULE armour: armour has none;
 --   RULE cast:   the Skeans and the Bio Blaster have their attack's;
@@ -33,7 +37,9 @@
 -- opens (its draw reads them).
 -- Mutants (configure.py): elemspell, elemrandom (the spell a weapon casts read
 -- for its element), elemarmour, elemrow (the cell after a name not taken from
--- the row), elemsign (the icons under the enemies, unrimmed).
+-- the row), signblue (Ice's icon under the enemies, unrimmed),
+-- elemtool (a tool without its weapon type), elemgap (an icon in the name
+-- field's last cell, blanks before it).
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
 local CELES, SABIN, EDGAR, SHADOW, STRAGO = 6, 5, 4, 3, 7
@@ -135,6 +141,25 @@ local function ruleOfItem(id)
   if letters13(id) then return "full" end
   return id < 0x5A and "weapon" or "cast"
 end
+-- the icons after a name: no blank before one.  `first` is the name's own first column (a blade's sword, a tool's
+-- wrench and a weapon's type stand there)
+local TYPE = {}
+for k = 0, 5 do TYPE[emu.read((H.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + k, rom)] = true end
+local function judgeAfter(got, first, last, where)
+  local n = 0
+  for c = first + 1, last do
+    local g = got[c] & 0xFF
+    if elemOf(g) or (TYPE[g] and where ~= "hand") then
+      n = n + 1
+      if got[c - 1] == 0xFF then
+        wrong("after", string.format("%s: the icon $%02X at column %d has a blank before it: %s", where, g, c,
+          hexRow(got, first, last)))
+      end
+    end
+  end
+  if n > 0 then tally("after", where .. hexRow(got, first, last)) end
+end
+
 -- one line of an Item or Throw list: id and qty from the game's own list row
 local function judgeItem(got, id, qty, where, throw)
   where = where or "Item"
@@ -149,6 +174,7 @@ local function judgeItem(got, id, qty, where, throw)
     wrong(rule, string.format("%s: item $%02X (elements %02X): column %d: %s, not %s", where, id, H.elem.item(id), c,
       hexRow(got, 4, 28), hexRow(want, 4, 28)))
   end
+  judgeAfter(got, 4, 17, where)
   tally(rule, id)
 end
 
@@ -356,6 +382,7 @@ local function walk1()
       wrong("hand", string.format("$%02X and $%02X: column %d: %s, not %s", p[1], p[2], c, hexRow(got, 2, 29),
         hexRow(row, 2, 29)))
     end
+    judgeAfter(got, 2, 29, "hand")
     tally("hand", p[1] * 256 + p[2])
     H.screenshot(string.format("elemicons_hand_%02X_%02X", p[1], p[2]))
     press("down"); close()
@@ -369,6 +396,7 @@ local function walk1()
       idle(10)
       local r = H.kitRows.check(H.readByte(0x6168), k[1])
       if r then wrong("kit", k[3] .. ": " .. r) end
+      for _, line in ipairs(H.kitRows.shown()) do judgeAfter(lineWords(H.KIT_LINES[line + 1]), 3, 19, k[3]) end
       local mode = H.readByte(0x6168)
       for i = 0, 7 do
         local id = H.readByte(0x4005 + 3 * i)
@@ -412,6 +440,7 @@ local function walk1()
     if not ok then
       wrong("esper", string.format("%d: column %d: %s, not %s", esper, c, hexRow(got, 9, 28), hexRow(row, 9, 28)))
     end
+    judgeAfter(got, 9, 20, "esper")
     tally("esper", esper)
     if esper == 10 or esper == 14 then H.screenshot("elemicons_esper_" .. esper) end
     press("down"); close()
@@ -453,13 +482,11 @@ local function walk3()
         local name, hit = romName("AttackName", 10, 58 + id), true
         for k = 1, 10 do
           local g = got[2 + k] & 0xFF
-          if name[k] ~= g and not (name[k] == 0xFF and k == 10 and elemOf(g)) then hit = false; break end
+          if name[k] ~= g and not (name[k] == 0xFF and elemOf(g)) then hit = false; break end
         end
         if hit then
-          local bits = H.elem.attack(0x8B + id)
-          local g = H.elem.glyphs(bits)
-          -- one icon in the column after the field; two, from the name's blank last cell
-          if #g == 2 then name[10], name[11] = g[1], g[2] else name[11] = g[1] end
+          H.elem.name(name, H.elem.attack(0x8B + id), "after")
+          judgeAfter(got, 3, 19, "lore")
           local row, attr = {}, got[3] >> 8
           lay(row, 3, name, attr == GREY and GREY or WHITE)
           local ok, c = same(got, row, 3, 14)
@@ -537,7 +564,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
     for r, n in pairs(count) do t[#t + 1] = r .. " " .. n end
     table.sort(t)
     H.log("[elemicons] read: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "rim", "row", "spell", "armour", "none", "weapon", "cast", "full", "hand", "kit", "esper",
+    for _, r in ipairs({ "rim", "after", "row", "spell", "armour", "none", "weapon", "cast", "full", "hand", "kit", "esper",
         "throw", "lore", "scroll" }) do
       local b = bad[r]
       H.assertEq(b and string.format("RULE %s: %s", r, b[1]) or "none", "none",
@@ -553,6 +580,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
     H.assertEq(count.armour, 0x49, "control: the armour")
     H.assertEq(count.esper, 27, "control: the Espers")
     H.assertEq(count.hand, 5, "control: the hand window")
+    H.assertEq(count.after >= 40, true, "control: the names with an icon after them")
     H.assertEq(count.lore >= 4, true, "control: the Lores")
     H.assertEq(count.throw >= 8, true, "control: the Throw list")
     H.assertEq(count.kit >= 6, true, "control: blades, Blitzes and Tools with an element")

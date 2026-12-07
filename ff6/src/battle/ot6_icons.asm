@@ -449,57 +449,8 @@ Ot6MenuIconArt:
 
 ; ------------------------------------------------------------------------------
 
-; [ element icon after an ability name in a battle list window ]
-
-; called after ListTextCmd_0f's name loops (battle ability lists draw
-; through the LIST text system, not the menu text system). $2c = ability
-; id, y = list column, b = tile attribute (must be preserved), ($53)/($51)
-; = list buffer pointers, $55 = second-plane attribute word.
-
-; common core: a = GLOBAL ability id; draws the element icon (if any)
-; at the current list column, preserving b (the tile attribute) for the
-; caller but recoloring our own icon via the palette bits: the battle
-; menu ships text palettes 0..7 with distinct color-3 hues (0 white,
+; The battle menu ships text palettes 0..7 with distinct color-3 hues (0 white,
 ; 1 gray, 2 yellow, 3 blue, 6 green, 7 red).
-.proc Ot6ListIconCommon
-        .a8
-        .i16
-        sta     OT6_SCR_IDX     ; ability id
-        xba
-        pha                     ; save the tile attribute living in b
-        xba
-        lda     OT6_SCR_IDX
-        jsr     Ot6ElemGlyphFor ; glyph in a, element index in OT6_SCR_COLS,
-        sta     OT6_SCR_BIT     ;   b cleared internally
-        cmp     #$ff
-        beq     @keep           ; no element: blank glyph, caller's attr
-        phx
-        lda     OT6_SCR_COLS    ; element index 0-7
-        tax                     ; (b = 0 here, so tax is safe)
-        cpx     #$0008
-        bcs     :+              ; (a weapon type's row)
-        lda     f:Ot6SignGlyphTbl,x ; Ice's and Water's with a light rim, for
-        sta     OT6_SCR_BIT     ;   the blue window (#589, #591)
-:       lda     f:Ot6ElemPalTbl,x
-        plx
-        sta     OT6_SCR_COLS    ; palette bits for this element
-        pla                     ; caller attr ...
-        and     #%11100011      ; ... palette bits swapped for our color
-        ora     OT6_SCR_COLS
-        bra     @attr
-@keep:  pla
-@attr:  xba                     ; b = attr for the 16-bit store
-        lda     OT6_SCR_BIT     ; glyph, or $ff = blank: always draw, so the
-        longa                   ; icon column cannot go stale on reused
-        sta     ($53),y         ; row buffers (replicates DrawListLetter)
-        lda     $55
-        sta     ($51),y
-        shorta                  ; b holds our attr; caller reloads per char
-        iny
-        iny
-        rts
-.endproc
-
 ; element index -> tilemap palette bits (palette << 2); indices 8-13 are
 ; the six weapon classes (Ot6ElemGlyphFor's class fallback): menu-white,
 ; the same way these icons render as item-name leading glyphs
@@ -526,7 +477,7 @@ Ot6ElemPalTbl:
         lda     $2c
         clc
         adc     #$83
-        jsr     Ot6ListIconCommon
+        jsr     Ot6ListAttackIcon ; (ot6_elemicon.asm)
         rtl
 .endproc
 
@@ -537,10 +488,8 @@ Ot6ElemPalTbl:
         lda     $2c
         clc
         adc     #$8b
-        jsr     Ot6ListIconPair ; Aqua Rake's two (ot6_elemicon.asm)
-        bcs     :+
-        jsr     Ot6ListIconCommon
-:       rtl
+        jsr     Ot6ListAttackIcon
+        rtl
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -549,15 +498,13 @@ Ot6ElemPalTbl:
 
 ; tail of ListTextCmd_0e, the item-name drawer every battle item list
 ; shares. only the tools window's rows get a class: item/throw/equip rows
-; already carry a
-; weapon's class as the leading name icon, and a second copy there
-; would be redundant. tools keep their vanilla wrench icons ✦, so the
-; class goes after the name, where abilities show theirs.
-; the icon replaces the name field's trailing blank (the field is
-; always fully rewritten by the name loop, so the column cannot go
-; stale); a full 13-char name has no blank and keeps all its letters,
-; e.g. autocrossbow, by the same rule that trims 10-char ability names in
-; Ot6AbilityPad. classless tools ($00) and null-break rows draw
+; already carry a weapon's class as the leading name icon, and a second copy
+; there would be redundant. tools keep their vanilla wrench icons ✦, so the
+; class goes right after the name's last letter, where every icon goes.
+; it stands in a blank of the name's field or, after a full 13-char name
+; (autocrossbow), in the blank every tools row has behind it (both are
+; rewritten by each row, so neither cell can go stale).
+; classless tools ($00) and null-break rows draw
 ; nothing. a8/i16, db=$7e, $2c = the item id just named, y = list
 ; column past the name, b = tile attribute (preserved).
 
@@ -567,11 +514,11 @@ Ot6ElemPalTbl:
         xba
         pha                     ; stash the tile attr living in b
         xba
-        phy                     ; a Tools row ends with its name (Ot6KitRowFrame);
-        ldy     #$0001          ;   an item's count, a blank or the other hand
+        phy                     ; a Tools row has a run of blanks after its name
+        ldy     #$0001          ;   (Ot6KitRowFrame); a colon or a blank letter
         lda     ($4f),y         ;   follows everywhere else.  (the menu state,
         ply                     ;   read here before, is $2e only as the window
-        cmp     #$00            ;   opens: a tool scrolled into view had no icon)
+        cmp     #$05            ;   opens: a tool scrolled into view had no icon)
 @elemtool:
         bne     @elem
         phx
@@ -602,25 +549,7 @@ Ot6ElemPalTbl:
         bra     @bit
 @glyph: lda     f:Ot6ClassGlyphTbl,x
         plx
-        sta     OT6_SCR_BIT     ; the class glyph
-        dey
-        dey                     ; back onto the name's last column
-        lda     ($53),y
-        cmp     #$ff
-        bne     @full           ; 13-char name: no room for an icon
-        pla                     ; the caller's attr ...
-        xba                     ; ... into b for the 16-bit store
-        lda     OT6_SCR_BIT
-        longa
-        sta     ($53),y         ; glyph | attr<<8 (replicates DrawListLetter)
-        lda     $55
-        sta     ($51),y
-        shorta                  ; b holds the attr; caller reloads per char
-        iny
-        iny
-        rtl
-@full:  iny
-        iny
+        jsr     Ot6ListGlyphAfter ; right after the name's last letter
 @out:   pla
         xba                     ; restore b for the caller
         rtl

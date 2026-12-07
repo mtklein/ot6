@@ -17,7 +17,7 @@ CODE_EXT_INC = 1
                                  ;   icon beside what carries it
                                  ;   (ot6_elemicon.asm): the battle's lists
 .global Ot6MenuItemIcon, Ot6MenuShopIcon, Ot6MenuSpellIcon ;   ... and the menus
-.global Ot6MenuEsperIcon, Ot6MenuLoreIcon, Ot6MenuRuneIcon, Ot6MenuIconColor
+.global Ot6MenuEsperIcon, Ot6MenuLoreIcon, Ot6MenuRuneIcon, Ot6MenuBlitzIcon
 .global Ot6ToolListIcon_ext
 .global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals

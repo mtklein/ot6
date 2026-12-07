@@ -6463,8 +6463,7 @@ end
 -- Blaster's attack; nothing for armour), computed here from the data, not from
 -- the routine under test.  M.elem.name(t, bits, how, glyphs) is the name t as
 -- it is drawn: how "dot" (a spell: the icon in the first cell, a second one
--- after the name), "after" (right after the last letter) or "column" (the cell
--- after the field); glyphs "sign" (the battle's lists: Ice and Water with a
+-- after the name) or "after" (right after the last letter); glyphs "sign" (the battle's lists: Ice and Water with a
 -- light rim) or "icon" (the menus).
 M.elem = {}
 function M.elem.attack(id) return M.readRomByte((M.sym("MagicProp") & 0x3FFFFF) + 14 * id + 1) end
@@ -6483,7 +6482,7 @@ function M.elem.name(t, bits, how, glyphs)
   local g, n, at = M.elem.glyphs(bits, glyphs), #t, #t + 1
   if how == "dot" then
     if g[1] then t[1] = table.remove(g, 1) end
-  elseif how == "after" and g[1] then
+  elseif g[1] then
     while at > 1 and t[at - 1] == 0xFF do at = at - 1 end
   end
   for k, v in ipairs(g) do t[at + k - 1] = v end
@@ -6511,12 +6510,14 @@ function M.kitRows.names(mode, id)
     for _, n in ipairs(names) do add(M.sym("MagicName"), 7, n, M.elem.attack(n), "dot") end
   elseif mode == 0 then
     add(M.sym("ItemName"), 13, id, M.elem.item(id), "after")
-    -- a tool's weapon type in the name's last cell, where that is blank and no element stands
+    -- a tool's weapon type right after its name, where no element stands
     local cls = M.readRomByte((M.sym("Ot6WeapClassTbl") & 0x3FFFFF) + id)
-    if M.elem.item(id) == 0 and cls > 0 and cls < 0x80 and out[1][13] == 0xFF then
+    if M.elem.item(id) == 0 and cls > 0 and cls < 0x80 then
       local b = 0
       while cls & (1 << b) == 0 do b = b + 1 end
-      out[1][13] = M.readRomByte((M.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + b)
+      local at = 14
+      while out[1][at - 1] == 0xFF do at = at - 1 end
+      out[1][at] = M.readRomByte((M.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + b)
     end
   elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
   elseif mode == 7 then
@@ -6533,7 +6534,7 @@ function M.kitRows.names(mode, id)
         add(M.sym("Ot6ThiefName"), 10, r)
       end
     end
-  else add(M.sym("AttackName"), 10, id - 0x51, mode == 1 and M.elem.attack(id) or nil, "column") end
+  else add(M.sym("AttackName"), 10, id - 0x51, mode == 1 and M.elem.attack(id) or nil, "after") end
   return out
 end
 -- the map lines in the window, top to bottom, by BG3's scroll

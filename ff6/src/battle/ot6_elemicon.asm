@@ -12,9 +12,9 @@
 ;                only casts a spell at random has none there and gets no icon.
 ;                The Skeans and the Bio Blaster show their attack's element.
 ;   armour       none: the same byte there is what it halves.
-;   an attack    a Lore's, a Beam's and a Blitz's where they have always
-;                stood, a column after the name; an Esper's and a blade row's
-;                right after the name.
+;   an attack    right after the name: an Esper's, a Lore's, a Beam's, a
+;                Blitz's, a blade row's.  A weapon type's icon stands there
+;                too, on TekMissile, the Tools and the Blitz page.
 ; An icon keeps its colour on a grey row: Fire is grey in every field menu,
 ; and a weapon in every Item list.
 ;
@@ -158,10 +158,11 @@ Ot6ItemCastEnd:
         bne     @no             ; a command or the row's end: no room
         iny
         lda     ($4f),y
-        cmp     #$02
-        bcc     @no             ; (a run of none would draw 256)
         dec     a
-        bra     @put
+        bne     @put            ; a run of one: both its bytes draw nothing (a
+        lda     #$07            ;   run of none would draw 256)
+        sta     ($4f),y
+        dey
 @letter:
         lda     #$07
 @put:   sta     ($4f),y
@@ -219,6 +220,7 @@ Ot6ListElemsFrom := Ot6ListElems::From
         dey
         lda     ($53),y
         cmp     #$ff
+@elemback:
         beq     @back
         iny
         iny
@@ -335,9 +337,8 @@ Ot6ListElemsFrom := Ot6ListElems::From
 
 ; [ a kit list's name, with its element ]
 ; ListTextCmd_0f jsl's here in Ot6KitListName's place, for every id at or past
-; $51.  A Blitz (mode 1) is drawn here: AttackName's ten letters and, in the
-; column after them, its element's icon or a blank, as a Lore's row has.  A
-; blade row of Celes's list (mode 7) has its element after the name.
+; $51.  A Blitz (mode 1) is drawn here: AttackName's ten letters, a column for
+; a full name's icon, and its element's after the last letter.  A blade row of Celes's list (mode 7) has its element after the name.
 ; in, out: Ot6KitListName's.
 .proc Ot6KitListElem
         .a8
@@ -397,61 +398,76 @@ Ot6ListElemsFrom := Ot6ListElems::From
         dec     $40
         bne     :-
         lda     #$ff
-        jsr     Ot6ListLetter   ; the icon's column, blank
+        jsr     Ot6ListLetter   ; a full name's icon column, blank
         lda     $01,s
         jsr     Ot6AbilityElem
         beq     @drawn
-        sty     OT6_SCR_IDX
-        dey
-        dey
-        jsr     Ot6ListElems
+        jsr     Ot6ListNameElems
         bra     @drawn
 .endproc
 
-; [ a Lore's two icons ]
-; Aqua Rake is Wind and Water; the column after a Lore's name holds one icon,
-; and the name's own last cell, when it is blank, the other.
-; in: A = the attack, Y = the column, B = the attribute.  out: carry set =
-; both drawn, Y past the column; carry clear = Ot6ListIconCommon's to draw (A
-; and Y as they were).  a8/i16, db=$7e.  Preserves X.
-.proc Ot6ListIconPair
+; [ a MagiTek attack's or a Lore's icon ]
+; Right after the last letter: its elements' (Aqua Rake has two), or, for an
+; attack with none, its weapon type's (TekMissile).  The column after the
+; name's ten cells is drawn blank first: a full name's icon stands there, and
+; the row's buffer is used again for the next name.
+; in: A = the attack, Y = that column.  out: Y past it.  a8/i16, db=$7e.
+; clobbers A and X.
+.proc Ot6ListAttackIcon
         .a8
         .i16
-        phx
         pha                     ; [1,s] the attack
+        lda     $56
+        xba
+        lda     #$ff
+        jsr     Ot6ListLetter
+        lda     $01,s
         jsr     Ot6AbilityElem
-        beq     @one
+        beq     @type
+        jsr     Ot6ListNameElems
+        pla
+        rts
+@type:  pla
+        jsr     Ot6ElemGlyphFor ; no element: the type's glyph, or $ff
+        cmp     #$ff
+        beq     @done
+        jsr     Ot6ListGlyphAfter
+@done:  lda     $56
+        xba
+        rts
+.endproc
+
+; [ a weapon type's icon right after a name ]
+; in: A = the glyph, Y = the cell after the name's field.  A full name's takes
+; that cell from the row (Ot6ListTakeCell).  In the row's own colour.  out: Y =
+; the cell the row goes on from.  a8/i16, db=$7e.  Preserves X; clobbers A, B.
+.proc Ot6ListGlyphAfter
+        .a8
+        .i16
+        sty     OT6_SCR_IDX
         pha
-        dec     a
-        and     $01,s           ; 0 when a single bit is set
-        beq     @oneel
-        dey
+@back:  dey
         dey
         lda     ($53),y
-        iny
-        iny
         cmp     #$ff
-        bne     @oneel          ; the name fills its field
+@typeback:
+        beq     @back
         iny
         iny
-        sty     OT6_SCR_IDX     ; the column is the field's last cell
-        dey
-        dey
-        dey
-        dey
-        pla
-        jsr     Ot6ListElems
-        pla
-        plx
-        sec
+        cpy     OT6_SCR_IDX
+        bcc     @draw
+        jsr     Ot6ListTakeCell
+        bcs     @draw
+        pla                     ; no room
         rts
-@oneel: pla
-@one:   lda     $56
+@draw:  lda     $56
         xba
         pla
-        plx
-        clc
-        rts
+        jsr     Ot6ListLetter
+        cpy     OT6_SCR_IDX
+        bcs     :+
+        ldy     OT6_SCR_IDX
+:       rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -543,6 +559,7 @@ OT6_MENU_POS    = $9e89
         dex
         lda     a:$0000,x
         cmp     #$ff
+@menuback:
         beq     @back
         inx
         inx
@@ -746,24 +763,33 @@ OT6_MENU_POS    = $9e89
 @no:    rtl
 .endproc
 
-; [ the colour of an icon drawn as text ]
-; The Blitz page draws its icon (Ot6SkillIconGlyph's) as a letter; an
-; element's takes its colour here, a weapon type's keeps the text's.
-; jsl, A = the glyph, a8/i16.  Preserves Y; clobbers A, B, X.
-.proc Ot6MenuIconColor
+; [ the Blitz page's icon, right after the name ]
+; Ot6SkillIconGlyph's: an element's in its colour, else a weapon type's in
+; white.  jsl, A = the glyph ($ff: none), with the name just drawn, a8/i16.
+; Preserves Y; clobbers A, B, X.
+.proc Ot6MenuBlitzIcon
         .a8
         .i16
+        cmp     #$ff
+        beq     @no
+        ot6_menu_db
+        pha                     ; [1,s] the glyph
         ldx     #$0007
 @find:  cmp     f:Ot6ElemGlyphTbl,x
         beq     @elem
         dex
         bpl     @find
-        rtl
+        lda     #$00            ; a weapon type: the text's white
+        bra     @have
 @elem:  lda     f:Ot6MenuElemPalTbl,x
-        ot6_menu_db
-        ldx     a:OT6_MENU_POS
+@have:  pha                     ; [1,s] the colour, [2,s] the glyph
+        lda     #AttackName::ITEM_SIZE
+        jsr     Ot6MenuNameEnd
+        pla
         jsr     Ot6MenuElemAttr
         sta     a:$0001,x
+        pla
+        sta     a:$0000,x
         plb
-        rtl
+@no:    rtl
 .endproc

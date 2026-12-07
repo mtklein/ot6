@@ -771,19 +771,18 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   H.release(),
   H.waitFrames(20),
   H.call(function()
-    -- both first-row tools wear their class glyph in the name field's
-    -- last column ({tool} leading icon plus name, then the class icon), so
-    -- findName lands on the letters and the glyph sits at +11, the
-    -- same column the '{tool}Chain Saw' and '{tool}Drill' names leave blank.
+    -- both first-row tools wear their class glyph right after the name's
+    -- last letter (#591), and findName lands on the first letter: +9 for
+    -- "Chain Saw", +5 for "Drill".
     -- Chain Saw (col 0): a sword -> the sword icon $d9.
     local saw = findName({0x82,0xa1,0x9a,0xa2,0xa7})       -- "Chain"
     H.assertEq(saw ~= nil, true, "Chain Saw row rendered")
-    H.assertEq(emu.readWord((saw + 11) * 2, emu.memType.snesVideoRam), ICON_SWORD,
+    H.assertEq(emu.readWord((saw + 9) * 2, emu.memType.snesVideoRam), ICON_SWORD,
       "sword class icon after Chain Saw in the tools list")
     -- Drill (col 1): a spear -> the spear icon $da.
     local drill = findName({0x83,0xab,0xa2,0xa5,0xa5})     -- "Drill"
     H.assertEq(drill ~= nil, true, "Drill row rendered")
-    H.assertEq(emu.readWord((drill + 11) * 2, emu.memType.snesVideoRam), ICON_SPEAR,
+    H.assertEq(emu.readWord((drill + 5) * 2, emu.memType.snesVideoRam), ICON_SPEAR,
       "spear class icon after Drill in the tools list")
     H.screenshot("class_tools")
   end),
