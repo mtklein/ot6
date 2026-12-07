@@ -576,6 +576,7 @@ OT6_MENU_POS    = $9e89
         pha
         ldx     a:OT6_MENU_POS
         lda     a:2*13,x
+        beq     :+              ; (nothing was ever drawn there)
         cmp     #$c1            ; COLON_CHAR
         beq     :+
         lda     #$ff
@@ -702,6 +703,7 @@ OT6_MENU_POS    = $9e89
         pha
         ldx     a:OT6_MENU_POS
         lda     a:2*AttackName::ITEM_SIZE,x
+        beq     :+
         cmp     #$c7            ; the dots
         beq     :+
         lda     #$ff

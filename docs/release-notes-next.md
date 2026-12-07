@@ -17,6 +17,11 @@ has never seen an earlier version (see the audience rule in
 - Quake, Ultima, Alexandr and Unicorn play without stray Wind icons over the battlefield.
 - The booklet has tips for the plains Celes crosses alone in the World of Ruin and for Tzen's collapsing house.
 
+<!-- v0.59 starts here (wt/v059-icons, #591). The lines above are v0.58's. -->
+
+- Spells, weapons and other attacks show their element with the same icon you see under an enemy: a flame on Fire, a star on Kaiser. A spell's icon stands before its name, a weapon's after it, in battle and in the menus and shops.
+- Tools keep their weapon type icon when you scroll the list.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44
