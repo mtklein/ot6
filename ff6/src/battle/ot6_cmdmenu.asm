@@ -592,8 +592,11 @@ Ot6KitBarStep:
         .a8
         cmp     #$04            ; the disabled bit: this row is greyed
         bne     @pay
-        clc                     ; refuse: C1 buzzes and leaves the list open
-        rtl
+@onesound:                      ; (mutant_rom.py's seam)
+        stz     $96             ; refuse: C1 buzzes and leaves the list open.
+        clc                     ;   the buzz alone, as on a spell there is no MP
+        rtl                     ;   for: the kit window had its "chosen" sound
+                                ;   on the way already (#592)
 @pay:   sec
         rtl
 .endproc

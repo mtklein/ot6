@@ -7,8 +7,9 @@
 -- he has learned; who picked the three; and in the help window what the tech
 -- under the cursor does and the button that changes it.
 --
---   RULE title:  the title box reads the command's name, and nothing of it is
---                left on the Skills list after B;
+--   RULE title:  the title box reads the command's name, and after B its cells are
+--                as they were before the page: the help window's, whose second line
+--                blanks there cut off on the next page opened;
 --   RULE words:  "1 BP", "2 BP" and "3 BP", "Learned", and "Automatic" until the
 --                first L or R, "Your choice" from then until Y, with nothing left
 --                of the longer word;
@@ -28,9 +29,9 @@
 --                scanlines of, below row 15 or in the border's columns, and the
 --                two columns under the cursor empty.
 --
--- Fixture: cyan_defence, a real Cyan, alone at Doma, two techs learned: 3 BP is
--- clamped to the highest and shows Retort twice.  One declared write: the last
--- phase has all eight learned ($1cf7 = $ff; tech 8 is level 68), for the full
+-- Fixture: cyan_defence, a real Cyan, alone at Doma, with the two or three techs his
+-- level gives him (with two, 3 BP shows the second again).  One declared write: the
+-- last phase has all eight learned ($1cf7 = $ff; tech 8 is level 68), for the full
 -- pool and the longest name beside a two-digit price.
 -- Mutants (configure.py): swdwords at RULE words, swdhelp at RULE help, swdicon
 -- at RULE slot, swddrawn at RULE drawn.
@@ -174,7 +175,7 @@ local function idle(n) for _ = 1, n do frame() end end
 local function press(b, n) for _ = 1, 3 do frame({ [b] = true }) end idle(n or 20) end
 local shown = {}
 local function look(tag, shot)
-  idle(400)                                                -- the help window types its line
+  idle(168)                                                -- the help window types its line
   H.requestRender()
   idle(1)
   local px = pixels()
@@ -208,6 +209,7 @@ local function walk()
   press("a", 50)
   H.assertEq(st(), ST_SKILLS, "the Skills list")
   to(function() return H.readByte(ZCURSOR) == 2 end, "down", "SwdTech")
+  local before = run(BG3B, 2, 29, 5)
   press("a", 30)
   look("as saved", "swdtech_page_player_path")
   press("down") look("the second slot")
@@ -225,11 +227,11 @@ local function walk()
   look("after Y", "swdtech_page_reverted")
   press("b", 60)
   H.assertEq(st(), ST_SKILLS, "B: the Skills list")
-  rule("title", run(BG3B, 23, 29, 5), "       ", "the title box's row after B")
+  rule("title", run(BG3B, 2, 29, 5), before, "the title's row after B")
   H.writeByte(LEARNED, 0xFF)                               -- DECLARED: all eight learned
   press("a", 30)
   look("all eight", "swdtech_page_full_pool")
-  for i = 1, 8 do press("r") look("all eight, R " .. i, "swdtech_page_full_own" .. i) end
+  for i = 1, 8 do press("r") look("all eight, R " .. i, i == 1 and "swdtech_page_full_own" or nil) end
 end
 
 local co

@@ -950,6 +950,26 @@ MUTANTS = {
     "menustale": ("@elemclear=eaeaea", None, None),
     "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
     "menuprice": ("@elemprice=80", None, None),
+    # #592, what a grey row is short of (battle_needs): no row has a price in
+    # points; the points are named before the MP; the window font's H for its B;
+    # the kit window's "chosen" sound after the buzz.  a Blitz or a SwdTech
+    # without its weapon type (battle_elemicons)
+    "needpoints": ("Ot6KitRowPoints=a90060", None, None),
+    "needmp": ("@needmp=800a", None, None),
+    "needfont": ("_c23fcb+11=87", None, None),
+    "needsound": ("@onesound=eaea", None, None),
+    "kittype": ("@kittype=80", None, None),
+    # Short's command window (battle_short): the name rows painted over it; the
+    # next character's points in it (Row's box taken for Window's is pipdef)
+    "shortmap": ("@shortmap+1=01", None, None),
+    "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
+    # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
+    # line of the automatic set always; no icon; the help line not typed anew
+    # when L or R changes the tech under the cursor
+    "swdwords": ("Ot6LoadoutDrawSlots..Ot6DrawModeWord/b003=8003", None, None),
+    "swdhelp": ("Ot6LoadoutHelpLine..Ot6SwdPageDescPtrs/6908=6900", None, None),
+    "swdicon": ("Ot6MenuTechIcon=6b", None, None),
+    "swddrawn": ("MenuState_7b..Ot6LoadoutInitC3/a9100445=a9000445", None, None),
     # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
     # 0; it names one toss's price whatever the boost; a fifth digit has no
     # cell; CELES's ultimate reads "Break" again
@@ -1167,7 +1187,7 @@ MUTANTS = {
     "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
     # the boost cells of the list an ally is chosen from: not painted by the flush
     # (its third map the second again); as old as the names in the map sent to it
-    "pipthird": ("@pipthird+1=0000", None, None),
+    "pipthird": ("@pipthird+1=fffd", None, None),
     "pipallies": ("Ot6PipAllies=60", None, None),
     # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
     "pipdef": ("@defshort=80", None, None),
@@ -1585,6 +1605,19 @@ for tag, t, mutant, want in (
         ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
         ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
         ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
+        # #592: what a grey row is short of, Short's window, the SwdTech page
+        ("needs_needpoints", "battle_needs", "needpoints", "RULE points:"),
+        ("needs_needmp", "battle_needs", "needmp", "RULE mp:"),
+        ("needs_needfont", "battle_needs", "needfont", "RULE font:"),
+        ("needs_needsound", "battle_needs", "needsound", "RULE buzz:"),
+        ("elemicons_kittype", "battle_elemicons", "kittype", "RULE kit:"),
+        ("short_shortmap", "battle_short", "shortmap", "RULE whole:"),
+        ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
+        ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
+        ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
+        ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
+        ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
+        ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

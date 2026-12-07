@@ -26,8 +26,8 @@
 -- DECLARED: Config's setting is written in the field; the banks, MP, the party's HP
 -- and the monsters' are held, the monsters stopped.
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
--- whole, shortrow (the points of the next row) at RULE points, shortbox (Row's box
--- taken for Window's) at RULE box.
+-- whole, shortrow (the points of the next row) at RULE points, pipdef (Row's and
+-- Def.'s boxes taken for Window's) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local CMD, ROW, DEF, PICK = 0x05, 0x24, 0x27, 0x38

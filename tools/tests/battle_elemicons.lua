@@ -25,25 +25,27 @@
 --   RULE hand:   the hand window, either hand, in the window's edges;
 --   RULE throw:  SHADOW's Throw list, as the Item list;
 --   RULE esper:  each of the 27 Espers in the summon window;
---   RULE kit:    CELES's blades, SABIN's Blitzes, EDGAR's Tools;
+--   RULE kit:    CELES's blades, SABIN's Blitzes, EDGAR's Tools, CYAN's SwdTechs; a
+--                Blitz or a SwdTech without an element has its weapon type's (#592);
 --   RULE lore:   STRAGO's Lores, Aqua Rake's two icons;
 --   RULE rim:    the Ice and Water icons are the rimmed ones (blue on a blue
 --                window), and every icon's tile in VRAM is its art;
 --   RULE speed:  no frame is dropped there.
--- SYNTHETIC (declared writes): the bag, the spells and the Lores are written
--- in the field before the battle; BP, MP and the monsters' HP are held and the
+-- SYNTHETIC (declared writes): the bag, the spells, the Blitzes, the SwdTechs
+-- and the Lores are written in the field before the battle; BP, MP and the monsters' HP are held and the
 -- monsters stopped; the hands' and the worn Esper's ids, and for the grey
 -- rows each spell's "cannot" bit, are written in battle before their window
 -- opens (its draw reads them).
 -- Mutants (configure.py): elemspell, elemrandom (the spell a weapon casts read
 -- for its element), elemarmour, elemrow (the cell after a name not taken from
 -- the row), signblue (Ice's icon under the enemies, unrimmed),
--- elemtool (a tool without its weapon type), elemgap (an icon in the name
+-- elemtool (a tool without its weapon type), kittype (nor a Blitz), elemgap (an icon in the name
 -- field's last cell, blanks before it).
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
 local CELES, SABIN, EDGAR, SHADOW, STRAGO = 6, 5, 4, 3, 7
 local MAGIC, ITEM, TOOLS, BLITZ, RUNIC, THROW, LORE = 0x02, 0x01, 0x09, 0x0A, 0x0B, 0x08, 0x0C
+local SWDTECH = 0x07
 local ST_CMD, ST_ITEM, ST_MAGIC, ST_HAND, ST_ESPER, ST_LORE, ST_KIT, ST_THROW = 5, 0x0A, 0x0E, 0x0C, 0x16, 0x1B, 0x30, 0x2D
 local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
 local WHITE, GREY = 0x21, 0x25
@@ -389,7 +391,13 @@ local function walk1()
     H.writeByte(0x2B86 + at, r0); H.writeByte(0x2B9A + at, l0)
   end
   -- the kits: the window's rows against the names with their icons (H.kitRows.names)
-  for _, k in ipairs({ { ce, RUNIC, "blades" }, { sa, BLITZ, "blitz" }, { ed, TOOLS, "tools" } }) do
+  -- (SwdTech, DECLARED: CYAN is not here, so SABIN is given his command, every tech learned)
+  for _, k in ipairs({ { ce, RUNIC, "blades" }, { sa, BLITZ, "blitz" }, { ed, TOOLS, "tools" }, { sa, SWDTECH, "swdtech" } }) do
+    if k[2] == SWDTECH then
+      for r = 0, 3 do
+        if H.readByte(0x202E + sa * 12 + r * 3) == BLITZ then H.writeByte(0x202E + sa * 12 + r * 3, SWDTECH) end
+      end
+    end
     open(k[1], k[2], ST_KIT)
     local lastRow = -1
     for _ = 1, 16 do
@@ -404,6 +412,7 @@ local function walk1()
           local bits = mode == 0 and H.elem.item(id) or mode == 7 and (id >= 0xD1 and id <= 0xD8 and 1 or 0)
             or H.elem.attack(id)
           if bits ~= 0 then tally("kit", k[3] .. id) end
+          if bits == 0 and (mode == 1 or mode == 2) and H.elem.typeGlyph(id) then tally("kit type", id) end
         end
       end
       local at = H.readByte(0x895F + k[1]) * 8 + H.readByte(0x8967 + k[1])
@@ -541,6 +550,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.waitFrames(30),
   H.call(function()
     for id = 0, 53 do H.writeByte(0x1A6E + 54 * CELES + id, 0xFF) end
+    H.writeByte(0x1CF7, 0xFF); H.writeByte(0x1D28, 0xFF)
     local t = {}
     for id = 0, 0xAF do t[#t + 1] = id end
     bag(t)
@@ -583,6 +593,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
     H.assertEq(count.after >= 40, true, "control: the names with an icon after them")
     H.assertEq(count.lore >= 4, true, "control: the Lores")
     H.assertEq(count.throw >= 8, true, "control: the Throw list")
-    H.assertEq(count.kit >= 6, true, "control: blades, Blitzes and Tools with an element")
+    H.assertEq(count.kit >= 7, true, "control: blades, Blitzes, Tools and SwdTechs with an element")
+    H.assertEq((count["kit type"] or 0) >= 5, true, "control: Blitzes and SwdTechs with a weapon type and no element")
   end),
 })
