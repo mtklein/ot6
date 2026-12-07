@@ -548,7 +548,9 @@ Notes on the ranks:
   one of the two.
 - **Shadow.** On the Floating Continent, choose "Wait!!" at the ledge until
   Shadow arrives. If you jump before he does, you lose him for the rest of
-  the game. If you waited, he is at the Colosseum in the World of Ruin.
+  the game. If you waited, he is in the cave on the Veldt in the World of
+  Ruin. Your party takes him to Thamasa. After you leave the town, bet the
+  Striker, from a chest in that cave, at the Colosseum to meet him again.
 - **Umaro** joins in the World of Ruin only if Mog is in your party when
   you find Umaro in his cave.
 - **Optional Espers.** Sraphim (a man hiding in the trees in Tzen sells
