@@ -873,8 +873,8 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_narshe.png" alt="">
       <figcaption>Narshe, the mining town in the snow.</figcaption></figure>
     <div class="area"><h3>Narshe</h3>
-      <p>Guards break to Ranged; Lobos to Spear, Dagger or Fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (Fire for Were-Rats, Poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, Fire or Pearl.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42 -->
+      <p>Guards break to Ranged; Lobos to Spear, Dagger or Fire; Vomammoths to Sword, Blunt or Fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (Fire for Were-Rats, Poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, Fire or Pearl.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42; Vomammoth: ot6_hud.asm species $001b, monster_prop.dat species $01b, event battles 4 and 5 -->
       <p class="boss"><b>Whelk.</b> Hit the head, never the shell. The head has four shields and breaks to Ranged or Fire; the shell shows no shield line and answers with MegaVolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2006, ff6/src/battle/ot6_hud.asm:2008, ff6/src/battle/ot6_break.asm:216 (head + fire), ff6/src/battle/monster_prop.dat species $134; docs/design/bosses-wob.md:137-156 -->
       <p class="boss"><b>The Marshal</b>, the guard captain who corners Terra in the mines. Four shields; Spear, Dagger or Poison breaks him, and his Lobos (three shields) break to Spear, Dagger or Fire. The moogles' spears work too. Send in a healthy squad, Mog's if you can.</p>
@@ -883,6 +883,8 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2050, ff6/src/battle/ot6_break.asm:226 (poison|fire add), ff6/src/battle/ot6_hud.asm:2097, ff6/src/battle/ot6_hud.asm:2101; docs/design/bosses-wob.md:650-676; the Ice 2 wind-up is from the doc only: UNVERIFIED in source -->
     </div>
     <div class="area"><h3>Figaro Castle and the South Figaro cave</h3>
+      <p>Fire breaks both enemies of the first plains: Leafers also take Sword, Dagger or Water (they absorb Ice), Dark Winds Dagger or Ranged. In the desert, Sand Rays and Areneids take Dagger, Ice, Water or Poison. The two M-TekArmors that chase you from the castle have three shields and take Dagger, Ranged, Bolt or Poison: Edgar's AutoCrossbow hits both.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $0017, $0028, $005c, $005d, $0042; monster_prop.dat the same species; ff6/src/battle/ot6_break.asm Ot6ElemAddTbl (poison: $0042, $005c, $005d); world_battle_group.dat groups 0-2; event battle 65 (formation $1b2, two M-TekArmors) -->
       <p>In the cave, Bleary, Crawly and Hornet are all weak to Fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Ranged, Blunt), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2439, ff6/src/battle/ot6_hud.asm:2441, ff6/src/battle/ot6_hud.asm:2443, sub_battle_group.dat map 72 (group 59); ff6/src/battle/ot6_hud.asm:2426, ff6/src/battle/ot6_hud.asm:2430, ff6/src/battle/ot6_hud.asm:2433, world_battle_group.dat groups 3 and 5; ff6/src/battle/ot6_break.asm:238-240 -->
     </div>
@@ -1066,10 +1068,6 @@
       <p class="boss"><b>Hidon</b>, the beast Strago has hunted all his life. Six shields; Dagger, Blunt, Fire, Pearl and Earth break it, and it absorbs Poison. Among its Hidonites, one absorbs every element but Earth (use weapons) and one is weak to all of them.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3182, ff6/src/battle/ot6_hud.asm:3185, ff6/src/battle/ot6_hud.asm:3188, ff6/src/battle/ot6_hud.asm:3191, ff6/src/battle/ot6_hud.asm:3194, ff6/src/battle/monster_prop.dat species $123 -->
     </div>
-    <div class="area"><h3>The Opera House</h3>
-      <p class="boss"><b>Dirt Drgn</b> (Dirt Dragon), one of the eight dragons, on the stage (optional). Six shields; Dagger, Blunt, Wind and Water break it. Float keeps you clear of its earthquakes. When it gets mad it pulls you down, and Quake follows on its next turn.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm species $014c; ff6/src/battle/monster_prop.dat species $14C (weak wind|water); ff6/src/battle/ai_script.asm AIScript::_332 -->
-    </div>
   </div>
 </section>
 <section class="page">
@@ -1086,6 +1084,10 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2918, ff6/src/battle/monster_prop.dat species $144 (weak fire, absorbs ice) -->
       <p class="boss"><b>Ice Dragon</b>, one of the eight dragons, on the cliffs (optional). Six shields; Spear, Ranged and Fire break it, and Ice heals it. Mog's spear works.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2925, ff6/src/battle/monster_prop.dat species $149 -->
+    </div>
+    <div class="area"><h3>The Opera House</h3>
+      <p class="boss"><b>Dirt Drgn</b> (Dirt Dragon), one of the eight dragons, on the stage (optional). Six shields; Dagger, Blunt, Wind and Water break it. Float keeps you clear of its earthquakes. When it gets mad it pulls you down, and Quake follows on its next turn.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $014c; ff6/src/battle/monster_prop.dat species $14C (weak wind|water); ff6/src/battle/ai_script.asm AIScript::_332 -->
     </div>
     <div class="area"><h3>The Fanatics' Tower</h3>
       <p>Only magic works inside. Fire and Pearl break L.10 and L.50 Magic; Poison breaks L.30 and L.80; Bolt L.40; Fire L.60. L.20 and L.70 Magic carry Reflect, but Quake still reaches them, and both break to Earth. L.90 Magic has no shields and takes full damage. The Magic Urn heals you and leaves.</p>
