@@ -10251,7 +10251,7 @@ def_window_data_set:
 @48c0:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6DefTfr_c1  ; update battle menu tile data (-> $7a00 vram)
                               ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
@@ -38860,6 +38860,9 @@ Ot6SwingPal_c1:
 ; boost cells in their buffer first (ot6_hud.asm), then _c14721.
 Ot6AllyTfr_c1:
         jsl     Ot6PipAllies_ext
+        jmp     _c14721
+Ot6DefTfr_c1:
+        jsl     Ot6PipDef_ext
         jmp     _c14721
 
 ; The names' colours set (_c14780: white, the active character's yellow),

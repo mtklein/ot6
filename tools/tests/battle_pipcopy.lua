@@ -23,6 +23,11 @@
 --     it, and falls (DECLARED, tools/state_write_waivers.txt: the bank and the
 --     pending boost, then HP 0 and Wound);
 --   RULE defend: Def.'s and Row's windows after a change of points;
+--   RULE short:  with Config's Cmd. Set on Short (DECLARED), Def. is a box over the
+--     first two names, its right border where their points are: held open by R, with
+--     the points under it moving and a six-letter name on the first row (DECLARED),
+--     every cell of the box is whole; and Cure's list has the points once it closed.
+--     (Short's command window covers the names: its map is not read here);
 --   RULE seized: the Tentacles (DECLARED: the formation, and a member Slowed); with a
 --     Cure window open that member is held.
 -- Controls: each case's window was up for 60 rows or more in the ally list's map,
@@ -31,7 +36,7 @@
 -- open window, and HP and MP held (Cure 2 is a point past what TERRA has).
 -- Mutants (configure.py): pipthird (the flush's third map is the second again) red
 -- at RULE sent; pipallies (the window's buffer not brought up to date as it is
--- sent) at RULE sent too.
+-- sent) at RULE sent too; pipdef (Short's box taken for Window's) at RULE short.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local COMMANDS, MAGIC, ITEMS, PICK, MTEK, DEF, ROW = 0x05, 0x0E, 0x0A, 0x38, 0x2A, 0x27, 0x24
@@ -83,7 +88,9 @@ local function drive(what, who, cmd, done, opts)
       local at
       for i = 0, 3 do if H.readByte(0x202E + a * 12 + i * 3) == cmd then at = i end end
       local cur = H.readByte(0x890F + a) & 3
-      if opts.side and cur == (at or 0) then press(opts.side)
+      if opts.short then                                      -- (Short: the pad's four ways are the four commands)
+        press(({ [0] = "up", "left", "right", "down" })[at]); if cur == at then press("a") end
+      elseif opts.side and cur == (at or 0) then press(opts.side)
       elseif cur == at then press("a") else press("down") end
     elseif (st == MAGIC or st == ITEMS) and not opts.noList then press("a")
     elseif opts.confirm and (st == PICK or st == MTEK) then press("a")
@@ -181,6 +188,45 @@ do
     back("Def. closed"), H.call(function() point(seatOf(TERRA), 2) end),
     drive("Row", seat(TERRA), 0x00, function() return H.readByte(STATE) == ROW end, { side = "left", held = 30 }),
     check("defend", "Def. and Row after a change"), back("Row closed"))
+end
+
+-- Short
+do
+  local rec = 0x1600 + 37 * EDGAR
+  local function held(n)                                     -- R held for n frames
+    local k = 0
+    return H.driveUntil(function() k = k + 1; return k > n end, n + 10, { H.call(function() H.setPad({ r = true }) end) }, "R held")
+  end
+  add(H.call(function() hold = false end), H.loadState("build/states/kolts_cave.mss.lua"), H.waitFrames(10), H.call(function()
+      H.writeByte(0x1D4D, H.readByte(0x1D4D) | 0x80)
+      H.writeByte(rec + 7, 0x92)                            -- EDGARS
+    end), H.paceToEncounter("pipcopy", 0),
+    H.waitUntil(function() return H.battleActive() and H.readByte(0xEEFC) ~= 0 end, 3000, "the cave again, Short", 5),
+    H.call(function()
+      hold = true
+      H.assertEq(H.readByte(0x2F2E) ~= 0, true, "control: the fight is in Short")
+      H.assertEq(H.readByte(0x64D6), seatOf(EDGAR), "control: EDGAR's is the first row")
+      for s = 0, 2 do point(s, 3) end
+    end),
+    H.waitUntil(function() return H.readByte(MENU) ~= 0 and H.readByte(STATE) == COMMANDS end, 3000, "a command window", 1),
+    H.call(function() W.covered, W.box = true, true end),
+    H.driveUntil(function() return H.readByte(STATE) == DEF end, 600, { H.call(function() H.setPad({ r = true }) end) }, "Short's Def."), held(20),
+    H.call(function() point(0, 1); point(1, 5) end), held(20), H.call(function() point(0, 4); point(1, 2) end), held(20),
+    H.call(function()
+      H.assertEq(H.readByte(STATE), DEF, "control: the box is up still")
+      H.screenshot("pipcopy_short_Def")
+      H.setPad({})
+    end),
+    H.waitUntil(function() return H.readByte(STATE) == COMMANDS end, 600, "Def. closed, Short", 1), H.waitFrames(20),
+    H.call(function()
+      W.box = false
+      H.log(string.format("[pipcopy] short: %d rows of Def.'s box read, %d not whole%s", W.boxed, W.boxbad, W.boxlog and " (" .. W.boxlog .. ")" or ""))
+      H.assertEq(W.boxed >= 60, true, "control: the box was up, 60 rows or more")
+      H.assertEq(W.boxbad, 0, "RULE short: nothing is painted over Def.'s box")
+      H.assertEq(emu.readWord((0x7834) * 2, emu.memType.snesVideoRam) & 0xFF, 0x77, "RULE short: the first row's points are up to date once it closed")
+    end),
+    begin(), drive("TERRA's Cure window, Short", seat(TERRA), 0x02, function() W.covered = not picking(); return picking() end, { held = 40, short = true }),
+    check("short", "Cure after Def."), H.call(function() W.covered = false end))
 end
 
 -- the Tentacles, staged as battle_tentacles4 does.  (A battle message waits for the

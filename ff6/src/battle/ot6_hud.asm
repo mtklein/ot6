@@ -2330,6 +2330,10 @@ OT6_RUN_JOIN   = 8
         clr_a                   ; b = 0
         lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        lda     OT6_DEFBOX
+        beq     :+
+        jsr     Ot6PipDefGone   ; Short's Def. box closed?
+:
         ; the pulsing character, + 1: the open window's, with a boost pending
         ldx     #$0000
         lda     $7bca
@@ -2400,6 +2404,8 @@ OT6_RUN_JOIN   = 8
 :       txa
         asl
         tax
+        jsr     Ot6PipCovered
+        bcs     @synced
         lda     $01,s
         dec     a
         jsr     Ot6PipRowFace
@@ -2425,11 +2431,13 @@ OT6_RUN_JOIN   = 8
         sta     OT6_PK+14
         shorta0
         ldx     #$0000                  ; menu row * 2
-:       jsr     Ot6PipRow
-        inx
+:       jsr     Ot6PipCovered
+        bcs     :+
+        jsr     Ot6PipRow
+:       inx
         inx
         cpx     #$0008
-        bcc     :-
+        bcc     :--
 @synced:
         pla
         ; the party window's buffered copy of each row's boost cell.
@@ -2482,6 +2490,86 @@ OT6_ALLYBUF = $8d13 + 64
 :
         .endrepeat
         rts
+.endproc
+
+; [ Short's Def. box ]
+; With Config's Cmd. Set on Short, Def. is drawn over the first two name rows of
+; the ally list's map, its right border where their boost cells are.  While it is
+; up those two rows' words are 0, which every painter takes for "no cell here":
+; the flush, the buffers' writers, and the stage, which leaves them alone
+; (Ot6PipCovered).  The maps under the box are not on the screen meanwhile, and
+; the rows are staged anew the tick after it has closed.
+
+; jsl from Ot6DefTfr_c1 (btlgfx), as Ot6PipAllies_ext for the others: the box is
+; drawn and about to be sent.  a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipDef_ext
+        .a8
+        .i16
+        pha
+        lda     f:$7e2f2e
+@defshort:                      ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+              ; Window: the box is beside the names
+        lda     #$01
+        sta     f:$7e0000+OT6_DEFBOX
+        longa
+        lda     #$0000
+        sta     f:$7e0000+OT6_PIPROWW
+        sta     f:$7e0000+OT6_PIPROWW+2
+        shorta0
+:       pla
+        jml     Ot6PipAllies_ext
+.endproc
+
+; is this row under it?  x = menu row * 2 -> carry set = yes.  a8/i16, db = $7e.
+; clobbers a (b kept).
+.proc Ot6PipCovered
+        .a8
+        .i16
+        lda     OT6_DEFBOX
+        beq     @no
+        cpx     #$0004
+        bcs     @no
+        sec
+        rts
+@no:    clc
+        rts
+.endproc
+
+; each tick while the flag stands: the box is up, or opening or closing, in menu
+; states $25-$27 and in $01 (a window moving) between them.  a8/i16, db = $7e.
+; clobbers a (b = 0) and x.
+.proc Ot6PipDefGone
+        .a8
+        .i16
+        lda     $7bca
+        beq     @gone
+        lda     $7bc2
+        cmp     #$01
+        beq     @out
+        cmp     #$25
+        bcc     @gone
+        cmp     #$28
+        bcc     @out
+@gone:  stz     OT6_DEFBOX
+        lda     #$01
+        sta     OT6_PK_FORCE    ; every row is staged on this tick
+        ldx     #$0000
+:       lda     $64d6,x         ; a row whose character has left meanwhile: blank
+        cmp     #$ff
+        bne     :+
+        phx
+        longa
+        txa
+        asl
+        tax
+        lda     #$2100
+        sta     OT6_PIPROWW,x   ; (Ot6PipRow blanks it: neither 0 nor $21ff)
+        shorta0
+        plx
+:       inx
+        cpx     #$0002
+        bcc     :--
+@out:   rts
 .endproc
 
 ; [ a window of $7a00's is about to be sent: its boost cells ]
@@ -2982,13 +3070,18 @@ Ot6RestageRing:                 ; (the mutant listring's seam)
         pla
         jsr     Ot6PipFace      ; a = tile, b = attribute
         pha
+        lda     f:$7e0000+OT6_DEFBOX
+        beq     :+
+        cpx     #$0004
+        bcc     @held           ; under Short's Def. box
+:       lda     $01,s
         longa
         sta     f:$7e0000+OT6_PIPROWW,x
         shorta
         lda     f:Ot6CharBitTbl,x
         ora     f:$7e0000+OT6_PIPDIRTY
         sta     f:$7e0000+OT6_PIPDIRTY
-        lda     #$01
+@held:  lda     #$01
         sta     f:$7e0000+OT6_PIPLIVE
         tdc                     ; b = 0, as the text engine's 16-bit reads of
         pla                     ;   a expect (the old body left it so); a =

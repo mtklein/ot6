@@ -536,11 +536,13 @@ OT6_SHPEND           := $edcc
 ; OT6_LK_MAX, whose values are bytes a word apart, read and written as bytes).
 OT6_RT_SCROLL        := $edaa   ; 19 bytes
 OT6_RT_BG1           := $edbd   ; word
-OT6_RT_FREE          := $edbf   ; free
+OT6_RT_FREE          := $edbf
+OT6_DEFBOX           := $edbf   ; nonzero: Short's Def. box stands over the first
+                                ;   two name rows' boost cells (Ot6PipDef_ext)
 OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
 OT6_RT_DIR1          := OT6_PIPCELL
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
-.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
+.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_DEFBOX < OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is

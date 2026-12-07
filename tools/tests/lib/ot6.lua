@@ -6653,9 +6653,11 @@ end
 -- n[map] rows read (0-2), bad[map] rows that differ, log their first twelve (each
 -- with the frame, the menu's state, the row and the main list's word), and lost,
 -- rows whose name is not where the scroll says.  W.seen(map, row, word), if set,
--- is called for every row read.
+-- is called for every row read.  While W.box is true, Short's Def. box stands over
+-- the first two rows of $7a00: there its seven cells must have the pixels of the
+-- text it was drawn from (w7e5d77), and they are counted in W.boxed and W.boxbad.
 function M.pipCopyWatch()
-  local W, live = { n = { [0] = 0, 0, 0 }, bad = { [0] = 0, 0, 0 }, log = {}, lost = 0 }, 0
+  local W, live = { n = { [0] = 0, 0, 0 }, bad = { [0] = 0, 0, 0 }, log = {}, lost = 0, boxed = 0, boxbad = 0 }, 0
   local vr = emu.memType.snesVideoRam
   -- every lit pixel of the cell in its colour, and (open) the window's own colour,
   -- as the empty cell after the points has it on that line, through the rest
@@ -6694,9 +6696,18 @@ function M.pipCopyWatch()
       local x = 160 - h
       if whole and x >= 48 and x <= 240 then
         local map, r = row >> 3, (row & 7) >> 1
+        if map == 2 and r < 2 and W.box then
+          local bad
+          for c = 0, 6 do
+            local w2 = M.readWord(0x5D77 + 14 * ((row & 7) + 1) + 2 * c)
+            if not same(buf, w, x - 48 + 8 * c, 152 + L + 6, w2) then bad = bad or string.format("cell %d is not %04X", c, w2) end
+          end
+          W.boxed = W.boxed + 1
+          if bad then W.boxbad = W.boxbad + 1; W.boxlog = W.boxlog or string.format("f%d state %02X row %d: %s", M.frame, M.readByte(0x7BC2), r, bad) end
+        end
         local word = emu.readWord((0x7834 + 64 * r) * 2, vr)
         local name = emu.readWord((0x7800 + 32 * row + 14) * 2, vr)
-        if M.readByte(0x64D6 + r) ~= 0xFF and name & 0xFF >= 0x80 and name & 0xFF ~= 0xFF then
+        if not (map == 2 and W.box) and not W.covered and M.readByte(0x64D6 + r) ~= 0xFF and name & 0xFF >= 0x80 and name & 0xFF ~= 0xFF then
           local y = 152 + L + 6
           local ok = true
           for _, p in ipairs(M.hudTemplate(name)) do
