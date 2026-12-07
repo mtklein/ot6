@@ -111,7 +111,7 @@ not follow.
 | Level-ups restore HP/MP; half as many random battles, double Exp./GP | $0271 | hall |
 | Shields, half damage while shielded, breaking (can't act, ×2 damage on the hits after the breaking one), recovery | $0267 | middle (106) |
 | The yellow ! (a boss's announced move, cancelled by a break); the slow and stop marks | $0266 | middle (106) |
-| Weaknesses: '?' cells, the codex (remembered for every enemy of that kind), elements and weapon types, the Magic list's element icons and the weapon icons, the six types by name | $0264 | middle (106) |
+| Weaknesses: '?' cells, the codex (remembered for every enemy of that kind), elements and weapon types, the weapon icons, the six types by name | $0264 | middle (106) |
 | Boost Points: 1 at the start, +1 a turn (shown at the next turn), cap 5; R adds (up to 3; arrows until the action starts), L takes back; no point on a boosted turn | $026D | left (105) |
 | What a boost buys: Fight's extra hits (free; twice as many with two weapons); ×2/×4/×8 damage on other skills, Dance included; MP ×2.5 a point, capped at 99 and never below the unboosted price; a status spell's reach, one more target a point at its MP again | $0270 | left (105) |
 | Stronger spells: Fire → Fire 2 → Fire 3 and the other families, at the cast spell's MP; the Magic list previews | $026E | left (105) |
@@ -201,11 +201,11 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> In battle, the Magic list shows a spell's element as an icon. A weapon's icon shows its type.
+> The six weapon types are Sword, Spear, Dagger, Curved, Ranged and Blunt.
 >
 > *(next box)*
 >
-> The six weapon types are Sword, Spear, Dagger, Katana, Ranged and Blunt. Fight uses your weapon's type.
+> A weapon's icon shows its type. Fight uses your weapon's type.
 
 **$026D — Boost Points and the R/L Buttons (left room):**
 
@@ -336,8 +336,8 @@ Every claim was checked against the code (2026-09-28):
   command show as arrows until the action starts.
 - Weaknesses: '?' until chipped, then the element or class icon; the
   reveal is written to the save's codex at once and pre-revealed in later
-  battles (`ot6_codex.asm`, `ot6_break.asm`). Magic-list element icons:
-  `Ot6AbilityPad_ext`. Weapon types: `Ot6WeapClassTbl`
+  battles (`ot6_codex.asm`, `ot6_break.asm`). The battle Magic list keeps
+  FF6's dots; it shows no element icon. Weapon types: `Ot6WeapClassTbl`
   ([weapon-classes.md](weapon-classes.md)); the six-type pages are
   checked line by line in "The six weapon types", below.
 - Boost Points: open at 1 (`Ot6InitBP`), +1 at the end of an unboosted
