@@ -367,9 +367,12 @@ Ot6PainterPageDraw:
 
 ; ---- one row's name.  in: $e5 = Ot6PaintName index, $e6 = row, X = col ----
 Ot6PainterDrawName:
+        ldy     #10
+        sty     $eb                     ; the record: ten tiles
         ldy     #near Ot6PaintName
-; in: Y = a table of ten-tile names in Ot6PaintName's bank (Celes's page
-; draws Ot6RuneName through this), $e5 = the record, $e6 = row, X = col
+; in: Y = a table of names in Ot6PaintName's bank, $eb = its records' tiles
+; (a word; Celes's page draws Ot6RuneName's twelve through this), $e5 = the
+; record, $e6 = row, X = col
 Ot6KitDrawName:
         sty     $ef
         lda     $e6
@@ -378,12 +381,10 @@ Ot6KitDrawName:
         txa
         sta     $7e9e89                 ; DrawPosTextBuf position header
         shorta
-        ldy     #10                     ; the record
-        sty     $eb
         lda     #^Ot6PaintName
         sta     $f1
         lda     $e5
-        jsr     LoadArrayItem           ; write the 10-tile name into $7e9e8b
+        jsr     LoadArrayItem           ; write the name into $7e9e8b
         jmp     DrawPosTextBuf
 
 ; ---- the help window: the line of the row under the cursor (#549) ----

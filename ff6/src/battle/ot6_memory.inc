@@ -514,19 +514,39 @@ OT6_NOACTION         := $eda9
 OT6_SHHAVE           := $edc0   ; 6 bytes
 OT6_SHWANT           := $edc6   ; 6 bytes
 OT6_SHPEND           := $edcc
-; #573: a monster line's six cells (five, then the lead cell) as
-; Ot6BgHudLine builds them, copied into the line whole at the build's end
-OT6_HUDSTAGE         := $edaa   ; 12 bytes
+; #590, the shield lines while an attack plays (ot6_raster.asm): its state, in
+; what was the hud builder's stage until v0.58 and the free bytes after it, and
+; its tables, after the wide lines.
+;   _SCROLL  each line's row's bg3 scroll, h then v, as hdma #2 takes them: six
+;            of four bytes, three apart (the next one's h, 0, is this one's v's
+;            high byte)
+;   _BG1     the bg1 picture sent, as its rows' place in Ot6Bg1Rows + 1 (main
+;            loop; the nmi clears it with bg3 at rest)
+;   _NEW     the same for bg3, as the main loop sends it; _PIC as the map has it
+;            (nmi)
+;   _DIR3, _DIR1  where the attack's graphics are in Ot6Bg3Dir, Ot6Bg1Dir, + 1
+;   _ON      hdma reads our tables (nmi)
+;   _STATE   0 to be laid out, 1 the lines' map being filled, 2 ready, 3 no
+;            line stands
+;   _ROWS    the field rows with a line, 0-6; _SHOWN those that are shown as
+;            the line's, bit by number, and bit 7 clear while none is (nmi)
+;   _COPY    jobs on the lines' map (Ot6RasterCopy)
+;   _W34     bg3's window as the battle's graphics code last set it ($2124)
+; The bytes are in the odd bytes of two of the builder's keys (OT6_LK_ELEM and
+; OT6_LK_MAX, whose values are bytes a word apart, read and written as bytes).
+OT6_RT_SCROLL        := $edaa   ; 19 bytes
+OT6_RT_BG1           := $edbd   ; word
+OT6_RT_FREE          := $edbf   ; free
+OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
+OT6_RT_DIR1          := OT6_PIPCELL
+.assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
+.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
-; behind the command windows, whose top border is screen row 151), and how
-; far apart two lines' anchors stand on one row (six cells and the mark cell)
+; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is
 ; rows 1-4 and a line draws over it
 OT6_FIELD_TOP        := 5
 OT6_FIELD_ROWS       := 19
-OT6_LINE_GAP         := 7
-.assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
-.assert OT6_HUDSTAGE + 12 <= OT6_SHHAVE, error, "the hud stage must end before the shield-tile state"
 .assert OT6_SHHAVE >= OT6_NOACTION + 1, error, "shield-tile state must not collide with the dance tier or the no-action flag"
 .assert OT6_SHWANT = OT6_SHHAVE + 6, error, "shield-tile want must follow have without overlap"
 .assert OT6_SHPEND = OT6_SHWANT + 6, error, "shield-tile pending mask must follow want without overlap"
@@ -878,21 +898,33 @@ OT6_RUNEADD          := $ef1f
 ; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
 ; tick compares the state the display is made from with the copies here and
 ; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
-; writes these.  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; writes these (the raster's bytes between them apart).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
 ; The range $ef20-$f11f is the rest of the free range named above.
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
                                         ;   drawn ^ $ff, revealed elements
 OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
 OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
+                                        ;   what the body absorbs and
                                         ;   OT6_WEAKLATE (even bytes)
 OT6_LK_MAX           := OT6_LK+36       ; the full gauge (even bytes)
+OT6_RT_ON            := OT6_LK_ELEM+1           ; #590, above
+OT6_RT_STATE         := OT6_LK_ELEM+3
+OT6_RT_ROWS          := OT6_LK_ELEM+5
+OT6_RT_SHOWN         := OT6_LK_ELEM+7
+OT6_RT_COPY          := OT6_LK_ELEM+9
+OT6_RT_W34           := OT6_LK_ELEM+11
+OT6_LK_BG            := OT6_LK_MAX+1            ; #589: the battle background
+OT6_CLOUDS           := OT6_LK_MAX+3            ;   the lines were drawn for, and
+                                                ;   whether it has clouds there
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
                                         ;   _UNDERPAINT
-OT6_LK_PLACE         := OT6_LK+63       ; nonzero: the lines' rows are to be
-                                        ;   searched on the next quiet tick
+OT6_LK_PLACE         := OT6_LK+63       ; bit 0: the lines' rows are to be
+                                        ;   searched on the next quiet tick;
+                                        ;   bit 1: a line grew (#572), and that
+                                        ;   alone need not wait for one
 OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
 OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
 OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage
@@ -934,5 +966,77 @@ OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
 OT6_BOXHIDE          := OT6_BGMODE+4
 OT6_BOXMAIN          := OT6_BGMODE+5
 .assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
+; A line with more than four weaknesses (#572).  A monster's line is its lead
+; cell, its count and a cell a weakness; OT6_SHADOW and OT6_HUDLEAD hold the
+; first six cells, all that most lines have.  A longer ("wide") line also
+; stands in OT6_WIDECELLS whole, lead first, and the flush sends it from there
+; by dma.  The most a body can show is OT6_WEAK_MAX: three weapon types and,
+; once Debilitators have added every element, all eight
+; (tools/check_hud_rows.py).  Widths are in bytes of map, two a cell.
+; InitBP clears the block.
+OT6_WEAK_MAX         = 11
+OT6_LINE_MIN         = 12                       ; six cells
+OT6_LINE_MAX         = (2 + OT6_WEAK_MAX) * 2   ; thirteen
+OT6_WIDEBLOCK        := OT6_BOXMAIN+1
+; a line's width as last built, 12-26: words by slot offset.  Main loop only
+OT6_LINEW            := OT6_WIDEBLOCK+0
+; what a wide line has in the map at the flush's "prev" address, so that a
+; line that moves or ends is blanked whole (0: a line of six cells, or none):
+; words by slot offset.  Written by the NMI, read by the main loop too
+OT6_WPREV            := OT6_WIDEBLOCK+12
+OT6_WIDEANY          := OT6_WIDEBLOCK+24        ; word: nonzero once a wide
+                                                ;   line has been placed
+; word: the flush has written this veil's fill over the lines.  NMI only
+OT6_VEILED           := OT6_WIDEBLOCK+26
+; the builder's stage (#573): a line's cells as Ot6BgHudLine builds them (the
+; count, the weaknesses, then the lead cell), copied into the line whole at
+; the build's end; then the row search's scratch.  Main loop only
+OT6_HUDSTAGE         := OT6_WIDEBLOCK+28        ; 26 bytes
+OT6_HUDSTAGE_LEAD    := OT6_HUDSTAGE+2+2*OT6_WEAK_MAX
+; six records of 28 bytes, a slot's at twice its shadow line's offset: the
+; thirteen cells, then OT6_WIDE, the width the flush draws the line at by dma
+; (0: it draws the six cells of the shadow).  Written by the main loop, the
+; width after the line's place; read by the NMI (the flush, the numeral's lift)
+OT6_WIDECELLS        := OT6_HUDSTAGE+OT6_LINE_MAX
+OT6_WIDE             := OT6_WIDECELLS+OT6_LINE_MAX
+OT6_WIDE_STRIDE      = OT6_LINE_MAX+2
+.assert OT6_WIDE_STRIDE = 2 * 14, error, "a wide line's record is at twice its shadow line's offset"
+OT6_WIDEBLOCK_SIZE   = 28 + OT6_LINE_MAX + 6 * OT6_WIDE_STRIDE
+; #590: the three hdma tables (six rows and the battlefield around them are
+; thirteen spans at most, then the windows' and the end byte), each row with a
+; line (its number from OT6_FIELD_TOP in the high nibble, its span's in the
+; low), and what the lines' rows read ($2105-$2108, $2109-$210c).  They end
+; before OT6_GILLINE
+OT6_RT_TABLE         = 13*3+3+1
+OT6_RT2              := OT6_WIDEBLOCK+OT6_WIDEBLOCK_SIZE
+OT6_RT3              := OT6_RT2+OT6_RT_TABLE
+OT6_RT6              := OT6_RT3+OT6_RT_TABLE
+OT6_RT_ROW           := OT6_RT6+OT6_RT_TABLE    ; 6 bytes
+OT6_RT_MODE          := OT6_RT_ROW+6            ; 4 bytes
+OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
+OT6_RT_NEW           := OT6_RT_SC+4             ; word
+OT6_RT_PIC           := OT6_RT_NEW+2            ; word
+; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
+; price line for Coin Toss, then Hired Help, seven words each, made as the row
+; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
+; (Ot6NeedLine).
+; L and R (Ot6Boost): OT6_RHELD and OT6_LHELD, the frames each has been down
+; (written by the nmi alone, Ot6LrFrames).  OT6_LRPAIR: 1 one went down alone
+; and is down still, 2 the other joined it (the nmi clears it at a let-go),
+; else 0, and then the three after it mean nothing: OT6_LRBACK the points a
+; run goes back to, OT6_LRLEFT what the last press left, OT6_LRWHO the
+; character (entity offset).  OT6_LRSHUT (a word, the high byte 0): no window
+; was open at the loop's last read.  InitBP sets all but the last press's two.
+OT6_GILLINE_LEN      = 14
+OT6_GILLINE          := $f0fa   ; 28 bytes
+OT6_RHELD            := OT6_GILLINE+2*OT6_GILLINE_LEN
+OT6_LHELD            := OT6_RHELD+1
+OT6_LRPAIR           := OT6_RHELD+2
+OT6_LRBACK           := OT6_RHELD+3
+OT6_LRLEFT           := OT6_RHELD+4
+OT6_LRWHO            := OT6_RHELD+5
+OT6_LRSHUT           := OT6_RHELD+6
+.assert OT6_GILLINE >= OT6_RT_PIC + 2, error, "the raster's tables run into the gil lines"
+.assert OT6_LRSHUT + 2 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

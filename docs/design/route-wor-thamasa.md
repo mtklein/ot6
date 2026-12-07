@@ -320,7 +320,9 @@ Lullaby, Battle, Doom Kiss (Condemned), and her counter to any hit is
 Phantasm. On a battle variable she hides and the demon (`$148`) shows. The
 demon casts Bolt 3 and Bolt 2 (Runic-able), Flash Rain (ice/water) below
 15,360 HP, counters every hit with Bolt 2, and after five hits, or a
-40-tick timer, the goddess returns. Killing the demon ends the fight
+40-tick timer, the goddess returns (measured: `battle_chadarnook`'s counted
+case. The test is "at least 4", but each counter reads it before its own
+hit is added, so the fifth hit is the one that finds 4). Killing the demon ends the fight
 (`boss_death`).
 
 - **Kit.** Hit the demon only: fire (TERRA, CYAN's Ifrit) and Pearl

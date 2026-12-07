@@ -1142,4 +1142,6 @@ add({
   end)(),
 })
 
-H.run({ maxFrames = 300000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 300000 }, steps)

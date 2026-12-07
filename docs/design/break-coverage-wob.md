@@ -320,7 +320,7 @@ meets the same three with its own hands.
 
 Three squads: TERRA, EDGAR and CELES (blades: sword; pike: spear;
 AutoCrossbow: ranged; Fire, Ice), CYAN and SABIN (katana: katana; fists:
-blunt; AuraBolt), LOCKE and GAU (knife and fangs: dagger). Battle 22 is Trooper ×4,
+blunt; AuraBolt), LOCKE and GAU (knife: dagger; bare hands: blunt). Battle 22 is Trooper ×4,
 or one time in four Bounty Man and two Troopers. Battle 23 is Fidor and a
 Trooper, or one time in four a HeavyArmor and two Troopers. In every draw of
 the v0.45 lab, party 1's descent fought Fidor's formation three times
@@ -343,10 +343,12 @@ its fights are shorter: 1900 frames on average, against 2077 on main and
 2292 on the draft (`narshe-base.txt`, `narshe-after-pb.txt`,
 `narshe-after-sp.txt`, `summary.txt`).
 
-A squad that marches bare-handed (SABIN and GAU, if the player gives them
-no blade or spear) still holds a key against Fidor, Bounty Man and the
-Troopers: GAU's fangs are a Dagger. SABIN's fists key none of them. Under
-the four classes that squad held no key (fists were bludgeon).
+A squad that marches bare-handed (SABIN and GAU, if SABIN has no claw)
+holds no key against Fidor, the Bounty Man or the Troopers: fists are Blunt,
+GAU's too since v0.57 (#581; from v0.51 to v0.56 his fangs were a Dagger and
+keyed all three). A Mithril Claw (Mobliz's or Narshe's shop) gives the squad
+its key, and a GAU who knows the Were-Rat has Poison for the Troopers.
+[bosses-wob.md](bosses-wob.md) block 10 lists every squad.
 
 ## 16. The banquet's sparring troopers (battle 30)
 

@@ -262,7 +262,8 @@ local function scene()
 end
 
 -- The cap: three cases of about 12,000 frames each and the held case's about 15,000, so 120,000 is about 2x.
-H.run({ maxFrames = 200000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 200000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

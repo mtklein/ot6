@@ -107,7 +107,8 @@ local function armCount(tag, fEnd)
 end
 
 -- The cap: three cases of about 9,000 frames each, so 60,000 is about 2x.
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

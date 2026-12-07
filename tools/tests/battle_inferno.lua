@@ -206,7 +206,8 @@ local function cell(addr, change)
 end
 
 -- The cap: 14 keys ended at 15,558 to 21,845 frames (build/attempts/wt/v058-bosses2/inferno2/suite/); 60,000 is under 3x.
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control on the factory's save point", 1),
   H.absorbSafeArms(nil, { INFERNO, STRIKER, ROUGH }, { tag = "arms for Inferno" }),

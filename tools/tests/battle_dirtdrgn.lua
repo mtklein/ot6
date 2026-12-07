@@ -97,7 +97,8 @@ end
 
 local S = {}
 -- The cap: 15 keys ended at 21,505 to 24,123 frames (build/attempts/wt/v058-bosses/dirt/suite/); 60,000 is 2.5x.
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control at the catwalk's switch", 1),
   H.lazy(function()

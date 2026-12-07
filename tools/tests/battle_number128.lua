@@ -105,7 +105,8 @@ end
 
 -- The cap: the ride to him is about 26,000 frames (gen_n128) and three cases of about 10,000 each follow, so
 -- 120,000 is about 2x.
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

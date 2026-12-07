@@ -192,11 +192,24 @@
         bra     :-
 :       lda     $4005,y
         cmp     #$ff
-        beq     :+
-        lda     $575c
-        bra     :++
-:       lda     #$00            ; an empty row
-:       sta     f:$7e0000+OT6_LISTPRICE,x
+        beq     @empty
+        lda     $6168
+        cmp     #$04            ; Setzer's table: Coin Toss and Hired Help are
+        bne     @mp             ;   paid in gil, and the side window says so
+        lda     $4005,y         ;   (Ot6NeedLine)
+        cmp     #OT6_SETZER_COIN
+        beq     @gil
+        cmp     #OT6_SETZER_HIRE
+        bne     @mp
+@gil:
+@gilmark:                       ; (mutant_rom.py's seam: the mark)
+        clc
+        adc     #OT6_NEED_COIN - OT6_SETZER_COIN
+        bra     @keep
+@mp:    lda     $575c
+        bra     @keep
+@empty: lda     #$00            ; an empty row
+@keep:  sta     f:$7e0000+OT6_LISTPRICE,x
         phy
         ldy     $62ca
         jsl     Ot6KitNeeded    ; the cursor's row: the side window now

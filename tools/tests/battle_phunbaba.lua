@@ -17,14 +17,13 @@
 -- plays from a snapshot at the battle's open.  The party's own blows are Fights aimed at him by the members whose
 -- hands chip nothing on his row (no class key of his, no poison: read from the ROM and the party's kit), so that only
 -- a case's own staged break breaks him; the others Defend.
---   landed    nothing staged and nothing held: the Fights bring him under 20,480; his next turn says the line, the
+--   landed    (DECLARED: his gauge held at its maximum, against a member's counter) the Fights bring him under 20,480; his next turn says the line, the
 --             lit-fuse mark stands and the lit bit is set; the party Defends, and his next turn brings the two
 --             BabaBreaths (his turn's, not a counter's) and the battle's end; then the story plays on (the route's
 --             tactical driver) into TERRA's fight, which opens with the two the breaths left and TERRA, and is won.
---             The breath's effect: the two members it took, absent from TERRA's fight.  (Three tries from the open,
---             each with one more round of Defends before the Fights: a member's counter can break him in the fuse on
---             a draw, which denies the breath -- then the next try.)
---   broken    (DECLARED: his gauge to 1 with every class at the line, the party's HP held at 9,999) a break in the
+--             The breath's effect: the two members it took, absent from TERRA's fight.
+--   broken    (DECLARED: his gauge to 1 with every class at the line, his next turn held until the Fight lands, the
+--             party's HP held at 9,999) a break in the
 --             fuse: the cancel fires, battle switch 1 clear, battle switch 0 set (denied), the mark goes; his turns
 --             after he recovers say no line and bring no breath; his HP then staged to 15,500 (DECLARED) and an aimed
 --             Fight crosses the line: the battle ends with no BabaBreath, and the story plays on into TERRA's fight,
@@ -38,8 +37,8 @@
 --   heal      (DECLARED: at the line his HP staged to 25,000, above the band, the heal his bolt-absorbing would give)
 --             his next turn brings the breath anyway.
 -- DECLARED SYNTHETIC SETUP (tools/state_write_waivers.txt): the gauge and HP stagings above, through the suite's two
--- writers, and each standing member's HP held at 9,999 in the staged cases (none in landed).  A mechanism test, not
--- play (the landed case writes nothing).
+-- writers, his turn held in the broken case, and each standing member's HP held at 9,999 in the staged cases (none in
+-- landed, which holds his gauge alone).  A mechanism test, not play.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor1/mutants*/): fuse_never (Ot6FuseCancel+3=80) is red
 -- at "broken: the break while lit cancels it"; phun_no_hold (his row's flags 0: no denial) at "broken: battle switch 0
 -- is set"; phun_cross_ends (his crossing block's denial test -> always) at "burst: the crossing blow ends nothing";
@@ -64,6 +63,17 @@ local W = H.fuseWatch(PHUN, WRITE)
 local D = H.monsterDlgReads()
 local S = {}
 local C = {}
+-- (DECLARED, #569: T holds his next turn from the staged gauge until the breaking Fight lands, M.turnHold; keepGauge
+-- holds his gauge at its maximum, so that a member's counter does not break him in the landed case's fuse.  Each was a
+-- race the draw decided, played again from the open up to three times)
+local T = H.turnHold(WRITE)
+local keepGauge = false
+emu.addEventCallback(function()
+  local e = keepGauge and H.battleLoadStarted() and W.ent()
+  if e and H.readByte(0x3E88 + e) == 0 and H.readByte(0x3E38 + e) ~= H.readByte(0x3E39 + e) then
+    WRITE.byte(0x3E38 + e, H.readByte(0x3E39 + e))
+  end
+end, emu.eventType.endFrame)
 local function say(s) H.log(string.format("[phunbaba] f%d %s: %s", H.frame, C.name or "-", s)) end
 local function up() return H.battleLoadStarted() end
 local function hp() local e = W.ent(); return e and H.readWord(0x3BF4 + e) or -1 end
@@ -204,6 +214,7 @@ local function open(name, pinParty)
     H.cond(function() return S.req == nil end, { H.fuseSnap(S), H.waitFrames(1) }, { H.fuseRestore(S, name) }),
     H.call(function()
       C = { name = name }
+      T.ent, keepGauge = nil, false
       W.reset(); W.on = true
       W.pin = pinParty and { party = true } or nil
       say("from the battle's open: " .. W.cellsLine(W.cells()))
@@ -272,33 +283,14 @@ local function breathNext(what)
   })
 end
 
-local function landedTry(k)
-  return H.cond(function() return C.landed == nil end, {
-    open("landed", false),
-    H.call(function()
-      C.try, C.from, C.t0 = k, 1, H.frame
-      say(string.format("try %d: %d frames of Defends first", k, 360 * (k - 1)))
-    end),
-    defendUntil(function() return H.frame >= C.t0 + 360 * (k - 1) end, 360 * k),
-    toLine("landed"),
-    H.call(function() C.snuffAt = #W.snuffs end),
-    defendUntil(function() return #breaths(C.li) >= 2 or denied() end, 12000),
-    H.cond(function() return denied() and #breaths(C.li) == 0 end, {
-      H.call(function() say(string.format("try %d: a break of the party's own play in the fuse denied the breath; "
-        .. "the next try", k)) end),
-    }, {
-      breathNext("landed"),
-      H.call(function() C.landed = true end),
-    }),
-  }, {})
-end
 local landed = H.seqStep({
-  H.call(function() C = {}; C.landed = nil end),
-  landedTry(1),
-  H.cond(function() return C.landed == nil end, { landedTry(2) }, {}),
-  H.cond(function() return C.landed == nil end, { landedTry(3) }, {}),
+  open("landed", false),
+  H.call(function() C.from, keepGauge = 1, true end),
+  toLine("landed"),
+  H.call(function() C.snuffAt = #W.snuffs end),
+  breathNext("landed"),
   H.call(function()
-    H.assertEq(C.landed, true, "landed: the two BabaBreaths came on his turn after the line, in one of three tries")
+    keepGauge = false
     local nRead = 0
     for _, r in ipairs(D.ptrReads) do if r.f >= C.lc.f and r.id == LINE then nRead = nRead + 1 end end
     local at, want = D.textAt(C.lc.f), D.tableAt(LINE)
@@ -319,23 +311,14 @@ local function breakInFuse()
       C.row = H.readByte(0x3E9C + e)
       WRITE.byte(0x3E9C + e, 0x3F)
       WRITE.byte(0x3E38 + e, 1)     -- (DECLARED: his gauge to 1, every class a key, for the breaking Fight)
-      say("the gauge staged to 1, every class a key")
+      T.ent = e
+      say("the gauge staged to 1, every class a key; his next turn waits for the Fight")
     end),
     aimedFight(function() return markOn() end, 6000),
     H.waitFrames(2),
-    -- (his turn can come before the aimed Fight lands: the breath then ends the battle, the race lost, not the
-    -- mechanism; the case is played again from its open, its Defends first a little longer, three times at most.
-    -- wt/v053-whelk-vanilla's replay drew one: the Fight confirmed at f31754, his turn at f31802, the two BabaBreaths,
-    -- build/attempts/wt/v053-whelk-vanilla/replay1/red/battle_phunbaba-red.log)
-    H.cond(function() return not up() and #W.breaks == C.nBreaks and #breaths(C.li) >= 1 end, {
-      H.call(function()
-        say(string.format("try %d: his turn came before the aimed Fight landed, and the breath ended the battle "
-          .. "(%d breath(s)); the next try", C.try or 1, #breaths(C.li)))
-        C.lost = true
-      end),
-    }, { H.seqStep({
     H.call(function()
       WRITE.byte(0x3E9C + W.ent(), C.row)   -- (his own row back: the quiet Fights after chip nothing again)
+      T.ent = nil
       H.assertEq(#W.breaks > C.nBreaks, true, C.name .. ": the aimed Fight took his last shield")
       C.brk = W.breaks[#W.breaks]
       say(string.format("broken at his HP %d: %d cancel(s); battle switches $%02X", hp(), #W.snuffs,
@@ -346,7 +329,6 @@ local function breakInFuse()
     end),
     defendUntil(function() return not W.litBit() and not markOn() end, 900),
     H.call(function() H.assertEq(markOn(), false, C.name .. ": the mark is gone after the breaking hit") end),
-    }) }),
   })
 end
 -- his turns after he recovers: n of them, no line and no breath
@@ -379,25 +361,10 @@ local function crossNoBreath(what)
   })
 end
 
-local function brokenTry(k)
-  return H.cond(function() return k == 1 or C.lost end, {
-    open("broken", true),
-    H.call(function()
-      C.try, C.t0 = k, H.frame
-      say(string.format("try %d: %d frames of Defends first", k, 360 * (k - 1)))
-    end),
-    defendUntil(function() return H.frame >= C.t0 + 360 * (k - 1) end, 360 * k),
-    toLine("to be broken"),
-    breakInFuse(),
-  }, {})
-end
 local broken = H.seqStep({
-  brokenTry(1),
-  brokenTry(2),
-  brokenTry(3),
-  H.call(function()
-    H.assertEq(C.lost == nil, true, "broken: the aimed Fight landed in the fuse before his turn, in one of three tries")
-  end),
+  open("broken", true),
+  toLine("to be broken"),
+  breakInFuse(),
   quietTurns(3, "broken"),
   crossNoBreath("broken"),
   onToTerra("broken", 4, nil),

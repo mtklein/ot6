@@ -49,7 +49,7 @@ local function cell(x, y) return H.readByte(BG1A + x * 2 + y * 64) end
 local function attr(x, y) return H.readByte(BG1A + x * 2 + y * 64 + 1) end
 local ZERO_CHAR, PAD = 0xb4, 0xff
 local MP_SUFFIX = { 0xff, 0x8c, 0x8f }  -- " MP"
-local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 10
+local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 12
 local TEXT_DEFAULT, TEXT_BLUE = 0x20, 0x2c   -- BG1_TEXT_COLOR
 
 local MAGIC_PROP = H.sym("MagicProp") & 0x3FFFFF

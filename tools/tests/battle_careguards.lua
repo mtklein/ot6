@@ -144,7 +144,9 @@ local function run(name, opts, stage)
   })
 end
 
-H.run({ maxFrames = 80000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 80000 }, {
   -- A. muddled after the plan
   run("A", { tactical = true, boost = true, items = true, runic = true }),
   H.call(function()

@@ -106,4 +106,6 @@ steps[#steps + 1] = H.call(function()
   H.log("[cleave] PASS: Cleave learned at the farewell, on the 3-BP row beside his top two")
 end)
 
-H.run({ maxFrames = 120000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, steps)

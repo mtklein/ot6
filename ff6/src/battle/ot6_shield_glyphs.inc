@@ -310,3 +310,36 @@ Ot6ShieldGlyphs:
 ; broken
         .byte   $f0,$70,$cf,$6e,$c3,$76,$c3,$6e
         .byte   $63,$36,$26,$0c,$14,$00,$08,$00
+
+; #589: the weakness icons over clouds, and Ice's and Water's signs in a window
+Ot6PlateGlyphs:
+; type 0, edged
+        .byte   $b0,$c0,$98,$e0,$cf,$70,$e7,$3a
+        .byte   $73,$1d,$3b,$0e,$3f,$16,$3f,$09
+; type 1, edged
+        .byte   $00,$00,$78,$00,$6c,$30,$76,$18
+        .byte   $3b,$0c,$1d,$02,$08,$07,$0c,$03
+; type 2, edged
+        .byte   $f8,$70,$fc,$f0,$fc,$d8,$fe,$58
+        .byte   $f3,$0c,$19,$06,$0c,$03,$07,$00
+; type 3, edged
+        .byte   $9f,$e2,$dd,$66,$f9,$3e,$ff,$28
+        .byte   $3e,$f8,$77,$cc,$f3,$8e,$df,$00
+; type 4, edged
+        .byte   $07,$01,$0d,$03,$1b,$06,$f7,$0c
+        .byte   $ee,$58,$fc,$20,$b8,$50,$f8,$80
+; type 5, edged
+        .byte   $b0,$c0,$7c,$e0,$dc,$68,$fc,$10
+        .byte   $76,$28,$73,$0c,$19,$06,$0c,$03
+; wind, edged
+        .byte   $fe,$00,$fa,$7c,$fe,$04,$fa,$fc
+        .byte   $fe,$00,$fc,$78,$fc,$00,$00,$00
+; any weapon, edged
+        .byte   $6c,$10,$d6,$38,$bb,$7c,$7d,$fe
+        .byte   $bb,$7c,$d6,$38,$6c,$10,$38,$00
+; Ice's sign
+        .byte   $00,$10,$10,$38,$38,$7c,$7c,$fe
+        .byte   $3a,$7c,$14,$38,$08,$10,$08,$00
+; Water's sign
+        .byte   $00,$30,$30,$7a,$42,$f7,$42,$ef
+        .byte   $25,$7e,$3d,$7e,$02,$3c,$1e,$00

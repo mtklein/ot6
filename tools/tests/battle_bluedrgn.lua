@@ -184,7 +184,8 @@ end
 local AW = nil
 
 -- The cap: 22 runs on 13 keys ended at 29,195 to 33,262 frames (build/attempts/wt/v058-bosses2/blue/suite/); 90,000 is 2.7x.
-H.run({ maxFrames = 90000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control on the queen's floor", 1),
   H.call(function() H.assertEq(H.mapId() & 0x1FF, MAP_AQUEEN, "the party stands on the queen's floor") end),

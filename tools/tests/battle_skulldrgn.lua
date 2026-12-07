@@ -115,7 +115,8 @@ local function won(name)
 end
 
 -- The cap: 14 keys ended at 12,058 to 14,010 frames (build/attempts/wt/v058-bosses2/skull/suite/); 45,000 is about 3x.
-H.run({ maxFrames = 45000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 45000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control below the Skull Dragon", 1),
   H.switchParty(1),

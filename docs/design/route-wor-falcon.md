@@ -799,8 +799,10 @@ Dagger, Blunt, Ranged · **Absorbs:** ice.
   SETZER Ranged with every weapon he has (before the re-cut, `design_keys.txt`:
   `SETZER (Cards): today Dullahan:n | designed Dullahan:n`).
 - **Telegraph (proposed):** Absolute 0. Vanilla's own fuse is the hit
-  counter (nine hits, then the ice combo); the contract's one telegraph
-  would make Absolute 0 a charged move a break cancels.
+  counter (eight hits, then the ice combo: `if_battle_var_greater` is "at
+  least"); the contract's one telegraph makes Absolute 0 a charged move a
+  break cancels, announced on his first turn with eight counted (measured:
+  `battle_dullahan`).
 - **Break story:** CELES on Runic through the ice rotation (BP from his
   own spells), the rest chipping on fire, Blunt and Ranged; spend the break
   on the fuse; Shell on the party for L? Pearl and Absolute 0.

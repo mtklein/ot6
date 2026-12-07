@@ -429,6 +429,7 @@ H.run({ maxFrames = 250000 }, {
   mogMenu("mog's command window (input-driven phases)"),
   openDance("the dance list opens"),
   H.waitFrames(20),
+  H.mpLineBack("MOG's list on his real pool"),
   H.call(function()
     costs = {}
     local w = findInMap(danceNameSeq(danceId))

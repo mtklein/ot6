@@ -92,7 +92,9 @@ local L = {
 local W = { open = false, closed = false, swings = 0, hits = 0,
             hand = { [0] = 0, [1] = 0 }, bank = nil, spent = 0 }
 
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.loadState(ENTRY),
   H.waitFrames(30),
 

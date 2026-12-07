@@ -59,10 +59,11 @@
 -- mechanism test, not play (the landed case writes nothing).
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor1/mutants*/): fuse_never (Ot6FuseCancel+3=80) is red
 -- at "broken: the break during the fuse cancels it"; tent_no_release (every Tentacle row's RELEASE flag off) at
--- "release: the member's seize attacker is cleared"; claim_never (Ot6SeizeCond's claim store skipped) at "one seat: no
--- two standing bodies claim one seat"; claim_dead (the claim test counts a dead body's claim) at "dies: another body
--- claims the seat"; fell_never (Ot6SeizeFell keeps every claim) at "fell: the fuse is snuffed"; holdable_dead (the
--- holdable test skips the status test) at "the claim tests: every answer is the rule's".
+-- "release: the member's seize attacker is cleared"; tentshare (Ot6SeizeCond looks at no other body: both may
+-- claim the seat) at "RULE one-claim", in qualification; claim_never (its claim store skipped) at landed's "the announce
+-- claimed exactly one seat"; claim_dead (the claim test counts a dead body's claim) at "dies: another body
+-- claims the seat"; tentfell (Ot6SeizeFell keeps every claim) and tenthold (the
+-- holdable test passes a member whatever his status and standing) at "fell: the fuse is snuffed", in qualification.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (the gauges, the party's held HP, the stagings named above; nothing else)
 local WRITE = { byte = function(a, v) H.writeByte(a, v) end, word = function(a, v) H.writeWord(a, v) end }
@@ -74,6 +75,9 @@ local SEIZE, LINE = 0xC8, 0xA0
 local Ws = {}
 for _, sp in ipairs(SPECIES) do Ws[#Ws + 1] = H.fuseWatch(sp, WRITE) end
 local S, C = {}, {}
+-- (DECLARED, #569: from the line a case answers until its break or its kill, the announcing body's next turn waits:
+-- M.turnHold.  The breaker's Fight and that body's Seize were a race the draw decided, tried up to three times)
+local T = H.turnHold(WRITE)
 local function say(s) H.log(string.format("[tentacles] f%d %s: %s", H.frame, C.name or "-", s)) end
 local function up() return H.battleLoadStarted() end
 local function rb(a) return H.readByte(a) end
@@ -170,6 +174,11 @@ local function watchers()
       for i = 0, 3 do
         if not slowSeats[i] and heldBy(i) == 0xFF and (rb(0x3EF8 + 2 * i) & 0x04) ~= 0 then WRITE.byte(0x3EF8 + 2 * i, rb(0x3EF8 + 2 * i) & 0xFB) end
       end
+    end
+    -- (DECLARED, #569) the waiting breaker's Slow cleared: no Tentacle claims his seat, so none Seizes him first
+    local bs = C.breakerSeat
+    if bs and not slowSeats[bs] and heldBy(bs) == 0xFF and (rb(0x3EF8 + 2 * bs) & 0x04) ~= 0 then
+      WRITE.byte(0x3EF8 + 2 * bs, rb(0x3EF8 + 2 * bs) & 0xFB)
     end
     -- (DECLARED) a staged Slow
     for i, on in pairs(slowSeats) do
@@ -286,6 +295,7 @@ local function open(name, staged)
       for _, W in ipairs(Ws) do W.reset(); W.on = true; W.pin = staged and { party = true } or nil end
       holdGauges = staged
       slowSeats = {}
+      T.ent = nil
       acts, releases = {}, {}
       say("from the battle's open")
     end),
@@ -343,6 +353,7 @@ local function seizeLands(name)
     H.call(function()
       local W = C.W
       local si, sc = seizeFrom(W, C.li)
+      H.assertEq(claimClash, 0, "RULE one-claim: no two standing bodies claim one seat (" .. name .. ")")
       H.assertEq(si ~= nil, true, name .. ": the Seize was dispatched after the announce")
       say(string.format("Seize on its turn %d, targets $%02X; seat %d held by $%02X; $%03X's switches $%02X", sc.turn,
         sc.tchars, C.seat + 1, heldBy(C.seat), W.species, rb(0x3DAC + W.ent())))
@@ -415,7 +426,9 @@ local function readyBreak(pick, giveUp, max, stage, done)
       if id ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 and (rb(0x3EE4 + 2 * i) & 0xC2) == 0
          and heldBy(i) == 0xFF then
         local el = H.weaponElement(rb(0x1600 + 37 * id + 0x1F)) | H.weaponElement(rb(0x1600 + 37 * id + 0x20))
-        local rank = (el == 0 and 2 or 0) + ((rb(0x3EF8 + 2 * i) & 0x04) == 0 and 1 or 0)
+        local claimed = false
+        for e = 8, 18, 2 do if standingBody(e) and (rb(0x3DAC + e) & (1 << i)) ~= 0 then claimed = true end end
+        local rank = (not claimed and 4 or 0) + (el == 0 and 2 or 0) + ((rb(0x3EF8 + 2 * i) & 0x04) == 0 and 1 or 0)
         say(string.format("breaker candidate char $%02X (seat %d): hand elements $%02X, status 3 $%02X: rank %d", id,
           i + 1, el, rb(0x3EF8 + 2 * i), rank))
         if rank > bestRank then best, bestRank = id, rank end
@@ -436,6 +449,7 @@ local function readyBreak(pick, giveUp, max, stage, done)
           if W == nil then return false end
           C.W, C.staged = W, true
           C.nBreaks = #W.breaks
+          if C.holdTurn then T.ent = W.ent() end
           ;(stage or stageBreak)(W)
           return true
         end } },
@@ -448,46 +462,22 @@ local function readyBreak(pick, giveUp, max, stage, done)
   end)
 end
 
--- (up to three tries: a draw can bring the announcing body's Seize before the breaker's Fight; the case then aims at
--- the next announce, which the other bodies bring: build/attempts/wt/v052-tg-wor1/dev/)
-local function brokenTry(k)
-  return H.cond(function() return C.done == nil end, {
-    H.call(function()
-      C.from = C.from or marks()
-      C.tries = k
-      say(string.format("try %d: the breaker waits for a body's line", k))
-    end),
-    readyBreak(function()
-      local lc, W, li = firstLine(C.from)
-      if lc == nil or not W.litBit() or seizeFrom(W, li) ~= nil then return nil end
-      C.li, C.lc = li, lc
-      return W
-    end, nil, 40000),
-    H.waitFrames(2),
-    H.call(function()
-      local W = C.W
-      H.assertEq(W ~= nil and #W.breaks > C.nBreaks, true, "broken: the aimed Fight took the announcing body's last "
-        .. "shield")
-      C.brk = W.breaks[#W.breaks]
-      C.breaking = nil
-      local si, sc = seizeFrom(W, C.li)
-      if sc ~= nil and sc.f <= C.brk.f then
-        say(string.format("try %d: $%03X's Seize came before the break; the case aims at the next announce", k,
-          W.species))
-        C.from = marks()
-        return
-      end
-      C.done = true
-    end),
-  }, {})
-end
 local broken = H.seqStep({
   open("broken", true),
-  H.call(function() C.done = nil; C.from = nil end),
-  brokenTry(1), brokenTry(2), brokenTry(3),
+  H.call(function() C.from, C.holdTurn = marks(), true end),
+  readyBreak(function()
+    local lc, W, li = firstLine(C.from)
+    if lc == nil or not W.litBit() or seizeFrom(W, li) ~= nil then return nil end
+    C.li, C.lc = li, lc
+    return W
+  end, nil, 40000),
+  H.waitFrames(2),
   H.call(function()
-    H.assertEq(C.done, true, "broken: a break landed inside a body's fuse in one of three tries")
     local W = C.W
+    H.assertEq(W ~= nil and #W.breaks > C.nBreaks, true, "broken: the aimed Fight took the announcing body's last shield")
+    C.brk = W.breaks[#W.breaks]
+    C.breaking, C.breakerSeat, T.ent = nil, nil, nil
+    H.assertEq(seizeFrom(W, C.li), nil, "broken: the break came inside the fuse, before the body's Seize")
     local post = W.cells()
     say(string.format("broken: $%03X, %d cancel(s); %s", W.species, #W.snuffs, W.cellsLine(post)))
     H.assertEq(#W.snuffs >= 1 and W.snuffs[#W.snuffs].f >= C.brk.f, true, "broken: the break during the fuse cancels "
@@ -647,20 +637,21 @@ local oneSeat = H.seqStep({
   open("one seat", true),
   H.call(function() slowSeats = { [0] = true }; C.from = marks() end),
   toLine("one seat", 0),
-  H.call(function() C.claimF = C.lc.f; C.snuffAt = #C.W.snuffs; slowSeats = {} end),
+  H.call(function() C.claimF = C.lc.f; C.snuffAt = #C.W.snuffs; slowSeats = {}; T.ent = C.W.ent() end),
+  -- (the claimant's turn waits, DECLARED, until another body's turn has asked for the seat)
   defendUntil(function()
-    return #testsOn(1, C.claimF, function(x) return x.mode == 0 and x.other ~= nil end) >= 1
-      or seizeFrom(C.W, C.li) ~= nil
+    return #testsOn(1, C.claimF, function(x) return x.mode == 0 and x.other ~= nil end) >= 1 or claimClash > 0
   end, 12000),
   H.call(function()
     local refused = testsOn(1, C.claimF, function(x) return x.mode == 0 and x.other ~= nil end)
     say(string.format("%d other bodies' claim test(s) on seat 1 while $%03X's claim stood", #refused, C.W.species))
-    C.refused = refused
+    H.assertEq(claimClash, 0, "RULE one-claim: no two standing bodies claim one seat (on any frame so far)")
+    H.assertEq(#refused >= 1, true, "one seat: another body asked for seat 1 while the claim stood")
+    for _, x in ipairs(refused) do
+      H.assertEq(x.got, false, string.format("one seat: the body at $%02X is refused the claimed seat", x.ent))
+    end
+    T.ent = nil
   end),
-  H.cond(function() return #C.refused == 0 end, {
-    -- (the draw brought the claimant's Seize before another body's turn: the hold then refuses them as held)
-    H.call(function() say("no other body's turn came inside the fuse; the held member's tests are read instead") end),
-  }, {}),
   seizeLands("one seat"),
   defendUntil(function() return #testsOn(1, C.claimF, function(x) return x.mode == 0 and x.ent ~= C.W.ent() end)
     >= 1 end, 12000),
@@ -680,7 +671,6 @@ local oneSeat = H.seqStep({
         end
       end
     end
-    H.assertEq(claimClash, 0, "one seat: no two standing bodies claim one seat (on any frame so far)")
     say("PASS")
   end),
 })
@@ -697,7 +687,8 @@ local fell = H.seqStep({
     WRITE.byte(0x3EE4, rb(0x3EE4) | 0x80)       -- (DECLARED: the engine's own corpse shape, battle_healerdown's)
     say(string.format("seat 1's member felled (HP 0, Wound) inside $%03X's fuse", C.W.species))
   end),
-  H.waitUntil(function() return #C.W.snuffs > C.snuffAt end, 60, "fell: the snuff", 1),
+  -- (watched for 60 frames, then asserted: a fuse that outlives its member is red at the rule, not at a timeout)
+  defendUntil(function() return #C.W.snuffs > C.snuffAt end, 60, true),
   H.call(function()
     local W = C.W
     H.assertEq(#W.snuffs > C.snuffAt, true, "fell: the fuse is snuffed once the member falls (Ot6SeizeFell -> "
@@ -731,51 +722,32 @@ local fell = H.seqStep({
 })
 
 -- dies: a member waits at its command window; at a body's line (its claim standing) the claimant's HP goes to 1
--- (DECLARED) and the Fight is aimed at it, killing it inside its fuse; the seat it claimed is kept Slowed (DECLARED),
--- and another body's claim on it follows.  (Up to three tries: the claimant's Seize can come before the Fight; the
--- case then reads on to the next announce)
+-- (DECLARED) and the Fight is aimed at it, killing it inside its fuse (its next turn waits, T); the seat it claimed is
+-- kept Slowed (DECLARED), and another body's claim on it follows.
 -- (a body that has fallen: gone from its slot, or standing there dead -- the death's own frames)
 local function fallen(e)
   return (rb(0x3AA0 + e) & 1) == 0 or H.readWord(0x3BF4 + e) == 0 or (rb(0x3EE4 + e) & 0xC2) ~= 0
 end
-local function diesTry(k)
-  return H.cond(function() return C.done == nil end, {
-    H.call(function()
-      C.from = marks()
-      C.W, C.staged, C.keepW = nil, false, nil
-      say(string.format("try %d: a member waits for a body's line", k))
-    end),
-    readyBreak(function()
-      local lc, W, li = lineClaiming(C.from, nil)
-      if lc == nil then return nil end
-      C.li, C.lc, C.seat = li, lc, claimOf(W)
-      return W
-    end, nil, 40000, function(W)
-      C.deadEnt = W.ent()
-      slowSeats = { [C.seat] = true }
-      WRITE.word(0x3BF4 + C.deadEnt, 1)          -- (DECLARED: the claimant's HP to 1)
-      say(string.format("$%03X (the claimant of seat %d) staged to 1 HP", W.species, C.seat + 1))
-    end, function() return fallen(C.deadEnt) or seizeFrom(C.W, C.li) ~= nil end),
-    H.call(function()
-      local W = C.W
-      if W ~= nil and fallen(C.deadEnt) and seizeFrom(W, C.li) == nil then
-        C.done, C.dead, C.deadF = true, W, H.frame
-        say(string.format("$%03X died with its claim on seat %d, no Seize from it", W.species, C.seat + 1))
-      else
-        say(string.format("try %d: the claimant's Seize came first (or the Fight missed it): the next announce", k))
-        if W and not fallen(C.deadEnt) then WRITE.word(0x3BF4 + C.deadEnt, 4000) end
-        slowSeats = {}
-      end
-    end),
-  }, {})
-end
 local dies = H.seqStep({
   open("dies", true),
-  H.call(function() C.done = nil end),
-  diesTry(1), diesTry(2), diesTry(3),
+  H.call(function() C.from, C.holdTurn = marks(), true end),
+  readyBreak(function()
+    local lc, W, li = lineClaiming(C.from, nil)
+    if lc == nil then return nil end
+    C.li, C.lc, C.seat = li, lc, claimOf(W)
+    return W
+  end, nil, 40000, function(W)
+    C.deadEnt = W.ent()
+    slowSeats = { [C.seat] = true }
+    WRITE.word(0x3BF4 + C.deadEnt, 1)          -- (DECLARED: the claimant's HP to 1)
+    say(string.format("$%03X (the claimant of seat %d) staged to 1 HP", W.species, C.seat + 1))
+  end, function() return fallen(C.deadEnt) end),
   H.call(function()
-    H.assertEq(C.done, true, "dies: a claimant fell to an aimed Fight inside its fuse, no Seize from it, in one of "
-      .. "three tries")
+    local W = C.W
+    H.assertEq(W ~= nil and fallen(C.deadEnt), true, "dies: the claimant fell to the aimed Fight")
+    H.assertEq(seizeFrom(W, C.li), nil, "dies: it fell inside its fuse, no Seize from it")
+    C.deadF, T.ent, C.breakerSeat = H.frame, nil, nil
+    say(string.format("$%03X died with its claim on seat %d, no Seize from it", W.species, C.seat + 1))
   end),
   defendUntil(function()
     return #testsOn(C.seat + 1, C.deadF, function(x) return x.mode == 0 and x.got end) >= 1

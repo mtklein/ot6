@@ -16,7 +16,7 @@
 -- exactly once per action.  This test watches every write to $3a70 inside
 -- one real Pummel and asserts that.
 --
--- No state is written.  The fixture is vargas_won, Sabin on the Mt. Kolts
+-- No state is written but the party's whole start (#569).  The fixture is vargas_won, Sabin on the Mt. Kolts
 -- ledge just after his own boss fight.  A natural encounter is paced into,
 -- Sabin's real Blitz command is opened, and two of his real learned rows
 -- are picked with the d-pad and A.  The others Defend, or care for the
@@ -342,7 +342,9 @@ end
 
 local learned = {}
 
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(20),

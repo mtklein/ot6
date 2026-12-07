@@ -3,7 +3,7 @@
 -- (#270; Driver:buffPlan, opts.buffVs).
 --
 -- Played: the wor_opera leg's own snapshot at the Opera House's catwalk
--- switch (wor_opera_switch; nothing here writes it).  The switch drops the
+-- switch (wor_opera_switch; nothing here writes it but the party's whole start, #569).  The switch drops the
 -- party onto the Dirt Dragon (event battle 134), and the real driver fights
 -- it with buffVs naming the dragon: Shell, then Safe, then Haste, the list
 -- gen_wor_opera's DRAGON_FIGHT fights it with.  Which the party has learned
@@ -62,7 +62,9 @@ local function arm(what, stop)
   })
 end
 
-H.run({ maxFrames = 200000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 200000 }, {
   H.loadState("build/states/wor_opera_switch.mss.lua"),
   H.call(function() snap = H.requestSaveState() end),
   H.waitFrames(2),

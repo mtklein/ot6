@@ -6,7 +6,7 @@
 ; (skills.asm "The field Thief page", ot6_painter_page.asm): the rows of the
 ; Rune Knight's list behind Runic (battle/ot6_rune.asm), in the battle list's
 ; order, each its name and price.  The page has their shape and geometry
-; (rows 1/3/.../15 of BG1 screen A, name at column 3, price at column 16),
+; (rows 1/3/.../15 of BG1 screen A, name at column 3, twelve tiles; price at column 16),
 ; the Thief page's cursor, the Painter page's title box and exit, and the
 ; help window's line for the row under the cursor.
 ;
@@ -182,6 +182,8 @@ Ot6RuneKntPageDraw:
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
         ldx     #OT6_BLITZ_NAME_COL
+        ldy     #12                     ; OT6_RUNE_NAMELEN (ot6_rune.asm)
+        sty     $eb
         ldy     #near Ot6RuneName
         jsr     Ot6KitDrawName
         ldx     $e2

@@ -77,7 +77,7 @@ emu.addMemoryCallback(function() if armed then cur = { fe = -1, id = -1 }; rec[#
 emu.addMemoryCallback(function() if armed and cur then cur.fe = sl() end end,
   emu.callbackType.exec, 0xC10C1B, 0xC10C1B)
 emu.addMemoryCallback(function() if armed and cur then cur.id = sl() end end,
-  emu.callbackType.exec, 0xC10CA4, 0xC10CA4)
+  emu.callbackType.exec, H.sym("Ot6ScreenOn"), H.sym("Ot6ScreenOn"))
 
 local junkFrames, tileDirtyFrames, maxJunk, worstFrame = 0, 0, 0, -1
 local hudEverWhole = false     -- some frame drew the HUD from intact tiles

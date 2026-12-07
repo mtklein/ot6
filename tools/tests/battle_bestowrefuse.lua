@@ -29,7 +29,7 @@
 --   3. one real item turn banks the pip back and the same row commits again
 --      and lands, so the refusal is a gate and not a wall.
 --
--- One fixture, one battle, no state writes: figaro_cleared's TERRA + LOCKE
+-- One fixture, one battle, and no state writes but the party's whole start (#569): figaro_cleared's TERRA + LOCKE
 -- + EDGAR in the desert (battle_thief's ground).  TERRA is the ledger's
 -- ally and only ever defers, so her bank moves by Bestow alone; EDGAR
 -- defers too, and spends a Tonic on whoever drops under half, so the fight
@@ -352,7 +352,9 @@ local function bestowLands(label, allyWant)
   })
 end
 
-H.run({ maxFrames = 90000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

@@ -149,7 +149,8 @@ local function fizzled(name)
 end
 
 -- The cap: 15 keys ended at 6,008 to 7,256 frames (build/attempts/wt/v058-bosses/magi/suite/); 25,000 is over 3x.
-H.run({ maxFrames = 25000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 25000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() end, 600, "control at the tower's top", 1),
   -- @@idle (a grid's idle frames go here: they move the game clock, and so the battle's key)

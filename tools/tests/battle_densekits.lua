@@ -183,6 +183,17 @@ local function watchFrame()
   end
 end
 
+-- Each monster's HP is held at 30,000 (DECLARED): a member who acts unasked or counters wins the battle
+-- under the walk, and the game closes the list it was reading (shifts 5 and 22, build/attempts/wt/v058-tests/dk_dbg/:
+-- $7BCB told the window to close, no command of the party's queued).
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for e = 8, 18, 2 do
+    local hp = H.readWord(0x3BF4 + e)
+    if (H.readByte(0x3AA0 + e) & 1) == 1 and hp > 0 and hp < 30000 then H.writeWord(0x3BF4 + e, 30000) end
+  end
+end, emu.eventType.endFrame)
+
 -- ------------------------------------------------------- the walk (coroutine)
 local function frame(pad) coroutine.yield(pad or {}) end
 local function idle(n) for _ = 1, n do frame({}) end end
@@ -190,6 +201,16 @@ local function press(btn) for _ = 1, 4 do frame({ [btn] = true }) end idle(10) e
 -- R and L: held until the battle loop has read them (OT6_LASTLR), as it reads
 -- them once a pass, and a pass that loads an ally's or a monster's animation
 -- takes up to seven frames: a four-frame press fell inside one
+-- a Down or Up that should move the cursor: pressed again when nothing moved (a four-frame press can fall inside such a
+-- pass, shift 5's did: build/attempts/wt/v058-tests/mpline_grid2/), so where it lands is the one press the list read
+local function pressMove(btn, read)
+  local was = read()
+  for _ = 1, 3 do
+    press(btn)
+    if read() ~= was then return end
+    H.log("[densekits] a " .. btn .. " press moved nothing: pressed again")
+  end
+end
 local LASTLR = H.sym("OT6_LASTLR") & 0xFFFF
 local function pressLR(btn)
   local bit, n = btn == "r" and 0x10 or 0x20, 0
@@ -413,18 +434,18 @@ local function danceArm(slot)
   openWindow(k, slot, "dance, seven listed")
   local maxScroll = 0
   for e = 1, 6 do
-    press("down")
+    pressMove("down", function() return H.danceEntry(slot) end)
     H.assertEq(H.danceEntry(slot), e, string.format("dance, seven listed: Down lands on entry %d", e))
     maxScroll = math.max(maxScroll, H.readByte(DCOL + slot))
     H.assertEq(danceLineShown(e, { 0, 1, 2, 3, 4, 5, 6 }), true, string.format("dance, seven listed: dance %d is "
       .. "on the screen once the cursor is on it", e))
   end
   H.screenshot("battle_densekits_dance_scrolled")
-  press("down")
+  for _ = 1, 3 do press("down") end       -- (three, so that one missed is not the proof)
   H.assertEq(H.danceEntry(slot), 6, "dance, seven listed: Down at the list's end stays on the last dance")
   H.assertEq(maxScroll, 3, "dance, seven listed: the list scrolls to its end and no further (scroll 3)")
   for e = 5, 0, -1 do
-    press("up")
+    pressMove("up", function() return H.danceEntry(slot) end)
     H.assertEq(H.danceEntry(slot), e, string.format("dance, seven listed: Up lands on entry %d", e))
   end
   H.assertEq(H.readByte(DCOL + slot), 0, "dance, seven listed: back at the top, the scroll is 0")
@@ -494,6 +515,8 @@ local function danceArm(slot)
     H.assertEq(H.readByte(0x3E9D + slot * 2), pb, "dance-raise: L takes the raise back")
     setMp(mp0)
     H.kitList.mpWaive = "settle"       -- until the screen's MP line shows the pool again
+    for _ = 1, 600 do if H.kitList.mpWaive then idle(1) end end
+    H.mpLineRule("MOG's list, the pool put back after entry " .. e)
   end
   raiseAt(2)
   raiseAt(6)

@@ -411,7 +411,8 @@ local function parkRead(tag)
 end
 
 H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),
@@ -857,6 +858,7 @@ H.run({ maxFrames = 150000 }, {
           H.cond(function()
             return liveBattle() and H.readByte(MSTATE) == ST_TOOLS
           end, {
+            H.mpLineBack("CYAN's list on the pinned pool"),
             H.call(function()
               local aD, aR = rowAttr(0), rowAttr(1)
               H.log(string.format("bp=%d mp=%d -> attr %s=%s %s=%s",

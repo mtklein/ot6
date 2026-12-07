@@ -56,7 +56,7 @@ H.run({ maxFrames = 30000 }, {
   -- simulate the dialogue clobber: overwrite our cells with garbage, as a
   -- font-restore DMA would (writing vram directly from lua is allowed)
   H.call(function()
-    for _, cell in ipairs({ 0xeb, 0xec, 0xed, 0x64, 0xef, 0xfb, 0xfc, 0xfd,
+    for _, cell in ipairs({ 0xeb, 0xec, 0xed, 0x64, 0x62, 0xfb, 0xfc, 0xfd,
                             0x65, 0x66, 0x67, 0x69, 0x6a, 0x6b, 0x71 }) do
       for i = 0, 15 do emu.write(0xB000 + cell*16 + i, 0x5a, vr) end
     end

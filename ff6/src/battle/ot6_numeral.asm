@@ -411,7 +411,7 @@ Ot6NumMultiSlot:
         bmi     @cols
         cmp     f:$7e0000+OT6_NUMLIFT+2
         beq     @cols
-        bcs     @rnext          ; the digits' last scanline above r's top
+        jcs     @rnext          ; the digits' last scanline above r's top
 @cols:  ldx     #$0000
 @line:  lda     f:$7e0000+OT6_SHADOW,x
         beq     @lnext
@@ -440,10 +440,22 @@ Ot6NumMultiSlot:
         adc     #$0100+32-1     ; the digits' right edge, +$100 (9-bit x)
         cmp     f:$7e0000+OT6_NUMLIFT+6
         bcc     @lnext          ; the line starts past the digits
-        lda     f:$7e0000+OT6_NUMLIFT+6
+        txa                     ; its width (#572): four pixels a byte of map
+        asl
+        tax
+        lda     f:$7e0000+OT6_WIDE,x
+@numwide:                       ; (mutant_rom.py's seam: +0 the bne)
+        bne     :+
+        lda     #OT6_LINE_MIN
+:       asl
+        asl
         clc
-        adc     #8+48-1         ; the line's right edge
-        sta     f:$7e0000+OT6_NUMLIFT+6
+        adc     #8-1
+        adc     f:$7e0000+OT6_NUMLIFT+6         ; (carry 0)
+        sta     f:$7e0000+OT6_NUMLIFT+6         ; the line's right edge
+        txa
+        lsr
+        tax
         lda     $36
         and     #$01ff
         clc
@@ -466,7 +478,7 @@ Ot6NumMultiSlot:
         adc     #$000e
         tax
         cpx     #$0054          ; six lines
-        bcc     @line
+        jcc     @line
 @rnext: lda     f:$7e0000+OT6_NUMLIFT+0
         sec
         sbc     f:$7e0000+OT6_NUMLIFT+4

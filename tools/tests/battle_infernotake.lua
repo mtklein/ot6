@@ -154,7 +154,8 @@ local function lethal(name, status, broken)
 end
 
 -- The cap: the first key ended at 17,289 frames; 60,000 is about 3x.
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "field control below Atma", 1),
   H.call(function()

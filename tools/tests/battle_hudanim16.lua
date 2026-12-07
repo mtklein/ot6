@@ -39,9 +39,11 @@
 -- (at Ot6FramePost_ext, which the NMI reaches after it), as an animation's
 -- init writes it, and taken out three frames later; four times.
 --   RULE flip: the frame the flip lands in shows every line's lead where the
---     frame before had it, and no other (read in the pixels, H.hudFind).
+--     frame before had it, and no other (read in the pixels, H.hudFind), and
+--     so does the frame after, the first in 16x16 tiles (#590: the lines' rows
+--     are cut out of the effect's bg3).
 --   Controls: the write above line 100 or in the vblank before it; a line's
---     lead below line 100; the lines veiled on the frame after.
+--     lead below line 100.
 -- Mutant bgmode (configure.py: the hdma's two loads of $896F itself) red there.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/kolts_cave.mss.lua"
@@ -182,13 +184,15 @@ local function flips()
         H.assertEq(r.at >= 225 or r.at < 100, true, "control: the flip came after the flush and above line 100")
         H.assertEq(r.low, true, "control: a line's lead stands below line 100")
         H.assertEq(r.seen, r.before, "RULE flip: the frame the flip lands in shows every line where it was")
-        H.assertEq(r.after, "", "control: and the next frame veils them")
+        H.assertEq(r.after, r.before, "RULE flip: and so does the next one, in 16x16 tiles")
       end
     end),
   })
 end
 
-H.run({ maxFrames = 40000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(20),

@@ -210,4 +210,5 @@ for i, c in ipairs(CASES) do
   end
 end
 add(H.call(function() H.assertEq(judged, #CASES, "every case judged") end))
-H.run({ maxFrames = 120000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, steps)

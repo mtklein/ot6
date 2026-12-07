@@ -108,6 +108,11 @@ local MAX_BATTLES = 6
 -- uninjected (r3/sc/inj6_k*), q = 0.4, and q^8 <= 1e-3
 local MAX_ATTEMPTS = 8
 
+-- Every battle is a front attack (DECLARED, $201F as InitBattleType runs, as battle_paintally's): in a side attack no
+-- monster's entry stood ahead of his spin in eight attempts (build/attempts/wt/v058-tests/advgrid/, .side)
+emu.addMemoryCallback(function()
+  if H.readByte(0x201F) ~= 0 then H.writeByte(0x201F, 0) end
+end, emu.callbackType.exec, H.sym("InitBattleType"), H.sym("InitBattleType"))
 local slept = nil           -- whether SETZER was asleep at his last ExecAction
 local NOACTION = nil        -- OT6_NOACTION's WRAM offset (H.sym, at the first step)
 local function bp(s)   return H.readByte(0x3E9C + s * 2) end

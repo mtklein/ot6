@@ -66,7 +66,8 @@ local function cases(tag, species, bit, atk)
 end
 
 -- The cap: six cases of about 8,000 frames each and the swap between, so 120,000 is about 2x.
-H.run({ maxFrames = 120000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(60),
