@@ -14,7 +14,7 @@
 --
 -- Boots stormdrgn_entry (gen_wor_storm: the Storm Dragon's battle, event battle 133, as it comes up).  From a
 -- snapshot at the battle's open:
---   grows     nothing staged and nothing held: the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
+--   grows     (DECLARED: the dragon kept over half its HP, the party at full) the route's own fight driver (gen_wor_storm's STORM_FIGHT under the
 --             tactical base) breaks it from its opening gauge; at each recovery (up to two) its max reads two more, to 14, the count is the
 --             max, and the HUD's count tile for its slot is that count.  The first recovery is from 10.
 --   cap       (DECLARED: the gauge staged to 1 and every class a key before each breaking Fight, M.fuseCases' own
@@ -38,7 +38,7 @@
 --   names Cyclonic once (the fuse's); every roll of its arming block arms exactly when it is under the chance.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there; and noupload
 -- (configure.py: the flush never uploads a slot's count tile), red at the HUD's 60 drawn frames.  A mechanism
--- test, not play (grows writes nothing, landed holds the party's HP).
+-- test, not play (grows holds HP and stages no break, landed holds the party's HP).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row's classes and held HP through them; the cap case
 -- stages the gauge and classes for its breaking Fights; nothing else)
@@ -68,6 +68,18 @@ local seen, unannounced = {}, 0
 local rollsSeen, gen = {}, 0
 -- every recovery of the dragon's gauge: { f, before, after, count }
 local recs = {}
+-- (#569, DECLARED: in the grows case a dragon under half its HP, and each standing member, is put back to full.  Its
+-- rule is what the gauge does after a break, and a party that kills it inside the first one never sees that: the
+-- battle's random index moved by 141, build/attempts/wt/v058-tests/be_grid/battle_stormdrgn.be141.s0.log)
+local keepUp = false
+emu.addEventCallback(function()
+  if not keepUp or not H.battleActive() then return end
+  for e = 0, 18, 2 do
+    local hp, mx = H.readWord(0x3BF4 + e), H.readWord(0x3C1C + e)
+    local mine = e < 8 and H.readByte(0x3ED8 + e) ~= 0xFF or e >= 8 and H.readWord(0x57C0 + e - 8) == STORM
+    if mine and hp > 0 and hp < (e < 8 and mx or mx // 2) then WRITE.word(0x3BF4 + e, mx) end
+  end
+end, emu.eventType.endFrame)
 local brks = {}
 local watching = false
 local function watchAll()
@@ -224,12 +236,13 @@ H.run({ maxFrames = 140000 }, {
 
   -- ---- grows: the party's own breaks, nothing written ----
   H.call(function()
-    gen = gen + 1; watching = true; recs = {}
-    H.log("[storm] case grows, from the battle's open; nothing staged, nothing held")
+    gen = gen + 1; watching = true; recs = {}; keepUp = true
+    H.log("[storm] case grows, from the battle's open; HP held (DECLARED), no break staged")
   end),
   routeUntil(function() return #recs >= 2 end, 40000, "grows"),
   hudCheck("storm grows"),
   H.call(function()
+    keepUp = false
     H.log(string.format("[storm] grows: %d recovery(ies) seen; the dragon's HP %d", #recs,
       ent() and H.readWord(0x3BF4 + ent()) or -1))
     H.assertEq(#recs >= 1, true, "storm grows: the route's driver broke the dragon by its own play and it recovered (one or more)")
