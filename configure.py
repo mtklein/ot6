@@ -1229,6 +1229,9 @@ MUTANTS = {
     "tentfell": ("Ot6SeizeFell+5=80", None, None),
     "tenthold": ("Ot6SeatHoldable+22=00 Ot6SeatHoldable+31=eaea", None, None),
     "tentrelease": ("Ot6FuseTbl..Ot6FuseLineTbl/01f0ff40=01f0ff00", None, None),
+    # the battle loads a character's maximum MP as the current one (LoadCharProp's
+    # lda $160d,y made $160f)
+    "fullmp": ("LoadCharProp+13=0f", None, None),
     # #569: the name box with the menu slid reads table $11 unsplit; its close
     # keeps the centring offset
     "boxslid": ("Ot6Hdma2Pick_ext+25=eaea", None, None),
@@ -1387,6 +1390,7 @@ for tag, t, mutant, want in (
         ("tentacles_tenthold", "battle_tentacles", "tenthold", "fell: the fuse is snuffed"),
         ("tentaclefree_tentrelease", "battle_tentaclefree", "tentrelease", "RULE freed"),
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
+        ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
         ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close")):
     f = f"tools/tests/{t}.lua"

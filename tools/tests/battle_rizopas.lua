@@ -50,11 +50,12 @@ local ENT = 8 + 2 * SLOT
 -- only Defends each pair of his turns takes the same number of draws, so the index can fall into a loop that misses
 -- for good: on v0.57's line his rolls were 112, 112, 130, 112, 112, 130 ... at $BE = D8, D8, D7 from the tenth on,
 -- 22 misses in the unbroken case's 30,000 frames, build/attempts/wt/v057-rc/rizopas_red.log, rizopas_rolls.log.
--- After four misses in a row in a case, and after each further one, $BE is moved on: by 37, then 74, then 111, 37
--- more each time.  A fixed 37 can itself close a loop (v0.58's hud branch: $BE 04, 6F, DC for good,
--- build/attempts/wt/v058-hud/5-rizopas-rolls.txt); growing steps reach every index, whatever a turn draws, because the
--- triangular numbers take every value mod 256.  The next roll is still the game's own, and what is asserted follows
--- from it.  v0.56 has the same table, script and roll.)
+-- After four misses in a row in a case, each further roll finds $BE moved on as it is called: by 37, then 74, then
+-- 111, 37 more each time.  A fixed 37 can itself close a loop (v0.58's hud branch: $BE 04, 6F, DC for good,
+-- build/attempts/wt/v058-hud/5-rizopas-rolls.txt), and a step made after a miss is undone by the turns between: the
+-- draws they take depend on the index, and lead many indices to the same few (17 misses more,
+-- build/attempts/wt/v058-rc/suites-1/battle_rizopas.log).  The roll is still the game's own, and what is asserted
+-- follows from it.  v0.56 has the same table, script and roll.)
 -- The cap: its run ended at f26,663 on the merged ROM (wt/v051-tg-wob1), so 55,000 is about 2x the longest.
 H.run({ maxFrames = 55000 }, {
   H.waitFrames(20),
@@ -68,20 +69,20 @@ H.run({ maxFrames = 55000 }, {
       rolls[#rolls + 1] = { f = H.frame, r = emu.getState()["cpu.a"] & 0xFF, n = H.readByte(0x3A2E), gen = gen,
         armed = false }
     end, emu.callbackType.exec, ro, ro)
-    emu.addEventCallback(function()
+    local co = H.sym("Ot6AICondRoll")
+    emu.addMemoryCallback(function()
       local run = 0
       for i = #rolls, 1, -1 do
         if rolls[i].gen ~= gen or rolls[i].r < rolls[i].n then break end
         run = run + 1
       end
-      if run >= 4 and not rolls[#rolls].stepped then
-        rolls[#rolls].stepped = true
+      if run >= 4 then
         local step, was = 37 * (run - 3), H.readByte(0xBE)
         WRITE.byte(0xBE, (was + step) & 0xFF)
         H.log(string.format("[rizopas] f%d %d misses in a row: the random index stepped on by %d, from $%02X (declared)",
           H.frame, run, step, was))
       end
-    end, emu.eventType.endFrame)
+    end, emu.callbackType.exec, co, co)
     emu.addEventCallback(function()
       local r = rolls[#rolls]
       if r ~= nil and r.gen == gen and H.readByte(0x3DAC + ENT) & 0x01 ~= 0 then r.armed = true end

@@ -62,5 +62,10 @@ check("a dear one is kept from a random battle", "not o.random or", "true or",
   { items = { NINJA }, rvClass = RANGED, rvElem = 0, random = true, gil = 20000 }, nil)
 check("and thrown at a boss whatever the purse", "not o.random or", "",
   { items = { NINJA }, rvClass = RANGED, rvElem = 0, random = false, gil = 20000 }, 0x42)
+local CHEAP = with(SKEAN, "price", 400)
+check("a skean the body absorbs is no key, whatever its class", "(it.elem & (o.absorb or 0)) == 0", "true",
+  { items = { CHEAP, NINJA }, rvClass = RANGED, rvElem = 0, absorb = FIRE, null = 0, random = false, gil = 100000 }, 0x42)
+check("nor one it nulls", "(it.elem & (o.null or 0)) ~= it.elem", "true",
+  { items = { CHEAP, NINJA }, rvClass = RANGED, rvElem = 0, absorb = 0, null = FIRE, random = false, gil = 100000 }, 0x42)
 print = rawPrint
 print(string.format("throw_key_selftest: %d checks, each with its mutant red", n))

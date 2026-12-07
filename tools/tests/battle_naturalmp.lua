@@ -8,11 +8,16 @@
 -- character into battle at 0/0 while Ot6AbilityCost prices their whole kit:
 -- Blitz, Tools, Bushido and Steal fizzle through CalcAttackEffect's
 -- insufficient-MP gate, and the max-0 writeback skip keeps field MP full so
--- nothing on the field shows it.  This test pins no character state.
+-- nothing on the field shows it.
 --
--- kolts_cave.mss: map 96, party TERRA LOCKE EDGAR with whatever MP their
--- real save carries, giving one innate mage (TERRA, the unchanged-path
--- control) and two spell-less kit carriers.
+-- kolts_cave.mss: map 96, party TERRA LOCKE EDGAR, giving one innate mage
+-- (TERRA, the unchanged-path control) and two spell-less kit carriers.
+-- DECLARED: the party starts whole (#569), and then EDGAR's field MP is set
+-- to half his maximum, so that the pool he fights on is his current MP and
+-- not his maximum; it still pays for the AutoCrossbow.  The battle's own
+-- cells are never written.
+-- Mutant fullmp (configure.py: LoadCharProp loads the maximum as the current
+-- MP) is red at "EDGAR enters battle with the save's own MP".
 
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/kolts_cave.mss.lua"
@@ -148,6 +153,11 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000,
     "field control in cave 96"),
   H.call(function() H.assertEq(map(), 96, "kolts_cave on map 96") end),
+  H.call(function()
+    H.writeWord(0x160d + 37 * EDGAR, H.charMaxMp(EDGAR) // 2)
+    H.assertEq(H.charMp(EDGAR) < H.charMaxMp(EDGAR), true, string.format(
+      "precondition: EDGAR's field MP is below his maximum (%d of %d)", H.charMp(EDGAR), H.charMaxMp(EDGAR)))
+  end),
 
   (function()
     local battN, waited, lane = 0, 0, nil

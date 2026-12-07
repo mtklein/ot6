@@ -15,7 +15,8 @@
 --     Gravity Rod's (his own: the instrument's positive control);
 -- and putting the boots on moves neither hand (they are not one of the relics the Relic menu re-equips for),
 -- and Empty and Optimum in them give him the strongest weapon of his own, though the bag's best spear is
--- stronger than any.  The spears are this suite's own list ($1D-$24).  Nothing is written.  The save that held
+-- stronger than any.  The spears are this suite's own list ($1D-$24).  Nothing is written but the
+-- party's whole start (#569).  The save that held
 -- a spear by the boots is golden-saves/junk/v0.56-boots-spear's.
 -- Red on v0.56's ROM at the first check in the boots (build/attempts/wt/v057-playtest/logs/dragoonspear_v056.log).
 local H = dofile("tools/tests/lib/ot6.lua")

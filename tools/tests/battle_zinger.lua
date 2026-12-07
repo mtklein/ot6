@@ -4,7 +4,7 @@
 --
 -- Played: the wor_doma leg's own snapshot below the dream's throne
 -- (wor_doma_throne; CELES, RELM and TERRA, the arms the leg chose; nothing
--- here writes it).  The throne (126 (25,11), _cb97d6) opens event battle
+-- here writes it but the party's whole start, #569).  The throne (126 (25,11), _cb97d6) opens event battle
 -- 92: Wrexsoul and two Soul Savers.  Wrexsoul's first turn is Zinger
 -- (AIScript _290): TargetEffect_3a keeps it in $33F8 and the member it
 -- hides in in $33F9 (entity x 2), and only that member's fall brings it

@@ -28,7 +28,7 @@
 -- opens (an actor blocked there, by a greyed row or a status, benches that
 -- window too and starts at a later one), presses R three times and plays
 -- the verb through its menu.
--- No state is written.  Every Ot6BoostDmg call the actor
+-- No state is written but the party's whole start (#569).  Every Ot6BoostDmg call the actor
 -- makes during the action is recorded ($11b0 in and out, $b5/$b6, $3a7c/$3a7d,
 -- pending, OT6_WEAPSPELL).  Asserted:
 --   magic   TERRA's Fire, boosted, runs as Fire 3 and leaves unmultiplied

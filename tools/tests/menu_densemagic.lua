@@ -9,7 +9,7 @@
 -- theirs), then on the same save TERRA's stone swapped through the real
 -- Skills > Espers walk (H.equipEsper) for another the party owns, and
 -- wor_gogo (TERRA, STRAGO with his Analyze, RELM, and GOGO, whose page is the
--- union of the others').  Nothing is written.
+-- union of the others').  Nothing is written but each party's whole start (#569).
 --
 -- Per character with a Magic page:
 --   * the page's list ($7e9d89, the array its draw, its A and its MP line

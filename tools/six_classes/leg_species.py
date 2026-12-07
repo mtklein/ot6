@@ -19,7 +19,8 @@ Two steps, so that no draw is in the table:
     leg_species.py --write             the table from the ground and the ROM
     leg_species.py --check             the table is what --write would write (qualification)
     leg_species.py --covers LOGDIR     every species the play's logs could be, and were, dealt is in the table: exit 1
-                                       when one is not (qualification, on the replayed line's logs)
+                                       when one is not, or when a leg has no log or no [tiles] line to judge
+                                       (qualification, on the replayed line's logs)
     leg_species.py --survey LOGDIR     add the ground LOGDIR's legs walked to leg_ground.txt (a route changed), then --write
 
 The table used to be read from play: the sectors walked and the formations met.  It changed with every draw, the dress
@@ -272,10 +273,12 @@ def main():
 
     text, a, b, old = in_lib()
     if args.covers:
-        bad = 0
+        bad = unread = 0
         for s, g in generators():
             path = os.path.join(args.covers, s + ".log")
-            if not os.path.exists(path):
+            if not os.path.exists(path) or not any(TILES.match(x) for x in open(path, errors="replace")):
+                unread += 1
+                print("leg_species: %s (%s): %s" % (g, s, "no [tiles] line in its log" if os.path.exists(path) else "no log"))
                 continue
             walked, met = survey(p, path)
             forms, veldt = p.forms(walked)
@@ -287,9 +290,15 @@ def main():
                 new = sorted("%s=%d" % e for e in walked - ground.get(g, set()))
                 print("leg_species: %s (%s) could be dealt %s, which M.LEG_SPECIES does not list; ground not in "
                       "leg_ground.txt: %s" % (g, s, " ".join("$%03X" % x for x in sorted(dealt)), " ".join(new) or "none"))
-        print("leg_species: %s" % ("%d leg(s) not covered: --survey %s, then replay from the first of them"
-                                   % (bad, args.covers) if bad else "the table covers " + args.covers))
-        return 1 if bad else 0
+        if bad:
+            print("leg_species: %d leg(s) not covered: --survey %s and commit it.  The table is in the library, which every "
+                  "leg is played under, so a release then needs a dated line in tools/tests/replay.txt and a full replay"
+                  % (bad, args.covers))
+        if unread:
+            print("leg_species: %d leg(s) cannot be judged: play them" % unread)
+        if not bad and not unread:
+            print("leg_species: the table covers " + args.covers)
+        return 1 if bad or unread else 0
 
     new = text[:a] + block(table(p, ground)) + text[b:]
     if args.check:

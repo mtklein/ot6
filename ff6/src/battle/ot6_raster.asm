@@ -541,7 +541,8 @@ Ot6Mode7Out:
 
 ; [ nmi: what the divided battlefield's tables read ]
 ; jsl from BattleNMI for its `sta f:hINIDISP`, which it does first: the screen
-; is on, vblank's budget is spent, and nothing here is read before scanline 15.
+; is on and vblank's budget is spent.  The row work can end on scanline 18; the
+; first row (OT6_FIELD_TOP) is read at about scanline 38.
 ; a8/i16, d = 0, db = $7e.  Clobbers a/x/y (b = 0), as the caller reloads them.
 .proc Ot6RasterPost_ext
         .a8

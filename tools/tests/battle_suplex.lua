@@ -11,7 +11,8 @@
 -- encounter is walked into; SABIN's real Blitz menu is opened and Suplex
 -- picked with the d-pad and A; every other window is the library fight
 -- driver's, and encounters are fought until one Suplex has landed (a
--- body too heavy to throw takes none).  No state is written.
+-- body too heavy to throw takes none).  No state is written but the party's
+-- whole start (#569).
 --
 -- Asserted:
 --   1. the Suplex executed ($3410 <- $5f);

@@ -36,7 +36,8 @@
 --                  back, and the line returns only once his clock has climbed to 40 again; the cast follows.
 --        outside   a break before his clock has run: nothing is cancelled and the cells stand, two Fights in the
 --                  window wind nothing, and the fuse then lights and fires as in the first case.
---      Then the entry is restored and the real fight below is played: the cases are staged, the fight is not.
+--      Then the entry is restored and the real fight below is played: the cases are staged; in the fight only the
+--      party's start is (whole, #569: what an earlier leg's play left it with is not what this suite tests).
 --      Mutants (build/attempts/wt/v051-tg-wob2/mutants/): fuse_never (Ot6FuseCancel+3=80) is red at "the break
 --      during the fuse cancels it"; kefka_no_trigger (his row keeps every bit and restarts no clock:
 --      Ot6FuseTbl+133=FF, +135=00 on the merged table; +93/+95 before) at "monster switch 0 is clear after the cancel".

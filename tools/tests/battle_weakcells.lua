@@ -54,7 +54,10 @@ emu.addMemoryCallback(function()
   if btype then H.writeByte(0x201F, btype); btype = nil end
 end, emu.callbackType.exec, ibt, ibt)
 emu.addEventCallback(function()
-  if slide then
+  -- (not while a script plays: the builder places no line then, OT6_SCRIPTBUSY, as in every battle, and no script
+  -- drags a body across the field under its line.  An enemy that acted during the walk left its line behind,
+  -- build/attempts/wt/v058-rc/suites-1/battle_weakcells.log)
+  if slide and H.readByte(0x57BF) == 0 then
     slide.x = math.max(slide.to, slide.x - 1)
     H.writeByte(slide.at, slide.x)
   end

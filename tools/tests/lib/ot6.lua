@@ -6537,10 +6537,28 @@ function M.kitRows.check(mode, a, moving)
   -- at rest the window's top line is the scroll's row.  On a scroll's
   -- frames, while a fifth line is in view, it is the row leaving (down) or
   -- coming (up); on the frame the scroll is taken BG3 has not moved yet (four
-  -- lines in view), and the window still shows the frame before's rows
+  -- lines in view), and the window still shows the frame before's rows.
+  -- It shows them one frame more for each frame the battle drops there
+  -- (battle_framerate's reading at BattleNMI: the one before still running,
+  -- or the loop not back), BG3 not moved: R and Up on one frame dropped one
+  -- (battle_listscroll, build/attempts/wt/v058-rc/listscroll_drop.log)
   local first, K = scroll, M.kitRows
+  if K.nmi == nil then
+    K.nmi = M.sym("BattleNMI")
+    rawAddMemoryCallback(function()
+      if M.readByte(0x46) ~= 0 or M.readByte(0x47) == 0 then K.dropped = M.frame end
+    end, emu.callbackType.exec, K.nmi, K.nmi)
+  end
   local taken = moving and K.last and K.at == M.frame - 1 and scroll ~= K.last and #lines == 4
-  if taken then first = K.last elseif moving == "down" and #lines == 5 then first = scroll - 1 end
+  if taken then K.held = { from = K.last, to = scroll, at = M.frame, bg3 = M.readWord(0x4D51 + 0x32) }
+  elseif K.held then
+    local h = K.held
+    if moving and h.to == scroll and h.at == M.frame - 1 and #lines == 4 and M.readWord(0x4D51 + 0x32) == h.bg3
+        and (K.dropped or -1) >= M.frame - 1 then
+      h.at, taken = M.frame, true
+    else K.held = nil end
+  end
+  if taken then first = K.held.from elseif moving == "down" and #lines == 5 then first = scroll - 1 end
   K.last, K.at = scroll, M.frame
   local bad = {}
   for i, line in ipairs(lines) do
@@ -18381,7 +18399,8 @@ function Driver:makePlanRules(actor)
     -- the one the battle bag holds most of at it.  v0.55 RC, gen_wor_kt_doom's lap: the Scullion (four shields,
     -- Ranged and Spear) took 5,000-15,000 ticks to kill with no Spear on the bench, its Condemned outlasting
     -- them, while SHADOW Fought keyless with seven Shuriken and nine Fire Skeans in the bag
-    -- (build/attempts/wt/v055-rc/doom/).
+    -- (build/attempts/wt/v055-rc/doom/).  Not a skean the body absorbs or nulls (M.castVeto, as a spell), and aimed at
+    -- the body it was picked for, not wherever the cursor opens.
     if self.opts.throwKeys then
       local pick, have, at = nil, 0, nil
       for s = 0, 5 do
@@ -18389,7 +18408,9 @@ function Driver:makePlanRules(actor)
           for _, item in ipairs({ 0x41, 0x42, 0x43, 0xAB, 0xAC, 0xAD }) do
             local i = self:battInvIdx(item)
             local cls = item >= 0xAB and M.skillClass(0x51 + item - 0xAB) or M.weaponClass(item)
-            if i ~= nil and hitChips(s, cls, 0) > 0 and M.readByte(BATTLE.BATTINV + i * 5 + 3) > have then
+            local drunk = M.castVeto(BATTLE.SKEAN_ELEM[item] or 0, false,
+              { { absorb = M.readByte(0x3BCC + 8 + s * 2), null = M.readByte(0x3BCD + 8 + s * 2) } })
+            if i ~= nil and not drunk and hitChips(s, cls, 0) > 0 and M.readByte(BATTLE.BATTINV + i * 5 + 3) > have then
               pick, have, at = item, M.readByte(BATTLE.BATTINV + i * 5 + 3), s
             end
           end
@@ -18398,7 +18419,8 @@ function Driver:makePlanRules(actor)
       if pick ~= nil then
         M.log(string.format("[%s] SHADOW throws $%02X (%d in the bag) at slot %d: a Ranged chip (throwKeys)",
           self.tag or "fight", pick, have, at))
-        return { kind = "throw", item = pick, row = cmdRow(actor, BATTLE.CMD_THROW), boostLeft = boost }
+        return { kind = "throw", item = pick, row = cmdRow(actor, BATTLE.CMD_THROW), boostLeft = boost, aim = at,
+                 aimHard = at }
       end
     end
   end
@@ -18454,14 +18476,17 @@ end
 -- The thrown key (#565): what a Throw owner throws at a body whose revealed cells (the HUD's) a thrown star or skean
 -- answers, by its class (Ranged: Ot6WeapClassTbl $41-$43, Ot6SkillClassTbl $51-$53) or the skean's element.  The cheapest
 -- that some shop sells, from above the bag's reserve; in a random battle only one a hundredth of the purse buys, so the
--- stars go first and a dear one is kept for a boss.  The lab lever KEYLINES_OFF is the driver before.
+-- stars go first and a dear one is kept for a boss.  A skean whose element the body absorbs or nulls is out, by the
+-- cast guard's rule and reading (M.castVeto: the live bytes): it heals the body or moves nothing, whatever its class.
+-- The lab lever KEYLINES_OFF is the driver before.
 M.KEY_TOOLS = { 0xA8, 0xA6 }        -- the Drill, the Chain Saw
 --   o.items   { { id, price, sold, class, elem, spare }, ... }; o.rvClass, o.rvElem the body's revealed cells
---   o.random  a random battle; o.gil the purse
+--   o.absorb, o.null the body's; o.random a random battle; o.gil the purse
 function M.throwKeyPick(o)
   local best
   for _, it in ipairs(o.items) do
     if it.spare and it.sold and ((it.class & o.rvClass) ~= 0 or (it.elem & o.rvElem) ~= 0)
+       and (it.elem & (o.absorb or 0)) == 0 and (it.elem == 0 or (it.elem & (o.null or 0)) ~= it.elem)
        and (not o.random or it.price * 100 <= o.gil) and (best == nil or it.price < best.price) then
       best = it
     end
@@ -18476,6 +18501,7 @@ function Driver:throwKey(slot)
   end
   return M.throwKeyPick({ items = items, rvClass = M.readByte(BATTLE.RV_CLASS + slot * 2),
     rvElem = M.readByte(BATTLE.RV_ELEM + slot * 2), random = M.readByte(0x57BD) ~= 0,
+    absorb = M.readByte(0x3BCC + 8 + slot * 2), null = M.readByte(0x3BCD + 8 + slot * 2),
     gil = M.readByte(0x1860) | (M.readByte(0x1861) << 8) | (M.readByte(0x1862) << 16) })
 end
 

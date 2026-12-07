@@ -6,7 +6,7 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- Shields and weaknesses stay in view while attacks play, from the first Magitek beam on. Only an effect that covers them, such as Ultima's, hides them.
+- Shields and weaknesses stay in view while most attacks play, from the first Magitek beam on. Some effects still hide them, such as Ultima's and the Bio Blaster's cloud.
 - The line under an enemy shows every weakness it has, even five or more, as AtmaWeapon and Ultros on the airship have. An enemy at the right edge of the screen shows its whole line.
 - Holding L and R to run leaves your Boost Points as they were.
 - The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground, and casts Quake on its next turn. Break it or cast Float again in time.
