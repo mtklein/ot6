@@ -572,6 +572,7 @@ Ot6ElemPalTbl:
         lda     ($4f),y         ;   follows everywhere else.  (the menu state,
         ply                     ;   read here before, is $2e only as the window
         cmp     #$00            ;   opens: a tool scrolled into view had no icon)
+@elemtool:
         bne     @elem
         phx
         lda     $2c             ; the item id the row just named

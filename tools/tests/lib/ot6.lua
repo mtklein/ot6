@@ -6475,7 +6475,7 @@ function M.elem.item(id)
   return (M.readRomByte(prop) & 7) == 1 and M.readRomByte(prop + 15) or 0
 end
 function M.elem.glyphs(bits, glyphs)
-  local out, tbl = {}, M.sym(glyphs == "icon" and "Ot6ElemGlyphTbl" or "Ot6SignGlyphTbl") & 0x3FFFFF
+  local out, tbl = {}, (glyphs == "icon" and M.sym("Ot6ElemGlyphTbl") or M.sym("Ot6SignGlyphTbl")) & 0x3FFFFF
   for e = 0, 7 do if bits & (1 << e) ~= 0 then out[#out + 1] = M.readRomByte(tbl + e) end end
   return out
 end

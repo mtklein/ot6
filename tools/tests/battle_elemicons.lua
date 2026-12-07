@@ -1,4 +1,4 @@
--- @suite savestate=wor_tomb_b1_hunt_b1,wor_kt_gauntlet,wob_esper_mtn_hunt slow
+-- @suite slow
 -- battle_elemicons.lua -- an element's icon beside what carries it, in the
 -- battle's lists (#591; the rules are in ff6/src/battle/ot6_elemicon.asm).
 --
@@ -17,6 +17,7 @@
 --   RULE cast:   the Skeans and the Bio Blaster have their attack's;
 --   RULE full:   a name that fills its thirteen cells has it in the colon's;
 --   RULE row:    the count and the kind's name stand where they always did;
+--   RULE scroll: the same on every frame while Up is held through the list;
 --   RULE hand:   the hand window, either hand, in the window's edges;
 --   RULE throw:  SHADOW's Throw list, as the Item list;
 --   RULE esper:  each of the 27 Espers in the summon window;
@@ -24,8 +25,7 @@
 --   RULE lore:   STRAGO's Lores, Aqua Rake's two icons;
 --   RULE rim:    the Ice and Water icons are the rimmed ones (blue on a blue
 --                window), and every icon's tile in VRAM is its art;
---   RULE speed:  no frame is dropped while the Item and Magic lists scroll
---                past the icons.
+--   RULE speed:  no frame is dropped there.
 -- SYNTHETIC (declared writes): the bag, the spells and the Lores are written
 -- in the field before the battle; BP, MP and the monsters' HP are held and the
 -- monsters stopped; the hands' and the worn Esper's ids, and for the grey
@@ -287,7 +287,7 @@ local function walkItems(slot, want)
     end
     frames, lines = frames + 1, lines + #got
     if not fits then
-      wrong("row", string.format("scrolling, at row %d: the first line is %s", top, hexRow(got[1], 4, 28)))
+      wrong("scroll", string.format("scrolling, at row %d: the first line is %s", top, hexRow(got[1], 4, 28)))
     end
   end
   H.log(string.format("[elemicons] Up held through the Item list: %d frames, %d lines read", frames, lines))
@@ -537,8 +537,8 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
     for r, n in pairs(count) do t[#t + 1] = r .. " " .. n end
     table.sort(t)
     H.log("[elemicons] read: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "rim", "spell", "armour", "none", "weapon", "cast", "full", "row", "hand", "kit", "esper",
-        "throw", "lore" }) do
+    for _, r in ipairs({ "rim", "row", "spell", "armour", "none", "weapon", "cast", "full", "hand", "kit", "esper",
+        "throw", "lore", "scroll" }) do
       local b = bad[r]
       H.assertEq(b and string.format("RULE %s: %s", r, b[1]) or "none", "none",
         string.format("RULE %s (%d wrong)", r, b and #b or 0))

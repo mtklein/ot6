@@ -66,6 +66,7 @@ OT6_WEAPONS = $5a               ; items $00-$59 are the weapons
 .proc Ot6ItemElem
         .a8
         .i16
+@elemweap:
         cmp     #OT6_WEAPONS
         bcs     @cast
         phx
@@ -82,6 +83,7 @@ OT6_WEAPONS = $5a               ; items $00-$59 are the weapons
         tax
         pla
         shorta0
+@elemprop:
         lda     f:ItemProp+15,x ; (+18 is the spell it casts at random)
         plx
         cmp     #$00
@@ -257,6 +259,7 @@ Ot6ListElemsFrom := Ot6ListElems::From
         dec     $40
         bne     :-
         lda     $2c
+@elemspell:
         jsr     Ot6AbilityElem
         beq     @done
         sty     OT6_SCR_IDX
@@ -576,6 +579,7 @@ OT6_MENU_POS    = $9e89
         cmp     #$c1            ; COLON_CHAR
         beq     :+
         lda     #$ff
+@elemclear:
         sta     a:2*13,x
 :       pla
         jsr     Ot6ItemElem
@@ -601,6 +605,7 @@ OT6_MENU_POS    = $9e89
         pha
         lda     #13
         jsr     Ot6MenuNameEnd
+@elemprice:
         bcc     @room
         lda     a:$0000,x
         cmp     #$ff
