@@ -26,10 +26,13 @@
 --             counts again; the swap follows.
 --   outside   a break with no fuse lit and his clock short of 40: nothing is cancelled and the cells stand, and the
 --             fuse then lights and fires.
---   held      (below) the counter's swap held while lit: his tally staged to 4 at the line (DECLARED: the fifth hit
---             swaps him), his gauge held at 63 (DECLARED), and an aimed Fight in the fuse: the hit lands and is counted,
---             he stays on the canvas, and the swap comes on his next turn, the announced one (three tries: a draw can
---             bring his turn before the hit).
+--   counted   (DECLARED: his clock held at 0, his gauge at 63) aimed Fights alone: each hit's counter adds one to his
+--             tally (`add_battle_var 2, 1`), and the fifth sends him off, no line said: `if_battle_var_greater 2, 4` is
+--             "at least", but it is read as the counter's script is, before that counter's own add has run.
+--   held      (below) the counter's swap held while lit: his tally staged to 4 at the line (DECLARED: the next hit is the
+--             fifth), his gauge held at 63 and his next turn held until that hit is counted (DECLARED, M.turnHold), and
+--             an aimed Fight in the fuse: the hit is counted, he stays on the canvas, and the swap comes on his next
+--             turn, the announced one.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor1/mutants*/): fuse_never (Ot6FuseCancel+3=80) is red
 -- at "the break during the fuse cancels it"; chad_no_var2 (his row's flags without OT6_FUSE_VAR2) at "his tally is
 -- cleared by the cancel"; chad_no_timer (his row's flags without OT6_FUSE_TIMER) at "his clock restarts at the
@@ -65,92 +68,100 @@ local function armTwo(pred, max, W)
   end)
 end
 
--- held: the counter's swap waits while the paint runs
-local function heldCase(S)
+-- the two cases about his tally, each from the battle's open.  adds(i): his counters that added to it since command i
+local function tallyCases(S)
   local W = H.fuseWatch(DEMON, WRITE)
-  local C = { tries = 0 }
-  local function say(s) H.log(string.format("[chadarnook] f%d held: %s", H.frame, s)) end
+  local T = H.turnHold(WRITE)
+  local C = {}
+  local function say(s) H.log(string.format("[chadarnook] f%d %s: %s", H.frame, C.name, s)) end
   local function lineFrom(i) return W.find(0x21, LINE, i) end
   local function swapFrom(i) return W.find(0x24, nil, i) end
-  local function one()
-    return H.cond(function() return C.done == nil and C.tries < 3 end, {
+  local function adds(i, upTo)
+    local n = 0
+    for k = i, upTo or #W.cmds do if W.cmds[k].cmd == 0x2E and W.cmds[k].arg == 0x02 and W.cmds[k].retal then n = n + 1 end end
+    return n
+  end
+  -- (DECLARED: his gauge held at 63, so no hit of a case breaks him, and in the counted case his clock at 0)
+  emu.addEventCallback(function()
+    if not W.on then return end
+    local e = W.ent()
+    if e == nil then return end
+    if H.readByte(0x3E88 + e) == 0 and H.readByte(0x3E38 + e) ~= 63 then WRITE.byte(0x3E38 + e, 63) end
+    if C.clock and H.readWord(0x3DC0 + e) ~= 0 then WRITE.word(0x3DC0 + e, 0) end
+  end, emu.eventType.endFrame)
+  local function open(name, clock)
+    return H.seqStep({
+      H.fuseRestore(S, "chadarnook " .. name),
       H.call(function()
-        C.tries = C.tries + 1
-        C.from = #W.cmds + 1
-        C.hold = true
-        say(string.format("try %d: the party Defends until the demon announces", C.tries))
+        C = { name = name, clock = clock }
+        T.ent = nil
+        W.reset(); W.on = true; W.pin = { party = true }
       end),
-      H.lazy(function()
-        local t0 = H.frame
-        return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 40000,
-          giveUp = function() return lineFrom(C.from) ~= nil or H.frame - t0 >= 39000 end })
-      end),
-      H.call(function()
-        local li, lc = lineFrom(C.from)
-        H.assertEq(li ~= nil, true, "held: the demon announced (his clock ran)")
-        C.li = li
-        WRITE.byte(0x3EB2, 4)  -- (DECLARED: his tally staged to 4, so the next hit is the fifth)
-        C.partyAt = #W.party
-        say(string.format("the line on his turn %d (f%d); his tally staged to 4; one aimed Fight follows", lc.turn,
-          lc.f))
-      end),
-      H.lazy(function()
-        local who = nil
+    })
+  end
+  local function fights(n, pred, max)
+    return H.lazy(function()
+      local plan, t0 = {}, H.frame
+      while #plan < n do
         for i = 0, 3 do
           local id = H.readByte(0x3ED8 + 2 * i)
-          if id ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 and who == nil then who = id end
+          if id ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 and #plan < n then
+            plan[#plan + 1] = { who = id, cmd = 0x00, boost = 0, slotFn = function() return W.slot() end }
+          end
         end
-        local t0 = H.frame
-        return H.kitBattle({ { who = who, cmd = 0x00, boost = 0, slot = W.slot() } }, { idle = "defend", care = false,
-          maxFrames = 4000, giveUp = function()
-            return #W.party > C.partyAt or swapFrom(C.li) ~= nil or W.ent() == nil or H.frame - t0 >= 3600
-          end })
-      end),
-      -- the hit's counter runs after the hit: a few frames, then his next turn and its swap
-      H.lazy(function()
-        local t0 = H.frame
-        return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 6000,
-          giveUp = function() return swapFrom(C.li) ~= nil or H.frame - t0 >= 5400 end })
-      end),
-      H.call(function()
-        local sw = swapFrom(C.li)
-        local hitF = W.party[C.partyAt + 1] and W.party[C.partyAt + 1].f
-        say(string.format("the Fight dispatched at %s; the swap at %s", tostring(hitF), sw and ("f" .. W.cmds[sw].f)
-          or "none"))
-        if hitF == nil or sw == nil or hitF > W.cmds[sw].f then
-          say("his turn came before the hit: the case waits for his next visit")
-          C.hold = true
-          return
-        end
-        C.done = { li = C.li, sw = sw, hitF = hitF, tally = H.readByte(0x3EB2) }
-      end),
-    }, {})
+      end
+      return H.kitBattle(plan, { idle = "defend", care = false, maxFrames = max + 600,
+        giveUp = function() return pred() or H.frame - t0 >= max end })
+    end)
   end
+  local function defend(pred, max) return fights(0, pred, max) end
   return H.seqStep({
-    H.fuseRestore(S, "chadarnook held"),
+    open("counted", true),
+    defend(function() return W.ent() ~= nil end, 20000),
     H.call(function()
-      W.reset(); W.on = true; W.pin = { party = true }
-      -- (DECLARED: his gauge held at 63, so no hit of the case breaks him; the frame callback below)
-      emu.addEventCallback(function()
-        if not W.on or not C.hold then return end
-        local e = W.ent()
-        if e and H.readByte(0x3E88 + e) == 0 and H.readByte(0x3E38 + e) ~= 63 then WRITE.byte(0x3E38 + e, 63) end
-      end, emu.eventType.endFrame)
+      H.assertEq(W.ent() ~= nil, true, "counted: the goddess brought the demon in")
+      C.from = #W.cmds + 1
+      H.assertEq(H.readByte(0x3EB2), 0, "counted: his tally reads 0 as he comes")
     end),
-    one(), one(), one(),
+    fights(30, function() return swapFrom(C.from) ~= nil end, 30000),
     H.call(function()
-      H.assertEq(C.done ~= nil, true, "held: an aimed Fight landed in the fuse, before his next turn, in one of three "
-        .. "tries")
-      local d = C.done
-      local l, s = W.cmds[d.li], W.cmds[d.sw]
-      H.log(string.format("[chadarnook] held: line f%d (turn %d), the fifth hit dispatched f%d, the swap f%d (turn %d, "
-        .. "%s); his tally then %d", l.f, l.turn, d.hitF, s.f, s.turn, s.retal and "a counter's" or "his turn's",
-        d.tally))
-      H.assertEq(s.retal, false, "held: the swap that came is his turn's (the announced one), not his counter's: the "
+      local sw = swapFrom(C.from)
+      H.assertEq(sw ~= nil, true, "counted: his hits sent him off")
+      local n = adds(C.from, sw) - 1        -- (the last is the swap's own clear, `set_battle_var 2, 0`)
+      say(string.format("the swap at f%d, %s, after %d counted hit(s)", W.cmds[sw].f, W.cmds[sw].retal and "a counter's"
+        or "his turn's", n))
+      H.assertEq(lineFrom(C.from), nil, "counted: no line was said")
+      H.assertEq(W.cmds[sw].retal, true, "counted: the swap is his counter's")
+      H.assertEq(n, 5, "RULE tally: the fifth counted hit sends the demon off")
+      say("PASS")
+    end),
+    open("held", false),
+    defend(function() return lineFrom(1) ~= nil end, 39000),
+    H.call(function()
+      local li, lc = lineFrom(1)
+      H.assertEq(li ~= nil, true, "held: the demon announced (his clock ran)")
+      C.li, C.lc = li, lc
+      T.ent = W.ent()
+      WRITE.byte(0x3EB2, 4)    -- (DECLARED: his tally staged to 4, so the next hit is the fifth)
+      say(string.format("the line on his turn %d (f%d); his tally staged to 4; one aimed Fight follows", lc.turn, lc.f))
+    end),
+    fights(4, function() return adds(C.li) >= 1 or swapFrom(C.li) ~= nil or W.ent() == nil end, 12000),
+    H.call(function()
+      H.assertEq(adds(C.li) >= 1, true, "held: a hit was counted in the fuse (his tally now " .. H.readByte(0x3EB2) .. ")")
+      T.ent = nil
+    end),
+    defend(function() return swapFrom(C.li) ~= nil end, 5400),
+    H.call(function()
+      local sw = swapFrom(C.li)
+      H.assertEq(sw ~= nil, true, "held: the announced swap came")
+      local l, c = C.lc, W.cmds[sw]
+      say(string.format("line f%d (turn %d), the swap f%d (turn %d, %s); his tally then %d", l.f, l.turn, c.f, c.turn,
+        c.retal and "a counter's" or "his turn's", H.readByte(0x3EB2)))
+      H.assertEq(c.retal, false, "held: the swap that came is his turn's (the announced one), not his counter's: the "
         .. "fifth hit in the fuse did not send him off")
-      H.assertEq(s.turn - l.turn, 1, "held: he stays on the canvas, and the swap comes on his next turn after the line")
+      H.assertEq(c.turn - l.turn, 1, "held: he stays on the canvas, and the swap comes on his next turn after the line")
       W.on = false
-      say("PASS held")
+      say("PASS")
     end),
   })
 end
@@ -239,7 +250,7 @@ H.run({ maxFrames = 120000 }, {
       H.assertEq(l2.cells.timer >= 80, true, "chadarnook: the line returns only once his clock has run 40 counts again")
     end,
   }),
-  heldCase(S),
+  tallyCases(S),
   H.logStep("[chadarnook] PASS: the clock's announce, the swap, the cancel that holds him, and the hold of his "
     .. "counter's swap"),
 })

@@ -862,6 +862,19 @@ H.run({ maxFrames = 620000 }, {
     H.writeWord(0x3C08 + locke * 2, lockeMp0)
     H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[steal] LOCKE's pool restored to the real " .. lockeMp0)
+  end),
+  -- the waiver ends on the screen (#576): the party window's text is drawn again once an action has ended, so LOCKE
+  -- Defends with the rest until the graphics' copy of his pool ($2E88) is the pool, and his list is opened again
+  H.call(function()
+    want.slot, want.mode, want.row, want.press = nil, "idle", nil, false
+  end),
+  step("the party's text catches up with LOCKE's pool", function()
+    return H.battleLoadStarted() and H.battleActive() and H.readWord(0x2E88 + locke * 2) == mp(locke)
+  end),
+  parkOn(function() return locke end, 0, "steal", function() return THIEF_STEAL end,
+    "LOCKE's thief submenu on his real pool"),
+  H.mpLineBack("LOCKE's list on his real pool"),
+  H.call(function()
     want.mode, want.row, want.press = "idle", nil, false
     H.log("PASSED: an unaffordable kit row is refused at the confirm on all "
       .. "three windows -- buzz, list still open, turn not spent, BP still "

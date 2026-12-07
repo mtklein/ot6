@@ -42,34 +42,34 @@ local function lobosStanding()
   end
   return t
 end
--- one aimed Fight on a Lobo, by the first standing member, once `when` says so (the member waits on its command
--- window meanwhile; the others Defend)
+-- The alone cases' staging (DECLARED; #569): while ST.on, every frame, the Marshal's gauge is held at its maximum and a
+-- Lobo in ST.keep is held at its HP at the case's open; aloneW.pin holds his HP and the party's.  A Fight aimed at a
+-- Lobo that has just fallen lands on the Marshal (the engine's retarget), and broke him: the announced move was
+-- cancelled, and the case waited for it until it timed out (shifts 5, 7 and 13 from v0.57's capture, build/attempts/
+-- wt/v058-tests/marshal_before/).  T (M.turnHold) holds his next turn while the last Lobo is Fought down.
 local LOCKE = 0x01
--- Fights on the Lobo in `slot` until it is down.  Without `when`, by each standing member in turn (one Fight does
--- not always kill an unbroken Lobo).  With it, LOCKE banks a point (a Defend) and then waits on his command window,
--- his turn up and the battle running, until when() says so, and Fights it at 2 BP (three swings), so the hit comes
--- at that moment; the others Defend.  A moment his window missed comes round again with the Marshal's next
--- rotation.
--- (solo: LOCKE alone Fights it, the others Defend, so that no member's Fight queued behind the killing blow turns
--- on the other Lobo as its target falls -- wt/v052-tg-wob2's gate draw: the third member's Fight killed Lobo 1
--- after Lobo 0 fell, and the case that needs Lobo 1 standing had none)
-local function fightLobo(slot, when, what, solo, defends)
+local T = H.turnHold(WRITE)
+local ST = { on = false, keep = {}, hp = {} }
+emu.addEventCallback(function()
+  if not ST.on or not H.battleLoadStarted() then return end
+  if H.readByte(0x3E88 + MENT) == 0 and H.readByte(0x3E38 + MENT) ~= H.readByte(0x3E39 + MENT) then
+    WRITE.byte(0x3E38 + MENT, H.readByte(0x3E39 + MENT))
+  end
+  for s in pairs(ST.keep) do
+    local e = 8 + 2 * s
+    if H.readWord(0x3BF4 + e) > 0 and H.readWord(0x3BF4 + e) < ST.hp[s] then WRITE.word(0x3BF4 + e, ST.hp[s]) end
+  end
+end, emu.eventType.endFrame)
+-- Fights on the Lobo in `slot` until it is down: by each standing member in turn, or (solo) by LOCKE alone, the others
+-- Defending.  With `when`, he waits on his command window, the battle running, until when() says so.
+local function fightLobo(slot, when, what, solo)
   return H.lazy(function()
     local plan = {}
-    if solo then
-      for round = 1, 8 do plan[#plan + 1] = { who = LOCKE, cmd = 0x00, slot = slot } end
-    elseif when then
-      -- (defends: LOCKE's Defends before he waits for the moment, one by default; the dropped case's later tries
-      -- take more, so that his window and the Marshal's turns fall otherwise)
-      for k = 1, defends or 1 do plan[#plan + 1] = { who = LOCKE, defend = true } end
-      plan[#plan + 1] = { who = LOCKE, cmd = 0x00, slot = slot, boost = 2, openWhen = when }
-    else
-      for round = 1, 3 do
-        for i = 0, 3 do
-          local id = H.readByte(0x3ED8 + 2 * i)
-          if id ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 then
-            plan[#plan + 1] = { who = id, cmd = 0x00, slot = slot }
-          end
+    for round = 1, 12 do
+      for i = 0, 3 do
+        local id = H.readByte(0x3ED8 + 2 * i)
+        if id ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 and (id == LOCKE or not solo) then
+          plan[#plan + 1] = { who = id, cmd = 0x00, slot = slot, openWhen = round == 1 and when or nil }
         end
       end
     end
@@ -86,9 +86,7 @@ local function fightLobo(slot, when, what, solo, defends)
     })
   end)
 end
-DROPPED = { met = false, tries = 0 }
-ANNOUNCED = { met = false, tries = 0 }
-function aloneCase(kind, defends)
+local function aloneCase(kind)
   local W, t0
   local function lineAfter(i) return W.find(0x21, 0x8F, i) end
   local steps = {
@@ -103,10 +101,14 @@ function aloneCase(kind, defends)
       H.rearmInputInjection()
       W.reset()
       W.on = true
+      W.pin = { boss = 400, party = true }
+      T.ent, T.frames = nil, 0
+      ST.on, ST.keep = true, {}
+      for s = 0, 1 do ST.hp[s] = H.readWord(0x3BF4 + 8 + 2 * s) end
       H.log(string.format("[marshal] f%d alone case %s, from the battle's open", H.frame, kind))
     end),
-    -- (MARSHAL_IDLE, a lab's global: idle frames after the restore, so the battle's draws fall otherwise -- the review
-    -- round's draws of the alone cases, build/attempts/wt/v052-tg-wor1/r2/marshal/; unset in the suite)
+    -- (MARSHAL_IDLE, a lab's global: idle frames after the restore, so the battle's draws fall otherwise; unset in
+    -- the suite)
     H.waitFrames(rawget(_G, "MARSHAL_IDLE") or 0),
   }
   if kind == "alone" then
@@ -144,97 +146,59 @@ function aloneCase(kind, defends)
       H.log("[marshal] PASS alone")
     end)
   else
-    local armedAt, lined
+    -- the moment the last Lobo is to fall after: dropped, his fuse armed (switch 0) and not yet announced (switch 1,
+    -- set by the announce); announced, the line said and the move to come
+    local at
+    local function moment()
+      if at then return true end
+      local sw = marshalMvar() & 0x03
+      if (kind == "dropped" and sw == 0x01) or (kind == "announced" and (sw & 0x02) ~= 0) then
+        at = { turn = #W.turns, f = H.frame, i = #W.cmds + 1 }
+        T.ent = MENT                    -- (DECLARED: his next turn waits for the last Lobo's fall)
+        ST.keep = {}
+        return true
+      end
+      return false
+    end
+    steps[#steps + 1] = H.call(function() ST.keep = { [1] = true } end)   -- (DECLARED: Lobo 1 outlives the wait)
     steps[#steps + 1] = fightLobo(0, nil, kind, true)
     steps[#steps + 1] = H.call(function()
       H.assertEq(#lobosStanding(), 1, string.format("marshal (%s): Lobo 1 still stands once Lobo 0 has fallen (the "
         .. "case's precondition)", kind))
     end)
+    steps[#steps + 1] = fightLobo(1, moment, kind, true)
+    steps[#steps + 1] = H.call(function()
+      H.assertEq(at ~= nil, true, string.format("marshal (%s): the last Lobo fell after his fuse was %s", kind,
+        kind == "dropped" and "armed" or "announced"))
+      H.assertEq(#W.turns, at.turn, string.format("marshal (%s): the last Lobo fell before his next turn (the case's "
+        .. "precondition; his gauge held %d frame(s))", kind, T.frames))
+      T.ent = nil
+      H.log(string.format("[marshal] f%d %s: %s on his turn %d at f%d, the last Lobo down before his next", H.frame,
+        kind, kind == "dropped" and "armed" or "announced", at.turn, at.f))
+      if kind == "dropped" then
+        H.assertEq(lineAfter(at.i), nil, "marshal (dropped): no announce since he armed when the last Lobo fell")
+      end
+    end)
     if kind == "dropped" then
-      -- armed (switch 0) and not yet announced (switch 1, set by the announce)
-      steps[#steps + 1] = fightLobo(1, function()
-        if (marshalMvar() & 0x03) == 0x01 then
-          armedAt = { turn = #W.turns, f = H.frame, i = #W.cmds + 1 }
-          return true
-        end
-        return false
-      end, kind, false, defends)
-      -- (the precondition is a race the draw decides: LOCKE's Fight has to fell the last Lobo between his arming and
-      -- his next turn.  On wt/v052-tg-wor1's replay his turn came first ("the last Lobo fell before his next turn:
-      -- got 8, want 6", build/attempts/wt/v052-tg-wor1/regen1/red/battle_marshal-red.log), so the case is played
-      -- again from the battle's open with one more Defend before LOCKE waits, five tries at most; the precondition
-      -- is asserted over the tries, below)
+      steps[#steps + 1] = H.kitBattle({}, { idle = "defend", care = true, maxFrames = 6000,
+        giveUp = function() return #W.turns >= at.turn + 2 end })
       steps[#steps + 1] = H.call(function()
-        DROPPED.tries = DROPPED.tries + 1
-        -- (the review round's replay: the last Lobo can fall with no arming read while LOCKE waited -- another
-        -- member's blow, a counter -- and the try is then played again like a late one)
-        if armedAt == nil then
-          DROPPED.this = false
-          H.log(string.format("[marshal] dropped try %d (LOCKE's Defends %d): the last Lobo fell before he armed: "
-            .. "tried again", DROPPED.tries, defends or 1))
-          return
-        end
-        DROPPED.this = #W.turns == armedAt.turn
-        H.log(string.format("[marshal] dropped try %d (LOCKE's Defends %d): armed on his turn %d, the last Lobo fell "
-          .. "on turn %d: %s", DROPPED.tries, defends or 1, armedAt.turn, #W.turns, DROPPED.this and "before his next"
-          or "after his next: tried again"))
-        if DROPPED.this then
-          DROPPED.met = true
-          H.assertEq(lineAfter(armedAt.i), nil, "marshal (dropped): no announce since he armed when the last Lobo fell")
-        end
+        H.assertEq(lineAfter(at.i), nil, "marshal (dropped): no announce on his turns alone")
+        H.assertEq(marshalMvar() & 0x03, 0, "marshal (dropped): his armed fuse was dropped (switches 0 and 1 clear)")
+        H.log("[marshal] PASS dropped")
       end)
-      steps[#steps + 1] = H.cond(function() return DROPPED.this end, {
-        H.kitBattle({}, { idle = "defend", care = true, maxFrames = 6000,
-          giveUp = function() return #W.turns >= armedAt.turn + 2 end }),
-        H.call(function()
-          H.assertEq(lineAfter(armedAt.i), nil, "marshal (dropped): no announce on his turns alone")
-          H.assertEq(marshalMvar() & 0x03, 0, "marshal (dropped): his armed fuse was dropped (switches 0 and 1 "
-            .. "clear)")
-          H.log("[marshal] PASS dropped")
-        end),
-      }, {})
     else
-      -- announced (switch 1): the line said, the move to come
-      steps[#steps + 1] = fightLobo(1, function()
-        if (marshalMvar() & 0x02) ~= 0 then
-          lined = { turn = #W.turns, i = #W.cmds + 1 }
-          return true
-        end
-        return false
-      end, kind, false, defends)
-      -- (the precondition is the same race as the dropped case's, and is tried again the same way: on
-      -- wt/v052-tg-wor1's replay "the last Lobo fell before his move's turn: got 8, want 7",
-      -- build/attempts/wt/v052-tg-wor1/regen1/red/battle_marshal-red2.log)
+      steps[#steps + 1] = H.kitBattle({}, { idle = "defend", care = true, maxFrames = 6000,
+        giveUp = function() return #W.turns >= at.turn + 1 and W.find(0x30, 0x08, at.i) ~= nil end })
       steps[#steps + 1] = H.call(function()
-        ANNOUNCED.tries = ANNOUNCED.tries + 1
-        -- (as the dropped case's: no line read while LOCKE waited -- the last Lobo fell first, build/attempts/
-        -- wt/v052-tg-wor1/r2/gate1.log's battle_marshal "attempt to index a nil value (upvalue 'lined')" -- is a try
-        -- played again)
-        if lined == nil then
-          ANNOUNCED.this = false
-          H.log(string.format("[marshal] announced try %d (LOCKE's Defends %d): the last Lobo fell before the line: "
-            .. "tried again", ANNOUNCED.tries, defends or 1))
-          return
-        end
-        ANNOUNCED.this = #W.turns == lined.turn
-        H.log(string.format("[marshal] announced try %d (LOCKE's Defends %d): the line on his turn %d, the last Lobo "
-          .. "fell on turn %d: %s", ANNOUNCED.tries, defends or 1, lined.turn, #W.turns, ANNOUNCED.this and "before "
-          .. "his move's" or "after it: tried again"))
-        if ANNOUNCED.this then ANNOUNCED.met = true end
+        local i = W.find(0x30, 0x08, at.i)
+        H.assertEq(i ~= nil and W.cmds[i].turn == at.turn + 1, true, "marshal (announced): the move (fill_atb, "
+          .. "$30/$08) came on his next turn, alone")
+        H.log("[marshal] PASS announced")
       end)
-      steps[#steps + 1] = H.cond(function() return ANNOUNCED.this end, {
-        H.kitBattle({}, { idle = "defend", care = true, maxFrames = 6000,
-          giveUp = function() return #W.turns >= lined.turn + 1 and W.find(0x30, 0x08, lined.i) ~= nil end }),
-        H.call(function()
-          local i = W.find(0x30, 0x08, lined.i)
-          H.assertEq(i ~= nil and W.cmds[i].turn == lined.turn + 1, true, "marshal (announced): the move (fill_atb, "
-            .. "$30/$08) came on his next turn, alone")
-          H.log("[marshal] PASS announced")
-        end),
-      }, {})
     end
   end
-  steps[#steps + 1] = H.call(function() W.on = false end)
+  steps[#steps + 1] = H.call(function() W.on = false; T.ent = nil; ST.on = false end)
   return H.seqStep(steps)
 end
 -- every command a Lobo dispatches (ExecCmd with x a Lobo's entity), for "the Lobos come in with him"
@@ -246,6 +210,17 @@ emu.addMemoryCallback(function()
   end
 end, emu.callbackType.exec, H.sym("_dispatcher"), H.sym("_dispatcher"))
 
+-- (DECLARED, #569: in the waves' battles every standing member is held at full HP.  The waves are the way to the
+-- Marshal, not what is tested, and a draw that felled three of a squad left its fight unfinished: `timeout after 60000
+-- frames driving toward advanceStory`, partyhp=72,0,0,0, at wt/v052-tg-wor1's field shifts 5 and 7)
+local waves = false
+emu.addEventCallback(function()
+  if not waves or not H.battleLoadStarted() then return end
+  for i = 0, 3 do
+    local hp, mx = H.readWord(0x3BF4 + 2 * i), H.readWord(0x3C1C + 2 * i)
+    if H.readByte(0x3ED8 + 2 * i) ~= 0xFF and hp > 0 and hp < mx then WRITE.word(0x3BF4 + 2 * i, mx) end
+  end
+end, emu.eventType.endFrame)
 local function defenseWon() return (H.readByte(0x1f46) & 0x02) == 0 end
 local function calm(n)
   local cnt = 0
@@ -292,6 +267,7 @@ H.run({ maxFrames = 160000 }, {
   H.call(function()
     H.assertEq(H.mapId(), 51, "moogle_defense stands on map 51")
     H.assertEq(defenseWon(), false, "the defense is not won yet ($0631 set)")
+    waves = true
   end),
   -- gen_moogle's deployment and waves: KUSHU's squad on (20,20), MOG's on (15,19), LOCKE's on (14,14)
   H.navTo(15, 15, { maxFrames = 2500, playBattles = true }),
@@ -335,6 +311,7 @@ H.run({ maxFrames = 160000 }, {
     for s = 0, 5 do
       if H.readWord(0x57C0 + s * 2) == LOBO and (H.readByte(0x3AA8 + s * 2) & 1) == 1 then lobos = lobos + 1 end
     end
+    waves = false
     H.assertEq(lobos, 2, "the Marshal's battle opens with two Lobos (the fuse's move fills their gauges)")
     battleSnap = H.requestSaveState()
   end),
@@ -401,7 +378,8 @@ H.run({ maxFrames = 160000 }, {
   }),
   H.logStep("[marshal] PASS: the announce, the schedule, the cancel and the trigger earned again"),
   -- The alone cases (the lead, 2026-11-24: the line plays only while a Lobo stands), each from the battle's open,
-  -- played through the menu (the Lobos Fought down by aimed Fights; nothing written):
+  -- played through the menu (the Lobos Fought down by aimed Fights; DECLARED: his gauge and HP and the party's HP held,
+  -- and in the last two Lobo 1's HP until the moment and his next turn from it, ST and T above):
   --   alone      both Lobos down at once: for four of his turns no line, and each turn vanilla's alone block
   --              (one of Battle or Special, $00/$EE or $00/$EF);
   --   dropped    one Lobo down, then the other as soon as his rotation arms the fuse (monster switch 0) and before
@@ -411,23 +389,7 @@ H.run({ maxFrames = 160000 }, {
   -- Mutant: marshal_never_alone (his alone block's `if_num_monsters 1` made 0) is red at "alone: no announce".
   H.call(function() aloneW = H.fuseWatch(MARSHAL, WRITE) end),
   aloneCase("alone"),
-  aloneCase("dropped", 1),
-  H.cond(function() return not DROPPED.met end, { aloneCase("dropped", 2) }, {}),
-  H.cond(function() return not DROPPED.met end, { aloneCase("dropped", 3) }, {}),
-  H.cond(function() return not DROPPED.met end, { aloneCase("dropped", 4) }, {}),
-  H.cond(function() return not DROPPED.met end, { aloneCase("dropped", 5) }, {}),
-  H.call(function()
-    H.assertEq(DROPPED.met, true, string.format("marshal (dropped): the last Lobo fell before his next turn (the "
-      .. "case's precondition) in one of %d tries", DROPPED.tries))
-  end),
-  aloneCase("announced", 1),
-  H.cond(function() return not ANNOUNCED.met end, { aloneCase("announced", 2) }, {}),
-  H.cond(function() return not ANNOUNCED.met end, { aloneCase("announced", 3) }, {}),
-  H.cond(function() return not ANNOUNCED.met end, { aloneCase("announced", 4) }, {}),
-  H.cond(function() return not ANNOUNCED.met end, { aloneCase("announced", 5) }, {}),
-  H.call(function()
-    H.assertEq(ANNOUNCED.met, true, string.format("marshal (announced): the last Lobo fell before his move's turn "
-      .. "(the case's precondition) in one of %d tries", ANNOUNCED.tries))
-  end),
+  aloneCase("dropped"),
+  aloneCase("announced"),
   H.logStep("[marshal] PASS: the alone cases"),
 })

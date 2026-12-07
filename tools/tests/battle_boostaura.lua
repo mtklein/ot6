@@ -243,6 +243,14 @@ local function sample(n)
   })
 end
 local function startSample() return H.call(function() samples = {} end) end
+-- and on, every frame judged with the rest, until a steady one is among them (#569: at shift 13 a monster's turn ran
+-- through all four windows' 32 frames and none was steady; 1,800 frames at most, the last assertion's precondition)
+local function sampleToSteady()
+  return H.driveUntil(function()
+    for _, s in ipairs(samples) do if s.steady then return true end end
+    return #samples >= 1800
+  end, 1900, { sample(1) }, "a steady frame among the sampled")
+end
 
 -- press R until the pending boost reads `level`, as a player who sees the
 -- press not take presses again.  Ot6Boost samples the held buttons once per
@@ -411,7 +419,7 @@ H.run({ maxFrames = 40000 }, {
     H.log(string.format("[aura] list open: menu state $%02x", st))
     if st == 0x05 then error("precondition: a list window opened over the command window", 0) end
   end),
-  startSample(), sample(32), checkLevel(3, "list open"),
+  startSample(), sample(32), sampleToSteady(), checkLevel(3, "list open"),
   menuTo(function() return H.readByte(MSTATE) == 0x05 end, function() return "b" end,
     "the list closed, the command window back"),
   menuTo(function()

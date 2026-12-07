@@ -857,6 +857,7 @@ H.run({ maxFrames = 150000 }, {
           H.cond(function()
             return liveBattle() and H.readByte(MSTATE) == ST_TOOLS
           end, {
+            H.mpLineBack("CYAN's list on the pinned pool"),
             H.call(function()
               local aD, aR = rowAttr(0), rowAttr(1)
               H.log(string.format("bp=%d mp=%d -> attr %s=%s %s=%s",

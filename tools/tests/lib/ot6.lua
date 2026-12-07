@@ -6170,7 +6170,18 @@ function M.kitListCheck()
   if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
     M.kitList.mpWaive = nil
   end
-  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or (prev.mp and mpIs(prev.mp, prev.max))
+  -- (an action's MP shows with its animation: the line is drawn from the party text's own copy, $2EB9, which the graphics
+  -- take from $2E88 as the script ends.  CYAN's Retort counters while his list is open, and the line keeps the pool from
+  -- before it until it has played: battle_bushidogrey at shift 5, build/attempts/wt/v058-tests/mp_dbg/.  So while a script
+  -- runs, OT6_SCRIPTBUSY, the line may show that copy, and for three frames after it the copy it showed)
+  local copy = M.readWord(0x2EB9 + a0 * 0x20)
+  local C = M.kitMpCopy
+  if C == nil or C.a ~= a0 or C.now ~= copy then
+    M.kitMpCopy = { a = a0, now = copy, was = C and C.a == a0 and C.now or copy, at = M.frame }
+    C = M.kitMpCopy
+  end
+  local playing = (M.readByte(0x57BF) ~= 0 and mpIs(copy, mpMax)) or (M.frame - C.at <= 3 and mpIs(C.was, mpMax))
+  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or playing or (prev.mp and mpIs(prev.mp, prev.max))
       or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
       .. "%d/%d", table.concat(mpLine, "/"), mpWords, mpNow, mpMax)
@@ -6232,8 +6243,12 @@ function M.kitListCheck()
   -- The watch skips the frames a list is not resting open, so the price
   -- before this one is kept with the frame it was replaced on: the screen
   -- may show it for three frames after that.
-  if shown ~= nil and shown ~= M.kitWantNow then
-    M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, shown, M.frame
+  -- (until the boost has held its 8 frames no price is judged, and the number the window holds stands for it: a cursor
+  -- moved on the frame the judging began was read against a price from an earlier list, battle_kitrefuse at shift 13,
+  -- build/attempts/wt/v058-tests/kl_dbg/)
+  local stood = shown or need
+  if stood ~= M.kitWantNow then
+    M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, stood, M.frame
   end
   local lagOk = M.kitWantPrior ~= nil and needIs(M.kitWantPrior) and M.frame - (M.kitWantSince or 0) <= 3
   if settled and shown ~= nil and not (needIs(shown) or lagOk) then
@@ -6386,6 +6401,24 @@ function M.kitListWatch()
       end
     end
   end, emu.eventType.endFrame)
+end
+
+-- #576: a waiver ends.  With the list open, up to `max` frames (600) for the side window's MP line to show the pool
+-- again, and the rule: it did.  Every suite that sets M.kitList.mpWaive ends it here; a run that passes with a waiver
+-- still standing fails at its end.
+function M.mpLineBack(tag, max)
+  return M.seqStep({
+    M.lazy(function()
+      local t0 = M.frame
+      return M.driveUntil(function() return not M.kitList.mpWaive or M.frame - t0 >= (max or 600) end, (max or 600) + 60,
+        { M.waitFrames(1) }, "the side window's MP line shows the pool (" .. tag .. ")")
+    end),
+    M.call(function() M.mpLineRule(tag) end),
+  })
+end
+function M.mpLineRule(tag)
+  M.assertEq(M.kitList.mpWaive, nil, "RULE mp-line: " .. tag .. ": the side window's MP line on the screen shows the "
+    .. "caster's pool again, so its waiver is over")
 end
 
 function M.fieldHudPresent()
@@ -21304,6 +21337,20 @@ function M.fuseWatch(species, write)
   return W
 end
 
+-- A race between a monster's next turn and a member's blow, taken out of the draw (#569): M.turnHold(write) returns
+-- T; while T.ent names an entity (its offset), its ATB gauge is emptied on every frame it is not yet full ($3219,
+-- which reads 0 once full: a turn already due is not touched), so its next turn waits until the suite sets T.ent to
+-- nil.  DECLARED staging, through the suite's writers.
+function M.turnHold(write)
+  local T = { ent = nil, frames = 0 }
+  emu.addEventCallback(function()
+    if T.ent == nil or not M.battleLoadStarted() or M.readByte(0x3219 + T.ent) == 0 then return end
+    write.word(0x3218 + T.ent, 0x0100)
+    T.frames = T.frames + 1
+  end, emu.eventType.endFrame)
+  return T
+end
+
 -- ---- a fight that announces nothing (the owner's ruling, 2026-11-28) -------
 -- "for fights that already have a gimmick (eg whelk, vargas, magi master,
 -- chupon, tentacles, zone eater, maybe more..) no need to change it": the
@@ -21619,6 +21666,10 @@ function M.fuseCases(cfg)
   local W = M.fuseWatch(cfg.species, cfg.write)
   local D = cfg.lineText and M.monsterDlgReads() or nil
   if cfg.breaker then W.partyCmd = cfg.breaker.cmd end
+  -- (DECLARED, #569: from the moment a breaking hit is staged until it lands, the boss's next turn waits (M.turnHold), so
+  -- the hit does not race the move or the announce.  A turn already due when the hit is staged is not held: the tries
+  -- below are for that, and for a breaker a status stops)
+  local turnWait = M.turnHold(cfg.write)
   local measure = rawget(_G, "FUSE_MEASURE") == true
   local snap, req = nil, nil
   local C = nil                 -- the case in play
@@ -21732,6 +21783,7 @@ function M.fuseCases(cfg)
         req = req or false
         W.reset()
         W.on = true
+        turnWait.ent = nil
         W.pin = { boss = (name == "outside" and cfg.outsideHp) or cfg.bossHp,
           party = rawget(_G, "FUSE_DMG") == true and "max" or true }
         C = { name = name }
@@ -21864,6 +21916,7 @@ function M.fuseCases(cfg)
   local function stageBreak(why)
     local e = W.ent()
     cfg.write.byte(0x3E9C + e, 0x3F)      -- every class: the six (#566; $0F was the four)
+    turnWait.ent = e
     stage(1, why .. "; every class a key")
   end
   -- `via` (optional): { name, who, cmd, row or spell } -- the breaking action is that character's command instead
@@ -21983,6 +22036,7 @@ function M.fuseCases(cfg)
     for _ = 1, 3 do steps[#steps + 1] = M.cond(function() return replan end, planOnce(), {}) end
     for _, s in ipairs({
       M.call(function()
+        turnWait.ent = nil
         standing()
         C.missed = nil
         if #W.breaks == C.nBreaks and miss ~= nil and (miss() or replan) then
@@ -28232,6 +28286,11 @@ function M.run(opts, steps)
         M.log(string.format("[kitlist] run total: %d frames with the kit window open checked, %d with a "
           .. "violation%s; at most %d lines drawn, %d named; %d with the side window's price checked", K.frames, K.bad,
           K.first and (" (first f" .. K.first .. ")") or "", K.lines, K.named or 0, K.needs or 0))
+        if K.mpWaive then
+          M.log("FAIL: [kitlist] RULE mp-line: the run ended with the side window's MP line still waived")
+          stopRun(1)
+          return
+        end
         if K.bad > 0 or K.frames == 0 then
           M.log(string.format("FAIL: [kitlist] the kit window's layout %s", K.frames == 0
             and "was never checked (no frame with the window open)"

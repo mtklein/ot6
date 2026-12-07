@@ -1156,6 +1156,23 @@ MUTANTS = {
     "halfoff": ("Ot6ShieldedMulW=10", None, None),
     "brk2x": ("Ot6BrokenDmg+8=2900ea", None, None),
     "nobrk": ("Ot6BrokenDmg+23=eaeaeaea", None, None),
+    # #569: the Tentacles' claims and holds.  A claim looks at no other body (the
+    # loop's `ldx #$08` made #$12, the last slot); a fuse outlives its member
+    # (Ot6SeizeFell's "no claim" branch taken always; Ot6SeatHoldable blind to
+    # the member's status and standing); a break frees no one (the sixteen rows'
+    # RELEASE flags off)
+    "tentshare": ("Ot6SeizeCond+22=12", None, None),
+    "tentfell": ("Ot6SeizeFell+5=80", None, None),
+    "tenthold": ("Ot6SeatHoldable+22=00 Ot6SeatHoldable+31=eaea", None, None),
+    "tentrelease": ("Ot6FuseTbl..Ot6FuseLineTbl/01f0ff40=01f0ff00", None, None),
+    # #569: the name box with the menu slid reads table $11 unsplit; its close
+    # keeps the centring offset
+    "boxslid": ("Ot6Hdma2Pick_ext+25=eaea", None, None),
+    "boxkeep": ("Ot6NameBoxClose_ext+13=80", None, None),
+    # #569: the Ice Dragon's four arming blocks ask `if_status_clr` (AI condition
+    # $09) of their seats, not `if_status_set` ($08)
+    "icearm": ("Ot6FuseIceDragon+11=09 Ot6FuseIceDragon+28=09 Ot6FuseIceDragon+45=09 Ot6FuseIceDragon+62=09",
+               None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1297,7 +1314,15 @@ for tag, t, mutant, want in (
         ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count"),
         # v0.55 review: Dadaluma armed by exactly two spells, on either side
         ("dadaluma_dada3", "battle_dadaluma", "dada3", "the fan arms on his first turn after TWO spells"),
-        ("dadaluma_dada1", "battle_dadaluma", "dada1", "the fan arms on his first turn after TWO spells")):
+        ("dadaluma_dada1", "battle_dadaluma", "dada1", "the fan arms on his first turn after TWO spells"),
+        # #569: each Tentacle and Ice Dragon mutant red at its own rule
+        ("tentacles_tentshare", "battle_tentacles", "tentshare", "RULE one-claim"),
+        ("tentacles_tentfell", "battle_tentacles", "tentfell", "fell: the fuse is snuffed"),
+        ("tentacles_tenthold", "battle_tentacles", "tenthold", "fell: the fuse is snuffed"),
+        ("tentaclefree_tentrelease", "battle_tentaclefree", "tentrelease", "RULE freed"),
+        ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
+        ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
+        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
