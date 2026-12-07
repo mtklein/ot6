@@ -19,7 +19,7 @@
 --   area      her Ice lands on all three (DECLARED: its targets; Ice a weakness of each, unknown; both arms' gauges 1): two arms give way in
 --             one attack and a third body teaches "Weak against ice".  The line shown is the arms', Inferno has lost two for each arm and
 --             one for the Ice, and its shield line draws it by the time the line is up.
--- Mutants: build/attempts/wt/v058-bosses2/inferno2/mutants.txt.  A mechanism test, not play.
+-- Mutants: build/attempts/wt/v058-bosses2/inferno3/mutants.txt.  A mechanism test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/atma_entry.mss.lua"
 local function setByte(a, v) H.writeByte(a, v) end      -- the suite's two declared writers
