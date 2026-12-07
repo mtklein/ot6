@@ -2748,7 +2748,11 @@ MenuState_3e:
 ; [ reload to skills menu ]
 
 ReloadSkillsMenu:
+.if LANG_EN
+@29a5:  jsr     Ot6PageLeft     ; the cancel sound, after the help window's cells
+.else
 @29a5:  jsr     PlayCancelSfx
+.endif
         ldy     z0
         sty     zBG2HScroll
         sty     zBG3HScroll
