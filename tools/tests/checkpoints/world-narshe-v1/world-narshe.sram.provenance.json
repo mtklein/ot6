@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "ead2cf19afd4086057cf44ab217b2b522f57a5fdc1b778b67d4a555a97463c5b",
-  "generator_sig": "a231b69efa146bf26ecd60768c58504556312a90b3c634b14232d08c8e33e512 gen_worldmap",
+  "payload_sha256": "ac54d3e488682c9ce4a109cc3af2fc8874db55b174b71e20d271907da0f5aaae",
+  "generator_sig": "e79ad591d711e67e80e034840aeb1d5ba7acff8e696ce33428d2dcafd65c5677 gen_worldmap",
   "ancestors": [
     {
       "path": "build/states/moogle_cleared.stamp",
-      "sha256": "db5ca76def594dbd30577a1fc61437be698de4f3d48b69ff625e8e7822cccfd6"
+      "sha256": "7250d28780f6792dcfd08f01aed50c74d5893aa64775d7c04c4db20895973126"
     }
   ]
 }
