@@ -16578,8 +16578,20 @@ function Driver:makePlanRules(actor)
     -- model still decides between them on the same terms, at the boost
     -- that will actually go through, and a tie goes to the reach and
     -- then the boost (above).
+    -- (EDGAR's, and GOGO's when his kit holds Tools, as the Tools line below: #565.  The configured tool, and one of
+    -- M.KEY_TOOLS in its place on a body it chips nothing off and that one does: the Drill is a Spear, the Chain Saw a
+    -- Sword)
     local tool = self.opts.tool or BATTLE.AUTOCROSSBOW
-    if self.parkDropN < 3 and self.opts.tactical and self.opts.tools ~= false and id == 4
+    if (id == 4 or id == 0x0C) and not M.lever("KEYLINES_OFF") and toolChips(slot, tool) == 0 then
+      for _, t in ipairs(M.KEY_TOOLS) do
+        if t ~= tool and toolChips(slot, t) > 0 and self:battInvIdx(t) and M.kitBoost(actor, t, 0) ~= nil then
+          tool = t
+          break
+        end
+      end
+    end
+    if self.parkDropN < 3 and self.opts.tactical and self.opts.tools ~= false
+       and (id == 4 or (id == 0x0C and not M.lever("KEYLINES_OFF")))
        and cmdRow(actor, BATTLE.CMD_TOOLS) and self:battInvIdx(tool) then
       local tb = M.kitBoost(actor, tool, bp)
       if tb ~= nil then
@@ -16587,7 +16599,18 @@ function Driver:makePlanRules(actor)
                 row = cmdRow(actor, BATTLE.CMD_TOOLS), boostLeft = tb,
                 chips = toolChips(slot, tool), hits = BATTLE.TOOL_HITS[tool] or 1,
                 bodies = (tool == BATTLE.AUTOCROSSBOW or tool == M.BIO_BLASTER) and #standingSlots() or 1,
+                aimHard = (tool == 0xA8 or tool == 0xA6) and slot or nil,
                 what = string.format("Tools $%02X at %d BP", tool, tb) })
+      end
+    end
+    -- a thrown star or skean (SHADOW's, and GOGO's when his kit holds Throw), where the Fight holds no key to this body
+    -- and it does: a hit is one chip at any boost (#565)
+    if self.parkDropN < 3 and self.opts.tactical and self.opts.throw ~= false and not M.lever("KEYLINES_OFF")
+       and cmdRow(actor, BATTLE.CMD_THROW) and fightChips(actor, slot, bp) == 0 then
+      local t = self:throwKey(slot)
+      if t ~= nil then
+        offer({ kind = "throw", item = t, row = cmdRow(actor, BATTLE.CMD_THROW), boostLeft = bp, chips = 1, hits = 1,
+                aim = slot, aimHard = slot, what = string.format("a thrown $%02X at %d BP", t, bp) })
       end
     end
     -- the configured Blitz, whichever it is (#425 review: with Air Blade
@@ -18016,6 +18039,10 @@ function Driver:makePlanRules(actor)
       local useBp, why = M.keyBoost({ need = sh, chipsAt = chipsAt, bank = boost })
       if useBp ~= nil then
         if self.opts.keyBoost == true then useBp = boost end
+        -- a throw is one hit whatever the boost: one that does not break this turn keeps its points (#565)
+        if lines[useBp].kind == "throw" and chipsAt[0] >= chipsAt[useBp] then
+          useBp, why = 0, "one hit at any boost"
+        end
         local line = lines[useBp]
         line.reason = "keyed"
         M.log(string.format("[%s] actor=%d KEYED: %s lands %d chip(s) on slot %d's %d "
@@ -18208,6 +18235,34 @@ function Driver:makePlanRules(actor)
   local fb = boost
   if standBoost ~= nil then fb = standBoost; M.log(standSay) end   -- the last-stand trim (#454, #462)
   return { kind = "fight", row = fight, boostLeft = fb, aim = self:chipAim(actor, fb) }
+end
+
+-- The thrown key (#565): what a Throw owner throws at a body whose revealed cells (the HUD's) a thrown star or skean
+-- answers, by its class (Ranged: Ot6WeapClassTbl $41-$43, Ot6SkillClassTbl $51-$53) or the skean's element.  The cheapest
+-- that some shop sells, from above the bag's reserve; in a random battle only one a hundredth of the purse buys, so the
+-- stars go first and a dear one is kept for a boss.  The lab lever KEYLINES_OFF is the driver before.
+M.KEY_TOOLS = { 0xA8, 0xA6 }        -- the Drill, the Chain Saw
+--   o.items   { { id, price, sold, class, elem, spare }, ... }; o.rvClass, o.rvElem the body's revealed cells
+--   o.random  a random battle; o.gil the purse
+function M.throwKeyPick(o)
+  local best
+  for _, it in ipairs(o.items) do
+    if it.spare and it.sold and ((it.class & o.rvClass) ~= 0 or (it.elem & o.rvElem) ~= 0)
+       and (not o.random or it.price * 100 <= o.gil) and (best == nil or it.price < best.price) then
+      best = it
+    end
+  end
+  return best and best.id or nil
+end
+function Driver:throwKey(slot)
+  local items = {}
+  for _, id in ipairs({ 0x41, 0x42, 0x43, 0xAB, 0xAC, 0xAD }) do
+    items[#items + 1] = { id = id, price = M.itemPrice(id), sold = M.itemSold(id), spare = self:battInvIdx(id) ~= nil,
+      class = id >= 0xAB and M.skillClass(0x51 + id - 0xAB) or M.weaponClass(id), elem = BATTLE.SKEAN_ELEM[id] or 0 }
+  end
+  return M.throwKeyPick({ items = items, rvClass = M.readByte(BATTLE.RV_CLASS + slot * 2),
+    rvElem = M.readByte(BATTLE.RV_ELEM + slot * 2), random = M.readByte(0x57BD) ~= 0,
+    gil = M.readByte(0x1860) | (M.readByte(0x1861) << 8) | (M.readByte(0x1862) << 16) })
 end
 
 -- SHADOW's trap (#546; docs/design/kit-shadow-pin.md section 6).  Every Throw of his hobbles (Slows) a free
