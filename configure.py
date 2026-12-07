@@ -1871,6 +1871,12 @@ check("six_classes",
       ["tools/check_six_classes.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "build/mutants/sixpike.sfc", "ff6/tools/char_table/text_en.json",
        "ff6/tools/char_table/small_symbols_en.json"])
+# #591: the data the element icons' layout counts on (one element a weapon, a
+# black dot under each elemental spell, room after the names); the selftest
+# breaks each rule once.
+check("elem_icons",
+      "python3 tools/check_elem_icons.py --selftest && python3 tools/check_elem_icons.py",
+      ["tools/check_elem_icons.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc")])
 # #571: one weakness order (Octopath's, with OT6's keys) everywhere a row or
 # the six types are listed: the ROM's draw-order table the HUD walks, and the
 # lists and tables of the player docs, the booklet's source and the school's
