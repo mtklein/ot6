@@ -520,6 +520,9 @@ OT6_HUDSTAGE         := $edaa   ; 12 bytes
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151), and how
 ; far apart two lines' anchors stand on one row (six cells and the mark cell)
+; The first row a line may use: the message box (attack names, battle text) is
+; rows 1-4 and a line draws over it
+OT6_FIELD_TOP        := 5
 OT6_FIELD_ROWS       := 19
 OT6_LINE_GAP         := 7
 .assert OT6_HUDSTAGE >= OT6_NOACTION + 1, error, "the hud stage must follow the no-action flag"
@@ -918,5 +921,18 @@ OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
 .assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"
 .assert OT6_LK + OT6_LK_SIZE <= $f120, error, "the HUD's keys exceed the free range ($f120+ is PushMode7Vars')"
+; The battlefield's $2105-$2108 values as the NMI's flush last saw them
+; (Ot6BgHudFlush_ext): the two battlefield entries of hdma #3's tables
+; (btlgfx_main.asm _c2d11e, _c2d12e) read these, not w7e896f.  Written by the
+; flush on every NMI, before the NMI turns hdma on, so never read unwritten.
+OT6_BGMODE           := OT6_LK+OT6_LK_SIZE      ; 4 bytes
+.assert OT6_BGMODE + 4 <= $f120, error, "the bg mode's copy exceeds the free range ($f120+ is PushMode7Vars')"
+; An attack's name box on its way up (ot6_namebox.asm).  OT6_BOXHIDE: nonzero
+; from the box's open to its show: its text rows are hidden while bg1, the
+; box, is off.  Written by the main loop, read by the NMI; zeroed by InitBP.
+; OT6_BOXMAIN: the main screen's layers (w7e898d) to show the box with.
+OT6_BOXHIDE          := OT6_BGMODE+4
+OT6_BOXMAIN          := OT6_BGMODE+5
+.assert OT6_BOXMAIN + 1 <= $f120, error, "the name box's bytes exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

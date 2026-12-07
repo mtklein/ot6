@@ -5130,6 +5130,7 @@ M.HUD_STAGE, M.HUD_NUMLIFT = 0xEDAA, 0xEE09
 -- is behind the command windows), and how far a line may move off its own
 -- row to stand clear of a lower slot's line (Ot6RowTryTbl: three rows)
 M.HUD_FIELD_ROWS, M.HUD_ROW_MOVES = 19, 3
+M.HUD_FIELD_TOP = 5    -- the first row a line may use: the message box is rows 1-4 (OT6_FIELD_TOP)
 M.HUD_SPRITE_DY = 7   -- a sprite's OAM y to its first row in the frame buffer (#573 r2, measured)
 function M.hudTemplate(word)
   local vr, cg = emu.memType.snesVideoRam, emu.memType.snesCgRam
@@ -5170,6 +5171,38 @@ function M.hudFind(buf, width, tmpl, ymax)
     end
   end
   return out
+end
+-- M.hudMarkPlate(word): nil when the tile a map word draws reads on any
+-- background by itself, else what is wrong: every pixel of its brightest
+-- colour has its four neighbours inside the tile, each that colour or the
+-- palette's colour 1, and colour 1 is dark (no channel past half).  (The
+-- battle font's own "!" has its shadow on the right only: the Tentacles' gold
+-- took its left edge.)
+function M.hudMarkPlate(word)
+  local vr, ch = emu.memType.snesVideoRam, word & 0x3FF
+  local v, n = {}, 0
+  for r = 0, 7 do
+    local p0, p1 = emu.read(0xA000 + ch * 16 + 2 * r, vr), emu.read(0xA000 + ch * 16 + 2 * r + 1, vr)
+    v[r] = {}
+    for c = 0, 7 do v[r][c] = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1) end
+  end
+  for r = 0, 7 do
+    for c = 0, 7 do
+      if v[r][c] == 3 then
+        n = n + 1
+        for _, d in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+          local q = v[r + d[1]] and v[r + d[1]][c + d[2]]
+          if q ~= 1 and q ~= 3 then return string.format("its pixel at row %d column %d is bare on one side", r, c) end
+        end
+      end
+    end
+  end
+  if n == 0 then return "it draws nothing bright" end
+  local bgr = emu.readWord((((word >> 10) & 7) * 4 + 1) * 2, emu.memType.snesCgRam)
+  if (bgr & 31) > 16 or ((bgr >> 5) & 31) > 16 or ((bgr >> 10) & 31) > 16 then
+    return string.format("its plate's colour $%04X is not dark", bgr)
+  end
+  return nil
 end
 -- M.hudNoGauge(sp): true when the species' Ot6ShieldTbl record (species
 -- word, shields, classes) is 0 shields and no classes, the row a scripted or
@@ -5303,7 +5336,7 @@ function M.hudScreenCheck(buf, width)
           -- cell -2 is the mark's (the dagger, the knife, the fuse's "!");
           -- otherwise it may be a neighbour's line, judged only for a mark
           local drawn = w ~= 0x01EE and (w & 0xFF) ~= 0xFF
-          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x29BE) end
+          if i == -2 then drawn = (w == 0x21D8 or w == 0x2174 or w == 0x2978) end
           if drawn then
             bad[#bad + 1] = string.format("monster %d, species $%03X, has no gauge, but its line's cell %d ($%04X) "
               .. "draws $%04X", k, sp, i, cur + i, w)
@@ -5576,8 +5609,9 @@ function M.hudScreenCheck(buf, width)
   -- shown, living monster with a gauge whose lead cell is built (shields,
   -- or Broken: OT6_HUDLEAD not blank) has
   --   * a line (its shadow anchor set),
-  --   * on a field row (rows 0-18; row 19 on is behind the windows: the
-  --     v0.55 Gold Bear's line stood on row 22),
+  --   * on a field row (rows 5-18; row 19 on is behind the windows: the
+  --     v0.55 Gold Bear's line stood on row 22; rows 1-4 are the message
+  --     box's: v0.56's Speck's line lay over "A Speck absorbs magic!"),
   --   * whose cells no other line's cells share (its lead and five cells,
   --     and the mark cell before the lead while that slot's mark is live:
   --     three soldiers 32 px apart in South Figaro, each line erasing its
@@ -5655,6 +5689,9 @@ function M.hudScreenCheck(buf, width)
           bad[#bad + 1] = string.format("monster %d, species $%03X: its line ($%04X) is on row %d, behind the "
             .. "windows (field rows 0-%d)", k, sp, sk[1] + (M.readByte(0xEF16 + k) ~= 0 and 2 or 1), sk[3],
             M.HUD_FIELD_ROWS - 1)
+        elseif sk[3] < M.HUD_FIELD_TOP then
+          bad[#bad + 1] = string.format("monster %d, species $%03X: its line is on row %d, over the message box's "
+            .. "rows (field rows %d-%d)", k, sp, sk[3], M.HUD_FIELD_TOP, M.HUD_FIELD_ROWS - 1)
         else
           for j = 0, 5 do
             local sj = spans[j]
@@ -5875,6 +5912,135 @@ function M.hudScreenWatch()
       if shots and S.bad <= 40 then M.liveShot() end
     end
   end, emu.eventType.endFrame)
+end
+
+-- -------------------------------------------------- a top box on its way up --
+-- M.boxOpenWatch(): every attack-name box (GfxCmd_01, and GfxCmd_11's monster
+-- specials) and attack-message box (GfxCmd_02) of every battle from here on,
+-- read in the pixels on every frame from the command's start to 4 frames
+-- after the box shows.  Vanilla turns bg3 off while the box is made, and the
+-- shield lines with it (v0.57).  Per box, M.boxOpen.log holds { kind, f0,
+-- shown, frames, lines, gone, early, torn, skipped }:
+--   lines  the shield lines found on the screen on the frame before
+--   gone   frames on which one of them was not found (a sprite over its lead
+--          excepted; the screen check's own search, M.hudScreenCheck)
+--   early  frames before the box shows whose picture in the box's place is not
+--          the picture from before (a bare name, a piece of the box)
+--   torn   1 when a name box's first frame is not what it is 4 frames on (a
+--          box without its name, a name out of place); a message's letters
+--          come after its box, as vanilla's, so it is not judged for this
+--   skipped  frames with a sprite in the box's place: early is not judged on
+--          them
+-- A background that moves by itself counts as early and torn: the Tentacles'
+-- room does, every fourth frame late in that fight, before this change too.
+-- Needs M.hudScreenWatch (armed here).
+M.boxOpen = { on = false, log = {} }
+function M.boxOpenWatch()
+  if M.boxOpen.on then return end
+  M.boxOpen.on = true
+  M.hudScreenWatch()
+  local B, cur, last = M.boxOpen, nil, nil
+  local function start(kind)
+    if cur == nil and M.battleActive() then cur = { kind = kind, f0 = M.frame } end
+  end
+  rawAddMemoryCallback(function() start("name") end, emu.callbackType.exec, M.sym("GfxCmd_01"), M.sym("GfxCmd_01"))
+  rawAddMemoryCallback(function() start("special") end, emu.callbackType.exec, M.sym("GfxCmd_11"), M.sym("GfxCmd_11"))
+  rawAddMemoryCallback(function() start("message") end, emu.callbackType.exec, M.sym("GfxCmd_02"), M.sym("GfxCmd_02"))
+  -- the box's place: frame-buffer rows 15-46 (screen 8-39), every second pixel
+  local function region(buf, w)
+    local t, n = {}, 0
+    for y = 15, 46, 2 do
+      for x = 10 + (y >> 1 & 1), 245, 2 do n = n + 1; t[n] = buf[y * w + x + 1] & 0xFFFFFF end
+    end
+    return t
+  end
+  local function differ(a, b)
+    local n = 0
+    for i = 1, #a do if a[i] ~= b[i] then n = n + 1 end end
+    return n
+  end
+  local function spriteThere()
+    local oam = emu.memType.snesSpriteRam
+    for i = 0, 127 do
+      local y = emu.read(i * 4 + 1, oam)
+      if y < 40 or y > 224 then
+        local bits = (emu.read(512 + (i >> 2), oam) >> ((i & 3) * 2)) & 3
+        local x = emu.read(i * 4, oam) - ((bits & 1) * 256)
+        local tall = (bits & 2) ~= 0 and 32 or 16
+        if x > -tall and x < 256 and (y < 40 or y - 256 + tall > 8) then return true end
+      end
+    end
+    return false
+  end
+  rawAddEventCallback(function()
+    if not M.battleActive() then cur, last = nil, nil; return end
+    if not M.frameDrawn() then return end
+    local sum = M.hudScreen.lastFrame == M.frame and M.hudScreen.last or nil
+    if not sum then return end
+    local buf, w = rawGetScreenBuffer(), emu.getScreenSize().width
+    local now = { f = M.frame, pic = region(buf, w), sum = sum, sprite = spriteThere(),
+      main = M.readByte(0x898D) }
+    if cur and not cur.before then
+      -- (the command's own frame can end after it began: the last whole one)
+      cur.before = last or now
+      cur.frames, cur.lines, cur.gone, cur.early, cur.skipped, cur.torn = 0, 0, 0, 0, 0, 0
+      for k = 0, 5 do if cur.before.sum.found and cur.before.sum.found[k] then cur.lines = cur.lines + 1 end end
+      cur.want = cur.before.sum.found or {}
+    end
+    if cur then
+      cur.frames = cur.frames + 1
+      local miss
+      for k in pairs(cur.want) do
+        local r = sum.hidden[k]
+        if not (sum.found and sum.found[k]) and r ~= "sprite-over" and r ~= nil then miss = k .. "=" .. r end
+      end
+      if miss then
+        cur.gone = cur.gone + 1
+        cur.why = cur.why or string.format("f%d line %s", M.frame, miss)
+      end
+      -- the box is on the screen from the frame after bg1 comes back
+      if not cur.off and (now.main & 1) == 0 then cur.off = true end
+      local d = differ(cur.before.pic, now.pic)
+      if not cur.shown then
+        if cur.off and (last and (last.main & 1) == 1) and d > 900 then
+          cur.shown, cur.first = M.frame, now.pic
+        elseif now.sprite or cur.before.sprite then cur.skipped = cur.skipped + 1
+        elseif d > 0 and not (cur.off and (now.main & 1) == 1 and d > 900) then
+          cur.early = cur.early + 1
+          cur.whyEarly = cur.whyEarly or string.format("f%d %d pixels", M.frame, d)
+        elseif d > 900 then cur.shown, cur.first = M.frame, now.pic end
+      elseif M.frame >= cur.shown + 4 then
+        if cur.kind ~= "message" and not now.sprite then
+          local t = differ(cur.first, now.pic)
+          if t > 0 then cur.torn = 1; cur.whyTorn = t .. " pixels" end
+        end
+        B.log[#B.log + 1] = cur
+        M.log(string.format("[boxopen] $%03X %s f%d, shown f%d: %d frames, %d line(s) up before it, gone on %d%s, early %d%s, "
+          .. "torn %d%s, skipped %d", M.hudScreen.form or 0, cur.kind, cur.f0, cur.shown, cur.frames, cur.lines, cur.gone,
+          cur.why and " (" .. cur.why .. ")" or "", cur.early, cur.whyEarly and " (" .. cur.whyEarly .. ")" or "", cur.torn,
+          cur.whyTorn and " (" .. cur.whyTorn .. ")" or "", cur.skipped))
+        cur = nil
+      end
+      if cur and M.frame > cur.f0 + 120 then
+        M.log(string.format("[boxopen] f%d %s: no box seen in 120 frames, not judged", cur.f0, cur.kind)); cur = nil
+      end
+    end
+    last = now
+  end, emu.eventType.endFrame)
+end
+-- the boxes' totals, by kind: { n, withLines, gone, early, torn, judged }
+function M.boxOpenTotals()
+  local t = {}
+  for _, c in ipairs(M.boxOpen.log) do
+    local k = t[c.kind] or { n = 0, withLines = 0, gone = 0, early = 0, torn = 0, judged = 0, most = 0 }
+    t[c.kind] = k
+    k.n = k.n + 1
+    if c.lines > 0 then k.withLines = k.withLines + 1 end
+    k.most = math.max(k.most, c.lines)
+    if c.skipped == 0 then k.judged = k.judged + 1 end
+    k.gone, k.early, k.torn = k.gone + c.gone, k.early + c.early, k.torn + c.torn
+  end
+  return t
 end
 
 -- ------------------------------------------------ the kit window's layout --
@@ -20970,7 +21136,7 @@ end
 -- (tools/state_write_waivers.txt), and every staging goes through it.
 function M.fuseWatch(species, write)
   local W = { species = species, on = false, turns = {}, cmds = {}, breaks = {}, snuffs = {}, marks = {},
-    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x29BE }
+    party = {}, max = { bvar3 = 0, mvar = 0 }, FUSE_WORD = 0x2978 }
   local SHADOWL, FUSE = 0x7EECF1, 0x7EED46
   function W.slot()
     for s = 0, 5 do
@@ -21621,6 +21787,7 @@ function M.fuseCases(cfg)
           standing()
           M.assertEq(markOn(), true, string.format("%s: the lit-fuse mark stands before the shield emblem (VRAM "
             .. "$%04X at the anchor - 2)", tag, W.FUSE_WORD))
+          M.assertEq(M.hudMarkPlate(W.FUSE_WORD), nil, "RULE plate: " .. tag .. ": the mark is dark all round its \"!\"")
           M.assertEq(W.litBit(), true, tag .. ": OT6_FUSE's lit bit is set for the boss's slot")
           local l = C.lines[#C.lines]
           l.markF = M.frame

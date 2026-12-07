@@ -262,6 +262,63 @@
 .endproc
 
 ;------------------------------------------------------------------------------
+; [ a Condemned count's digit stays readable in the glow ]
+;
+; The count over a Condemned character's head is drawn into the character's
+; own body tiles (_c136e2), so its outline is colour 1 and took the glow:
+; near-white digits ringed in bright yellow, and the halo's copies thickened
+; the ring.  While its character has a boost pending, the digit's outline is
+; drawn in colour 3 instead, a dark shade in every battle palette; with none,
+; it is vanilla's.  The main loop draws a character's digits anew every 16
+; frames (UpdateCondemnNum), so the outline changes within that of the R.
+; Nothing is added to the NMI.
+;
+; jsl from DrawCondemnNumDigit, in place of its copy loop: a16/i16, db=$7f,
+; y = the numeral's tile (4bpp), x = the digit's place in the character's
+; numeral buffer ($c200 + slot * $40, + $100 the mirrored one).  out: x and y
+; past their tiles; clobbers a and $14, as the loop did.
+.proc Ot6CondemnDigit
+        .a16
+        .i16
+        phx
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and     #$0006                  ; its character's entity offset
+        tax
+        lda     f:$7e0000+OT6_BP_CLASS,x
+        plx
+        and     #$ff00                  ; the pending boost
+        beq     @plain
+@condemn:                               ; (mutant_rom.py's seam: +1 the mask)
+        lda     #$ff00
+@plain: sta     $14                     ; colour 1 -> 3: plane 1 |= plane 0
+        .repeat 8, I
+        lda     a:2*I,y                 ; planes 0 and 1
+        xba
+        and     $14
+        ora     a:2*I,y
+        sta     a:2*I,x
+        .endrepeat
+        .repeat 8, I
+        lda     a:16+2*I,y              ; planes 2 and 3
+        sta     a:16+2*I,x
+        .endrepeat
+        txa
+        clc
+        adc     #$0020
+        tax
+        tya
+        clc
+        adc     #$0020
+        tay
+        rtl
+.endproc
+
+;------------------------------------------------------------------------------
 ; [ boost aura: the halo ]
 ;
 ; The glow above recolours the sprite's outline colour (colour 1, which FF6's

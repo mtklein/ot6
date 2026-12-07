@@ -174,6 +174,7 @@
         sta     f:$7e0000+OT6_BOXOFS    ; #570: no name box is centred yet
                                         ;   (field ram held junk here, which
                                         ;   would split the hdma #2 table)
+        sta     f:$7e0000+OT6_BOXHIDE   ; nor is one opening
         sta     f:$7e0000+OT6_PIPCUR    ; #544: the retired live cell's words
         sta     f:$7e0000+OT6_PIPPREV   ;   held the field's junk into the
         sta     f:$7e0000+OT6_PIPCELL   ;   battle, and v0.45's painter blanked
@@ -1510,6 +1511,47 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         ora     #$80            ; the "recheck enabled magic" request
         sta     $3204,x
         rtl
+.endproc
+
+; [ a character loses the turn: the points raised for it go back ]
+;
+; jsl from CancelAction (battle_main.asm), where vanilla closes the window of
+; a character who cannot act, after each action's animation: fallen,
+; petrified, a zombie, asleep, muddled, berserk, held (Seize), charmed,
+; hidden or thrown out of the fight, or whose Control ended.  Points raised
+; with R and no command chosen had nobody to take them back, so a character
+; felled at the open window kept the glow and the arrow, and after a revive
+; the next command opened already boosted.  The bank never paid for them
+; (Ot6ActionEnd charges it), so dropping the pending boost returns every one;
+; a Makeup's gift is raised again when the window next opens (Ot6UnctlClear).
+; Left alone:
+;   * a command already chosen (Ot6CommittedSlot: in the command list or the
+;     confirm ring; a Jump in the air among them).  Its tier was bought with
+;     these points.  A fall, a petrify or a sleep empties the list before
+;     this runs (RemoveAllActions, AfterAction2), so a command lost that way
+;     is no longer committed and its points go back here too;
+;   * the character's own action still resolving (OT6_BPMARK's begun bit: the
+;     caster a counter or a reflected spell fells): Ot6ActionEnd charges it.
+;
+; a8, either index width; x = the character's entity offset; db=$7e.
+; Preserves x and y; clobbers a.
+.proc Ot6LostTurn
+        .a8
+        lda     OT6_BOOST_REVEALED,x
+        beq     @out
+        php
+        longi
+        .i16
+        txa
+        lsr                     ; the character slot
+        jsr     Ot6CommittedSlot
+        bcs     @keep
+        lda     f:Ot6CharBitTbl,x
+        and     f:$7e0000+OT6_BPMARK
+@begun: bne     @keep           ; (mutant_rom.py's seam: +0 the bne)
+        jsl     Ot6KeepBoost
+@keep:  plp
+@out:   rtl
 .endproc
 
 ; [ a command with no boost reward: the boost raised for it is dropped ]

@@ -1019,7 +1019,7 @@ MUTANTS = {
     "octorder": ("Ot6WeakOrderTbl+1=090d", None, None),
     "scanorder": ("Ot6WeakOrderTbl+9=030405", None, None),
     "flushaddr": (" ".join(f"@flushaddr{k}=ea" for k in range(6)), None, None),
-    "flushveil": ("@flushveil+4=0000", None, None),
+    "flushveil": ("@flushveil+7=0000", None, None),
     # #573, the opening's HUD on the screen: the scroll veil's two loads
     # dropped (lines ride an animation's bg3 scroll, A1); a numeral's line
     # test always "no line" (digits land on the gauge, A5); the edge clamp's
@@ -1057,6 +1057,29 @@ MUTANTS = {
     # sign)
     "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
+    # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
+    # nops): the Speck's line over the message box
+    "toprow": ("@rowtop=80 @trytop=eaea", None, None),
+    # the Speck weak to Bolt and Water again (monster_prop.dat +25)
+    "speckweak": ("MonsterProp+10457=84", None, None),
+    # points raised for a lost turn kept (Ot6LostTurn returns at once), and
+    # dropped inside the character's own action too (its bne two nops)
+    "lostturn": ("Ot6LostTurn=6b", None, None),
+    "lostbegun": ("@begun=eaea", None, None),
+    # the field's two hdma loads of $2105 from w7e896f again: a tile mode
+    # flipped mid-frame under lines still in the map
+    "bgmode": ("_c2d12e+1=6f89 _c2d12e+4=6f89", None, None),
+    # the fuse's mark drawn as the battle font's own "!", bare on its left
+    "fuseplate": ("Ot6FuseTile=1c181c181c181c181c181c001c181c00", None, None),
+    # a shield count's wanted tile written only when the cell holds another: an
+    # older upload still held lands over the count's own
+    "shieldwant": ("@shwant=ddc0edf00a9dc6ed", None, None),
+    # the top box's opens with bg3 off again ($12): every line blinks; and the
+    # name never hidden (@boxhide's beq a bra): it shows before its box
+    "boxlayers": ("@boxopen+1=12 Ot6MsgBoxOpen+1=12", None, None),
+    "boxhide": ("@boxhide=80", None, None),
+    # a Condemned count's outline left in the glow's colour
+    "condemnglow": ("@condemn+1=0000", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1238,6 +1261,8 @@ for tag, t, mutant, want in (
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
+        # v0.57: a count that changed and changed back while uploads were held
+        ("hudcount_shieldwant", "battle_hudcount", "shieldwant", "RULE held: no frame after the hold"),
         ("analyze_scanorder", "battle_analyze", "scanorder", "RULE scan-order"),
         # the damage rule as v0.53 set it, each mutant red at its own rule
         ("charweak_weakoff", "battle_charweak", "weakoff", "RULE char-weak"),
@@ -1338,6 +1363,24 @@ for tag, t, mutant, want in (
         # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
         # the battle type staged) on hudrows: the bear's line behind the windows
         ("hudrows_hudrows", "battle_hudrows", "hudrows", "INVARIANT: in the front attack"),
+        # v0.57: the Air Force's Speck (battle_speck) on toprow: its line over
+        # the message box; on speckweak: weak to the magic it absorbs
+        ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
+        ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # points raised for a turn that is lost (battle_lostturn), each at its
+        # own case
+        ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
+        ("lostturn_lostbegun", "battle_lostturn", "lostbegun", "RULE back: acting:"),
+        # a tile mode flipped mid-frame (battle_hudanim16's last part)
+        ("hudanim16_bgmode", "battle_hudanim16", "bgmode", "RULE flip:"),
+        # the fuse's "!" on its plate (Dullahan, fought from the field:
+        # a battle's own entry state holds the tiles already)
+        ("dullahan_fuseplate", "battle_dullahan", "fuseplate", "RULE plate:"),
+        # the top box on its way up
+        ("boxopen_boxlayers", "battle_boxopen", "boxlayers", "RULE lines: five Slurms"),
+        ("boxopen_boxhide", "battle_boxopen", "boxhide", "RULE early: five Slurms"),
+        # a Condemned count in the boost glow
+        ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),

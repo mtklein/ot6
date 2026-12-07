@@ -17,6 +17,8 @@ CODE_EXT_INC = 1
 .global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals
 .global Ot6NumLift_ext  ; #573 a numeral above its target's shield line
+.global Ot6NameBoxOpen_ext, Ot6SpecialBoxOpen_ext, Ot6NameBoxShow_ext
+.global Ot6CondemnDigit     ; a Condemned count readable in the boost glow
 .global Ot6GfxCmdFold_ext       ; #554: a folded strike's beat (ot6_hitcount)
 .global Ot6WindowOpenNames_ext  ; #548: a window's open stages the names (ot6_hud)
 .global DrawCharNames, NextGfxCmdData   ; btlgfx, for those two (jsr_c1)

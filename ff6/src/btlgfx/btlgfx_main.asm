@@ -22971,15 +22971,12 @@ GfxCmd_11:
         sta     w7e57d5,y
         lda     #$01
         sta     w7e62ac
-        lda     w7e898d
-        pha
-        lda     #$12
-        sta     w7e898d
-        jsr     DrawDlgText
-        jsr     _c19887
+        jsl     Ot6SpecialBoxOpen_ext   ; ot6: same size, was `lda w7e898d /
+        nop5                            ;   pha / lda #$12 / sta w7e898d`, and
+        jsr     DrawDlgText             ;   `pla / sta w7e898d` below: as
+        jsr     _c19887                 ;   GfxCmd_01's
         jsr     TfrBG1Tiles
-        pla
-        sta     w7e898d
+        jsl     Ot6NameBoxShow_ext
         lda     #$20
         jsr     WaitA       ; wait 32 frames
         lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
@@ -23019,8 +23016,10 @@ GfxCmd_01:
         lda     ($76),y     ; attack number
         pha
         phx
-        lda     #$12
-        sta     w7e898d       ; enable sprites and bg2 only on main screen
+        jsl     Ot6NameBoxOpen_ext      ; ot6: same size, was `lda #$12 / sta
+        nop                             ;   w7e898d`: bg3 stays on (the shield
+                                        ;   lines), the name hidden until the
+                                        ;   box shows (ot6_namebox.asm)
         lda     #$0c                    ; narrow message window
         jsr     InitMsgWindow
         jsr     _c19961
@@ -23042,8 +23041,8 @@ GfxCmd_01:
         jsr     DrawDlgText
         jsr     _c19887
         jsr     TfrBG1Tiles
-        lda     #$17
-        sta     w7e898d
+        jsl     Ot6NameBoxShow_ext      ; ot6: same size, was `lda #$17 / sta
+        nop                             ;   w7e898d`: the box and its name
         jsr     Ot6NameWait_c1  ; ot6 #582: _c198a7, or a blade row's 32 frames
         lda     #$16      ; ot6 #573 A7: the text layer stays on while the name box clears (was $12)
         sta     w7e898d
@@ -23110,7 +23109,8 @@ GfxCmd_10:
 GfxCmd_02:
 @9855:  lda     w7e898d
         pha
-        lda     #$12
+Ot6MsgBoxOpen:                  ; (mutant_rom.py's seam: +1 the layers)
+        lda     #$16      ; ot6: the text layer stays on while the box is made (was $12)
         sta     w7e898d
         jsr     InitWideMsgWindow
         jsr     GetAttackMsgPtr
@@ -41856,15 +41856,8 @@ DrawCondemnNumDigit:
         .a16
 @bfe9:  tay
         plx
-        lda     #$0010
-        sta     $14
-@bff0:  lda     $0000,y     ; copy to condemned numeral
-        sta     a:$0000,x
-        inx2
-        iny2
-        dec     $14
-        bne     @bff0
-        rts
+        jsl     Ot6CondemnDigit ; ot6: copy to condemned numeral, its outline
+        rts                     ;   kept dark while its character glows
         .a8
 
 ; ------------------------------------------------------------------------------
@@ -43301,9 +43294,9 @@ _c2d10e:
 ; hdma #3 table, slot (+++$2105)
 _c2d11e:
 @d11e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $0c
         .word   w7e8973
         .byte   $30
@@ -43315,9 +43308,9 @@ _c2d11e:
 ; hdma #3 table, normal (+++$2105)
 _c2d12e:
 @d12e:  .byte   $64
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $33
-        .word   w7e896f
+        .word   OT6_BGMODE      ; ot6: w7e896f as the nmi saw it
         .byte   $49
         .word   w7e8973
         .byte   $00

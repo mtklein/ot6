@@ -1,11 +1,11 @@
 ; [ upload the bg hud glyphs into free font cells ]
 
-; 16 2bpp tiles written to the battle font at vram $5800 + cell*8, as two
-; 8-tile slices (~128 bytes each, one of which fits a vblank-tail re-lay
+; 18 2bpp tiles written to the battle font at vram $5800 + cell*8, as two
+; 9-tile slices (144 bytes each, one of which fits a vblank-tail re-lay
 ; stage): slice A is the six monster slots' shield-count tiles (#292: each
 ; slot's cell holds the tile for ITS live count, OT6_SHHAVE, so a slot with
-; nothing uploaded yet is skipped) plus the broken shield and pips-0; slice B
-; the other pip clusters and the boost cells.
+; nothing uploaded yet is skipped) plus the emblem, pips-0 and pips-1; slice B
+; the other pip clusters, the boost cells and the two marks of our own.
 ; a8/i16, db = $00, vmainc $80. exits a8. clobbers a/x/y.
 
 .macro ot6_glyph_slice first, last
@@ -52,13 +52,13 @@
 @next:  iny
         cpy     #$0006
         bcc     @slot
-        ot6_glyph_slice $0000, $0002
+        ot6_glyph_slice $0000, $0003
 .endproc
 
 .proc Ot6LoadBgGlyphsB
         .a8
         .i16
-        ot6_glyph_slice $0002, $000b
+        ot6_glyph_slice $0003, $000c
 .endproc
 
 ; [ upload one monster slot's shield-count tile (#292) ]
@@ -540,9 +540,17 @@ Ot6LineBaseTbl:
         ; the slot's cell draws the tile only once the flush has uploaded
         ; it (#292); until then it still shows the last one, for a frame
         ; or so.  ask for the upload when the cell holds another tile.
-        cmp     OT6_SHHAVE,x    ; db = $7e here
+        ; the wanted tile is written first, changed or not: an upload asked
+        ; for earlier and still held (a dialogue window, a font re-lay) then
+        ; lands this count.  a count that went 3, 2, 3 while one was held
+        ; left the 2 standing to be uploaded, and since #583 no rebuild of an
+        ; unchanged line put it right.  the nmi may land between any two of
+        ; these: it uploads WANT, sets HAVE to it and drops the bit, and
+        ; every order ends with HAVE = the count
+@shwant:                        ; (mutant_rom.py's seam: the two's order)
+        sta     OT6_SHWANT,x    ; db = $7e here
+        cmp     OT6_SHHAVE,x
         beq     :+
-        sta     OT6_SHWANT,x
         lda     f:Ot6ShieldBitTbl,x
         tsb     OT6_SHPEND
 :       lda     f:Ot6ShieldSlotCellTbl,x
@@ -773,7 +781,14 @@ Ot6LineBaseTbl:
 @rowfit:                        ; (mutant_rom.py's seam: +0 the bcc)
         bcc     @rowok
         lda     #(OT6_FIELD_ROWS-1)*8
-@rowok: sta     OT6_HUDSTAGE+0  ; the line's own row * 8
+@rowok: ; a body near the top of the screen (the Air Force's Speck, last row 3)
+        ; has its line under the message box's rows: a line is drawn over the
+        ; box and hid the words there
+        cmp     #OT6_FIELD_TOP*8
+@rowtop:                        ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     :+
+        lda     #OT6_FIELD_TOP*8
+:       sta     OT6_HUDSTAGE+0  ; the line's own row * 8
         lda     $800f,y
         lsr
         lsr
@@ -822,6 +837,9 @@ Ot6LineBaseTbl:
         adc     f:Ot6RowTryTbl,x        ; a row up wraps past $ff00
         cmp     #OT6_FIELD_ROWS*8       ;   and fails here with a row
         bcs     @next                   ;   below the field
+        cmp     #OT6_FIELD_TOP*8
+@trytop:                                ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     @next                   ; or up in the message box's rows
         asl
         asl                             ; row * 32
         clc
@@ -866,7 +884,7 @@ Ot6LineBaseTbl:
 @take:  lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
         ; v0.56 review: an anchor off the field map is never committed.
-        ; Every anchor the search above makes is in rows 0-18, columns
+        ; Every anchor the search above makes is in rows 5-18, columns
         ; 2-27; one that is not was made from corrupted scratch (the
         ; numeral lift's NMI shared this stage until the review: $015F,
         ; below the map, sent the flush's six cells outside bg3's map),
@@ -1286,11 +1304,21 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; effect's scroll window would paint doubled break-icon blocks
         ; flanked by neighbour-tile bars over and around the monsters.
         ; while the bit is up, hold the veil: $01ee is the word vanilla wants
-        ; in every cell it did not draw itself, in both tile modes.  the
-        ; main loop can flip $896f mid-frame between our nmi reads; the
-        ; exposure is bounded at one partial frame at effect onset.
+        ; in every cell it did not draw itself, in both tile modes.
+        ;
+        ; the main loop flips $896f in the middle of a frame, and hdma #3
+        ; loads $2105 from it at the field's line 0 and again at line 100: a
+        ; flip above line 100 put the rest of that frame in 16x16 tiles with
+        ; the lines still in the map (the Tentacles: the second body's line
+        ; doubled out to x=224 on the last field row for a frame).  so the
+        ; field's two loads read a copy taken here, OT6_BGMODE: a frame is
+        ; shown in the tile mode its veil was chosen for.
+@bgmode:                                ; (mutant_rom.py's seam)
+        lda     $8971
+        sta     OT6_BGMODE+2
 @flushveil:                             ; (mutant_rom.py's seam: the
-        lda     $896f                   ;   16x16 test's mask, +4)
+        lda     $896f                   ;   16x16 test's mask, +7)
+        sta     OT6_BGMODE
         and     #$0040                  ; battlefield $2105 shadow: bg3
                                         ;   tile size 16x16?
         ora     OT6_HUDVEIL             ; an entry/exit veil (low byte)
@@ -4242,6 +4270,8 @@ Ot6ShieldSlotCellTbl:
 OT6_EMBLEM      = $71
 OT6_KNIFE       = $74           ; the pin's knife cell (#546): blank in the
                                 ;   font, between the pip cells
+OT6_FUSECELL    = $78           ; a lit fuse's "!" (#561): blank in the font
+                                ;   too, the cell between the last two pips'
 OT6_GAUGE_ATTR  = $21 | (0 << 2)
 OT6_BROKEN_ATTR = $21 | (7 << 2)
 OT6_QMARK_ATTR  = $21 | (1 << 2)
@@ -4276,6 +4306,7 @@ Ot6BgGlyphCellTbl:
         .byte   $6c
         .byte   $6d
         .byte   OT6_KNIFE       ; the pin's knife (#546)
+        .byte   OT6_FUSECELL    ; a lit fuse's "!" (#561)
 
 Ot6BgGlyphData:
 ; the shield gauge's emblem (#397), in text palette 0: a plain white shield
@@ -4313,6 +4344,9 @@ Ot6BgGlyphData:
 ; the pin (#546): a knife standing point-down in its shadow, text palette 0
 ; (gen_shield_glyphs.py draws it, beside the emblem)
         .byte   OT6_KNIFE_TILE
+; a lit fuse (#561): a yellow "!" on a navy plate, text palette 2
+Ot6FuseTile:                    ; (mutant_rom.py's seam: the font's own "!")
+        .byte   OT6_FUSE_TILE
 
 ; the mark before the shield emblem (#546, #561), by OT6_MARKCELL: free
 ; (never drawn: Ot6BgHudFlush_ext writes nothing for it), hobbled (the
@@ -4322,9 +4356,9 @@ Ot6MarkWordTbl:
         .word   $01ee
         .word   (OT6_GAUGE_ATTR << 8) | $d8
         .word   (OT6_GAUGE_ATTR << 8) | OT6_KNIFE
-        ; #561: a lit fuse (OT6_MARK_FUSE, ot6_fuse.asm): the font's own "!"
-        ; ($be), yellow
-        .word   (OT6_FUSE_ATTR << 8) | $be
+        ; #561: a lit fuse (OT6_MARK_FUSE, ot6_fuse.asm): a "!", yellow on
+        ; its own dark plate, so it reads on any battle background
+        .word   (OT6_FUSE_ATTR << 8) | OT6_FUSECELL
 
 ; ------------------------------------------------------------------------------
 

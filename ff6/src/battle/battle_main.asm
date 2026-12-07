@@ -1564,6 +1564,7 @@ _cancelcommand:
         jsr     ClearFlag0       ; clear flags in $3aa0
         cpx     #$08
         bcs     _09cd       ; return if a monster
+        jsl     Ot6LostTurn ; ot6: the points raised for no command go back
         txa
         lsr
         sta     $10         ; character index

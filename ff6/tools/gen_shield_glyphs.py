@@ -85,6 +85,20 @@ KNIFE = [
     "01111110",
 ]
 
+# a lit fuse's mark (#561, ot6_hud.asm's OT6_FUSECELL): a yellow "!" on a
+# navy plate, in palette 2.  The battle font's own "!" ($be) has its shadow
+# on the right side only, and its yellow was lost on the Tentacles' gold.
+FUSE = [
+    "01111110",
+    "01133110",
+    "01133110",
+    "01133110",
+    "01133110",
+    "01111110",
+    "01133110",
+    "01111110",
+]
+
 # the #397 emblem (grey body, rim, outline), which the broken tile cracks;
 # drawn in palette 7 it is the grey shield with a red rim
 BROKEN_BASE = [
@@ -174,9 +188,11 @@ def render():
         "; tile 99 (n = 100) is the broken shield (2bpp, 16 bytes a tile).",
         "; OT6_EMBLEM_TILE: the gauge's emblem, for Ot6BgGlyphData.",
         "; OT6_KNIFE_TILE: the pin's knife (#546), for Ot6BgGlyphData.",
+        "; OT6_FUSE_TILE: a lit fuse's \"!\" (#561), for Ot6BgGlyphData.",
         "",
         ".define OT6_EMBLEM_TILE " + ",".join("$%02x" % x for x in encode(EMBLEM)),
         ".define OT6_KNIFE_TILE " + ",".join("$%02x" % x for x in encode(KNIFE)),
+        ".define OT6_FUSE_TILE " + ",".join("$%02x" % x for x in encode(FUSE)),
         "",
         "Ot6ShieldGlyphs:",
     ]

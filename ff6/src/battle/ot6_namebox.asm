@@ -22,6 +22,69 @@
 ; nothing here runs but two loads in the nmi: every other table, and every
 ; animation's own scroll of bg3, is vanilla's.
 
+; The box's open.  vanilla turns bg1 and bg3 off ($12) while it clears and
+; draws the box, and every shield line, bg3 cells, blinked off for those
+; frames (#573 A7 fixed the same at the close).  bg3 stays on now ($16).  Of
+; what the open draws there, the text rows point at cleared tiles until the
+; name is drawn; from then to the box's first frame they would show a bare
+; name, so they are hidden: while OT6_BOXHIDE is set and bg1 is off, the
+; split table's two text rows read the bg3 map OT6_BOXAWAY pixels down, rows
+; that hold nothing (the lines end on row 18).  The nmi takes bg1's bit from
+; w7e898d itself, so the one store that shows the box shows the name with it.
+; Under any other hdma #2 table (an animation's own scroll) there is no split
+; to hide the text with: the open is vanilla's.
+OT6_BOXAWAY = 22*8              ; map rows 2-3 -> 24-25
+
+; from GfxCmd_01 (the box goes up with every layer, $17, as vanilla's) and
+; GfxCmd_11 (with the layers it found).  a8/i16, db = $7e.  clobbers A (b = 0).
+.proc Ot6NameBoxOpen_ext
+        .a8
+        .i16
+        lda     #$17
+        bra     Ot6BoxOpen
+.endproc
+.proc Ot6SpecialBoxOpen_ext
+        .a8
+        .i16
+        lda     $898d
+        ; fall through
+.endproc
+.proc Ot6BoxOpen
+        .a8
+        .i16
+        sta     OT6_BOXMAIN
+        lda     $800e                   ; w7e800e: hdma #2 table index, as
+        clc                             ;   _c103fb picks it
+        adc     $7b8a
+        and     #$7f
+        cmp     #$05
+        beq     @split
+        cmp     #$11
+        beq     @split
+@bare:  lda     #$12
+        bra     @set
+@split: lda     #$01
+        sta     OT6_BOXHIDE             ; (the split's switch, as an offset is)
+        lda     $800e
+        and     #$7f                    ; re-pick the table at the next nmi
+        sta     $800e
+@boxopen:                               ; (mutant_rom.py's seam: +1 the layers)
+        lda     #$16
+@set:   sta     $898d
+        shorta0
+        rtl
+.endproc
+
+; the box, drawn, and its name: one store.  a8/i16, db = $7e.  clobbers A.
+.proc Ot6NameBoxShow_ext
+        .a8
+        .i16
+        lda     OT6_BOXMAIN
+        sta     $898d
+        stz     OT6_BOXHIDE
+        rtl
+.endproc
+
 ; chg_center's tail (a same-size edit: was `lda w7e4af5 / sec / sbc $10 /
 ; sta w7e4af5`).  a16/i16, A = the offset.  returns a16, A clobbered (the
 ; caller's shorta0 follows).
@@ -70,13 +133,25 @@
         .a8
         .i16
         longa
-        lda     f:$7e0000+OT6_BOXOFS
+        lda     f:$7e0000+OT6_BOXHIDE
+        and     #$0001
+        ora     f:$7e0000+OT6_BOXOFS
         beq     @done
         lda     f:$7e4af5               ; h scroll, as the field has it
         sec
         sbc     f:$7e0000+OT6_BOXOFS
         sta     f:$7e0000+OT6_BOXSCROLL
-        lda     f:$7e4af5+2             ; v scroll, unchanged
+        lda     f:$7e0000+OT6_BOXHIDE
+        and     #$0001
+@boxhide:                               ; (mutant_rom.py's seam: +0 the beq)
+        beq     @shown
+        lda     f:$7e898d               ; w7e898d: is bg1, the box, off?
+        eor     #$0001
+        and     #$0001
+        beq     @shown
+        lda     #OT6_BOXAWAY            ; the name waits for it
+@shown: clc
+        adc     f:$7e4af5+2             ; v scroll
         sta     f:$7e0000+OT6_BOXSCROLL+2
 @done:  shorta0
         rts
@@ -94,6 +169,7 @@
         pha
         lda     f:$7e0000+OT6_BOXOFS
         ora     f:$7e0000+OT6_BOXOFS+1
+        ora     f:$7e0000+OT6_BOXHIDE
         beq     @plain
         lda     $01,s
         cmp     #$05
