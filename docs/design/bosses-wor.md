@@ -2124,18 +2124,27 @@ frame 4,657 in the median, not 6,495 (plain: 4,653, not 5,383).
 **The shipped rule, on v0.58's merged ROM** (slain and stone pay; the party's
 dress and the driver are v0.58's, so these fights are easier than those above
 and the two tables are not to be compared). "The rule off" is the same ROM with
-one call taken out. One fight on each of 15 keys:
+one call taken out. Sixty fights an arm, on 15 battle keys at four delays, so
+not sixty independent draws:
 
-| arm | gear | won | fell | Inferno broken in | its first break, median frame |
-|---|---|---|---|---|---|
-| the rule off | the line's | 15 of 15 | 8 | 13 of 15 | 5,581 |
-| going for the arms | the line's | 14 of 15 | 7 | 14 of 15 | 4,092 |
-| the arms ignored | the line's | 15 of 15 | 6 | 13 of 15 | 5,575 |
-| the rule off | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
-| going for the arms | plain | 14 of 15 | 7 | 14 of 15 | 4,017 |
-| the arms ignored | plain | 15 of 15 | 13 | 14 of 15 | 4,155 |
+| arm | gear | won | fell | Inferno broken in |
+|---|---|---|---|---|
+| the rule off | the line's | 59 of 60 | 47 | 47 of 60 |
+| going for the arms | the line's | 59 of 60 | 44 | 59 of 60 |
+| the arms ignored | the line's | 60 of 60 | 41 | 48 of 60 |
+| the rule off | plain | 50 of 60 | 79 | 46 of 60 |
+| going for the arms | plain | 54 of 60 | 44 | 55 of 60 |
+| the arms ignored | plain | 50 of 60 | 78 | 47 of 60 |
 
-(`build/attempts/wt/v058-bosses2/inferno3/lab/`.)
+Going for the arms breaks Inferno in more fights in either gear. In the line's
+gear it wins as often; in plain gear it won four more, with 44 falls and not
+79. Ignoring the arms is much the same fight as with the rule off.
+
+With the first delay alone, one fight on each of the 15 keys, going for the arms
+won 14 of 15 where the rule off won 15 of 15, in both gears. In those fights
+Inferno's first break came at frame 4,092 in the median, not 5,581 (plain:
+4,017, not 4,155); a fight with no break counts as last in that median.
+(`build/attempts/wt/v058-bosses2/inferno3/lab/tables.txt`; cce5f1c9b's ROM.)
 
 **Two shields.** Under the break-alone rule, one fight a key, going for the
 arms: one shield won 14 of 15 with 16 falls (plain 15 and 10), two 15 and 9 (15
