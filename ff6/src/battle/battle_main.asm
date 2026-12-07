@@ -4228,19 +4228,31 @@ Cmd_0b:
                                 ;   -- on reactive verbs, boost buys duration
         jmp     ExecSelfAttack
 
-; [ ot6 #582: a blade row (or Break Blade): the raised sword, then one Fight ]
+; [ ot6 #582: a blade row (or Break Blade): its banner, then one Fight ]
 
-; A = 0: refused (Mute, the MP, a divine short of its boost), and nothing
-; swings.  The raised sword is Runic's own pass: the banner and the price.
-; Then the action goes on as a Fight at the body the player aimed at, from
-; FightAttack's tail, past the boost (it bought the blade's tier, not
-; swings).  $3a30, the aim again after the self pass, is what a Mimic's copy
-; is aimed at if nothing swings; a Fight leaves its own.  $3a7c reads Fight
-; while it swings, so a monster that answers a Fight answers this one, and
-; Runic again after it, for the Mimic's copy and the action's end.
-; ot6_rune.asm, Ot6BladeSwing.
+; A = 0: refused (Mute, the MP, a divine short of its boost): nothing swings,
+; and the action is Runic's own pass (the banner, the raised sword, the MP's
+; fizzle).  Otherwise the banner goes into the script and the action goes on
+; as a Fight at the body the player aimed at, from FightAttack's tail, past
+; the boost (it bought the blade's tier, not swings).  The row's price is
+; still staged ($3a4c): the Fight's first pass pays it before it lands.  No
+; raised sword in between: a blade turn is a Fight and its banner.  $3a7c
+; reads Fight while it swings, so a monster that answers a Fight answers this
+; one, and Runic again after it, for the Mimic's copy and the action's end.
+; $3a30, a refused row's aim again after its self pass, is what a Mimic's
+; copy of it is aimed at; a Fight leaves its own.  ot6_rune.asm, Ot6BladeSwing.
 Ot6BladeCmd:
-        pha                     ; does it swing?
+        cmp     #$00
+@bladego:                       ; (mutant_rom.py's seam: the beq)
+        beq     @refused
+        jsr     ShowAttackName
+        jsl     Ot6BladeSwing
+@bladeon:                       ; (and the jsr)
+        jsr     Ot6FightOn
+        lda     #$0b
+        sta     $3a7c
+        rts
+@refused:
         longa
         lda     $b8
         pha                     ; the aim
@@ -4248,17 +4260,8 @@ Ot6BladeCmd:
         jsr     ExecSelfAttack
         longa
         pla
-        sta     $b8
         sta     $3a30
         shorta
-        pla
-@bladego:                       ; (mutant_rom.py's seam: the beq)
-        beq     @done
-        jsl     Ot6BladeSwing
-@bladeon:                       ; (and the jsr)
-        jsr     Ot6FightOn
-        lda     #$0b
-        sta     $3a7c
 @done:  rts
 
 ; ------------------------------------------------------------------------------

@@ -33,6 +33,9 @@
 --     at the same body, for nothing;
 --   RULE berserk: under Bserk she Fights, arming nothing; the sword's element
 --     stays on it;
+--   RULE pace: an unboosted blade's turn (case 1) is a Fight's (the Bserk
+--     case's: one sword, one hit, the same weakness) and at most 60 frames;
+--   RULE paid: the row's MP is gone before its first hit;
 --   RULE answer: a monster's record of what hit it says Fight (the byte its
 --     counterattack script reads, $3D48), and the actor's action is still the
 --     row at its end (what a Mimic copies).
@@ -109,7 +112,7 @@ end)
 on(H.sym("Ot6RuneWeakMul"), function() if hit then hit.pre = H.readWord(0xF0) end end)
 on(H.sym("Ot6HitJoin"), function()
   if not hit or not mine() or reg("y") ~= hit.y then return end
-  hit.el, hit.dmg = H.readByte(0x11A1), H.readWord(0xF0)
+  hit.el, hit.dmg, hit.mp = H.readByte(0x11A1), H.readWord(0xF0), H.readWord(0x3C08 + W.seat * 2)
   W.act.hits[#W.act.hits + 1] = hit
   hit = nil
 end)
@@ -136,7 +139,8 @@ local function hold()
       H.writeByte(0x3EF8 + e, H.readByte(0x3EF8 + e) | 0x10)            -- Stop
       H.writeByte(0x3E38 + e, 9); H.writeByte(0x3E39 + e, 9)            -- nine shields
       H.writeByte(0x3E9C + e, 0)                                        -- no weapon class
-      H.writeByte(0x3BE0 + e, W.case.weak)                              -- weak to ice, or to nothing
+      H.writeByte(0x3BE0 + e, W.case.weak)                              -- weak to ice, or to nothing,
+      H.writeByte(0x3E89 + e, W.case.weak)                              --   and known (no message for the find)
       H.writeByte(0x3BCC + e, 0); H.writeByte(0x3BCD + e, 0); H.writeByte(0x3BE1 + e, 0)
       H.writeByte(0x3D48 + e, 0xFF)                                     -- hit by nothing yet
     end
@@ -209,14 +213,18 @@ for i, c in ipairs(CASES) do
     end
     H.log(string.format("[bladeswing] case %d %-8s %d BP: command $%02X/$%02X, armed %d time(s), element %02X/%d -> "
       .. "%02X/%d, MP %d -> %d; right %d, left %d swing(s); hits [%s]; slot %d (of %d) shields %d, hit by command "
-      .. "$%02X; the action at its end $%02X/$%02X, Break Blade %d", i, c.rule, c.boost, a.cmd, a.atk, a.arms, a.rune0,
+      .. "$%02X; the action at its end $%02X/$%02X, Break Blade %d; %d frames", i, c.rule, c.boost, a.cmd, a.atk, a.arms, a.rune0,
       a.tier0, a.rune1, a.tier1, a.mp0, a.mp1, a.swings[0], a.swings[1], table.concat(t, ", "), W.target, W.live,
-      a.mons[W.target].sh, a.mons[W.target].by, a.cmd1, a.atk1, a.bb1))
+      a.mons[W.target].sh, a.mons[W.target].by, a.cmd1, a.atk1, a.bb1, a.over - a.f0))
     results[i] = { a = a, target = W.target, live = W.live }
     W = nil
   end)
 end
 steps[#steps + 1] = H.call(function()
+  local blade, fight = results[1].a, results[#CASES].a
+  local over = (blade.over - blade.f0) - (fight.over - fight.f0)
+  H.log(string.format("[bladeswing] an unboosted blade's turn is %d frames, the same Fight's %d: %d over",
+    blade.over - blade.f0, fight.over - fight.f0, over))
   for i, c in ipairs(CASES) do
     local g = results[i]
     local a, n = g.a, c.want[1] + c.want[2]
@@ -246,6 +254,7 @@ steps[#steps + 1] = H.call(function()
     -- the hits: one a swing (none is dodged: the monsters are Stopped), each with the element where it bites
     if n > 0 then
       rule(c.rule, #a.hits, n, "every swing landed")
+      rule("paid", a.hits[1].mp, a.mp1, "her MP at the first hit is her MP at the end")
       local el, mul, at = 0, 0, 0
       for _, h in ipairs(a.hits) do
         if (h.el & ICE) ~= 0 then el = el + 1 end
@@ -268,5 +277,6 @@ steps[#steps + 1] = H.call(function()
         "the action a Mimic would copy")
     end
   end
+  H.assertEq(over >= 0 and over <= 60, true, "RULE pace: an unboosted blade's turn is a Fight's and at most 60 frames")
 end)
 H.run({ maxFrames = 500000 }, steps)

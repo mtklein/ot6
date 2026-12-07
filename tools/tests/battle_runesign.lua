@@ -26,11 +26,15 @@
 --     new element's sign;
 --   RULE late: within 4 frames of the numeral it shows it, and still does
 --     60 frames on (the flush paints one name row a frame);
---   RULE blade: a blade row's arm lands between its raised sword and its
---     swing: the cell shows the sign no sooner than her weapon is drawn for
+--   RULE blade: a blade row's arm lands between its banner and its hit: the cell shows the sign no sooner than her weapon is drawn for
 --     the swing (Ot6SwingPal_ext), within 4 frames of it, and before the
 --     swing's numeral appears on the enemy;
 --   RULE order: the name was written before the numeral.
+--   RULE colour: wherever a name row's cell holds an element's icon, it is in
+--     the element's colour: the party window's two bands and the third the
+--     Def. and Row windows show (+$200 words), where the engine's colouring
+--     of the names left it white (LOCKE's Def. window stands open with a
+--     sign up on every turn after the first arm).
 -- Then CELES takes her list's first blade row (her own Ice: TunnelArmr
 -- casts no Ice, so it is a second element whatever the absorb's was), which
 -- arms the blade as her action runs, and swings it at TunnelArmr.
@@ -39,7 +43,8 @@
 -- followed to its sign; two elements.
 -- Mutant runeseen (configure.py: the sign synced every frame, the v0.55
 -- timing) red at RULE early; mutant bladesign (no sign as the swing is drawn)
--- at RULE blade: the sign comes with the hit's numeral.
+-- at RULE blade: the sign comes with the hit's numeral; mutant signwhite (the
+-- names coloured, the signs not put back) at RULE colour.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, CHID = 0x7BCA, 0x62CA, 0x3ED8
 local CELES = 0x06
@@ -79,6 +84,8 @@ local drawnAt = nil                 -- the frame a weapon was last drawn for a s
 emu.addMemoryCallback(function()
   if (H.readByte(0x2C6E) & 0x80) == 0 and (H.readByte(0x2C6F) & 3) == seat() then drawnAt = H.frame end
 end, emu.callbackType.exec, H.sym("Ot6SwingPal_ext"), H.sym("Ot6SwingPal_ext"))
+local badColour, defSeen, iconOf = 0, 0, {}      -- RULE colour; the third band's signs seen; icon tile -> element
+for e = 0, 7 do iconOf[H.readRomByte(GLY + e)] = e end
 local badBlade = 0                  -- (bad: the others)
 local function fail(fmt, ...)
   if cur and cur.blade then badBlade = badBlade + 1 else bad = bad + 1 end
@@ -112,6 +119,22 @@ emu.addEventCallback(function()
     local mon = (H.readByte(0x631a + t) & 0x7F) ~= 0 and H.readByte(0x631e + t) >= 4
     if mon and not hitOn[t] then newHit = true end
     hitOn[t] = mon
+  end
+  for row = 0, 3 do
+    for band = 0, 2 do
+      local w = emu.readWord((0x7834 + row * 0x40 - 1 + band * 0x100) * 2, emu.memType.snesVideoRam)
+      local e = iconOf[w & 0xFF]
+      if e and H.readByte(0x64D6 + row) == s then
+        if band == 2 then defSeen = defSeen + 1 end
+        if w ~= signWord(1 << e) then
+          badColour = badColour + 1
+          if badColour <= 3 then
+            H.log(string.format("[runesign] VIOLATION RULE colour: f%d the %s sign is $%04X in band %d, not $%04X", H.frame,
+              NAMES[1 << e], w, band, signWord(1 << e)))
+          end
+        end
+      end
+    end
   end
   if not cur then return end
   local vram = signOnScreen(s)
@@ -274,6 +297,10 @@ H.run({ maxFrames = 60000 }, {
     H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad + badBlade))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
     H.assertEq(badBlade, 0, "RULE blade: a blade row's sign appears as its swing is drawn, before the hit")
+    H.log(string.format("[runesign] the Def. window's band held a sign on %d frame(s); %d cell(s) in a wrong colour",
+      defSeen, badColour))
+    H.assertEq(badColour, 0, "RULE colour: a sign is always in its element's colour")
+    H.assertEq(defSeen > 0, true, "control: the Def. window's band held a sign")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
     H.log(string.format("[runesign] CELES took a blade row on %d turn(s) (bound %d)", bladeTurns, BLADE_TURNS))
     H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign")

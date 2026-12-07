@@ -1195,7 +1195,7 @@ do
         passed("2", "an ally's spell absorbed armed %02X at tier 1, the %s blade row replaced it with %02X for %d MP",
           S.absorbMade.el, ELEM[S.RB.e], S.RB.bit, price)
         -- 7b: the sign, staged and on screen.  It follows what the player has seen (Ot6RuneSeen): a blade row's
-        -- arm shows as her weapon is drawn for the row's swing (#582: after the raised sword, before the hit),
+        -- arm shows as her weapon is drawn for the row's swing (#582: after the banner, before the hit),
         -- not the frame the battle arms it; battle_runesign holds the sign's timing on every kind of arm, this
         -- check its cells
         local want = signWant(S.RB.bit, 0)

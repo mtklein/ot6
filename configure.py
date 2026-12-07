@@ -1031,7 +1031,8 @@ MUTANTS = {
     # v0.56: the blade's sign synced on every main-loop tick, not as the
     # absorb lands (@seenedge's bcc two nops): the v0.55 timing
     "runeseen": ("@seenedge=eaea", None, None),
-    # #582: a blade row's swing: dropped (Ot6BladeCmd's beq a bra); taken on
+    # #582: a blade row's swing: dropped (Ot6BladeCmd's beq a bra: the refused
+    # row's raised sword); taken on
     # a refused row too (the beq two nops); through FightAttack's count, so
     # the boost adds swings; without the element (Ot6RuneSwing notes
     # nothing); and no sign as the swing is drawn
@@ -1040,6 +1041,9 @@ MUTANTS = {
     "bladeboost": ("@bladeon=20{Ot6FightCount}", None, None),
     "bladenorune": ("Ot6RuneSwing", None, None),
     "bladesign": ("Ot6BladeSign=eaeaea", None, None),
+    # #582: the names coloured with no sign put back (the Def. window's white
+    # sign)
+    "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
@@ -1313,6 +1317,7 @@ for tag, t, mutant, want in (
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
         # #582: the same suite on bladesign: a blade row's sign after its hit
         ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
+        ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
         # #582: a blade row's swing, each mutant red at its own rule
         ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
         ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),

@@ -978,8 +978,12 @@ the divine in the eighth:
   player picks: the row's target cursor is Fight's (`Ot6BladeAim`: an enemy
   first, any body may be picked; with an Offering all the enemies, as
   Fight's), where through v0.56 it was her own, like Runic's, which keeps
-  it.  On screen: the banner, the raised sword, the element's sign beside
-  her name as her weapon is drawn (`Ot6SwingPal_ext`), the hit.  The swing is
+  it.  On screen: the banner, the element's sign beside her name as her
+  weapon is drawn (`Ot6SwingPal_ext`), the hit; no raised sword, and the
+  banner stands 32 frames whatever the message speed (`Ot6NameWait_c1`), so
+  an unboosted blade turn is a Fight and about 50 frames (124 against 73
+  with one sword at TunnelArmr, 214 to 224 against 161 to 171 with two in
+  Darill's Tomb).  The swing is
   an ordinary unboosted Fight (`Ot6BladeCmd` joins `FightAttack` past its
   boost; `Ot6BladeSwing` gives it a fresh Fight's state): one a hand with
   two weapons (#587), the Offering's four a hand, a new target if the one

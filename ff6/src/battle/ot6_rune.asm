@@ -1043,9 +1043,10 @@ done:   rts
 ; cleared), db=$7e, a8/i8.  x = y = the attacker, $b6 = the queued id.  out:
 ; carry clear = Runic, the stance: Cmd_0b raises it as it always did (the
 ; Runic row's id is put back to the $ff a vanilla Runic queues); carry set =
-; a blade row or Break Blade ran here, and Cmd_0b raises no stance.  Either
-; way Cmd_0b ends in ExecSelfAttack: Runic's raised sword, and for a row its
-; banner (attack name type 3, Ot6RuneBanner).
+; a blade row or Break Blade ran here, and Cmd_0b raises no stance: it
+; shows the row's banner (attack name type 3, Ot6RuneBanner) and Fights
+; (Ot6BladeCmd).  Runic, and a refused row, end in ExecSelfAttack: the raised
+; sword.
 ;
 ; A blade row arms the attacker's blade with its element at the tier the
 ; pending boost reaches (Ot6RuneBlade).  Break Blade under a full boost (a
@@ -1131,12 +1132,11 @@ done:   rts
 
 ; [ #582: the blade is armed: the same action goes on as one Fight ]
 ;
-; jsl from Ot6BladeCmd (battle_main.asm) once the raised sword's pass is
-; done, before it joins FightAttack.  ExecCmd's head for a fresh Fight, less
-; the script's own pointers (the raised sword is already in the script): the
-; flags and the per-action bytes, the backup targets (they hold the caster
-; now, and a Fight whose body has fallen goes back to them), and the attack
-; byte a Fight queues.  The passes are FightAttack's unboosted count: one
+; jsl from Ot6BladeCmd (battle_main.asm) once the banner is in the script,
+; before it joins FightAttack.  ExecCmd's head for a fresh Fight, less the
+; script's own pointers: the flags and the per-action bytes, the targets kept
+; from earlier passes, and the attack byte a Fight queues.  The row's price
+; ($3a4c) stays staged for the Fight's first pass to pay.  The passes are FightAttack's unboosted count: one
 ; pair, a hand each (an empty hand's pass is nothing), or the Offering's
 ; four.  The boost bought the blade's tier (Ot6RuneBlade), so Ot6FightBoost
 ; is not asked and no pass is marked as added (OT6_EXTRASW stays 0: with two
@@ -1283,9 +1283,9 @@ done:   rts
         .i16
         pha
         lda     $3a7c           ; #582: a blade row's own swing begins: the
-        cmp     #$0b            ;   raised sword before it has shown the
-        bne     :+              ;   arm, so its sign comes now, ahead of the
-Ot6BladeSign:                   ;   hit (mutant_rom.py's seam: the jsr)
+        cmp     #$0b            ;   banner has named it, so its sign comes
+        bne     :+              ;   now, ahead of the hit
+Ot6BladeSign:                   ; (mutant_rom.py's seam: the jsr)
         jsr     Ot6RuneSeen
 :       lda     $62d0           ; (GetAttackerID's other source: not a
         bne     @plain          ;   plain pass)
@@ -1341,8 +1341,8 @@ Ot6BladeSign:                   ;   hit (mutant_rom.py's seam: the jsr)
 ; is shown: on the first numeral of an action (the absorbed MP, Ot6BgHud's
 ; numeral edge), and as the action ends (Ot6ActionEnd, for an arm with no
 ; numeral: Break Blade's last turn spent), and on the swing a blade row or
-; Break Blade goes on to (#582: Ot6SwingPal_ext, as the weapon is drawn; the
-; raised sword has shown the arm, and the sign comes before the hit).  The
+; Break Blade is (#582: Ot6SwingPal_ext, as the weapon is drawn, after the
+; banner and before the hit).  The
 ; rune itself, what her next swing carries, is not touched.
 ; a8/i16, db=$7e.  Preserves x and y; clobbers a (b = 0).
 .proc Ot6RuneSeen
@@ -1484,6 +1484,20 @@ OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
         plx
         plb
         rts
+.endproc
+
+; [ all four rows' signs, after the names' colours were set ]
+; jsl from Ot6NameAttr_c1 (btlgfx).  a8/i16.  Preserves X and Y; clobbers A.
+.proc Ot6SignsStage
+        .a8
+        .i16
+        lda     #$03
+:       pha
+        jsr     Ot6RuneSignStage
+        pla
+        dec     a
+        bpl     :-
+        rtl
 .endproc
 
 ; the name buffer's row offsets: row * 28 (7 cells, two lines of two bytes)
