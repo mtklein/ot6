@@ -659,12 +659,16 @@ World of Ruin:
 | Storm Drgn (the Storm Dragon) | one of the eight dragons, on Mt. Zozo | "It swallows the wind!" | Cyclonic, once it is badly hurt. It has 10 shields and comes back from each break with two more, up to 14. |
 | Ice Dragon | one of the eight dragons, on Narshe's cliffs | "The air goes still!" | Absolute 0, a turn later, when one of your characters is Frozen at its turn. Thaw the character with Fire first and it does not start. |
 | Red Dragon | one of the eight dragons, in the Phoenix Cave | "Its scales turn white!" | Flare Star on its next turn |
+| Dirt Drgn (the Dirt Dragon) | one of the eight dragons, on the Opera House stage | "Dirt Dragon got mad!" | It pulls everyone down with 50 Gs, then casts Quake on its next turn. Quake misses a floating character, so you can also cast Float again in between. A Cherub Down keeps its wearer floating through 50 Gs. |
 | Gold Drgn (the Gold Dragon) | one of the eight dragons, in Kefka's Tower | "Gold Dragon begins to store energy!" | Bolt 3 |
 | Atma | the guardian inside Kefka's Tower | "Unknown light surrounded Atma!" | Ultima |
 | Kefka | the last battle, at the top of his tower | "The end comes…beyond chaos." | Goner. He announces it again on his first turn after a break. |
 
 - Where a boss counts what you do (Dadaluma your spells, Nerapa your Fights,
   Dullahan your hits), a break starts the count over.
+- Some enemies fall when their MP runs out, MagiMaster at the top of the
+  Fanatics' Tower among them. Ramuh's Rasp takes MP, and boosting it takes
+  more. Shiva's Osmose takes only as much as its caster is missing.
 - A boss that announces a move cannot be Berserked. You cannot Mute it or
   turn it into an Imp when that would stop the move.
 

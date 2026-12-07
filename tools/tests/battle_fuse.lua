@@ -130,6 +130,7 @@ WANT[0x14B] = "the Storm Dragon"
 WANT[0x149] = "the Ice Dragon"
 WANT[0x153] = "the Red Dragon"
 -- ---- end wt/v052-tg-wor2 ----
+WANT[0x14C] = "the Dirt Dragon"         -- (wt/v058-bosses: World of Ruin unit F, bosses-wor.md block 18)
 
 -- every command of the block at x from `from` (nil: its start) to `to` (nil: its end) that picks among three is one
 -- certain pick, and none of the block's conditions is a roll: returns the offences as text
@@ -394,6 +395,13 @@ local HAND = {
       .. "roll) sets and only the move's turn or the cancel clears: the clock, the Eraser blocks and the HP phase "
       .. "all stand after it" },
   -- ---- end wt/v052-tg-wor2 ----
+  -- ---- wt/v058-bosses: World of Ruin unit F (bosses-wor.md block 18) ----
+  ["14C@0010"] = { blocks = "earlier [14 00 00]; own [0B 14 00]",
+    why = "the Dirt Dragon: the earlier block is the fresh clock after a cancel (battle switch 0, which only the cancel "
+      .. "sets, OT6_FUSE_SETB0, and that block clears; the cancel that sets it has put this fuse out); its own condition "
+      .. "is its clock at 20, which only climbs until the move's turn, that block or the cancel resets it; its counter "
+      .. "touches neither" },
+  -- ---- end wt/v058-bosses ----
 }
 -- (wt/v052-tg-wor1) a switch row's announce on a turn: the block of the turn script (start .. mainEnd) that sets
 -- battle switch 0's bit `len` (set_battle_switch 0, bit: $F9 $01 $00 bit) and speaks (a `dlg`, $F3); nil if none.

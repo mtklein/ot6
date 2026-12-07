@@ -12323,6 +12323,33 @@ function Driver:magicOnlyLine(actor, boost)
       end
     end
   end
+  -- opts.drainVs = { [species] = true }: the MP kill (#561, MagiMaster: a body whose record says "dies at 0 MP"
+  -- falls when Rasp or Osmose takes the last of it).  While one of these stands, a member who can cast Rasp ($1A)
+  -- casts it at that body, with every point its bank and its MP can pay (the boost multiplies the MP taken); a member
+  -- who holds only Osmose ($29) casts it once it lacks 200 MP or more itself, or as much as the body has left (Osmose
+  -- takes no more than its caster lacks, FixDrainDmg).  Off unless a leg or a lab sets it
+  local dv = self.opts.drainVs
+  if dv then
+    local body = nil
+    for s = 0, 5 do
+      if monAlive(s) and dv[M.readWord(0x57C0 + s * 2)] and M.readWord(0x3C08 + 8 + s * 2) > 0 then body = body or s end
+    end
+    for _, id in ipairs({ 0x1A, 0x29 }) do
+      local cell, cost = nil, nil
+      local lacks = M.readWord(BATTLE.MAXMP + actor * 2) - M.readWord(BATTLE.CURMP + actor * 2)
+      if body ~= nil and (id ~= 0x29 or lacks >= math.min(200, M.readWord(0x3C08 + 8 + body * 2))) then
+        cell, cost = spellCell(actor, id, true)
+      end
+      if cell ~= nil then
+        local bank = M.readByte(BATTLE.BP + actor * 2)
+        local b = castBoost(actor, id, cost, math.min(3, bank), 0) or 0
+        M.log(string.format("[%s] actor=%d drains slot %d (%d MP left): $%02X at %d point(s), %d MP held", self.tag or
+          "fight", actor, body, M.readWord(0x3C08 + 8 + body * 2), id, b, M.readWord(BATTLE.CURMP + actor * 2)))
+        return { kind = "magic", spell = id, row = cmdRow(actor, BATTLE.CMD_MAGIC), boostLeft = b, aim = body,
+                 vetoOk = true, reason = "drain" }
+      end
+    end
+  end
   -- opts.reraiseVs = { [species] = fraction }: once one of these stands at
   -- or under that fraction of its HP, Life boosted two points (Life 3: the
   -- member rises once on dying) goes on each living member without it,

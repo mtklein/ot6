@@ -20,15 +20,28 @@ and Phunbaba's second visit's fire blocks, wt/v052-tg-wor1; a switch row, the Go
 the species' blocked status bytes (MonsterProp +$14 and +$15, as LoadRageProp loads them: a set bit is immunity;
 Imp $20 in +$14, Mute $08 and Berserk $10 in +$15).
 
+And every body that announces has shields (#569): the "!" of a coming move stands beside the shield count, which a body
+with no shields does not draw, and a body with no shields cannot be broken, so its announced move would have neither a
+mark nor an answer.  The counts are the ones the ROM ships (Ot6ShieldTbl, found as check_shield_rows.py finds it).  A
+species under Ot6ShieldTblUnreached, which no battle deals (the CzarDragon), may have none: check_shield_rows.py refuses
+the marker row the day a formation deals it.
+
     python3 tools/check_fuse_immune.py [--rom R] [--dbg D]   check (prints every row's verdict)
     python3 tools/check_fuse_immune.py --selftest            four mutants red: the Ice Dragon open to Mute, Nerapa open to
                                                              Berserk, Number 024 open to Imp (vanilla's bytes), and
                                                              the Tentacle $11B's real fire block (seat 1) casting
-                                                             Fire (MP 4: it is open to Mute)
+                                                             Fire (MP 4: it is open to Mute); and two for the
+                                                             shields: Dullahan's count 0, and the CzarDragon's
+                                                             marker row with nothing to say it is undealt
 """
 import argparse
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_shield_rows  # noqa: E402
+import ot6_class  # noqa: E402
 
 SIZE = [4, 2, 4, 3, 4, 4, 4, 2, 3, 4, 4, 3, 4, 1, 1, 1]       # AICmdSizeTbl
 MUTE, BERSERK, IMP = 0x08, 0x10, 0x20
@@ -170,6 +183,28 @@ def check(rom, s):
     return bad, lines
 
 
+def shield_table(rom, root="."):
+    """(offset of Ot6ShieldTbl in the ROM, {species: (shields, row index)}, the species no battle deals)"""
+    text = open(os.path.join(root, check_shield_rows.HUD_ASM), encoding="utf-8").read()
+    src = check_shield_rows.parse_rows(text, "Ot6ShieldTbl", True)
+    at = ot6_class.rom_table_at(bytes(rom), src)
+    got = {}
+    for i, r in enumerate(ot6_class.rom_rows(bytes(rom), at)):
+        got.setdefault(r[0], (r[1], i))
+    return at, got, check_shield_rows.unreached_species(text)
+
+
+def check_shields(rom, s, got, unreached):
+    """the fuse rows' species with no shields: problems as text"""
+    bad = []
+    for sp in sorted({r[0] for r in rows(rom, s)}):
+        n = got.get(sp, (None, 0))[0]
+        if not n and sp not in unreached:
+            bad.append("$%03X has an Ot6FuseTbl row and %s: its announced move would have no mark and no break" %
+                       (sp, "no shields" if n == 0 else "no Ot6ShieldTbl row"))
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rom", default="build/ot6.sfc")
@@ -204,13 +239,29 @@ def main():
             fails.append("the Tentacle $11B's fire block casting Fire reads green")
         if check(rom, s)[0]:
             fails.append("the tree's own ROM is red")
+        _, got, unreached = shield_table(rom)
+        m = dict(got)
+        m[0x11C] = (0, got[0x11C][1])
+        red = check_shields(rom, s, m, unreached)
+        print("check_fuse_immune selftest: Dullahan with no shields reads: " + ("; ".join(red) or "green"))
+        if len(red) != 1 or "$11C" not in red[0]:
+            fails.append("Dullahan with no shields is not the one red")
+        red = check_shields(rom, s, got, set())
+        print("check_fuse_immune selftest: the CzarDragon as a dealt body reads: " + ("; ".join(red) or "green"))
+        if len(red) != 1 or "$137" not in red[0]:
+            fails.append("the CzarDragon's zero row, were it dealt, is not the one red")
+        if check_shields(rom, s, got, unreached):
+            fails.append("the tree's own shield rows are red")
         if fails:
             print("check_fuse_immune selftest: FAIL: " + "; ".join(fails))
             return 1
         print("check_fuse_immune selftest: PASS (the Ice Dragon's, Nerapa's and Number 024's vanilla bytes are caught, and a "
-              "Fire in the Tentacle $11B's real fire block; the tree's ROM is clean)")
+              "Fire in the Tentacle $11B's real fire block; so are a fuse body with no shields and an undealt one dealt; "
+              "the tree's ROM is clean)")
         return 0
     bad, lines = check(rom, s)
+    _, got, unreached = shield_table(rom)
+    bad += check_shields(rom, s, got, unreached)
     for l in lines:
         print(l)
     for b in bad:
@@ -218,7 +269,7 @@ def main():
     if bad:
         return 1
     print("check_fuse_immune: every one of the %d Ot6FuseTbl rows' bodies is immune to Berserk, to Mute where its "
-          "announced move costs MP, and to Imp where it costs MP or an Imp's use of its command is a Fight" % len(lines))
+          "announced move costs MP, and to Imp where it costs MP or an Imp's use of its command is a Fight, and has shields" % len(lines))
     return 0
 
 

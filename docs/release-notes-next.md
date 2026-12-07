@@ -12,6 +12,10 @@ has never seen an earlier version (see the audience rule in
 - Holding L and R to run leaves your Boost Points as they were.
 - The booklet has tips for the plains Celes crosses alone in the World of Ruin
   and for Tzen's collapsing house.
+- The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground,
+  and casts Quake on its next turn. Break it or cast Float again in time.
+- MagiMaster, at the top of the Fanatics' Tower, has far less MP than in
+  FF6, so attacking his MP is worth a try. Ramuh's Rasp does it.
 
 ## Saves
 
