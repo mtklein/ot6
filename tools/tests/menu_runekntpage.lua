@@ -28,7 +28,7 @@
 --                  blades at most; then Break Blade at 99 when event switch
 --                  $0266 or $00A4 is set, and the locked marker when not
 --                  (menu_runekntpage_wob covers that look)
---   the names      Ot6RuneName, ten bytes per id from $C8 (the records the
+--   the names      Ot6RuneName, twelve bytes per id from $C8 (the records the
 --                  battle list draws): Runic is record 8, a blade 9 + its bit
 --   the help line  tools/kit_pages.py's RUNE table in the ROM
 --                  (Ot6RunePageDescPtrs): line n for row id $D0 + n
@@ -103,7 +103,7 @@ local function cell(x, y) return H.readByte(BG1A + x * 2 + y * 64) end
 local function attr(x, y) return H.readByte(BG1A + x * 2 + y * 64 + 1) end
 local ZERO_CHAR, PAD = 0xb4, 0xff
 local MP_SUFFIX = { 0xff, 0x8c, 0x8f }  -- " MP"
-local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 10
+local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 12
 local TEXT_DEFAULT, TEXT_BLUE = 0x20, 0x2c   -- BG1_TEXT_COLOR
 
 -- ---- the ROM's tables ----
@@ -313,7 +313,9 @@ local function assertPage(tag)
     end
   end
   for y = 1, 15, 2 do
-    for _, x in ipairs({ 0, 1, 2, 13, 14, 15, 30, 31 }) do
+    -- (a name is twelve tiles, columns 3-14, each held to its record above)
+    local r = rows[(y + 1) // 2]
+    for _, x in ipairs(r ~= nil and r[1] ~= IDX_LOCKED and { 0, 1, 2, 15, 30, 31 } or { 0, 1, 2, 13, 14, 15, 30, 31 }) do
       H.assertEq(cell(x, y), 0, string.format("%s: {%d,%d} must stay blank", tag, x, y))
     end
     for x = COST_COL + 5, 29 do
@@ -547,6 +549,11 @@ local steps = {
       .. "Ifrit lends an element she does not hold by herself", with, without))
     H.assertEq(H.readRomByte(RUNE_NAME + 8 * NAME_SIZE), 0x91, "Ot6RuneName's record 8 is Runic's (R)")
     H.assertEq(H.readRomByte(RUNE_NAME + 9 * NAME_SIZE), 0xd9, "a blade row's name begins with the sword icon ($D9)")
+    local bb = { 0xD9, 0x81, 0xAB, 0x9E, 0x9A, 0xA4, 0xFF, 0x81, 0xA5, 0x9A, 0x9D, 0x9E }
+    for k, b in ipairs(bb) do
+      H.assertEq(H.readRomByte(RUNE_NAME + 17 * NAME_SIZE + k - 1), b, "the last record reads (sword)Break Blade, as "
+        .. "the booklet names it: letter " .. k)
+    end
     H.log(string.format("party: CELES and %d others; Ifrit worn by %s; %s takes it in step 5; CELES holds $%02X/$%02X, "
       .. "stone $%02X, rows as booted: %s", #others, tostring(w), NAMES_CH[taker], H.readByte(rec(CELES) + 0x1F),
       H.readByte(rec(CELES) + 0x20), worn(CELES), said(modelRows(CELES))))

@@ -887,6 +887,11 @@ nmi_player_mp_set:
         inx2
         cpy     #$000e
         bne     @0525
+.if LANG_EN
+        jsl     Ot6NeedLine     ; ot6: the price line, "nn MP" or a gil row's
+        rts                     ;   "nnnn GP" (ot6_setzer.asm)
+        .res    80, $ea         ; (vanilla's length: nothing in the bank moves)
+.else
         stz     $40
         stz     $41
         lda     w7e6178
@@ -904,31 +909,6 @@ nmi_player_mp_set:
         bra     @054e
 @0557:  clc
         adc     #$12
-.if LANG_EN
-        sta     w7e5d15+$12
-        lda     #$02
-        sta     w7e5d15+$13
-        sta     w7e5d15+$11
-        sta     w7e5d15+$0f
-        lda     $41
-        clc
-        adc     #$08
-        sta     w7e5d15+$10
-        lda     $40
-        clc
-        adc     #$08
-        sta     w7e5d15+$0e
-        cmp     #$08
-        bne     @0584
-        lda     #$ff
-        sta     w7e5d15+$0e
-        stz     w7e5d15+$0f
-@0584:  lda     $41
-        bne     @0590
-        lda     #$ff
-        sta     w7e5d15+$10
-        stz     w7e5d15+$11
-.else
         sta     w7e5d15+$16
         lda     $41
         clc
@@ -8839,7 +8819,8 @@ v_mode_init:
 .if LANG_EN
 _c23fcb:
 @3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$87,$8f,$c0,$8d,$9e
-        .byte   $9d,$8c,$8f,$ff,$ff
+        .byte   $9d,$8c,$8f,$86,$ff              ; ot6: the first spare tile ($1b) is
+                                                ;   the G of a gil row's "GP"
 .endif
 
 ; ------------------------------------------------------------------------------

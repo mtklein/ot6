@@ -211,18 +211,19 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         longa
         .a16
         and     #$00ff
-        tay                     ; Y = the level, counted down
+        xba                     ; the level in the high byte: its bits leave
+        tay                     ;   from the top as the product grows below
         lda     $01,s
         and     #$00ff
         pha                     ; [1,s] rate16, [3,s] rate
-        lda     #$0000
-@mul:   cpy     #$0000
-        beq     @mulled
+        tya
+        ldy     #$0008
+@mul:   asl
+        bcc     :+
         clc
         adc     $01,s
-        dey
-        bra     @mul
-@mulled:
+:       dey
+        bne     @mul
         tay                     ; Y = level x rate (at most 99 x 50 = 4,950)
         pla                     ; drop rate16
         shorta
@@ -357,6 +358,7 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         cmp     #OT6_SETZER_COIN
         bne     @white          ; Slot, an empty cell: the MP grey only
 @coins: jsl     Ot6CoinTotal    ; the whole action's gil at the pending boost
+        jsr     Ot6GilLine      ; ... as the side window shows it
         jsl     Ot6PurseHolds
         bcs     @white
         bra     @grey
@@ -370,6 +372,153 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         rtl
 @white: plx
         pla
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ a gil row's price, as the side window's line ]
+;
+; The side window's second line is seven cells, "nn MP" for every other row.
+; Coin Toss and Hired Help draw what the whole action takes from the purse at
+; the boost pending (Ot6CoinTotal, the number the grey asks the purse for):
+; "930 GP", up to four digits in cells 0-3 and "GP" in 5-6; a fifth digit
+; (19,800 is the most) takes the space.  Built here, as the row is drawn or
+; re-drawn for a boost, into the row's own seven words (OT6_GILLINE), so the
+; nmi only copies them (Ot6NeedLine).  The tiles are the window font's: a
+; digit $0208 up, "G" $021b (_c23fcb's first spare tile), "P" $021a, a blank
+; $00ff.
+; jsr from Ot6SetzerRowGrey.  in: the gil in the 16-bit accumulator (B:A),
+; Y = the row's wItemList offset, a8/i16, db=$7e.  Preserves the accumulator,
+; X and Y.
+OT6_NEED_COIN  = $fe            ; w7e6178 on a gil row: above every MP price (the
+OT6_NEED_HIRE  = $ff            ;   highest is Step Mine's, the play clock's, up to
+                                ;   199; an empty cell's is 0)
+.assert OT6_NEED_HIRE - OT6_NEED_COIN = OT6_SETZER_HIRE - OT6_SETZER_COIN, error, "the gil marks must follow the rows' ids"
+
+; one digit: A = what is left, X = the cell; [1,s] = what a zero draws
+.macro ot6_gil_digit pow
+        .local  sub, have, put
+        ldy     #$0208
+sub:    cmp     #pow
+        bcc     have
+        sbc     #pow
+        iny
+        bra     sub
+have:   pha                     ; [1,s] what is left, [3,s] a zero's tile
+        lda     $03,s
+        cpy     #$0208
+        beq     put
+        lda     #$0208          ; a digit: the zeros after it are drawn
+        sta     $03,s
+        tya
+put:    sta     OT6_GILLINE,x
+        inx
+        inx
+        pla
+.endmac
+
+.proc Ot6GilLine
+        .a8
+        .i16
+        phx
+        phy
+        longa
+        .a16
+        pha                     ; the gil, for the caller
+        ldx     #$0000
+        lda     $4005,y
+        and     #$00ff
+        cmp     #OT6_SETZER_HIRE
+        bne     :+
+        ldx     #OT6_GILLINE_LEN
+:       lda     #$00ff
+        sta     OT6_GILLINE+8,x ; the space (the ones, with five digits)
+        lda     #$021b
+        sta     OT6_GILLINE+10,x
+        lda     #$021a
+        sta     OT6_GILLINE+12,x
+        lda     $01,s
+        pea     $00ff           ; [1,s] a zero draws blank until a digit has
+        cmp     #10000
+        bcc     four
+        ot6_gil_digit 10000
+four:   ot6_gil_digit 1000
+        ot6_gil_digit 100
+        ot6_gil_digit 10
+        clc
+        adc     #$0208
+        sta     OT6_GILLINE,x
+        pla
+        pla                     ; the gil
+        shorta
+        .a8
+        ply
+        plx
+        rts
+.endproc
+
+; [ the side window's price line, each frame ]
+;
+; nmi_player_mp_set's second half (btlgfx, C1; it was vanilla's digit loop):
+; the highlighted entry's price into the line's seven cells (w7e5d15 + 14).
+; w7e6178 is the MP price, or the mark of a gil row, whose cells Ot6GilLine
+; has made.  Every list that shows a price stores w7e6178 itself, so the mark
+; cannot outlive Setzer's table.
+; jsl, in the nmi.  a8/i16, db=$7e, d=0.  Clobbers a, x and y; out a8, B = 0.
+.proc Ot6NeedLine
+        .a8
+        .i16
+        lda     $6178
+        cmp     #OT6_NEED_COIN
+        bcs     @gil
+        longa
+        .a16
+        and     #$00ff
+        ldx     #$0208
+@hund:  cmp     #100
+        bcc     :+
+        sbc     #100
+        inx
+        bra     @hund
+:       ldy     #$0208
+@tens:  cmp     #10
+        bcc     :+
+        sbc     #10
+        iny
+        bra     @tens
+:       cpx     #$0208
+        bne     :+
+        ldx     #$00ff          ; no hundreds: blank, and no tens either
+        cpy     #$0208
+        bne     :+
+        ldy     #$00ff
+:       stx     $5d15+$0e
+        sty     $5d15+$10
+        clc
+        adc     #$0208
+        sta     $5d15+$12
+        lda     #$00ff
+        sta     $5d15+$14
+        sta     $5d15+$1a
+        lda     #$0219          ; "MP"
+        sta     $5d15+$16
+        inc     a
+        sta     $5d15+$18
+        shorta0
+        rtl
+        .a8
+@gil:   ldx     #$0000
+        lsr                     ; $fe Coin Toss, $ff Hired Help
+        bcc     :+
+        ldx     #OT6_GILLINE_LEN
+:       longa
+        .a16
+.repeat 7, i
+        lda     OT6_GILLINE+i*2,x
+        sta     $5d15+$0e+i*2
+.endrep
+        shorta0
         rtl
 .endproc
 

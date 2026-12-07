@@ -719,7 +719,7 @@
       <div class="charhead"><img class="portrait" src="img/portrait_setzer.png" alt=""><span class="name">Setzer</span><span class="job">Gambler</span><span class="arms">Ranged</span></div>
       <figure class="fig-right" style="width:1.7in"><img class="shot" src="img/setzer.png" alt="">
         <figcaption>Slot opens a short list of Setzer's games.</figcaption></figure>
-      <p>Setzer's Slot command opens a short list. Coin Toss and Hired Help cost GP, not MP.</p>
+      <p>Setzer's Slot command opens a short list. Coin Toss and Hired Help cost GP, not MP; the price shows beside the list.</p>
       <p>Cards, dice, darts and Coin Toss are Ranged. Many machines, spirits and casters are weak to it, so Setzer is
       worth bringing where they gather.</p>
       <div class="clear"></div>
@@ -1003,13 +1003,15 @@
   <div class="body">
     <h1>The World of Ruin</h1>
     <div class="sub">The main places, in a likely order</div>
-    <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_tomb.png" alt="">
-      <figcaption>Inside Darill's Tomb.</figcaption></figure>
     <div class="area"><h3>Solitary Island</h3>
       <p>Peepers and EarthGuards have one shield and break to Sword; Peepers also to Ice or Water, EarthGuards to Water. A Black Drgn has four shields and breaks to Sword, Fire or Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2581, ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2589; world_battle_group.dat groups 29 and 30; docs/design/wor-coverage.md:105-107 -->
     </div>
     <div class="area"><h3>Albrook, Tzen and Mobliz</h3>
+      <p>On the first plains, where Celes walks alone, Sword breaks all but Chitonids (Blunt or Bolt). Ice also breaks Mesosaurs, Ospreys and Gigan Toads; Fire breaks a Gilomantis, which counterattacks when you Fight it. A Lunaris breaks only to weapons.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3258, ff6/src/battle/ot6_hud.asm:3261, ff6/src/battle/ot6_hud.asm:3266, ff6/src/battle/ot6_hud.asm:3271, ff6/src/battle/ot6_hud.asm:3273, ff6/src/battle/ot6_hud.asm:3276; monster_prop.dat species $21, $31, $7c, $98, $ca, $e6; ai_script.asm AIScript::_49 (if_cmd FIGHT); world_battle_group.dat groups 31-35 -->
+      <p>In Tzen's collapsing house, every enemy has two shields and breaks to Sword: HermitCrabs also to Ranged or Water, Pm Stalkers to Ranged, Fire or Pearl (they absorb Poison), Scorpions to Spear.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3285, ff6/src/battle/ot6_hud.asm:3289, ff6/src/battle/ot6_hud.asm:3281; monster_prop.dat species $2c, $c0, $e1 (the Pm Stalker absorbs poison); docs/design/wor-coverage.md:357, 985 -->
       <p>Tzen's desert has the EarthGuards, Peepers and Black Drgns of the island. On Mobliz's plain, Buffalax take Blunt; Delta Bugs Spear or Blunt; Bloompires Sword or Fire; Lizards Sword, Spear or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2650, ff6/src/battle/ot6_hud.asm:2657, ff6/src/battle/ot6_hud.asm:2642, ff6/src/battle/ot6_hud.asm:2654; world_battle_group.dat groups 36-39; docs/design/wor-coverage.md:105-142. Albrook's own pool is UNVERIFIED (not identified) -->
       <p class="boss"><b>Phunbaba</b>, the beast that attacks Mobliz, the village Terra protects. The first time you meet him he has no shields and cannot be broken. Weak to Poison; absorbs Bolt, so Bolt only heals him. Ranged and Blunt break him; the last meeting also takes Sword.</p>
@@ -1027,17 +1029,20 @@
       <p class="boss"><b>Storm Drgn</b> (Storm Dragon), one of the eight dragons (optional). Ten shields, two more each time it recovers from a break, up to fourteen; Sword, Dagger, Curved and Bolt break it. It absorbs Wind, so skip Air Blade and Quadra Slice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2859, ff6/src/battle/monster_prop.dat species $14b (weak bolt, absorbs wind) -->
     </div>
+  </div>
+</section>
+<section class="page">
+  <div class="runhead"><span>The journey &middot; World of Ruin</span><span class="mark">Tips</span></div>
+  <div class="body">
+    <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_tomb.png" alt="">
+      <figcaption>Inside Darill's Tomb.</figcaption></figure>
     <div class="area"><h3>Kohlingen and Darill's Tomb</h3>
       <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to Ranged, Blunt, Fire or Pearl (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2751, ff6/src/battle/ot6_hud.asm:2761, ff6/src/battle/ot6_hud.asm:2756, ff6/src/battle/ot6_hud.asm:2769, ff6/src/battle/ot6_hud.asm:2765; sub_battle_group.dat maps 298-300; docs/design/wor-coverage.md:225, 289-290 -->
       <p class="boss"><b>Dullahan</b>, guarding the tomb's last room. Ten shields; Dagger, Ranged, Blunt and Fire break it, and it absorbs Ice. Setzer's cards and dice are Ranged.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2774, ff6/src/battle/monster_prop.dat species $11c (weak fire, absorbs ice); ff6/src/battle/ot6_hud.asm:2760-2780 comment -->
     </div>
-  </div>
-</section>
-<section class="page">
-  <div class="runhead"><span>The journey &middot; World of Ruin</span><span class="mark">Tips</span></div>
-  <div class="body">
+    <div class="clear"></div>
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_owzer.png" alt="">
       <figcaption>Owzer's House, by night.</figcaption></figure>
     <div class="area"><h3>Owzer's House, Jidoor</h3>

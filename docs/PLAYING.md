@@ -335,7 +335,8 @@ eight he takes into battle.
 
 ### Setzer, Gambler (Ranged)
 
-Setzer's Slot command opens a short list.
+Setzer's Slot command opens a short list. The cost of the highlighted skill,
+in GP or MP, shows beside it.
 
 | Skill | Cost | Effect |
 |---|---|---|

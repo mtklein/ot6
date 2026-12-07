@@ -55,6 +55,7 @@
         .a8
         .i16
         jsr     Ot6NmiScratchSave
+        jsr     Ot6LrFrames             ; L and R, by the frame (ot6_hud.asm)
         lda     $3e9d                   ; any character's pending boost?
         ora     $3e9f
         ora     $3ea1

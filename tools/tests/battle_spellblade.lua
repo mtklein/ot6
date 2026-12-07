@@ -243,7 +243,7 @@ local function rowNameId(b, n)
 end
 local function nameRecord(id)
   local t = {}
-  for i = 0, 9 do t[#t + 1] = H.readRomByte((H.sym("Ot6RuneName") & 0x3FFFFF) + (id - ROW_TIERED) * 10 + i) end
+  for i = 0, 11 do t[#t + 1] = H.readRomByte((H.sym("Ot6RuneName") & 0x3FFFFF) + (id - ROW_TIERED) * 12 + i) end
   return t
 end
 local function tilesText(t)
@@ -265,7 +265,7 @@ end
 -- where ten tiles stand in a row in the battle's BG3 maps (VRAM words), and the ten tiles at a place
 local function tilesAt(w)
   local t = {}
-  for i = 0, 9 do t[#t + 1] = emu.readWord((w + i) * 2, emu.memType.snesVideoRam) & 0xFF end
+  for i = 0, 11 do t[#t + 1] = emu.readWord((w + i) * 2, emu.memType.snesVideoRam) & 0xFF end
   return t
 end
 local function findTiles(seq)
@@ -1289,7 +1289,7 @@ local function rowShown(p)
   for _, w in ipairs(S.namePos) do
     o.names[#o.names + 1] = tilesAt(w)
     local tail, digits = {}, ""
-    for i = 10, 14 do
+    for i = 12, 14 do
       local c = emu.readWord((w + i) * 2, emu.memType.snesVideoRam) & 0xFF
       tail[#tail + 1] = c
       if c >= 0xB4 and c <= 0xBD then digits = digits .. string.char(48 + c - 0xB4) end

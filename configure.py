@@ -930,6 +930,27 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
+    # 0; it names one toss's price whatever the boost; a fifth digit has no
+    # cell; CELES's ultimate reads "Break" again
+    "gilmp": ("@gilmark=a900ea", None, None),
+    "gilone": ("Ot6CoinTotal..Ot6PurseHolds/bd9d3e=a900ea", None, None),
+    "gilwide": ("Ot6GilLine..Ot6NeedLine/c91027=c9ffff", None, None),
+    "breakname": ("Ot6RuneName+210=ffffffffffff", None, None),
+    # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
+    # both held as a window opens count as a press; a pair is never a run; a run
+    # after 3 frames; any first press is the pair's; target select keeps the
+    # pair; the nmi does not end a pair at its let-go
+    "runraise": ("@lrboth=eaea", None, None),
+    "runopen": ("@lropen=80", None, None),
+    "runkeep": ("@lrtime+1=ff @lrtime+8=ff", None, None),
+    "runsoon": ("@lrtime+1=02 @lrtime+8=02", None, None),
+    "runfar": ("@lrjoin+1=ff", None, None),
+    "runstale": ("@lrexit=eaeaea", None, None),
+    "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
+    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea", None, None),
+    # #560: a Debilitator adds one weakness whatever the boost
+    "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
     # #588: the load's spear goes to the bag and stays in the hand too
@@ -1258,6 +1279,8 @@ for tag, t, mutant, want in (
         # (his bare Fight's check or his raging one's, whichever the draw deals
         # first)
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
+        # #560: a Debilitator and its Mimic, one weakness whatever the boost
+        ("gogomimic_mimicdebil", "battle_gogomimic", "mimicdebil", "M1: firing 1 of it adds four weaknesses"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
@@ -1402,6 +1425,19 @@ for tag, t, mutant, want in (
         ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
         # #579: every converted list scrolled and boosted, on listring
         ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #589: the lists' words, and L+R, each mutant at its own rule
+        ("listwords_gilmp", "battle_listwords", "gilmp", "RULE gil: Coin Toss at level"),
+        ("listwords_gilone", "battle_listwords", "gilone", "RULE gil: Coin Toss at level"),
+        ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
+        ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
+        ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
+        ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),
+        ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, L first"),
+        ("runboost_runsoon", "battle_runboost", "runsoon", "RULE roll:"),
+        ("runboost_runfar", "battle_runboost", "runfar", "RULE long:"),
+        ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
+        ("runboost_runreel", "battle_runboost", "runreel", "RULE exit: the reels"),
+        ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

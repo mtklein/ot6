@@ -6063,7 +6063,10 @@ end
 --     are restaged, one a frame): for a Tool or a Blitz with no boost
 --     pending, H.abilityCost's; with a boost pending, H.toolPrice's
 --     escalation of it (or the flat price, for a row the boost buys nothing
---     on: Mantra); for a dance, Ot6DanceCost's, escalated as a boost does.
+--     on: Mantra); for a dance, Ot6DanceCost's, escalated as a boost does;
+--   * on Setzer's Coin Toss and Hired Help the line is the gil the whole
+--     action takes, "nnnn GP": level x 30 or x 50 (M.kitGil), once for each
+--     toss or hire, one and one more a pending point.
 -- The Dance list (menu state $21) is held to the same look: one dance per
 -- row in Lore's window, the entry scroll ($8937) + row ($893B).
 -- Returns a list of violation strings and the counts { lines, named }.
@@ -6077,6 +6080,12 @@ function M.kitSideNeed()
     if lo >= 0x08 and lo <= 0x11 then cur = (cur or 0) * 10 + (lo - 0x08) elseif cur then break end
   end
   return cur
+end
+-- What Setzer's Coin Toss ($59) or Hired Help ($5A) takes from the purse at
+-- `boost`, for the caster in slot a: nil for any other row.
+function M.kitGil(mode, id, a, boost)
+  local rate = mode == 4 and ({ [0x59] = 30, [0x5A] = 50 })[id]
+  return rate and M.readByte(0x3B18 + a * 2) * rate * (1 + boost) or nil
 end
 function M.kitListCheck()
   local vr = emu.memType.snesVideoRam
@@ -6181,12 +6190,18 @@ function M.kitListCheck()
     bad[#bad + 1] = string.format("the side window's label line reads %s on the screen, not \"Needed\" "
       .. "(00FF 0216 0217 0217 0218 0217 0218)", labelWords)
   end
-  -- and the price line's unit: words 4-5 "MP" ($19 $1A) after the number
-  if not needWords:find("0219 021A", 1, true) then
-    bad[#bad + 1] = string.format("the side window's price line reads %s on the screen, without its \"MP\"",
-      needWords)
-  end
+  -- and the price line's unit after the number: words 4-5 "MP" ($19 $1A), or
+  -- on a gil row words 5-6 "GP" ($1B $1A); the screen may show the other for
+  -- three frames after the cursor crosses between the two (the nmi's lag, below)
   local boost = M.readByte(0x3E9D + a * 2)
+  local gil = not dance and M.kitGil(mode, id, a, boost) or nil
+  local unit = gil and "gil" or "mp"
+  if M.kitUnit ~= unit then M.kitUnit, M.kitUnitAt = unit, M.frame end
+  local unitOk = gil and needWords:sub(26) == "021B 021A" or not gil and needWords:sub(21, 29) == "0219 021A"
+  if not unitOk and M.frame - M.kitUnitAt > 3 then
+    bad[#bad + 1] = string.format("the side window's price line reads %s on the screen, without its \"%s\" "
+      .. "(entry $%02X)", needWords, gil and "GP" or "MP", id)
+  end
   -- the number is set in the menu update on the frame the cursor moves (as
   -- vanilla's Lore sets it), so a cursor move is judged on its own frame;
   -- the rows' prices move with a boost once they are restaged (one row a
@@ -6217,6 +6232,8 @@ function M.kitListCheck()
           .. "(base %d, boost %d)", need, e, id, want, base, boost)
       end
     end
+  elseif settled and gil then
+    sum.checkedNeed, sum.want, sum.gil = true, gil, true
   elseif settled and id == 0xFF and need ~= 0 then
     bad[#bad + 1] = string.format("the side window says %d MP Needed on an empty row (entry %d)", need, e)
   end
@@ -6237,8 +6254,13 @@ function M.kitListCheck()
   end
   local lagOk = M.kitWantPrior ~= nil and needIs(M.kitWantPrior) and M.frame - (M.kitWantSince or 0) <= 3
   if settled and shown ~= nil and not (needIs(shown) or lagOk) then
-    bad[#bad + 1] = string.format("the side window shows %s MP Needed on the screen (words %s); the highlighted "
-      .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", needWords, shown)
+    bad[#bad + 1] = string.format("the side window shows %s %s Needed on the screen (words %s); the highlighted "
+      .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", gil and "GP" or "MP",
+      needWords, shown)
+  elseif settled and gil and needIs(gil) then
+    -- the gil rows' prices seen right on the screen, by row and boost
+    M.kitList.gil = M.kitList.gil or {}
+    M.kitList.gil[string.format("%02X/%d", id, boost)] = gil
   end
 
   return bad, sum
@@ -6278,10 +6300,10 @@ function M.kitRows.names(mode, id)
   elseif mode == 0 then add(M.sym("ItemName"), 13, id)
   elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
   elseif mode == 7 then
-    add(M.sym("Ot6RuneName"), 10, id - 0xC8)
+    add(M.sym("Ot6RuneName"), 12, id - 0xC8)
     if id >= 0xD1 and id <= 0xD4 then
-      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1))
-      add(M.sym("Ot6RuneName"), 10, 2 * (id - 0xD1) + 1)
+      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1))
+      add(M.sym("Ot6RuneName"), 12, 2 * (id - 0xD1) + 1)
     end
   elseif mode == 5 or mode == 6 then add(M.sym("Ot6PaintName"), 10, id - 0xE8)
   elseif mode == 3 then
