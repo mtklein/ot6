@@ -633,43 +633,28 @@ Ot6PaintBanner:
 ; and around Relm, and flickers"; $8f, which names a spell-list cell, and
 ; graphics id $ffff, the out-of-range load behind FF6's own Sketch bug).  A
 ; row on a monster (Still Life, Underpainting) draws that monster; a row on
-; an ally draws nothing ($ff, Ot6SketchGfx_ext).  a8/i8.  preserves x, y.
+; an ally has no canvas: its own effect plays (Ot6PaintAnim), on the allies
+; this byte names ($80 | ----4321).  The script's own targets will not do:
+; Sketch may not be aimed at the party, so ExecAttack's ChooseTarget drops the
+; ally and draws a monster at random.  a8/i8.  preserves x, y.
 .proc Ot6PaintSubject
         .a8
         .i8
+        lda     $b9             ; the monsters touched
+        beq     @ally
         phx
         ldx     #$ff
-        lda     $b9             ; the monsters touched
-        beq     @set
 :       inx
         lsr
         bcc     :-              ; the first: its slot
-@set:   stx     $b7
+        txa
         plx
+        bra     @set
+@ally:  lda     $b8             ; the allies touched (----4321), or nobody
+        and     #$0f
+        ora     #$80
+@set:   sta     $b7
         rts
-.endproc
-
-; [ Sketch's monster graphics, or a clean canvas ]
-; jsl from AnimType_2f (btlgfx, C2) for `jsl LoadSketchMonsterGfx`; x = the
-; graphics id, ($76) = the script command.  A painter row with no monster for
-; a subject takes the cleared graphics buffer, which Sketch's own load clears
-; first; anything else runs vanilla's load.  a8/i16, db=$7e.  rtl.
-.proc Ot6SketchGfx_ext
-        .a8
-        .i16
-        ldy     #$0002
-        lda     ($76),y         ; the row
-        cmp     #OT6_PAINT_PORTRAIT
-        bcc     @vanilla
-        cmp     #OT6_PAINT_LAST+1
-        bcs     @vanilla
-        iny
-        lda     ($76),y         ; its subject
-        bpl     @vanilla
-        jsr_c1  ClearMonsterGfxBuf
-        jml     f:SketchGfxTfr
-@vanilla:
-        jml     f:LoadSketchMonsterGfx
 .endproc
 
 ; A caster who cannot pay the row's MP ($3c08 below $3a4c, the cost staged

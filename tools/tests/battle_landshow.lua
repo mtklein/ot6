@@ -15,9 +15,11 @@
 -- else Defending.  For each, every monster's shield line (lead, count and its
 -- uploaded tile, the four weakness cells) and every party row's boost cell
 -- are read from VRAM on every frame from the action's beginning:
---   RULE early: until the action lands (its first numeral, its message, or
---     its script's end, whichever is first) no cell shows anything but what
---     it showed before (or nothing, while an effect hides the layer);
+--   RULE early: until the action lands (its first numeral, its message, a
+--     Painter effect's star (Ot6PaintLands; battle_paintally holds the star
+--     itself to the frame), or its script's end, whichever is first) no cell
+--     shows anything but what it showed before (or nothing, while an effect
+--     hides the layer);
 --   RULE late: 40 frames after its script ends, the change it makes is shown.
 -- The Debilitator's is also shown by the time its message is up (30 frames).
 -- The audit's other displays run under the same rule: Scan's reveal, a
@@ -91,7 +93,8 @@ local function screen()
 end
 local function blank(w) local lo = w & 0xFF; return lo == 0xEE or lo == 0xFF end
 
-local numS, numM, msgAt = 0, 0, nil
+local numS, numM, msgAt, starAt = 0, 0, nil, nil
+emu.addMemoryCallback(function() starAt = H.frame end, emu.callbackType.exec, H.sym("Ot6PaintLands"))
 emu.addMemoryCallback(function() msgAt = H.frame end, emu.callbackType.exec, H.sym("GetAttackMsgPtr"))
 
 local W = nil         -- the action watched: { p, seat, before, began, landed, how, over }
@@ -115,7 +118,7 @@ emu.addEventCallback(function()
   numS, numM = s, m
   local busy = H.readByte(0x57BF) ~= 0
   if W and W.armed and not W.began and (H.readByte(0xEEF1) >> W.seat) & 1 == 1 then
-    W.began, W.before, msgAt, W.busy, W.owed = H.frame, last, nil, false, H.readByte(0xEEF1)
+    W.began, W.before, msgAt, starAt, W.busy, W.owed = H.frame, last, nil, nil, false, H.readByte(0xEEF1)
   end
   if W and W.began and not W.over then
     if W.busy == nil then W.busy = false end
@@ -125,6 +128,7 @@ emu.addEventCallback(function()
     if not W.landed then
       if numeral then W.landed, W.how = H.frame, "numeral"
       elseif msgAt then W.landed, W.how = H.frame, "message"
+      elseif starAt then W.landed, W.how = H.frame, "star"
       elseif W.busy and not busy then W.landed, W.how = H.frame, "script end" end
     end
     if not W.landed then

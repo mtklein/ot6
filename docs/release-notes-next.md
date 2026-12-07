@@ -15,8 +15,9 @@ has never seen an earlier version (see the audience rule in
   from the weapon in the right hand. The one in the left hand hits once.
 - Gau's bare hands, and his Fight in a rage, are Blunt.
 - Relm's move that gives an ally a free point is called Makeup.
-- Relm's Painter moves draw the monster they're used on, or nothing on an ally,
-  instead of a flickering orange shape.
+- Relm's Painter moves draw the monster they're used on. On an ally they show a
+  quick brush stroke, a wash of colour (Tint's is the element you chose) and a
+  sparkle.
 - Wearing the Dragoon Boots doesn't let a character equip a spear. A spear held
   that way goes back to the bag when you load.
 

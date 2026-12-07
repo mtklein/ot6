@@ -1689,6 +1689,15 @@ falling through to vanilla.
   draws Relm's paint green (text palette 6): the count while Underpainting
   waits on the body, the emblem while Still Life waits, the broken shield
   while Still Life waits on or holds the break.
+- **What plays.**  A row on a monster plays Sketch's canvas, which shows that
+  monster (#586).  A row on an ally plays its own effect of one to one and a
+  half seconds (owner, 2026-12-06: "a 3 second pause with nothing happening
+  will feel like a bug"; `ot6_paintfx.asm`, `battle_paintally`): the brush
+  stroke of Sketch's animation, the ally's sprite washed in paint (Makeup
+  rose, gold and sky; Tint its element's colour; Varnish white; Gesture gold;
+  Masterpiece four colours on every ally at once), and the X-Potion's star,
+  with the gift's arrow and glow showing as the star does.  A row that touched
+  nobody is the stroke alone.
 - **Tint's colour is the player's** (owner, 2026-11-15): Relm picks it from
   the second list, so it can land on a body that absorbs or nulls it, and
   vanilla's rules apply.  It is OR'd onto a weapon that has an element, so

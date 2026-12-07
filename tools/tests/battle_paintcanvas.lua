@@ -1,6 +1,6 @@
 -- @suite savestate=wob_esper_mtn_hunt
--- battle_paintcanvas.lua -- Relm's Painter rows draw their own subject, or
--- nothing (#586).
+-- battle_paintcanvas.lua -- Relm's Painter rows draw their own subject, and
+-- no canvas on an ally (#586).
 --
 -- v0.56 play: "when using Portrait against a group of 5 Slurm, a weird orange
 -- shape draws over and around Relm, and flickers."  Her rows play Sketch's
@@ -14,20 +14,21 @@
 -- (declared: $11E0 as LoadBattleProp runs, before any graphics load) as the
 -- mountain's own five Slurms (166), and again as one monster alone (170),
 -- RELM plays through her list: Makeup on LOCKE, the same with R
--- pressed (a boost it refuses), and Still Life on a monster.  The last byte
+-- pressed (a boost it refuses), and Still Life on a monster.  A row on an ally
+-- has its own effect since (ot6_paintfx.asm, battle_paintally).  The last byte
 -- the action before left in $b7 is written as $8F as her action begins, so
 -- the stale subject is the reported one whatever the draw.  Read on every
 -- frame of each action:
---   RULE canvas: on Makeup nothing is drawn between the monsters and the
---     party (the screen's pixels there, outside every sprite's box, are the
---     frame's before the action);
+--   RULE canvas: on Makeup Sketch's canvas never opens, and nothing is drawn
+--     between the monsters and the party (the screen's pixels there, outside
+--     every sprite's box, are the frame's before the action);
 --   RULE subject: Still Life's canvas shows the monster she painted: the
 --     graphics id AnimType_2f loads is her target's;
 --   RULE memory: the battle's item list ($2686) and the party's records and
 --     items ($1600-$1FFF) are byte for byte what they were (the Sketch bug's
 --     damage).
 -- Control: Still Life's canvas is seen by the same pixel check.
--- Mutant canvas (configure.py: the subject loaded whatever it is) red at RULE canvas.
+-- Mutant canvas (configure.py: Makeup plays Sketch's canvas) red at RULE canvas.
 local H = dofile("tools/tests/lib/ot6.lua")
 local R = H.BATTLE_RELM
 local LOCKE, RELM = 0x01, 0x08
@@ -158,8 +159,9 @@ for _, b in ipairs({ { form = 166, n = 5, tag = "slurms" }, { form = 170, n = 1,
     steps[#steps + 1] = H.kitBattle(plan, { untilPlanDone = true, idle = "defend", care = false, maxFrames = 20000,
       planDone = over, giveUp = over })
     steps[#steps + 1] = H.call(function()
-      H.log(string.format("[canvas] %s, %s: row $%02X, subject $%02X (graphics id $%04X); %d frames, pixels drawn on "
-        .. "%d of them, %d at most", b.tag, a.name, W.row, W.subject, W.id, W.frames, W.drawn, W.most))
+      H.log(string.format("[canvas] %s, %s: %s; %d frames, pixels drawn on %d of them, %d at most", b.tag, a.name,
+        W.row and string.format("row $%02X, subject $%02X (graphics id $%04X)", W.row, W.subject, W.id) or "no canvas",
+        W.frames, W.drawn, W.most))
       local now, bad = block(), 0
       for k, v in pairs(mem) do
         if now[k] ~= v and not PLAY[k] then
@@ -167,7 +169,7 @@ for _, b in ipairs({ { form = 166, n = 5, tag = "slurms" }, { form = 170, n = 1,
           if bad <= 4 then H.log(string.format("[canvas] $%04X: %02X -> %02X", k, v, now[k])) end
         end
       end
-      H.assertEq(W.frames > 200, true, "control: the animation's frames were read")
+      H.assertEq(W.frames > (a.row == R.STILL and 200 or 100), true, "control: the animation's frames were read")
       if a.row == R.STILL then
         H.assertEq(W.subject, target, "RULE subject: Still Life's canvas names the monster painted")
         H.assertEq(W.id, H.formationSpecies()[1] and H.readWord(0x2001 + 2 * target), "RULE subject: its graphics")
@@ -175,6 +177,7 @@ for _, b in ipairs({ { form = 166, n = 5, tag = "slurms" }, { form = 170, n = 1,
       else
         H.assertEq(W.drawn, 0, string.format("RULE canvas: %s (%s) draws nothing between the monsters and the party",
           a.name, b.tag))
+        H.assertEq(W.row, nil, string.format("RULE canvas: %s (%s) opens no canvas", a.name, b.tag))
       end
       H.assertEq(bad, 0, "RULE memory: the bag and the party's records are untouched")
       W = nil
