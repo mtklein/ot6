@@ -2406,10 +2406,12 @@ OT6_RUN_JOIN   = 8
         jsr     Ot6NoFoeClear   ; one stands again
 @foes:  lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        lda     $2f2e
+        beq     :+              ; (Window: neither of these, and no time)
         jsr     Ot6ShortStage   ; Short's command window
         lda     OT6_DEFBOX
         beq     :+
-        jsr     Ot6PipDefGone   ; Short's Def. box closed?
+        jsr     Ot6PipDefGone   ; Short's Row or Def. box closed?
 :
         ; the pulsing character, + 1: the open window's, with a boost pending
         ldx     #$0000
@@ -2534,14 +2536,16 @@ OT6_RUN_JOIN   = 8
         ; And into the ally list's while it is on its way to vram.  Not while
         ; the buffer holds Short's command window (#592: it is drawn there too,
         ; and sent to $7900 a strip a frame)
-        longa
-        lda     OT6_PIPMAP-1
-        and     #$ff00
+        lda     $2f2e
+        beq     @names
+        lda     OT6_PIPMAP
         bne     @names
-        lda     $7bbe
-        cmp     #$7800          ; the last map drawn there was the names'?
-        bne     @sent
-@names:
+        lda     $7bbf
+        cmp     #$78            ; the last map drawn there was the names'?
+        beq     @names
+        longa
+        bra     @sent
+@names: longa
         .repeat 4, I
         lda     OT6_PIPROWW+2*I
         beq     :+
@@ -2673,12 +2677,11 @@ OT6_ALLYBUF = $8d13 + 64
 ; controls a monster has another window there, beside the names: as in Window.
 OT6_SHORT_CELL = $7900 + 1*32 + 17
 
-; each tick.  a8/i16, db = $7e, b = 0.  clobbers a and x.
+; each tick in Short (in Window OT6_PIPMAP is 1 and OT6_SHORTROW 0 from InitBP
+; on).  a8/i16, db = $7e, b = 0.  clobbers a and x.
 .proc Ot6ShortStage
         .a8
         .i16
-        lda     $2f2e
-        beq     @wide           ; Window
         lda     $62ca
         and     #$03
         tax

@@ -59,7 +59,7 @@ MenuState_80:
         jsr     Ot6LoreDrawSlots        ; chrome + count stay; redraw the slots
 @done:  rts
 @exit:  stz     $4a                     ; re-arm self-init for the next entry
-        jmp     ReloadSkillsMenu
+        jmp     Ot6BarePageLeft
 
 ; ---- init: load the slot cursor, draw, flush both screens ----
 Ot6LoreInitC3:

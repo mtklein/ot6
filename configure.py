@@ -980,6 +980,8 @@ MUTANTS = {
     # the help window after another page under Skills (menu_pagehelp): its map
     # left as that page left it
     "pagehelp": ("Ot6PageLeft=eaeaea", None, None),
+    "dancehue": ("Ot6DancePageList=eaeaeaea", None, None),
+    "pageface": ("Ot6BarePageLeft+3=60", None, None),
     # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
     # both held as a window opens count as a press; a pair is never a run; a run
     # after 3 frames; any first press is the pair's; target select keeps the
@@ -1599,6 +1601,8 @@ for tag, t, mutant, want in (
         ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
         ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
         ("pagehelp_pagehelp", "menu_pagehelp", "pagehelp", "RULE help:"),
+        ("pagehelp_dancehue", "menu_pagehelp", "dancehue", "RULE page:"),
+        ("pagehelp_pageface", "menu_pagehelp", "pageface", "RULE page:"),
         ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
         ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),
         ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, L first"),

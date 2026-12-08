@@ -2649,7 +2649,11 @@ _576d:  lda     #$ff
 
 DrawDanceMenu:
 @5774:  jsr     ClearBG1ScreenA
+.if LANG_EN
+        jsr     Ot6DancePageList    ; its names in white (ot6_elem_menu.asm)
+.else
         jsr     DrawDanceList
+.endif
         lda     #$2c
         sta     zTextColor
         ldy     #near SkillsDanceTitleText

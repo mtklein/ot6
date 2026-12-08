@@ -138,6 +138,27 @@ Ot6PageLeft:
         jsr     _c3a662
         jmp     PlayCancelSfx
 
+; [ the Rage or the Lore page is left ]
+; ReloadSkillsMenu ends the page's portrait by a mark on its task ($60, _c35807).
+; These two pages have none, so the mark stood on a free task, and the next
+; page's portrait, given that task, ended at once, and every one after it (#592).
+Ot6BarePageLeft:
+        jsr     ReloadSkillsMenu
+        clr_a
+        lda     $60
+        tax
+        clr_a
+        sta     $7e35c9,x
+        rts
+
+; [ the Dance page's names ]
+; In white, as the other pages' are: FF6 set no colour here, so they had the last
+; one used, light blue when Dance is the first page opened (#592).
+Ot6DancePageList:
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        jmp     DrawDanceList
+
 ; what bank F0's half was written against (OT6_MENU_BG2, the colon)
 .assert (wBG2Tiles & $ffff) = $5849, error, "OT6_MENU_BG2 (ot6_elemicon.asm) is wBG2Tiles"
 .assert COLON_CHAR = $c1, error, "Ot6MenuItemIcon compares with COLON_CHAR"
