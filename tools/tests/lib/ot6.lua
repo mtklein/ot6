@@ -27915,12 +27915,18 @@ end
 -- battle of every run, at the return of every `jsl` from bank C1 into bank F0 made inside the NMI ($46 set), and at the HUD's
 -- own tick and the font's load whoever calls: those widths, D and DB, and B 0.  In the list-text commands B is the text's
 -- attribute ($56) and must be still.  (Ot6KitListElem may leave 0 there: after a Blitz with no element the blanks behind the
--- window take it, v0.59's to mend.)  A violation fails the run on the next frame, for the game may hang before its end.
+-- window take it, v0.59's to mend.)  The tools window's two confirms, each called from one place, may leave any B: the price's
+-- high byte (Setzer's Coin Toss and Hired Help).  What follows clears it before an index is made of it: _c17970's `clr_ay` and
+-- `clr_ax` after a row taken, Ot6KitNeeded's `and #$00ff` after one refused.  A violation fails the run on the next frame, for
+-- the game may hang before its end.
+-- Its price is emu.getState, once a judged return: battle_framerate 11.7 s without the watch, 16.2 s with it, 12.5 s with it and
+-- no register read.
 function M.nmiReturnWatch()
   local lists, always = {}, {}
   for _, a in ipairs({ M.sym("Ot6MagitekIcon_ext"), M.sym("Ot6ToolListIcon_ext"), M.sym("Ot6PreviewList_ext"),
     M.sym("Ot6SpellListName"), M.sym("Ot6EsperListName"), M.sym("Ot6LoreIcon_ext") }) do lists[a] = 1 end
   lists[M.sym("Ot6KitListElem")] = 2
+  local anyB = { [M.sym("Ot6KitConfirmMP")] = true, [M.sym("Ot6KitConfirm")] = true }
   for _, a in ipairs({ M.sym("Ot6BgHud_ext"), M.sym("Ot6LoadFontIcons_ext") }) do always[a] = true end
   if M.nmiSites == nil then
     M.nmiSites = {}
@@ -27952,7 +27958,7 @@ function M.nmiReturnWatch()
       local b, p = c["cpu.a"] >> 8 & 0xFF, c["cpu.ps"]
       M.nmiJudged = (M.nmiJudged or 0) + 1
       local want = lists[to] and M.readByte(0x56) or 0
-      if b ~= want and not (lists[to] == 2 and b == 0) or p & 0x30 ~= 0x20 or c["cpu.d"] ~= 0 or c["cpu.dbr"] ~= 0x7E then
+      if b ~= want and not anyB[to] and not (lists[to] == 2 and b == 0) or p & 0x30 ~= 0x20 or c["cpu.d"] ~= 0 or c["cpu.dbr"] ~= 0x7E then
         error(string.format("RULE nmi-return: f%d the hook at $%06X (to $%06X) came back with B %02X (want %02X), A %d bits, X/Y %d, "
           .. "D %04X, DB %02X", M.frame, site, to, b, want, p & 0x20 ~= 0 and 8 or 16, p & 0x10 ~= 0 and 8 or 16, c["cpu.d"],
           c["cpu.dbr"]), 0)
