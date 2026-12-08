@@ -21,6 +21,7 @@ has never seen an earlier version (see the audience rule in
 - The white weakness icons have a black edge on the airship's deck and in the sky, so you can read them over the clouds. The Ice and Water signs beside Celes's name have a light rim.
 - Quake, Ultima, Alexandr and Unicorn play without stray Wind icons over the battlefield.
 - The booklet has tips for the plains Celes crosses alone in the World of Ruin and for Tzen's collapsing house.
+- The descriptions and titles on the Skills pages show in full, whichever page you opened before.
 
 ## Saves
 
