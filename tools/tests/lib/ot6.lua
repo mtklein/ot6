@@ -27909,6 +27909,58 @@ local function installShim()
   end
 end
 
+-- What OT6's hooks hand back to the battle's graphics code (v0.58).  Vanilla's battle NMI runs with an 8-bit A whose high half B
+-- is 0, 16-bit X and Y, D 0 and DB $7E, and leans on all of it: _c102fa's `tay` counts from B:A to exactly 5, so the HUD flush
+-- returning with B at $7C sent it through 64K of writes, and the battle hung (build/attempts/wt/v058-rc/repairs/).  So in every
+-- battle of every run, at the return of every `jsl` from bank C1 into bank F0 made inside the NMI ($46 set), and at the HUD's
+-- own tick and the font's load whoever calls: those widths, D and DB, and B 0.  In the list-text commands B is the text's
+-- attribute ($56) and must be still.  (Ot6KitListElem may leave 0 there: after a Blitz with no element the blanks behind the
+-- window take it, v0.59's to mend.)  A violation fails the run on the next frame, for the game may hang before its end.
+function M.nmiReturnWatch()
+  local lists, always = {}, {}
+  for _, a in ipairs({ M.sym("Ot6MagitekIcon_ext"), M.sym("Ot6ToolListIcon_ext"), M.sym("Ot6PreviewList_ext"),
+    M.sym("Ot6SpellListName"), M.sym("Ot6EsperListName"), M.sym("Ot6LoreIcon_ext") }) do lists[a] = 1 end
+  lists[M.sym("Ot6KitListElem")] = 2
+  for _, a in ipairs({ M.sym("Ot6BgHud_ext"), M.sym("Ot6LoadFontIcons_ext") }) do always[a] = true end
+  if M.nmiSites == nil then
+    M.nmiSites = {}
+    for at = 0x10000, 0x1FFFC do
+      if M.readRomByte(at) == 0x22 and M.readRomByte(at + 3) == 0xF0 then
+        M.nmiSites[#M.nmiSites + 1] = { 0xC00000 | at, 0xF00000 | M.readRomByte(at + 2) << 8 | M.readRomByte(at + 1) }
+      end
+    end
+  end
+  -- (and how often play itself makes the event that hung it: an hdma #3 update asked for in an NMI that has a line's copy
+  -- waiting, which is a line changed under an effect.  Said, not judged)
+  local hdma, copy = M.sym("_c102fa"), M.sym("OT6_RT_COPY") & 0xFFFF
+  emu.addMemoryCallback(function()
+    if M.readByte(0x7B95) == 0 or M.readByte(copy) == 0 or not M.battleActive() then return end
+    M.nmiEvents = (M.nmiEvents or 0) + 1
+    if M.nmiEvents <= 20 then
+      M.log(string.format("[nmireturn] f%d formation $%03X: a line changed under an effect (copy %02X); command $%02X attack $%02X", M.frame,
+        M.readWord(0x11E0) & 0x3FF, M.readByte(copy), M.readByte(0xB5), M.readByte(0xB6)))
+    end
+  end, emu.callbackType.exec, hdma, hdma)
+  for _, s in ipairs(M.nmiSites) do
+    local site, to, called = s[1], s[2], false
+    emu.addMemoryCallback(function() called = true end, emu.callbackType.exec, site, site)
+    emu.addMemoryCallback(function()
+      if not called then return end
+      called = false
+      if not always[to] and (M.readByte(0x46) ~= 1 or not M.battleActive()) then return end
+      local c = emu.getState()
+      local b, p = c["cpu.a"] >> 8 & 0xFF, c["cpu.ps"]
+      M.nmiJudged = (M.nmiJudged or 0) + 1
+      local want = lists[to] and M.readByte(0x56) or 0
+      if b ~= want and not (lists[to] == 2 and b == 0) or p & 0x30 ~= 0x20 or c["cpu.d"] ~= 0 or c["cpu.dbr"] ~= 0x7E then
+        error(string.format("RULE nmi-return: f%d the hook at $%06X (to $%06X) came back with B %02X (want %02X), A %d bits, X/Y %d, "
+          .. "D %04X, DB %02X", M.frame, site, to, b, want, p & 0x20 ~= 0 and 8 or 16, p & 0x10 ~= 0 and 8 or 16, c["cpu.d"],
+          c["cpu.dbr"]), 0)
+      end
+    end, emu.callbackType.exec, site + 4, site + 4)
+  end
+end
+
 -- compose.py wraps everything after the `local H = dofile(...)` line in a
 -- call to this, so the runner can replay the body.  A script composed
 -- before this existed (or composed by hand) never calls it: the
@@ -28240,6 +28292,8 @@ function M.run(opts, steps)
   -- #573's screen lever; v0.56 (the Gold Bear): on for every leg of the line
   -- (a gen_* segment), so every fight the play meets is held to it
   if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
+  -- v0.58: on for every run, suites and legs (OT6_NMIRETURN = false is a lab's, to see the game itself)
+  if OT6_NMIRETURN ~= false then M.nmiReturnWatch() end
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.

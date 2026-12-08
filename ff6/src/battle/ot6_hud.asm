@@ -1719,7 +1719,12 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         jsr     @late
         bcs     @out
         jsr     Ot6RasterCopy
-@out:   plb
+@out:
+@highzero:                      ; (mutant_rom.py's seam)
+        clr_a                   ; b = 0: @late leaves the counter's open bus in
+                                ;   it, and _c102fa, next, counts y up from
+                                ;   b:a to exactly 5
+        plb
         ply
         plx
         plp

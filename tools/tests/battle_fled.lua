@@ -40,6 +40,12 @@ emu.addMemoryCallback(function()
   local x, c = emu.getState()["cpu.x"] & 0xFF, H.readByte(0xB5)
   if want == "enemy" and x >= 8 and x < 20 and c == 0 or want == "party" and x < 8 and c == 2 then blobs[want] = emu.createSavestate() end
 end, emu.callbackType.exec, ec, ec)
+-- (DECLARED: the spells of the cases marked sure cannot miss, the record's own bits for that: X-Zone's stamina roll off
+-- ($11A4 bit 4) and "can't dodge" on (bit 5).  On v0.58's replay it missed: build/attempts/wt/v058-rc/repairs/fled_red.log)
+local ch = H.sym("CheckHit")
+emu.addMemoryCallback(function()
+  if C and C.live and C.sure then H.writeByte(0x11A4, H.readByte(0x11A4) & 0xEF | 0x20) end
+end, emu.callbackType.exec, ch, ch)
 local function drawn() return H.readByte(0x201E) & H.readByte(0x61AB) end
 
 emu.addEventCallback(function()
@@ -136,4 +142,5 @@ for _, c in ipairs(CASES) do
     H.assertEq(c.worst <= 30, true, string.format("RULE rest: %s: the others' lines are back within 30 frames (%d)", c.name, c.worst))
   end))
 end
-H.run({ maxFrames = 60000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, steps)
