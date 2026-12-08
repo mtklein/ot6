@@ -1987,7 +1987,7 @@ OT6_RUN_JOIN   = 8
         jsr     Ot6CommittedSlot
 :       ply
         rts
-; carry set: y's window is at the target select of a row picked from a list.
+; carry set: y's window has had a row picked from its list (Ot6RowPicked).
 ; The boost is the one the list showed as the row was picked (#555), so a press
 ; still waiting then moves nothing.  Keeps A.
 @picked:
@@ -1997,12 +1997,8 @@ OT6_RUN_JOIN   = 8
         eor     $62ca
         and     #$03
         bne     @open
-        lda     $7bc2
-        cmp     #$38
-        bne     @open
-        lda     OT6_MENU_RETURN
-        cmp     #$05
-        beq     @open
+        jsr     Ot6RowPicked
+        bcc     @open
         pla
 @lrpick:                        ; (mutant_rom.py's seam: the carry)
         sec
@@ -2178,11 +2174,8 @@ OT6_LR_BARE     = $80
 @lrreel:                        ; (mutant_rom.py's seam: the store)
         stz     OT6_LRPAIR
         bra     @done
-:       cmp     #$38            ; target select
-        bne     @takes
-        lda     OT6_MENU_RETURN ; the state it returns to: the picking list
-        cmp     #$05            ;   ($05, the command window: no list)
-        beq     @takes
+:       jsr     Ot6RowPicked
+        bcc     @takes
         ; #555: at the target select of an action picked from a list (a
         ; spell, a lore, a summon, a kit row, a dance, an item), the boost
         ; is the one the list showed when the row was picked: its name, its
@@ -2291,6 +2284,37 @@ OT6_LR_BARE     = $80
 @lrlatch:                       ; (mutant_rom.py's seam: the count)
         inc     OT6_LRHEAD
         jmp     @done
+.endproc
+
+; [ has A picked a row from the open window's list? ]
+; From the A to its target's confirm or B.  Every pick that asks for a target
+; goes through _c17795, to $38, and $7a83 says where B goes back to ($05, the
+; command window: no list).  One aimed at the party (Magic's and Item's; $3f)
+; first slides the party's status window in, _c2e348's last line: $01 with $41
+; to come, some 17 frames, then $41, which calls _c17795 itself.
+; a8, db=$7e.  out: carry set = yes.  Clobbers A.
+.proc Ot6RowPicked
+        .a8
+        lda     $7bc2
+        cmp     #$38
+        beq     @aim
+@lrparty:                       ; (mutant_rom.py's seam: the compare)
+        cmp     #$01
+        bne     :+
+        lda     $7bc3           ; a window moves: the state to come
+:       cmp     #$41
+        beq     @yes
+        cmp     #$3f
+        beq     @yes
+        clc
+@yes:   rts                     ; (a compare that met left the carry set)
+@aim:   lda     OT6_MENU_RETURN
+        cmp     #$05
+        beq     @no
+        sec
+        rts
+@no:    clc
+        rts
 .endproc
 
 ; [ is a list up whose rows price R (Ot6RowNoBoost, Ot6RaiseUnpaid)? ]
@@ -2919,7 +2943,9 @@ Ot6PipRowAddr:
         lda     $7bca           ; menu closed: stale flag
         bne     :+
         jmp     @drop
-:
+:       jsr     Ot6RowPicked    ; a row picked before the rows were all drawn:
+@lrrest:                        ; (mutant_rom.py's seam: the branch)
+        bcs     @hold           ;   the rest wait for a B back to the list
         lda     $7bc2           ; the per-frame menu state: $0e = magic list,
         cmp     #$0e            ;   $30 = kit window, $21 = dance list (#573:
         beq     @browse         ;   its prices and greys move with a boost);
@@ -2936,6 +2962,8 @@ Ot6PipRowAddr:
         cmp     #$0d            ;   can be taken after its A
         beq     @rising
         cmp     #$1f
+        beq     @rising
+        cmp     #$40            ; (B from the party's window, back to the list)
         beq     @rising
         cmp     #$2e
         bne     @jdrop

@@ -965,6 +965,8 @@ MUTANTS = {
     "lrlate": ("@lrlate=eaea", None, None),
     "lrpause": ("@lrpause=eaea", None, None),
     "lrpick": ("@lrpick=18", None, None),
+    "lrparty": ("@lrparty=1860", None, None),   # a row aimed at the party is picked only at $38
+    "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
     "lrcmd": ("@lrcmd=eaea", None, None),
     "lrstage": ("@lrstage=eaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
@@ -1556,6 +1558,8 @@ for tag, t, mutant, want in (
         ("lrtap_lrlate", "battle_lrtap", "lrlate", "RULE late:"),
         ("lrtap_lrpause", "battle_lrtap", "lrpause", "RULE shut:"),
         ("lrtap_lrpick", "battle_lrtap", "lrpick", "RULE pick:"),
+        ("lrpick_lrparty", "battle_lrpick", "lrparty", "RULE pick: Cure"),
+        ("lrpick_lrrest", "battle_lrpick", "lrrest", "RULE drawn:"),
         ("lrtap_lrcmd", "battle_lrtap", "lrcmd", "RULE before:"),
         ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE before:"),
         # #587: a boosted two-weapon Fight on offhand

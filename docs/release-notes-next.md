@@ -10,7 +10,7 @@ has never seen an earlier version (see the audience rule in
 - The line under an enemy shows every weakness it has, even five or more, as AtmaWeapon and Ultros on the airship have. An enemy at the right edge of the screen shows its whole line.
 - Holding L and R to run leaves your Boost Points as they were.
 - Quick taps of R and L register while an enemy is acting.
-- Only R raises a Boost Point. In FF6, a busy battle can now and then take one button for another, and A or the Control Pad could raise one.
+- Pressing A or the Control Pad never raises a Boost Point by mistake.
 - The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground, and casts Quake on its next turn. Break it or cast Float again in time.
 - MagiMaster, at the top of the Fanatics' Tower, has far less MP than in FF6, so attacking his MP is worth a try. Ramuh's Rasp does it.
 - Setzer's Coin Toss and Hired Help show their price in GP beside the list, with your boost counted in.
