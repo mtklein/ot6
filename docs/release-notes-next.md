@@ -11,6 +11,8 @@ has never seen an earlier version (see the audience rule in
 - Spells and weapons show their element with the icon you see under an enemy: a flame before Fire, a star after Kaiser. Espers, Blitzes, Lores and Celes's blades show theirs too, in battle and in the menus.
 - Edgar's Tools show their weapon type all through the list.
 - Holding L and R to run leaves your Boost Points as they were.
+- Quick taps of R and L register while an enemy is acting.
+- Pressing A or the Control Pad never raises a Boost Point by mistake.
 - The Dirt Dragon says "Dirt Dragon got mad!", pulls everyone to the ground, and casts Quake on its next turn. Break it or cast Float again in time.
 - The Blue Dragon, in the Ancient Castle, says "Blue Dragon eyes your Haste!" a turn before it trades its Slow for it. Break it in time and you keep the Haste.
 - Breaking or felling one of Inferno's arms, in Kefka's Tower, also takes two shields off Inferno.
