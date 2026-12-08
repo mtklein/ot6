@@ -5325,12 +5325,48 @@ function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW e
 -- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
 -- check, wt/v058-pips)
 function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
--- a battle script ended this frame or in the two before it: a body it brought back to
--- its place has its line placed on the first quiet tick, and drawn by the nmi after
-function M.hudSettling() return M.frame - (M.hudBusyAt or -99) <= 2 end
+-- M.hudExcused(k): a standing body may be without its line while a battle script runs
+-- only if the script has moved it off its place, as far as the ROM's own test has it
+-- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
+-- is where its sprite stood on the last frame with no script, kept here and not read
+-- from the ROM's copy (OT6_LK_POS), which can be what is wrong.  It is excused then
+-- to the script's end and two frames more, for its line is placed on the first quiet
+-- tick and drawn by the nmi after.  (Until v0.58's last review any line could be missing
+-- for the length of any script: one standing enemy's was taken away in every script,
+-- on 2,102 frames, and none was flagged)
+M.hudAway, M.hudQuiet, M.hudRest = {}, 99, {}
+function M.hudExcused(k)
+  local e = M.hudAway[k]                                   -- til: its last frame, once that script is over
+  return e ~= nil and (e.til == nil or M.frame <= e.til)
+end
+function M.hudSpriteAt(k)
+  local o = 2 * k
+  return (M.readByte(0x804b + o) - M.readByte(0x8057 + o)) & 0xFF, M.readByte(0x800f + o)
+end
+function M.hudOffPlace(k)
+  local function s8(v) v = v & 0xFF; return v > 127 and v - 256 or v end
+  local at, y, x = M.hudRest[k], M.hudSpriteAt(k)
+  return at ~= nil and (math.abs(s8(y - at[1])) > 10 or math.abs(s8(x - at[2])) > 18)
+end
 function M.hudFollow()
-  if M.readByte(0x57BF) ~= 0 then M.hudBusyAt = M.frame end
   local shown = M.hudBodies()
+  local busy = M.readByte(0x57BF) ~= 0
+  if busy then
+    if M.hudQuiet > 0 then M.hudStood = shown end          -- a script begins: who stands
+    M.hudQuiet = 0
+    for k = 0, 5 do
+      if M.hudOffPlace(k) or (M.hudStood or 0) >> k & 1 == 0 and shown >> k & 1 == 1 then
+        local e = M.hudAway[k]
+        if e == nil or e.til then M.hudAway[k] = {} end
+      end
+    end
+  else
+    M.hudQuiet = M.hudQuiet + 1
+    for k = 0, 5 do if shown >> k & 1 == 1 then M.hudRest[k] = { M.hudSpriteAt(k) } end end
+    -- (each runs out by itself: Number 128's blade came on in a script, and the next
+    -- began a frame after it)
+    for _, e in pairs(M.hudAway) do e.til = e.til or M.frame + 1 end
+  end
   for k = 0, 5 do
     local o = 2 * k
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
@@ -5823,12 +5859,12 @@ function M.hudScreenCheck(buf, width)
         local sk = spans[k]
         -- (a body just shown: M.hudYoung; and a slot between two bodies, its
         -- species not set: the last battle's tiers)
-        -- (nor while a battle script runs: the builder holds every anchor
-        -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
-        -- on gets its line as the script ends: falls_done's Piranhas, called
-        -- in by the Rizopas, 12 frames each time)
+        -- (nor one a running script brought on or moved off its place,
+        -- M.hudExcused: the builder holds every anchor then, so it gets its
+        -- line as the script ends: falls_done's Piranhas, called in by the
+        -- Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and not M.hudSettling() and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6056,7 +6092,7 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudSettling() then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
             bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
               (sum.live or 0) - nh)
           end

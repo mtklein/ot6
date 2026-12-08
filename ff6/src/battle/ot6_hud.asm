@@ -365,6 +365,7 @@
         sbc     OT6_LK_POS+1,y
         clc
         adc     #10
+@awayrow:                       ; (+1 how far: 0, every body in every script)
         cmp     #2*10+1
         bcs     @left
         lda     $800f,y         ; its column
