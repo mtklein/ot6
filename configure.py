@@ -962,16 +962,36 @@ MUTANTS = {
     "pagehelp": ("Ot6PageLeft=eaeaea", None, None),
     # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
     # both held as a window opens count as a press; a pair is never a run; a run
-    # after 3 frames; any first press is the pair's; target select keeps the
+    # after 5 frames; any first press is the pair's; target select keeps the
     # pair; the nmi does not end a pair at its let-go
     "runraise": ("@lrboth=eaea", None, None),
     "runopen": ("@lropen=80", None, None),
     "runkeep": ("@lrtime+1=ff @lrtime+8=ff", None, None),
-    "runsoon": ("@lrtime+1=02 @lrtime+8=02", None, None),
+    "runsoon": ("@lrtime+1=04 @lrtime+8=04", None, None),
     "runfar": ("@lrjoin+1=ff", None, None),
     "runstale": ("@lrexit=eaeaea", None, None),
     "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
-    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea", None, None),
+    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea @lrnone=eaeaea", None, None),
+    # the pad read whole (battle_padread): no wait for the console's shift; one
+    # that began under the read is not looked for; the wait has no end (its count
+    # never falls)
+    "padwait": ("@padwait=80 @padagain=80", None, None),
+    "padagain": ("@padagain=80", None, None),
+    "padbound": ("Ot6CtrlRead1..@padlook/3a=ea", None, None),
+    # a tap between two of the battle loop's passes (battle_lrtap): no press is
+    # kept for the loop; only one is; a committed action's counts; the pause is
+    # not asked; a press still waiting as a row is picked moves the boost; one from
+    # the command window is priced by the row of the list that opened since; that
+    # list keeps the rows it drew before the press was taken
+    "lrlatch": ("@lrlatch=eaeaea", None, None),
+    "lrsingle": ("@lrroom+1=01", None, None),
+    "lrlate": ("@lrlate=eaea", None, None),
+    "lrpause": ("@lrpause=eaea", None, None),
+    "lrpick": ("@lrpick=18", None, None),
+    "lrparty": ("@lrparty=1860", None, None),   # a row aimed at the party is picked only at $38
+    "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
+    "lrcmd": ("@lrcmd=eaea", None, None),
+    "lrstage": ("@lrstage=eaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1568,6 +1588,18 @@ for tag, t, mutant, want in (
         ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
         ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
         ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
+        ("padread_padwait", "battle_padread", "padwait", "RULE true:"),
+        ("padread_padagain", "battle_padread", "padagain", "RULE true:"),
+        ("padread_padbound", "battle_padread", "padbound", "RULE bound:"),
+        ("lrtap_lrlatch", "battle_lrtap", "lrlatch", "RULE tap:"),
+        ("lrtap_lrsingle", "battle_lrtap", "lrsingle", "RULE two:"),
+        ("lrtap_lrlate", "battle_lrtap", "lrlate", "RULE late:"),
+        ("lrtap_lrpause", "battle_lrtap", "lrpause", "RULE shut:"),
+        ("lrtap_lrpick", "battle_lrtap", "lrpick", "RULE pick:"),
+        ("lrpick_lrparty", "battle_lrpick", "lrparty", "RULE pick: Cure"),
+        ("lrpick_lrrest", "battle_lrpick", "lrrest", "RULE drawn:"),
+        ("lrtap_lrcmd", "battle_lrtap", "lrcmd", "RULE before:"),
+        ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE before:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

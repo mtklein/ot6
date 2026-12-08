@@ -38,7 +38,7 @@
 -- for the next case; for RULE unseen, Ot6Boost returns at once (the cpu's pc).
 -- Mutants (configure.py), each red at its own rule: runraise (both on one read
 -- act) at RULE run, runopen (both held as a window opens are a press) at RULE
--- open, runkeep (a pair is never a run) at RULE run, runsoon (a run after 3
+-- open, runkeep (a pair is never a run) at RULE run, runsoon (a run after 5
 -- frames) at RULE roll, runfar (any first press is the pair's) at RULE long,
 -- runstale (target select keeps the pair) at RULE exit, rununseen (the nmi does
 -- not end a pair) at RULE unseen.
@@ -81,10 +81,12 @@ end
 -- the main loop's reads of the pad (Ot6Boost's entry, with the window open):
 -- the tick a press is first read on, and the boost's change counted from it
 local ticks, reads = 0, {}
+local body = 0
 local blind = false        -- RULE unseen: Ot6Boost returns at once, as if the loop had not come round
 do
   local a = H.sym("Ot6Boost")
   local rts
+  emu.addMemoryCallback(function() body = body + 1 end, emu.callbackType.exec, a + 3, a + 3)
   for o = 0, 0x200 do if H.readRomByte((a & 0x3FFFFF) + o) == 0x60 then rts = rts or o end end
   emu.addMemoryCallback(function()
     if not blind then return end
@@ -321,8 +323,9 @@ local function part2()
   hold({ l = true }, 4); hold({ l = true, r = true }, 4)
   H.assertEq(pend(sz), 1, "control: L rolled into R is one up")
   blind = true
+  local body0 = body
   idle(6)
-  H.assertEq(H.readByte(0x57D2), 0x30, "control: the loop has not read the let-go (OT6_LASTLR)")
+  H.assertEq(body, body0, "control: the loop made no pass while they were let go (Ot6Boost past its first instruction)")
   hold({ l = true, r = true }, 4)
   blind = false
   hold({ l = true, r = true }, FRAMES + 8)

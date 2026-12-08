@@ -3812,6 +3812,11 @@ UpdateCtrl:
         stx     $04
         plx
         stx     $0a
+.if LANG_EN
+        jsl     Ot6LrFrames     ; ot6: L and R, every frame (ot6_hud.asm), for
+        rts                     ;   the new-button words nothing read
+        .res    31, $ea         ; (vanilla's length: nothing in the bank moves)
+.else
         stx     w7e6268
         longa
         lda     w7e6266       ; buttons pressed last frame
@@ -3825,6 +3830,7 @@ UpdateCtrl:
         sta     w7e6268
         stx     w7e6266
         shorta0
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
