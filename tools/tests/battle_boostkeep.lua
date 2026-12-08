@@ -136,12 +136,12 @@ local function installObservers()
     emu.addMemoryCallback(function(_, v) if v ~= 0 then snd.buzz = snd.buzz + 1 end end,
       emu.callbackType.write, page + 0x95, page + 0x95)
   end
-  emu.addMemoryCallback(function(_, v)
-    if H.readByte(0x6168) == 3 then drawnT[H.readByte(0x4005 + (emu.getState()["cpu.y"] & 0xFFFF))] = v end
-  end, emu.callbackType.write, 0x7E575C, 0x7E575C)
-  emu.addMemoryCallback(function(_, v)
-    if H.readByte(0x6168) == 3 then drawnT[H.readByte(0x5761)] = v end
-  end, emu.callbackType.write, 0x7E5763, 0x7E5763)
+  -- the price kept for the side window as a row is drawn (Ot6KitPriceKeep), by entry.  (The row's own text buffer
+  -- at $575C held it until #591, which ends the row with a blank there.)
+  local kept = 0x7E0000 + (H.sym("OT6_LISTPRICE") & 0xFFFF)
+  emu.addMemoryCallback(function(a, v)
+    if H.readByte(0x6168) == 3 then drawnT[H.readByte(0x4005 + 3 * ((a & 0xFFFF) - (kept & 0xFFFF)))] = v end
+  end, emu.callbackType.write, kept, kept + 7)
   local function cx() return emu.getState()["cpu.x"] & 0xFF end
   local function onExec(a, fn)
     emu.addMemoryCallback(function() if armed and armed.sent and not armed.endF then fn(armed) end end,
