@@ -1601,7 +1601,7 @@ for tag, t, mutant, want in (
         ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
         ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
         ("pagehelp_pagehelp", "menu_pagehelp", "pagehelp", "RULE help:"),
-        ("pagehelp_dancehue", "menu_pagehelp", "dancehue", "RULE page:"),
+        ("pagehelp_dancehue", "menu_pagehelp", "dancehue", "RULE white:"),
         ("pagehelp_pageface", "menu_pagehelp", "pageface", "RULE page:"),
         ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
         ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),

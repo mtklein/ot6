@@ -14,17 +14,18 @@
 --   RULE help:  each time, the window and the title box show the same pixels as the
 --               first time;
 --   RULE page:  and so does the rest of the screen (the Dance page's names took the
---               last colour used: light blue when it was the first page opened; and
---               after the Rage or the Lore page no page had its portrait);
---   RULE white: the Dance page's names are white, as the other pages' are.
+--               last colour used; and after the Rage or the Lore page no page had its
+--               portrait);
+--   RULE white: the Dance page's names are white, as the other pages' are, also when
+--               it is the first page a character without the RuneKnt row opens.
 -- SYNTHETIC (declared writes): CELES's record and the switches are given every spell,
 -- Blitz, SwdTech, Lore, Rage, Dance and kit row, and the ten rows' colours are written
 -- white on the Skills list, which A reads (a real party needs GOGO for two kits' pages).
 -- Mutants (configure.py): pagehelp (the map left as the page left it) at RULE help,
--- dancehue (no colour set for the Dance page) and pageface (the portrait's mark left on
--- a free task) at RULE page.
+-- pageface (the portrait's mark left on a free task) at RULE page, dancehue (no colour
+-- set for the Dance page) at RULE white.
 local H = dofile("tools/tests/lib/ot6.lua")
-local CELES = 6
+local SABIN, CELES = 5, 6
 local COLOURS = 0x79
 local ST_MAIN, ST_CHAR, ST_LIST = 0x05, 0x06, 0x0A
 local PAGES = { [0] = "Espers", "Magic", "SwdTech", "Blitz", "Lore", "Rage", "Dance", "TresHnt", "Painter", "RuneKnt" }
@@ -123,16 +124,17 @@ local function order()
   return out
 end
 
-local function enter()
+local function enter(who)
+  who = who or CELES
   to(function() return st() == ST_MAIN end, "x", "the menu")
   idle(20)
   local at
-  for s = 0, 3 do if H.readByte(0x69 + s) == CELES then at = s end end
-  H.assertEq(at ~= nil, true, "CELES is seated (gen_wor_tomb_b1_hunt)")
+  for s = 0, 3 do if H.readByte(0x69 + s) == who then at = s end end
+  H.assertEq(at ~= nil, true, "CELES and SABIN are seated (gen_wor_tomb_b1_hunt)")
   to(function() return cur() == 1 end, "down", "Skills")
   press("a", 40)
   H.assertEq(st(), ST_CHAR, "character select")
-  to(function() return cur() == at end, "down", "CELES")
+  to(function() return cur() == at end, "down", "the character")
   press("a", 60)
   H.assertEq(st(), ST_LIST, "the Skills list")
 end
@@ -146,6 +148,11 @@ end
 
 local function walk()
   for p = 0, 9 do enter(); look(p); leave() end
+  -- and Dance first for SABIN: the last colour used is the Skills list's last row's, RuneKnt, white for CELES
+  local f, p = first[6], page[6]
+  first[6], page[6] = nil, nil
+  enter(SABIN); look(6); leave()
+  first[6], page[6], seen = f, p, seen - 1
   local o = order()
   H.assertEq(#o, 101, "control: a hundred pairs")
   enter()
