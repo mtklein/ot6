@@ -928,6 +928,8 @@ OT6_RT_W34           := OT6_LK_ELEM+11
 OT6_LK_BG            := OT6_LK_MAX+1            ; #589: the battle background
 OT6_CLOUDS           := OT6_LK_MAX+3            ;   the lines were drawn for, and
                                                 ;   whether it has clouds there
+OT6_LK_TURN          := OT6_LK_MAX+5            ; counts the ticks: the keys past
+                                                ;   the gauge on every second one
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,

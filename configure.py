@@ -1211,7 +1211,7 @@ MUTANTS = {
     # a line stays while its body is thrown off its place (the beq a bra)
     "awayline": ("@away=80", None, None),
     # a standing enemy's line is gone for the length of every script
-    "scriptline": ("@awayrow+1=00", None, None),
+    "scriptline": ("@unmoved=eaea @moved=38eaea", None, None),
     # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
     "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's

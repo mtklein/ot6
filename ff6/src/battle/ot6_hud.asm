@@ -289,6 +289,7 @@
 :       lda     OT6_FUSEPOLL    ; or a body with a fuse stands in this battle
         and     #$80            ;   (#561).  a live Slow or Stop: below
         tsb     OT6_LK_MARKS
+        inc     OT6_LK_TURN
         lda     a:$201e         ; the bodies on the screen: both masks, as the
 @bodies:                        ;   sprites' drawers have it (mutant_rom.py's
         and     a:$61ab         ;   seam: the and)
@@ -331,8 +332,6 @@
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
         ; (the flush blanks the old cells once)
-@left:  plp
-        bra     @gone
 @gone1: lsr     OT6_LK_HELD
 @gone:  lda     OT6_LK_GR,y
         beq     @off            ; off already
@@ -346,37 +345,51 @@
         jsr     Ot6RasterStale
         shorta
 @off:   jmp     @next
-
-@slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
-        bcc     @gone1
-        lsr     OT6_LK_HELD     ; carry = its held bit
-        ; while a script runs the line stays where the body last stood quiet
-        ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
-        ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
-        ; moves one past 8 or 15) has no line there until the script is over
-        lda     OT6_SCRIPTBUSY
-@away:                          ; (mutant_rom.py's seam: +0 the beq)
-        beq     @home
-        php                     ; (the held bit)
-        lda     $804b,y         ; the sprite's last row, as at @pos
+; local: carry set = the body is off its place
+@offplace:
+        lda     $804b,y
         sec
         sbc     $8057,y
         sec
         sbc     OT6_LK_POS+1,y
         clc
         adc     #10
-@awayrow:                       ; (+1 how far: 0, every body in every script)
         cmp     #2*10+1
-        bcs     @left
-        lda     $800f,y         ; its column
+        bcs     :+
+        lda     $800f,y
         sec
         sbc     OT6_LK_POS,y
         clc
         adc     #18
         cmp     #2*18+1
-        bcs     @left
-        plp
-@home:  lda     $3aa8,y
+:       rts
+@build0:
+        jmp     @build
+
+@slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
+        bcc     @gone1
+        ; while a script runs the line stays where the body last stood quiet
+        ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
+        ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
+        ; moves one past 8 or 15) has no line there until the script is over.
+        ; Nearly always it has not moved at all, which two compares settle: this
+        ; runs for every body on every tick of an attack
+        lda     OT6_SCRIPTBUSY
+@away:                          ; (mutant_rom.py's seam: +0 the beq)
+        beq     @home
+        lda     $800f,y         ; its column
+        cmp     OT6_LK_POS,y
+        bne     @moved
+        lda     $804b,y         ; the sprite's last row, as at @pos
+        sec
+        sbc     $8057,y
+        cmp     OT6_LK_POS+1,y
+@unmoved:                       ; (and the beq, +0)
+        beq     @home
+@moved: jsr     @offplace
+        bcs     @gone1
+@home:  lsr     OT6_LK_HELD     ; carry = its held bit
+        lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
         bcc     @gone
         bmi     @held
@@ -390,7 +403,12 @@
 @have:  eor     #$ff
         cmp     OT6_LK_GR,y
 @linekey:                       ; (mutant_rom.py's seam: +0 the bne)
-        bne     @build
+        bne     @build0
+        ; what else a line is made from changes a few times in a battle: on
+        ; every second tick (this runs for six bodies on every one)
+        lda     OT6_LK_TURN
+        lsr
+        bcs     @marks
         lda     $3e91,y         ; revealed elements
         cmp     OT6_LK_GR+1,y
         bne     @build
@@ -409,7 +427,7 @@
         cmp     OT6_LK_CLS,y
         bne     @build
         shorta
-        lda     OT6_LK_MARKS
+@marks: lda     OT6_LK_MARKS
         bne     @mark
         lda     $3f00,y         ; status 3
         and     #STATUS3::SLOW | STATUS3::STOP
@@ -2560,8 +2578,17 @@ OT6_LR_BARE     = $80
         lsr
         inc     a
 :       tax
-@pulse: txa                     ; [$01,s] the pulse, + 1
+@pulse: txa                     ; [$01,s] the pulse, + 1, and in bit 3 its
+        beq     @none           ;   colour (Ot6PipRowFace: eight frames each)
+        lda     $0e
+        and     #$08
         pha
+        txa
+        ora     $01,s
+        sta     $01,s
+        bra     @keyed
+@none:  pha
+@keyed:
         ; signs and gifts: their faces hang on more than the copies below
         longa
         lda     OT6_RUNESEEN
@@ -2580,10 +2607,11 @@ OT6_LR_BARE     = $80
 :       shorta
         tax                     ; x = this tick's force (b is 0)
         ora     OT6_PK_FORCE    ; or the last tick's: one more after they end
-        bne     @all
+        jne     @all
         lda     $01,s
-        cmp     OT6_PK_PULSE
-        bne     @all
+        eor     OT6_PK_PULSE
+        and     #$f7
+        bne     @all            ; another's, or none
         longa
         .repeat 4, I
         lda     OT6_BP_CLASS+2*I        ; the bank, and the pending boost
@@ -2604,7 +2632,16 @@ OT6_LR_BARE     = $80
         bne     @all
         shorta0
         lda     $01,s
-        beq     @synced                 ; nothing moved, nothing pulses
+@colour:                                ; (mutant_rom.py's seam: the cmp)
+        cmp     OT6_PK_PULSE
+        bne     :+
+        ; nothing moved, and no colour turns: nearly every tick
+        pla
+        lda     $7bbb                   ; the buffer on its way to vram?
+        bne     @sync
+        jmp     @out
+:       sta     OT6_PK_PULSE
+        and     #$07
         dec     a
         ldx     #$0000                  ; the pulsing character's row
 :       cmp     $64d6,x
@@ -2619,6 +2656,7 @@ OT6_LR_BARE     = $80
         jsr     Ot6PipCovered
         bcs     @synced
         lda     $01,s
+        and     #$07
         dec     a
         jsr     Ot6PipRowFace
         bra     @synced
@@ -2652,6 +2690,7 @@ OT6_LR_BARE     = $80
         bcc     :--
 @synced:
         pla
+@sync:
         ; the party window's buffered copy of each row's boost cell.
         ; The battle menu's tile map for $7800-$78ff is drawn in WRAM at
         ; w7e5855 (a word a cell, from $7800) and copied whole to vram when a
@@ -2663,9 +2702,10 @@ OT6_LR_BARE     = $80
         ; arrows for three frames that way (battle_bpdisplay: "arrows held 3
         ; frames after a spent boost began"; the buffer read "r2 src $216D"
         ; with the row staged $2173;
-        ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So every
-        ; tick the staged faces go into the buffer as well.  (A row with no
-        ; character, never drawn or blanked, is left to the engine.)
+        ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So the
+        ; staged faces go into the buffer as well, when one may have moved and
+        ; on every tick while the buffer is being copied (w7e7bbb).  (A row with
+        ; no character, never drawn or blanked, is left to the engine.)
         ; And into the ally list's while it is on its way to vram.
         longa
         .repeat 4, I
