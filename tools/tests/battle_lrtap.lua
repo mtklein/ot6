@@ -312,10 +312,13 @@ local function magicName(cell)
     emu.memType.snesVideoRam) & 0xFF) end
   return table.concat(t)
 end
+-- the spell's name as the window draws it, its element's icon in the dot's place (#591)
 local function romName(id)
   local a, t = (H.sym("MagicName") & 0x3FFFFF) + id * 7, {}
-  for k = 0, 6 do t[#t + 1] = string.format("%02X", H.readRomByte(a + k)) end
-  return table.concat(t)
+  for k = 0, 6 do t[#t + 1] = H.readRomByte(a + k) end
+  t = H.elem.name(t, H.elem.attack(id), "dot")
+  for k = 1, 7 do t[k] = string.format("%02X", t[k]) end
+  return table.concat(t, "", 1, 7)
 end
 local function fireCell(s)
   for i = 0, 7 do if H.readByte(0x208E + s * 0x13C + (1 + i) * 4) == 0x00 then return i end end
