@@ -33,7 +33,9 @@
 --     nothing, then or after; tapped just before the pause: one point;
 --   RULE fresh: presses left in memory by another battle are not this one's.
 -- SYNTHETIC (declared writes): BP held at 3 and MP at 500 (RULE before: also the
--- Tool's raised price less one), the purse (RULE pick), HP of both sides kept up, the points a case starts
+-- Tool's raised price less one), the purse (RULE pick), HP of both sides kept up, the party immune to every status (an
+-- Osteosaur made SETZER a Zombie with its first action in v0.58's replay, and his list never came again,
+-- build/attempts/wt/v058-rc/repairs/lrtap_zombie.log), the points a case starts
 -- from, battle time kept running under an open list, the menu queue byte of a
 -- window taken away, the queue's bytes before the battle (RULE fresh), and the
 -- cpu's pc (Ot6Boost skipped).
@@ -57,6 +59,7 @@ local function keep()
     if H.readByte(0x3ED8 + s * 2) ~= 0xFF then
       H.writeByte(0x3E9C + s * 2, 3); H.writeWord(0x3C08 + s * 2, mp)
       H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2))
+      H.writeWord(0x331C + s * 2, 0); H.writeWord(0x3330 + s * 2, 0)        -- no status lands
     end
   end
   for m = 0, 5 do if H.readWord(0x3BFC + m * 2) > 0 then H.writeWord(0x3BFC + m * 2, 9999) end end

@@ -516,6 +516,29 @@ H.run({ maxFrames = 300000 }, {
   H.release(),
   H.dialogChoice(0, { inBattle = false, what = "the wheel: (Lift-off)", tag = "the wheel" }),
   H.flyTo(LANDING[1], LANDING[2], { what = "land beside Mobliz" }),
+  -- the save's gear baseline may plan TERRA the sword EDGAR wears and EDGAR one from the bag; M.gearDress goes down the
+  -- roster, so TERRA looked for it in the bag first (v0.58's replay: "TERRA slot 0 holds $13: got 17", build/attempts/
+  -- wt/v058-rc/repairs/wor_terra_swap.log).  Whoever gives a piece up to another's plan changes first, by the same plan and
+  -- the same menu.  (The order belongs in M.gearDress; a library edit replays the whole line, so it waits for v0.59.)
+  lazy(function()
+    local kits = H.gearDressPlan({ quiet = true })
+    local worn = {}
+    for d, kit in pairs(kits) do
+      for _, e in ipairs(kit) do worn[H.readByte(c(d, 0x1F + e[1]))] = { d = d, e = e } end
+    end
+    local steps = {}
+    for _, ch in ipairs(REGROUP) do
+      for _, e in ipairs(kits[ch] or {}) do
+        local g = e[2] ~= 0xFF and H.invCountOf(e[2]) == 0 and worn[e[2]] or nil
+        if g and g.d ~= ch and (g.e[2] == 0xFF or H.invCountOf(g.e[2]) > 0) then
+          H.log(string.format("[regroup] char %d gives $%02X up for char %d: its slot %d takes $%02X first", g.d, e[2], ch,
+            g.e[1], g.e[2]))
+          steps[#steps + 1] = H.equipKit(g.d, { g.e }, { tag = string.format("char %d changes first", g.d) })
+        end
+      end
+    end
+    return H.seqStep(#steps > 0 and steps or { H.call(function() end) })
+  end),
   H.saveAtCheckpoint("wor-terra-v1"),
   H.call(function()
     H.log(string.format("[wor] the stretch: %s; %s; %s", whereLine(), kitLine(), supplies()))
