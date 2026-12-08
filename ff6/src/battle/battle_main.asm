@@ -5836,7 +5836,7 @@ _equipchange:
 Cmd_2a:
 _escape:
 @20de:  lda     $2f45       ; return if characters are not running
-        beq     @2162
+        jeq     @2162
         longa
         lda     #$0902      ; battle command $02 (battle message $09: "can't run away!!")
         sta     $3a28
@@ -5878,6 +5878,8 @@ _escape:
         ora     #$40
         sta     $3204,x
         jsr     _c207c8
+@ranaway:
+        jsl     Ot6RanAway  ; ot6: the points raised for no turn go back
         txy
 @2144:  dex2                ; next character
         bpl     @2102
@@ -12597,7 +12599,8 @@ BattleEndTbl:
 
 _c24903:
 _winallclose:
-@4903:  ldx     #$06        ; ot6 #427: `jsr SaveMorphCounter` dropped
+@4903:  jsl     Ot6FightOver ; ot6: points raised and not used go back
+        ldx     #$06        ; ot6 #427: `jsr SaveMorphCounter` dropped
 @4908:  stz     $3b04,x     ; hide morph gauge
         txa
         lsr
@@ -13606,7 +13609,8 @@ GetMPCost:
 
 Cmd_23:
 _itou:
-@4f57:  lda     $b6         ;
+@4f57:  jsl     Ot6SceneEnds ; ot6: a scene that ends the fight: so here
+        lda     $b6         ;
         xba
         lda     #$0f        ; battle script command $0f (execute battle event)
         jmp     _c262bf       ; add battle script command to queue
@@ -16055,6 +16059,7 @@ UpdateCharGfxBuf:
 WinBattle:
 @5d57:  .a8
         php
+        jsl     Ot6FightOver    ; ot6: points raised and not used go back
         jsr     EndAction
         ldx     #$06
 @5d5d:  stz     $2e99,x     ; clear all status 2 for graphics

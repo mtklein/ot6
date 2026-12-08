@@ -213,6 +213,13 @@
         sta     f:$7e0000+OT6_RT_PIC    ;   _DIR3 and _DIR1 above)
         sta     f:$7e0000+OT6_RT_MODE   ; (0 is no mode: the first frame sets them)
         shorta
+        lda     #$00
+        sta     f:$7e0000+OT6_NOFOE
+        longa
+        lda     #$0000
+        sta     f:$7e0000+OT6_AURAWORK+0        ; the halo's body: not found yet
+        sta     f:$7e0000+OT6_AURAWORK+2        ;   (AW_TOP, AW_BOT)
+        shorta
         lda     #$33                    ; bg3's window as InitHardware leaves it
         sta     f:$7e0000+OT6_RT_W34
         longa
@@ -1575,6 +1582,84 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
 @keep:  plp
 @out:   rtl
 .endproc
+
+; [ the fight is decided: every point raised and not used goes back ]
+;
+; Points raised with R and never spent kept their glow and their arrow after the
+; last enemy fell: to the fade at a victory, and on the raft through the whole
+; scene after Ultros.  The bank never paid for them, so dropping the raise
+; returns them, as at a lost turn.  Called
+;   * at the head of WinBattle, before the victory's animation, and from
+;     _c24903, which closes the menus at every ending (Ot6FightOver);
+;   * by Cmd_2a for each character who has run (Ot6RanAway);
+;   * by Cmd_23 for a scene that ends the fight (Ot6SceneEnds): the battle
+;     events whose scripts end the battle, or kill everyone left, right after
+;     them.  The others are in the middle of a fight that goes on (Vargas's $07
+;     and $08, when SABIN comes; Ultros's $16, RELM's) and touch nothing.
+; A command chosen and not begun will never run now, so its points go back too.
+; An action under way (OT6_BPMARK's begun bit) is left to Ot6ActionEnd: a
+; counter's scene can come inside it.
+; The command window can stand open for seconds after that (on the raft), so R is
+; refused from here on (OT6_NOFOE's bit 7).  And an ending that is only lines and a
+; death, or a wait between two sets of enemies, calls nothing over: while no enemy
+; stands nothing raised is shown (its bit 0: Ot6NoFoeSet, Ot6NoFoeClear).
+;
+; a8, either index width, db = $7e.  Preserve x and y; clobber a.
+.proc Ot6FightOver
+        .a8
+        phx
+        php
+        longi
+        .i16
+        lda     #$80
+        tsb     OT6_NOFOE       ; and no more are raised (Ot6Boost)
+        sta     OT6_PK_FORCE
+        ldx     #$0006
+:       jsl     Ot6RanAway
+        dex
+        dex
+        bpl     :-
+        plp
+        plx
+        rtl
+.endproc
+
+; x = the character's entity offset
+.proc Ot6RanAway
+        .a8
+        lda     OT6_BOOST_REVEALED,x
+        beq     @out
+        lda     f:Ot6CharBitTbl,x
+        and     OT6_BPMARK
+        bne     @out
+        jsl     Ot6KeepBoost
+@out:   rtl
+.endproc
+
+; $b6 = the battle event
+.proc Ot6SceneEnds
+        .a8
+        phx
+        php
+        longi
+        .i16
+        ldx     #.loword(Ot6SceneEndsEnd-Ot6SceneEndsTbl-1)
+@sceneid:                       ; (mutant_rom.py's seams: the load, the beq)
+        lda     $b6
+:       cmp     f:Ot6SceneEndsTbl,x
+@scenetest:
+        beq     @ends
+        dex
+        bpl     :-
+        bra     @out
+@ends:  jsl     Ot6FightOver
+@out:   plp
+        plx
+        rtl
+.endproc
+Ot6SceneEndsTbl:
+        .byte   $04,$09,$0a,$0d,$11,$12,$13,$14,$15,$17,$18,$19,$1a,$1c,$1d,$1e
+Ot6SceneEndsEnd:
 
 ; [ a command with no boost reward: the boost raised for it is dropped ]
 ;

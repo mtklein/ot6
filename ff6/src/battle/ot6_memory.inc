@@ -545,11 +545,13 @@ OT6_SHPEND           := $edcc
 ; OT6_LK_MAX, whose values are bytes a word apart, read and written as bytes).
 OT6_RT_SCROLL        := $edaa   ; 19 bytes
 OT6_RT_BG1           := $edbd   ; word
-OT6_RT_FREE          := $edbf   ; free
+OT6_RT_FREE          := $edbf
+OT6_DEFBOX           := $edbf   ; nonzero: Short's Def. box stands over the first
+                                ;   two name rows' boost cells (Ot6PipDef_ext)
 OT6_RT_DIR3          := OT6_PIPCUR      ; words, free since #540
 OT6_RT_DIR1          := OT6_PIPCELL
 .assert OT6_RT_SCROLL >= OT6_NOACTION + 1, error, "the raster's state must follow the no-action flag"
-.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_RT_FREE <= OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
+.assert OT6_RT_SCROLL + 19 = OT6_RT_BG1 && OT6_DEFBOX < OT6_SHHAVE, error, "the raster's state must end before the shield-tile state"
 ; v0.56 Gold Bear: the battlefield's bg3 rows a shield line may use (rows 19 on are
 ; behind the command windows, whose top border is screen row 151)
 ; The first row a line may use: the message box (attack names, battle text) is
@@ -926,6 +928,8 @@ OT6_RT_W34           := OT6_LK_ELEM+11
 OT6_LK_BG            := OT6_LK_MAX+1            ; #589: the battle background
 OT6_CLOUDS           := OT6_LK_MAX+3            ;   the lines were drawn for, and
                                                 ;   whether it has clouds there
+OT6_LK_TURN          := OT6_LK_MAX+5            ; counts the ticks: the keys past
+                                                ;   the gauge on every second one
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
@@ -1025,6 +1029,10 @@ OT6_RT_MODE          := OT6_RT_ROW+6            ; 4 bytes
 OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
 OT6_RT_NEW           := OT6_RT_SC+4             ; word
 OT6_RT_PIC           := OT6_RT_NEW+2            ; word
+; nonzero: no glow and no arrow but an action's under way.  Bit 0, no enemy is left
+; standing (set once no script runs, cleared by the tick that finds one); bit 7,
+; the fight has been called over (Ot6FightOver)
+OT6_NOFOE            := OT6_RT_PIC+2            ; byte
 ; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
 ; price line for Coin Toss, then Hired Help, seven words each, made as the row
 ; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
@@ -1037,7 +1045,7 @@ OT6_GILLINE          := $f0fa   ; 28 bytes
 OT6_RHELD            := OT6_GILLINE+2*OT6_GILLINE_LEN
 OT6_LHELD            := OT6_RHELD+1
 OT6_LRQ              := OT6_RHELD+2     ; 8 bytes
-.assert OT6_GILLINE >= OT6_RT_PIC + 2, error, "the raster's tables run into the gil lines"
+.assert OT6_GILLINE >= OT6_NOFOE + 1, error, "the raster's tables run into the gil lines"
 .assert OT6_LRQ + 8 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

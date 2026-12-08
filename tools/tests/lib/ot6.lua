@@ -5320,8 +5320,53 @@ end
 -- a violation on every leg.
 M.HUD_FOLLOW, M.hudSig, M.hudSince, M.hudWas = 5, {}, {}, {}
 function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW end
+-- the bodies on the screen, by slot: the sprites are drawn by both masks, $201e and
+-- w7e61ab, which an animation clears when it takes its body away (an Escape, some
+-- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
+-- check, wt/v058-pips)
+function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
+-- M.hudExcused(k): a standing body may be without its line while a battle script runs
+-- only if the script has moved it off its place, as far as the ROM's own test has it
+-- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
+-- is where its sprite stood on the last frame with no script, kept here and not read
+-- from the ROM's copy (OT6_LK_POS), which can be what is wrong.  It is excused then
+-- to the script's end and two frames more, for its line is placed on the first quiet
+-- tick and drawn by the nmi after.  (Until v0.58's last review any line could be missing
+-- for the length of any script: one standing enemy's was taken away in every script,
+-- on 2,102 frames, and none was flagged)
+M.hudAway, M.hudQuiet, M.hudRest = {}, 99, {}
+function M.hudExcused(k)
+  local e = M.hudAway[k]                                   -- til: its last frame, once that script is over
+  return e ~= nil and (e.til == nil or M.frame <= e.til)
+end
+function M.hudSpriteAt(k)
+  local o = 2 * k
+  return (M.readByte(0x804b + o) - M.readByte(0x8057 + o)) & 0xFF, M.readByte(0x800f + o)
+end
+function M.hudOffPlace(k)
+  local function s8(v) v = v & 0xFF; return v > 127 and v - 256 or v end
+  local at, y, x = M.hudRest[k], M.hudSpriteAt(k)
+  return at ~= nil and (math.abs(s8(y - at[1])) > 10 or math.abs(s8(x - at[2])) > 18)
+end
 function M.hudFollow()
-  local shown = M.readByte(0x201e)
+  local shown = M.hudBodies()
+  local busy = M.readByte(0x57BF) ~= 0
+  if busy then
+    if M.hudQuiet > 0 then M.hudStood = shown end          -- a script begins: who stands
+    M.hudQuiet = 0
+    for k = 0, 5 do
+      if M.hudOffPlace(k) or (M.hudStood or 0) >> k & 1 == 0 and shown >> k & 1 == 1 then
+        local e = M.hudAway[k]
+        if e == nil or e.til then M.hudAway[k] = {} end
+      end
+    end
+  else
+    M.hudQuiet = M.hudQuiet + 1
+    for k = 0, 5 do if shown >> k & 1 == 1 then M.hudRest[k] = { M.hudSpriteAt(k) } end end
+    -- (each runs out by itself: Number 128's blade came on in a script, and the next
+    -- began a frame after it)
+    for _, e in pairs(M.hudAway) do e.til = e.til or M.frame + 1 end
+  end
   for k = 0, 5 do
     local o = 2 * k
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
@@ -5421,7 +5466,7 @@ function M.hudScreenCheck(buf, width)
     end
   end
   local boxes = {}
-  local shown = M.readByte(0x201e)
+  local shown = M.hudBodies()
   for k = 0, 5 do
     if (shown >> k) & 1 == 1 and (M.readByte(0x3aa8 + 2 * k) & 1) == 1 then
       local cx, left = M.readByte(0x800f + 2 * k), M.readByte(0x80c3 + 2 * k)
@@ -5551,7 +5596,9 @@ function M.hudScreenCheck(buf, width)
       local left = false
       for k = 0, 5 do
         local was = M.hudWas[k]
-        if was and M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW
+        -- (or whose line was switched off this frame or the last, its body
+        -- thrown off its place: the nmi wipes it next)
+        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudAt(k) == 0 and M.frame - was[2] <= 2)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - (((was[1] - 1 - base) >> 5) & 31) * 8) <= 8 then left = true end
       end
@@ -5812,12 +5859,12 @@ function M.hudScreenCheck(buf, width)
         local sk = spans[k]
         -- (a body just shown: M.hudYoung; and a slot between two bodies, its
         -- species not set: the last battle's tiers)
-        -- (nor while a battle script runs: the builder holds every anchor
-        -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
-        -- on gets its line as the script ends: falls_done's Piranhas, called
-        -- in by the Rizopas, 12 frames each time)
+        -- (nor one a running script brought on or moved off its place,
+        -- M.hudExcused: the builder holds every anchor then, so it gets its
+        -- line as the script ends: falls_done's Piranhas, called in by the
+        -- Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and M.readByte(0x57BF) == 0 and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6045,7 +6092,7 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
             bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
               (sum.live or 0) - nh)
           end
@@ -6682,6 +6729,102 @@ function M.fieldHudPresent()
     end
   end
   return false
+end
+
+-- M.pipCopyWatch(): the party list's copies, read from the screen.  The list
+-- stands in three maps ($7800; $7900 with the command window; $7a00, the list an
+-- ally is chosen from and the one beside Row and Def.), and the windows' scroll
+-- picks what each scanline shows.  On every drawn frame of a battle each name row
+-- that is whole on the screen is found by that scroll, its first letter is
+-- checked against the pixels (so the place is right), and the cell beside the
+-- name must have the pixels, shape and colour, of the one the main list has
+-- ($7834 + 64 * row), and so must the sign's cell before it.  The returned table:
+-- n[map] rows read (0-2), bad[map] rows that differ, log their first twelve (each
+-- with the frame, the menu's state, the row and the main list's word), and lost,
+-- rows whose name is not where the scroll says.  W.seen(map, row, word), if set,
+-- is called for every row read.  While W.box is true, Short's Def. box stands over
+-- the first two rows of $7a00: there its seven cells must have the pixels of the
+-- text it was drawn from (w7e5d77), and they are counted in W.boxed and W.boxbad.
+function M.pipCopyWatch()
+  local W, live = { n = { [0] = 0, 0, 0 }, bad = { [0] = 0, 0, 0 }, log = {}, lost = 0, boxed = 0, boxbad = 0 }, 0
+  local vr = emu.memType.snesVideoRam
+  -- every lit pixel of the cell in its colour, and (open) the window's own colour,
+  -- as the empty cell after the points has it on that line, through the rest
+  local function same(buf, w, x, y, word, open)
+    local lit = {}
+    for _, p in ipairs(M.hudTemplate(word)) do
+      lit[p[2] * 8 + p[1]] = true
+      if buf[(y + p[2]) * w + x + p[1] + 1] & 0xFFFFFF ~= p[3] then return false end
+    end
+    for r = 0, open and 7 or -1 do
+      local back = buf[(y + r) * w + open + 1] & 0xFFFFFF
+      for c = 0, 7 do
+        if not lit[r * 8 + c] and buf[(y + r) * w + x + c + 1] & 0xFFFFFF ~= back then return false end
+      end
+    end
+    return true
+  end
+  emu.addEventCallback(function()
+    if not M.battleActive() or M.readByte(0xEEFC) == 0 then live = 0; return end
+    live = live + 1
+    -- (the battle's first frames fade in; a dialogue has the windows' place)
+    if live <= 60 or not M.frameDrawn() or M.readByte(0x64D5) ~= 0 then return end
+    local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
+    local L = 0
+    while L <= 65 do
+      local v = M.readWord(0x4D53 + 4 * L)
+      local my = (152 + L + v) & 255
+      local h = M.readWord(0x4D51 + 4 * L) & 511
+      local row = my >> 3
+      local whole = my & 7 == 0 and row < 24 and row & 1 == 1 and h < 256
+      for i = 1, 7 do
+        if whole and ((152 + L + i + M.readWord(0x4D53 + 4 * (L + i))) & 255 ~= my + i or M.readWord(0x4D51 + 4 * (L + i)) & 511 ~= h) then
+          whole = false
+        end
+      end
+      local x = 160 - h
+      if whole and x >= 48 and x <= 240 then
+        local map, r = row >> 3, (row & 7) >> 1
+        if map == 2 and r < 2 and W.box then
+          local bad
+          for c = 0, 6 do
+            local w2 = M.readWord(0x5D77 + 14 * ((row & 7) + 1) + 2 * c)
+            if not same(buf, w, x - 48 + 8 * c, 152 + L + 6, w2) then bad = bad or string.format("cell %d is not %04X", c, w2) end
+          end
+          W.boxed = W.boxed + 1
+          if bad then W.boxbad = W.boxbad + 1; W.boxlog = W.boxlog or string.format("f%d state %02X row %d: %s", M.frame, M.readByte(0x7BC2), r, bad) end
+        end
+        local word = emu.readWord((0x7834 + 64 * r) * 2, vr)
+        local name = emu.readWord((0x7800 + 32 * row + 14) * 2, vr)
+        if not (map == 2 and W.box) and not W.covered and M.readByte(0x64D6 + r) ~= 0xFF and name & 0xFF >= 0x80 and name & 0xFF ~= 0xFF then
+          local y = 152 + L + 6
+          local ok = true
+          for _, p in ipairs(M.hudTemplate(name)) do
+            if buf[(y + p[2]) * w + x - 48 + p[1] + 1] & 0xFFFFFF ~= p[3] then ok = false; break end
+          end
+          if not ok then W.lost = W.lost + 1
+          else
+            W.n[map] = W.n[map] + 1
+            local sign = emu.readWord((0x7833 + 64 * r) * 2, vr)
+            local letter = sign & 0xFF >= 0x80 and sign & 0xFF < 0xC0      -- (a six-letter name's last: the name's colour)
+            local open = emu.readWord((0x7800 + 32 * row + 21) * 2, vr) & 0xFF == 0xFF and x + 8 or nil   -- (below 1,000 HP)
+            if not same(buf, w, x, y, word, open) or not (letter or same(buf, w, x - 8, y, sign, open)) then
+              W.bad[map] = W.bad[map] + 1
+              if #W.log < 12 then
+                W.log[#W.log + 1] = string.format("f%d menu %02X state %02X: map %d row %d: the main list has %04X, this one %04X", M.frame,
+                  M.readByte(0x7BCA), M.readByte(0x7BC2), map, r, word, emu.readWord((0x7800 + 32 * row + 20) * 2, vr))
+              end
+            end
+            if W.seen then W.seen(map, r, word) end
+          end
+        end
+        L = L + 8
+      else
+        L = L + 1
+      end
+    end
+  end, emu.eventType.endFrame)
+  return W
 end
 
 -- party-window bp pip glyph word for an arbitrary menu row.  Ot6PipStage

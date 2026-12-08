@@ -1188,6 +1188,30 @@ MUTANTS = {
     # the load the jsr replaced and `rts`, in mode 7's place)
     "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
     "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    # the boost cells of the list an ally is chosen from: not painted by the flush
+    # (its third map the second again); as old as the names in the map sent to it
+    "pipthird": ("@pipthird+1=0000", None, None),
+    "pipallies": ("Ot6PipAllies=60", None, None),
+    # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
+    "pipdef": ("@defshort=80", None, None),
+    # points raised and not used when the fight is decided: kept at every ending
+    # (Ot6FightOver an rtl); kept when a scene that ends it begins (no event in the
+    # list: its load made `lda #$ff`); by who has run (Ot6RanAway's jsl in Cmd_2a
+    # made nops); and dropped by every scene (the beq a bra)
+    "fightover": ("Ot6FightOver=6b", None, None),
+    "scenenone": ("@sceneid=a9ff", None, None),
+    "ranaway": ("@ranaway=eaeaeaea", None, None),
+    "sceneall": ("@scenetest=80", None, None),
+    # raised points shown with no enemy left standing (the bne a bra); and R taken
+    # after the fight was called over (the bmi, nops)
+    "nofoe": ("@nofoe=80", None, None),
+    "overraise": ("@overdeny=eaea", None, None),
+    # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
+    "fledline": ("@bodies=eaeaea", None, None),
+    # a line stays while its body is thrown off its place (the beq a bra)
+    "awayline": ("@away=80", None, None),
+    # a standing enemy's line is gone for the length of every script
+    "scriptline": ("@unmoved=eaea @moved=38eaea", None, None),
     # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
     "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
@@ -1525,6 +1549,18 @@ for tag, t, mutant, want in (
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
         ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
+        ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),
+        ("pipcopy_pipdef", "battle_pipcopy", "pipdef", "RULE short: nothing is painted"),
+        ("pipcopy_pipallies", "battle_pipcopy", "pipallies", "RULE sent:"),
+        ("fightover_fightover", "battle_fightover", "fightover", "RULE held: victory"),
+        ("fightover_scenenone", "battle_fightover", "scenenone", "RULE held: raft"),
+        ("fightover_nofoe", "battle_fightover", "nofoe", "RULE glow: lines"),
+        ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
+        ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
+        ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
+        ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
+        ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
