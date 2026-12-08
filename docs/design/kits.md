@@ -860,7 +860,7 @@ The list (`ot6_rune.asm`; the Tools shell, as Locke's and Relm's):
 |---|---|---|---|---|---|
 | 1 | Runic ✦ | the stance: absorbs the next spell as MP and **+1 BP** ✦; arms her blade with the spell's element | 0 | **turns** ✦ (1/2/3 of her own); at 3 BP **RunicBlade**, a fold | join |
 | 2+ | a blade row, drawn as the sword icon and the element (Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water) | arms her blade with that element for the rest of the battle, and swings it once in the same action ✦ (#582) | the cheapest spell of it she holds | **the spell line's tier**, as in the Magic list: Fire, Fire 2, Fire 3 at each tier's MP (Poison to Bio); an element with no line refuses | one row per element she can cast now |
-| last | **Break** with the sword icon, Break Blade (divine) | her Break spell on the blade: one swing, and for three more of her turns every hit of her weapon takes a shield, whatever the body's keys | 99 | three points only | the Floating Continent (switch `$0266`, or `$00A4`) |
+| last | **Break Blade** with the sword icon (divine) | her Break spell on the blade: one swing, and for three more of her turns every hit of her weapon takes a shield, whatever the body's keys | 99 | three points only | the Floating Continent (switch `$0266`, or `$00A4`) |
 
 Her eight slots: the command and her natural magic (vanilla's levels), with
 the divine in the eighth:
@@ -1123,9 +1123,8 @@ the divine in the eighth:
   - *The banner* at a blade row or Break Blade: its name, with the tier
     ("Fire 3 Blade").  The sign has one cell, so it does not show the tier.
   - *The list* draws a blade row as the item lists' sword icon and the
-    element, or the line's spell at the boost pending ("Fire 3"), with the
-    price after it: ten letters ("Fire3Blade") ran into the two-digit
-    price.
+    element, or the line's spell at the boost pending ("Fire 3").  Break
+    Blade is spelled out: "Break" is the spell in her Magic list.
 - **Gogo** opens the same list with his Runic pick (#547): the stance (a
   RunicBlade at 3 BP), a blade row for each element *he* can cast (his
   Magic list is the seated party's), and Break Blade once the party has
@@ -1412,7 +1411,9 @@ gate is the copier's own boost (the dice read it at execution): a Gogo with
 three points pending throws two rolls free; one without throws nothing.
 
 **Prices.** Slot stays free. Coin Toss and Hired Help cost gil only (the
-row draws no MP; it greys and is refused when the purse cannot pay the
+side window names what the whole action takes at the pending boost,
+"1920 GP", where the other rows have "nn MP", `Ot6GilLine`, `battle_listwords`;
+the row greys and is refused when the purse cannot pay the
 price at the pending boost, `Ot6SetzerRowGrey`, the same grey the confirm
 reads). Jackpot greys for MP or once spent. One authority each:
 `Ot6SetzerCost` (MP, flat, Ot6AbilityCost's `@slot` arm, which charges a Jackpot only at
@@ -1885,7 +1886,7 @@ the pips pending are the plan's) with `MIMIC_OFF` as the control.
 Both learn an open-ended collection and equip a curated subset, so the
 player prunes the kit all game. Same model, different collection verbs:
 
-- **Gau — Beast Tamer (Dagger: his fangs, bare-handed or raging)**: `kit-gau.md`.
+- **Gau — Beast Tamer (Blunt, bare-handed or raging)**: `kit-gau.md`.
 - **Strago — Scholar (Blunt: rod)**: Lores by observation ✦
   (Cyrus/Hikari). Aqua Rake free ✦; **Analyze** cheap and early ✦
   (full weakness reveal, the party's scouting tool). Learns every lore

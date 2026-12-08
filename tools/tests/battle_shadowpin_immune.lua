@@ -62,7 +62,8 @@ end, emu.eventType.endFrame)
 local MAX_THROWS = 4
 local plan = {}
 local function twoLanded() return #throws >= 2 and throws[2].post ~= nil end
-H.run({ maxFrames = 80000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 80000 }, {
   H.loadState("build/states/train_b68_entry.mss.lua"),
   H.waitFrames(30),
   H.call(function()

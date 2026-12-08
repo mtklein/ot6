@@ -14,7 +14,7 @@
 --
 -- Played: from battle_entry (TERRA and two soldiers in Magitek armor against
 -- the Narshe guards) TERRA's MagiTek list is walked for names of three
--- lengths (X-fer, Confuser, Heal Force, then Fire Beam), the soldiers
+-- lengths (PLAN), the soldiers
 -- deferring with X.  Read from the PPU: every write hdma or the cpu makes to
 -- BG3HOFS/BG3VOFS ($2111/$2112) with its scanline, so each frame's effective
 -- bg3 scroll on every scanline is known.  Asserted on every frame a centred
@@ -25,8 +25,18 @@
 --      last frame before the box: its cells are at the same screen x;
 --   2. the box's text rows (scanlines 16-31) carry vanilla's centring: that
 --      baseline scroll less ($68 - width)/2 + 2, width = $7a at chg_center;
+--   3. from the second frame after the box's close, its text rows carry the
+--      field's h scroll again;
 -- and over the fight: at least three distinct name widths were shown, with a
--- live HUD line under each.  Nothing is written.
+-- live HUD line under each.
+-- And from narshe_mission, on the world map, two boxes of an ally's name (EDGAR's
+-- Tools, SABIN's Blitz) while SETZER's Slot reels run: the menu is slid then and
+-- hdma #2 reads table $11 (Ot6Hdma2Split11), held to the same rules.
+-- DECLARED (tools/state_write_waivers.txt): each monster's HP is held at 30,000,
+-- so no beam, no confused guard and no tool ends a fight before the
+-- last name.
+-- Mutants, in qualification: boxslid (the table pick leaves $11 unsplit) is red
+-- at "RULE slid", boxkeep (the close keeps the offset) at "RULE close".
 -- Old ROM (v0.53): assertion 1 is red on the first box frame (the line's
 -- scroll is the centred one).
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -36,7 +46,11 @@ local MENU, ACTOR = 0x7BCA, 0x62CA
 local TERRA = 0x00
 -- MagiTek attack ids (the list's entries; the name shown is attack $83 + id,
 -- which GfxCmd_01 leaves at $57d6)
-local PLAN = { 6, 5, 4, 0 }      -- X-fer, Confuser, Heal Force, Fire Beam
+local PLAN = { 4, 5, 0, 6 }      -- Heal Force, Confuser, Fire Beam, then X-fer, which takes a guard off the field
+-- the second fight: SETZER, EDGAR and SABIN on the world map (narshe_mission)
+local SLOT_STATE = "build/states/narshe_mission.mss.lua"
+local SETZER, ST_REELS, ST_LIST = 0x09, 0x08, 0x30
+local KIT = { [0x04] = 0x09, [0x05] = 0x0A }       -- EDGAR's Tools, SABIN's Blitz: an ally's name in one list
 local NAMES = { [0] = "Fire Beam", "Bolt Beam", "Ice Beam", "Bio Blast", "Heal Force", "Confuser", "X-fer", "TekMissile" }
 
 -- ---------------------------------------------------------------- PPU log --
@@ -95,12 +109,17 @@ end
 emu.addMemoryCallback(function()
   local w = H.readByte(0x7a)
   box = { f0 = fc, width = w, ofs = ((0x68 - w) >> 1) + 2, special = special,
-    atk = special and -1 or H.readByte(0x57d6) - 0x83, checked = 0, hudLines = 0 }
+    atk = special and -1 or H.readByte(0x57d6) - 0x83, checked = 0, hudLines = 0, slid = 0, after = 0 }
   boxes[#boxes + 1] = box
 end, emu.callbackType.exec, H.sym("_c19887"), H.sym("_c19887"))
 emu.addMemoryCallback(function()
   if box and box.fc == nil then box.fc = fc end
 end, emu.callbackType.exec, H.sym("_c19917"), H.sym("_c19917"))
+
+-- (the close's last step, which gives the rows back: Ot6NameBoxClose_ext)
+emu.addMemoryCallback(function()
+  if box and box.fc and box.done == nil then box.done = fc end
+end, emu.callbackType.exec, H.sym("Ot6NameBoxClose_ext"), H.sym("Ot6NameBoxClose_ext"))
 
 -- live HUD lines: anchor word address -> scanline band and column
 local function hudLines()
@@ -121,9 +140,21 @@ local function hudLines()
   return out
 end
 
+-- hdma #2's table, as the nmi picks it: $05, or $11 (its copy with the menu slid: w7e7b8a); nil under any other
+local function tableId()
+  local t = (H.readByte(0x800e) + H.readByte(0x7b8a)) & 0x7f
+  return (t == 0x05 or t == 0x11) and t or nil
+end
 local baseline = nil              -- { h[y] } of the last frame before the box
 local lastChecked = -1
 local bad, badText = {}, {}
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for e = 8, 18, 2 do
+    local hp = H.readWord(0x3BF4 + e)
+    if (H.readByte(0x3AA0 + e) & 1) == 1 and hp > 0 and hp < 30000 then H.writeWord(0x3BF4 + e, 30000) end
+  end
+end, emu.eventType.endFrame)
 local function check()
   -- the finished frame fc-1
   local f = fc - 1
@@ -134,7 +165,19 @@ local function check()
   lastChecked = f
   local mine = box and box.f0 >= armFc     -- this recording's box (an older one is done)
   if mine and box.fc and f >= box.fc then
-    rec = false                   -- this box is over: stop reading until the next
+    -- 3. the box is over: from the second frame after its close its two text rows carry the h scroll the rest of the
+    -- field's lines have on that frame (scanline 8, above them, and 32, below), for eight frames
+    if box.done and f >= box.done + 2 and tableId() then
+      box.after = box.after + 1
+      for y = 16, 31 do
+        if at(fr, y) ~= at(fr, 8) or at(fr, y) ~= at(fr, 32) then
+          H.assertEq(tostring(at(fr, y)), tostring(at(fr, 32)), string.format("RULE close: frame %d, %d after %s's box "
+            .. "closed: text scanline %d is back on the field's h scroll", f, f - box.done, boxName(box), y))
+        end
+      end
+    end
+    if box.done == nil or f < box.done + 10 then return end
+    rec = false                   -- stop reading until the next
     baseline = nil
     return
   end
@@ -149,6 +192,7 @@ local function check()
   end
   if baseline == nil then error("no frame without the box came before it (baseline)") end
   box.checked = box.checked + 1
+  if tableId() == 0x11 then box.slid = box.slid + 1 end
   local lines = hudLines()
   if #lines > 0 then box.hudLines = box.hudLines + 1 end
   for _, l in ipairs(lines) do
@@ -171,20 +215,69 @@ local function check()
   if box.checked == 3 then
     H.screenshot(string.format("namebox_%s", (boxName(box):gsub("[^%w]", ""))))
   end
+  local under = tableId() == 0x11 and "RULE slid: with the menu slid (hdma #2 table $11) " or ""
+  if box.slid == 3 then H.screenshot(string.format("namebox_slid_%s", (boxName(box):gsub("[^%w]", "")))) end
   if #bad > 0 then
     for _, b in ipairs(bad) do H.log("[namebox] " .. b) end
-    H.assertEq(#bad, 0, "each live HUD line keeps the h scroll it had before the box, on every scanline, while the box stands (#570)")
+    H.assertEq(#bad, 0, under .. "each live HUD line keeps the h scroll it had before the box, on every scanline, while the box stands (#570)")
   end
   if #badText > 0 then
     for _, b in ipairs(badText) do H.log("[namebox] " .. b) end
-    H.assertEq(#badText, 0, "the box's text rows carry vanilla's centring while the box stands")
+    H.assertEq(#badText, 0, under .. "the box's text rows carry vanilla's centring while the box stands")
   end
 end
 
 local terra
 local k = 1
 local done = false
-H.run({ maxFrames = 40000 }, {
+local function tally()
+  if not (box and box.fc and not rec and box.counted == nil) then return nil end
+  box.counted = true
+  H.log(string.format("[namebox] box %s: width %d, offset %d, %d frames checked, %d with a live HUD line, %d with the menu "
+    .. "slid (table $11)", boxName(box), box.width, box.ofs, box.checked, box.hudLines, box.slid))
+  return box
+end
+-- the slid boxes: an ally picks a kit row, and SETZER, whose window comes next, opens Slot and lets the reels run while
+-- the ally's name is shown.  His reels slide the menu (menu state $32: w7e7b8a = $0c), so hdma #2 reads table $11.
+local slidBoxes = 0
+local function slotDrive()
+  local mf, flip = 0, false
+  local function cell(a, cmd)
+    for r = 0, 3 do if H.readByte(0x202E + a * 12 + r * 3) == cmd then return r end end
+  end
+  return H.driveUntil(function() return slidBoxes >= 2 end, 60000, {
+    H.call(function()
+      check()
+      local b = tally()
+      if b and b.slid >= 8 and b.hudLines > 0 then slidBoxes = slidBoxes + 1 end
+      if not H.battleLoadStarted() then
+        -- (the world map: a step each way until an encounter fires)
+        if not (H.worldMode() and H.worldHasControl()) then H.setPad(H.frame % 8 < 4 and { a = true } or {}); return end
+        if H.worldAligned() then flip = not flip; H.setPad({ [flip and "left" or "right"] = true }) end
+        return
+      end
+      if H.readByte(MENU) == 0 then mf = 0; H.setPad({}); return end
+      local act, st = H.readByte(ACTOR) & 3, H.readByte(MSTATE)
+      local id = H.readByte(0x3ED8 + act * 2)
+      mf = mf + 1
+      if (mf - 1) % 8 >= 4 then H.setPad({}); return end
+      local queued = false
+      for i = 0, 3 do if i ~= act and H.readByte(0x32CC + i * 2) ~= 0xFF then queued = true end end
+      local cmd, btn = id == SETZER and queued and 0x0F or KIT[id], "none"
+      if st == ST_CMD then
+        local want = cmd and cell(act, cmd)
+        local cur = H.readByte(0x890F + act) & 3
+        btn = want == nil and "x" or cur == want and "a" or cur < want and "down" or "up"
+      elseif st == ST_REELS then
+        -- (the reels run while a name is to come or stands; then A stops them)
+        btn = (queued or rec) and "none" or "a"
+      elseif st == ST_LIST or st == ST_TGT then btn = "a" end       -- (any other state is a window opening or closing)
+      H.setPad(btn ~= "none" and { [btn] = true } or {})
+    end),
+    H.waitFrames(1),
+  }, "two ally names shown while SETZER's reels run")
+end
+H.run({ maxFrames = 100000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(10),
@@ -206,11 +299,9 @@ H.run({ maxFrames = 40000 }, {
     return H.driveUntil(function() return done end, 30000, {
       H.call(function()
         check()
-        if box and box.fc and box.counted == nil then
-          box.counted = true
-          H.log(string.format("[namebox] box %s: width %d, offset %d, %d frames checked, %d with a live HUD line",
-            boxName(box), box.width, box.ofs, box.checked, box.hudLines))
-          if box.atk == PLAN[k] then k = k + 1 end
+        local b = tally()
+        if b then
+          if b.atk == PLAN[k] then k = k + 1 end
           done = k > #PLAN
         end
         if not H.battleActive() then done = true; return end
@@ -240,6 +331,12 @@ H.run({ maxFrames = 40000 }, {
       H.waitFrames(1),
     }, "TERRA's MagiTek names shown")
   end)(),
+  H.call(function() H.setPad({}) end),
+  H.waitFrames(20),
+  H.loadState(SLOT_STATE),
+  H.waitFrames(20),
+  H.call(function() rec, box, baseline = false, nil, nil end),
+  slotDrive(),
   H.call(function()
     H.setPad({})
     local widths, n = {}, 0
@@ -247,7 +344,14 @@ H.run({ maxFrames = 40000 }, {
       if b.checked > 0 and b.hudLines > 0 and not widths[b.width] then widths[b.width] = true; n = n + 1 end
     end
     H.log(string.format("[namebox] %d boxes, %d distinct widths shown over a live HUD line", #boxes, n))
-    H.assertEq(k > #PLAN, true, "every planned name was shown (X-fer, Confuser, Heal Force, Fire Beam)")
+    local slid, after = 0, 0
+    for _, b in ipairs(boxes) do
+      if b.slid > 0 and b.hudLines > 0 then slid = slid + 1 end
+      if b.after > 0 then after = after + 1 end
+    end
+    H.assertEq(k > #PLAN, true, "every planned name was shown (Heal Force, Confuser, Fire Beam, X-fer)")
+    H.assertEq(slid >= 2, true, "RULE slid: two name boxes or more stood with the menu slid over a live HUD line")
+    H.assertEq(after >= 4, true, string.format("RULE close: the rows were read after four boxes' closes or more (%d)", after))
     H.assertEq(n >= 3, true, "at least three name widths were checked over a live HUD line")
   end),
 })

@@ -57,7 +57,7 @@ LINE2_WIDTH = {"thief": 94, "paint": 150, "rune": 150}
 THIEF = [
     ("Steal", "Steals an item; boost: likelier", "Known from the start"),
     ("Filch", "Takes a shield; Locke gains 1 BP", "Known from the start"),
-    ("Bestow", "Gives an ally 1 BP, or all pending", "Known from the start"),
+    ("Bestow", "Gives an ally the points you put{n}on it (1 to 3)", "Known from the start"),
     ("Mug", "A Fight that steals on each hit", "Learned escaping South Figaro"),
     ("Trickshot", "A thrown coin; ignores defense", "Learned on the Lete River"),
     ("Dismantle", "Corrodes defense, then stabs", "Learned at the Sealed Gate"),
@@ -89,7 +89,7 @@ RUNE = [
     ("Pearl", "Sword gets pearl; swings once{n}" + RUNE_NO_BOOST, None),
     ("Earth", "Sword gets earth; swings once{n}" + RUNE_NO_BOOST, None),
     ("Water", "Sword gets water; swings once{n}" + RUNE_NO_BOOST, None),
-    ("Break", "With 3 BP: for 3 turns, hits take{n}a shield, weak or not",
+    ("Break Blade", "With 3 BP: for 3 turns, hits take{n}a shield, weak or not",
      "Learned on Floating Continent"),
 ]
 PAGES = {"thief": ("Ot6ThiefPageDescPtrs", "Ot6ThiefPageDescStr", THIEF),

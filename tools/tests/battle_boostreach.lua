@@ -69,7 +69,7 @@
 -- Imp; an older save's learned Imp is not needed: a lab copy with that byte
 -- cleared passes, build/attempts/wt/v051-spellblade/sb2/F/).  One stone a
 -- wearer, so Phantom's cases are another member's.
--- Nothing is written; everything is observed.
+-- Written: the monsters' ATB gauges, held empty (DECLARED, below); everything else is observed.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
@@ -227,6 +227,16 @@ local function defendPress(st)
 end
 local Tm = H.targetCursor()
 local Tc = H.targetCursor({ mask = 0x7B7D, dirs = { "down", "up", "left", "right" } })
+-- No monster takes a turn (DECLARED, #565: each one's gauge is emptied on every frame it is not full).  The target is
+-- chosen as the battle opens and aimed at thousands of frames later, once the banks are filled: at BOOSTREACH_BURN 3 the
+-- draw was $0F1, whose two bodies at 1,334 HP left the battle on their own turns, and the cursor was sent to look for one
+-- ("slot 2 (mask 04) never lit", build/attempts/wt/v058-tests/boostreach_before/).
+emu.addEventCallback(function()
+  if not H.battleLoadStarted() then return end
+  for e = 8, 18, 2 do
+    if (H.readByte(0x3AA0 + e) & 1) == 1 and H.readByte(0x3219 + e) ~= 0 then H.writeWord(0x3218 + e, 0x0100) end
+  end
+end, emu.eventType.endFrame)
 local mf, tapNo, tapAt = 0, -1, 0
 local function aim(T, want)
   mf = mf + 1

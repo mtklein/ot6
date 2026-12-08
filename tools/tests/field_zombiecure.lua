@@ -28,7 +28,7 @@
 -- this file writes emulated state: the plan, the menu walk, the item's
 -- acceptance, the bag delta and the cleared bit are the game's, read back.
 --
--- Three branches from the snapshot:
+-- The branches, each from the snapshot:
 --   A. Zombie, Revivify in the bag: the visit plans "cure zombie" for LOCKE
 --      before anything else, the game accepts the Revivify, the bit clears,
 --      the bag drops by one, and no Fenix Down moves.
@@ -46,11 +46,14 @@
 --   E. Poison, every Antidote and Remedy reserved away (opts.reserve, the shape a split bag's other parties' shares
 --      take, #521): the visit cures it past the reserve ("cure poison (past the reserve)"), the bit clears and one
 --      of them is spent, where the care before #521 planned nothing and the member walked on draining.
+--   F. B's Zombie with no option set (#565): the bag will give no cure, so the visit pitches a Tent, whose rest
+--      clears it; no Revivify and no Fenix Down moves.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local LOCKE = 0x01
 local REVIVIFY, SOFT, FENIX, ANTIDOTE, REMEDY = 0xF1, 0xF4, 0xF0, 0xF2, 0xF5
 local ZOMBIE, PETRIFY, POISON = 0x02, 0x40, 0x04
+local TENT = 0xF7
 
 -- every line the lib logs, for assertions on what the visit said
 local lines = {}
@@ -98,7 +101,9 @@ end
 local RESERVE_B = {}   -- filled once the bag is read: every Revivify held back
 local RESERVE_E = {}   -- every Antidote and Remedy held back
 
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.loadState("build/states/thamasa_night.mss.lua"),
   H.waitFrames(30),
   H.call(function()
@@ -107,6 +112,7 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(H.worldY(), 128, "world y")
     H.assertEq(H.invCountOf(REVIVIFY) >= 1, true, "Revivify in the bag")
     H.assertEq(H.invCountOf(SOFT) >= 1, true, "Soft in the bag")
+    H.assertEq(H.invCountOf(TENT) >= 1, true, "Tent in the bag")
     for _, c in ipairs(H.partyMembers()) do
       H.assertEq(H.charStatus1(c) & (ZOMBIE | PETRIFY), 0,
         string.format("char %d carries neither bit at boot", c))
@@ -141,7 +147,8 @@ H.run({ maxFrames = 60000 }, {
   reload("boot snapshot reload for B"),
   stage(ZOMBIE, "B"),
   remember(),
-  H.fieldCare({ tag = "B", reserve = RESERVE_B }),
+  -- (statusTent off: since v0.58 care pitches a Tent for a Zombie the bag cannot cure, #565; B is the reserve's rule)
+  H.fieldCare({ tag = "B", reserve = RESERVE_B, statusTent = false }),
   H.call(function()
     H.assertEq(said("[B] plan:"), false, "B: nothing planned")
     H.assertEq(said(string.format("zombie: revivify %d in the bag, floor %d",
@@ -200,5 +207,20 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(H.charStatus1(LOCKE) & POISON, 0, "E: the Poison bit is cleared")
     H.assertEq(H.invCountOf(ANTIDOTE) + H.invCountOf(REMEDY), before.cures - 1, "E: one Antidote or Remedy spent")
     H.assertEq(H.invCountOf(FENIX), before.fenix, "E: no Fenix Down spent")
+  end),
+
+  -- F
+  reload("boot snapshot reload for F"),
+  stage(ZOMBIE, "F"),
+  remember(),
+  H.call(function() before.tent = H.invCountOf(TENT) end),
+  H.fieldCare({ tag = "F", reserve = RESERVE_B }),
+  H.call(function()
+    H.assertEq(said("char 1 carries status1 $02 and the bag has no cure for it"), true,
+      "F: the visit pitches a Tent for the Zombie, by default")
+    H.assertEq(H.charStatus1(LOCKE) & ZOMBIE, 0, "F: the Zombie bit is cleared")
+    H.assertEq(H.invCountOf(TENT), before.tent - 1, "F: one Tent spent")
+    H.assertEq(H.invCountOf(REVIVIFY), before.revivify, "F: no Revivify spent")
+    H.assertEq(H.invCountOf(FENIX), before.fenix, "F: no Fenix Down spent")
   end),
 })

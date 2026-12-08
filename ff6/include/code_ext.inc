@@ -12,9 +12,14 @@ CODE_EXT_INC = 1
 ; ot6 module (bank f0, part of battle object)
 .global Ot6LoadFontIcons_ext
 .global Ot6AbilityPad_ext
-.global Ot6ListIcon_ext, Ot6MagitekIcon_ext, Ot6LoreIcon_ext
+.global Ot6MagitekIcon_ext, Ot6LoreIcon_ext
+.global Ot6SpellListName, Ot6EsperListName, Ot6KitListElem ; #591: an element's
+                                 ;   icon beside what carries it
+                                 ;   (ot6_elemicon.asm): the battle's lists
+.global Ot6MenuItemIcon, Ot6MenuShopIcon, Ot6MenuSpellIcon ;   ... and the menus
+.global Ot6MenuEsperIcon, Ot6MenuLoreIcon, Ot6MenuRuneIcon, Ot6MenuBlitzIcon
 .global Ot6ToolListIcon_ext
-.global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext
+.global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext, Ot6PipAllies_ext, Ot6PipDef_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals
 .global Ot6NumLift_ext  ; #573 a numeral above its target's shield line
 .global Ot6NameBoxOpen_ext, Ot6SpecialBoxOpen_ext, Ot6NameBoxShow_ext
@@ -50,7 +55,7 @@ CODE_EXT_INC = 1
 .global LoadSpriteAnimPal        ;   btlgfx, for that one's tail
 .global Ot6RunePageRows          ;   the field Rune Knight page's rows and prices
 .global Ot6RunePageOpens         ;   the Skills list's RuneKnt row: white or grey
-.global Ot6RuneName              ;   the list's 10-letter names
+.global Ot6RuneName              ;   the list's 12-tile names
 .global Ot6RunePageDescPtrs, Ot6RunePageDescStr  ;   its help lines (kit_pages.py)
 .global Ot6PaintListOpen         ; #538 relm's kit: sketch -> tools-shell list
 .global Ot6PaintExec             ;   Cmd_0d's execute-side dispatch (the rows)
@@ -163,12 +168,18 @@ CODE_EXT_INC = 1
 .global _c19917, _c1ab43, _c1ab8b, _c1b86b, _c1b890
 .global Ot6MsgShown_ext, AttackMsg ; #580: an attack's message shows
 .global Ot6KitNeeded, _c1898f, _c18291, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
+.global Ot6LrFrames             ; L and R's presses, each frame (ot6_hud.asm)
+.global Ot6NeedLine             ; its side window's price line (ot6_setzer.asm)
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as
                                 ;   DrawMagicListText is for the magic list
 .global DoMonsterEntryExit
 .global Ot6NameBoxCentre_ext, Ot6NameBoxClose_ext, Ot6Hdma2Pick_ext ; #570:
 .global Ot6Hdma2SplitPtrs, _c2d150 ;   the name box's own scroll rows (ot6_namebox.asm)
+.global Ot6Mode7_ext            ; #590: mode 7's matrix, in mode 7
+.global Ot6RasterPost_ext       ; #590: the lines' rows during an attack
+.global Ot6Bg3Frame_ext, Ot6Bg1Frame_ext ; #590: the pictures an effect sends
+.global Ot6W34_ext              ; #590: bg3's window, with a copy kept
 .global MonsterOverlap          ; per-species $8057 seed (btlgfx data);
                                 ;   the hud anchor re-derives load-time
                                 ;   rows from it (ot6.asm Ot6BgHudLine)

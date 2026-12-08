@@ -49,7 +49,7 @@ local function cell(x, y) return H.readByte(BG1A + x * 2 + y * 64) end
 local function attr(x, y) return H.readByte(BG1A + x * 2 + y * 64 + 1) end
 local ZERO_CHAR, PAD = 0xb4, 0xff
 local MP_SUFFIX = { 0xff, 0x8c, 0x8f }  -- " MP"
-local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 10
+local NAME_COL, COST_COL, NAME_SIZE = 3, 16, 12
 local TEXT_DEFAULT, TEXT_BLUE = 0x20, 0x2c   -- BG1_TEXT_COLOR
 
 local MAGIC_PROP = H.sym("MagicProp") & 0x3FFFFF
@@ -256,8 +256,12 @@ local steps = {
         H.assertEq(H.readByte(0x9d89 + i), IDX_LOCKED, string.format("row %d's help line is line 10, how it is "
           .. "learned", i))
       else
+        local name = {}
+        for k = 0, NAME_SIZE - 1 do name[k + 1] = H.readRomByte(RUNE_NAME + (r[1] + 8) * NAME_SIZE + k) end
+        -- #591: a blade row's element (rows 1-8) after its name
+        if r[1] >= 1 and r[1] <= 8 then H.elem.name(name, 1 << (r[1] - 1), "after", "icon") end
         for k = 0, NAME_SIZE - 1 do
-          H.assertEq(cell(NAME_COL + k, y), H.readRomByte(RUNE_NAME + (r[1] + 8) * NAME_SIZE + k), string.format(
+          H.assertEq(cell(NAME_COL + k, y), name[k + 1], string.format(
             "row %d is %s: Ot6RuneName's record %d, cell {%d,%d}", i, ROWNAME[r[1]], r[1] + 8, NAME_COL + k, y))
         end
         H.assertEq(attr(NAME_COL, y), TEXT_DEFAULT, string.format("row %d's name is white", i))

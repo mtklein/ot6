@@ -390,7 +390,9 @@ end
 -- ------------------------------------------------------------- the report --
 local blitzAt = {}          -- boost -> { id -> { qty, attr, mp } }
 
-H.run({ maxFrames = 300000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 300000 }, {
   -- 0. The FIGHT DRIVER's copy of the rule, against this file's own
   --    recomputation of it.  The driver has to price a boost before it
   --    plans one (#219: an unaffordable boost is refused and the turn

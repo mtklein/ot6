@@ -130,6 +130,8 @@ WANT[0x14B] = "the Storm Dragon"
 WANT[0x149] = "the Ice Dragon"
 WANT[0x153] = "the Red Dragon"
 -- ---- end wt/v052-tg-wor2 ----
+WANT[0x14C] = "the Dirt Dragon"         -- (wt/v058-bosses: World of Ruin unit F, bosses-wor.md block 18)
+WANT[0x152] = "the Blue Dragon"         -- (wt/v058-bosses2: World of Ruin unit G, bosses-wor.md block 21)
 
 -- every command of the block at x from `from` (nil: its start) to `to` (nil: its end) that picks among three is one
 -- certain pick, and none of the block's conditions is a roll: returns the offences as text
@@ -394,6 +396,22 @@ local HAND = {
       .. "roll) sets and only the move's turn or the cancel clears: the clock, the Eraser blocks and the HP phase "
       .. "all stand after it" },
   -- ---- end wt/v052-tg-wor2 ----
+  -- ---- wt/v058-bosses: World of Ruin unit F (bosses-wor.md block 18) ----
+  ["14C@0010"] = { blocks = "earlier [14 00 00]; own [0B 14 00]",
+    why = "the Dirt Dragon: the earlier block is the fresh clock after a cancel (battle switch 0, which only the cancel "
+      .. "sets, OT6_FUSE_SETB0, and that block clears; the cancel that sets it has put this fuse out); its own condition "
+      .. "is its clock at 20, which only climbs until the move's turn, that block or the cancel resets it; its counter "
+      .. "touches neither" },
+  -- ---- end wt/v058-bosses ----
+  -- ---- wt/v058-bosses2: World of Ruin unit G (bosses-wor.md block 21) ----
+  ["152@005F"] = { blocks = "earlier [14 24 02 / 08 48 13] [14 24 02 / 08 49 13] [14 24 02 / 08 4A 13] [14 24 02 / 08 4B 13] "
+      .. "[14 24 02] [15 24 00] [16 28 00]; own [15 24 01 / 08 43 13 / 09 36 13 / 09 36 16]",
+    why = "the Blue Dragon: the announce block's own conditions (a member Hasted, the dragon neither Hasted nor Safe) CAN flip "
+      .. "between the announce and the move, so the move's turn is not this block's: the announce sets monster switch 2, and one "
+      .. "of the five fire blocks, the script's first, takes its next turn (the first four a Hasted seat each, the fifth with no "
+      .. "condition but the switch, so the five leave nothing out); only that turn and the cancel clear it.  Its opening (switch "
+      .. "0) and CleanSweep's clock stand after them.  Nothing follows the label but end_if" },
+  -- ---- end wt/v058-bosses2 ----
 }
 -- (wt/v052-tg-wor1) a switch row's announce on a turn: the block of the turn script (start .. mainEnd) that sets
 -- battle switch 0's bit `len` (set_battle_switch 0, bit: $F9 $01 $00 bit) and speaks (a `dlg`, $F3); nil if none.
@@ -583,6 +601,34 @@ local function staticChecks()
       if fire then
         H.assertEq(rolls(AI, fire.at, nil, nil), "", string.format("%s: the fire block that takes the move's turn "
           .. "rolls nothing, in its conditions or its picks (an announced move always fires)", WANT[sp]))
+        -- (wt/v058-bosses2) a fuse may have several fire blocks on the one switch (the Blue Dragon's, a Hasted seat each and
+        -- one for nobody): every other one is read the same way: the same move, the switch cleared before it, no roll
+        local y, b0, more = fire.at, fire.at, 0
+        while y < blockOf[lo] do
+          local on, z = false, b0
+          while rb(AI + z) == 0xFC do
+            if rb(AI + z + 1) == 0x14 and rb(AI + z + 2) == fire.v and rb(AI + z + 3) == fire.b then on = true end
+            z = z + 4
+          end
+          if on and b0 ~= fire.at then
+            more = more + 1
+            local cl, mv, mvAt = false, nil, nil
+            while rb(AI + z) ~= 0xFE do
+              local b = rb(AI + z)
+              if mv == nil and b == 0xF9 and rb(AI + z + 1) == 0x02 and rb(AI + z + 2) == fire.v
+                 and rb(AI + z + 3) == fire.b then cl = true end
+              if mv == nil and (b < 0xF0 or b == 0xF0) then mv, mvAt = b < 0xF0 and b or rb(AI + z + 1), z end
+              z = z + opSize(b)
+            end
+            H.assertEq(mv == move and cl and rolls(AI, b0, nil, nil) == "" and clearsAfter(AI, mvAt) == "", true,
+              string.format("%s: its other fire block at script+$%04X casts the same move ($%02X) with the switch cleared first "
+              .. "and no roll", WANT[sp], b0 - start, move))
+          end
+          while rb(AI + y) ~= 0xFE do y = y + opSize(rb(AI + y)) end
+          y = y + 1
+          b0 = y
+        end
+        if more > 0 then H.log(string.format("[fuse] %s: %d more fire block(s) read on the same switch", WANT[sp], more)) end
       end
       H.assertEq(clearsAfter(AI, moveAt), "", string.format("%s: in the turn that fires, the trigger's clears come "
         .. "before the move (the idiom: a break after the move must not purge them)", WANT[sp]))

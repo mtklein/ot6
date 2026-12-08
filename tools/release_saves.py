@@ -116,7 +116,8 @@ To use one:
 2. Copy the .srm next to the patched ROM and give it the ROM's name:
    OT6.srm for the Android patcher's OT6.sfc, or
    Final Fantasy III (USA).srm when the emulator applies the patch.
-3. Start the game, choose Continue on the title screen, and load slot 3.
+3. Start the game. On the screen with New Game at the top, choose the save at
+   the bottom, then Yes.
 
 A save from an earlier release loads in this one (saves from v0.28 on are
 tested); a save from a later release is not meant to load in an earlier one.

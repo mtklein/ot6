@@ -321,6 +321,21 @@ Ot6FuseTbl:
         ; so its first turn back restarts it (its script's first block)
         ot6_fuse $0153, Ot6FuseRedDragon, Ot6FuseRedDragon, $fd, $ff, OT6_FUSE_SETB0
         ; ---- end wt/v052-tg-wor2 ----
+        ; ---- wt/v058-bosses: World of Ruin unit F (bosses-wor.md block 18) ----
+        ; the Dirt Dragon: "Dirt Dragon got mad!" with 50 Gs each time its
+        ; clock reaches 20, Quake on its next turn.  The clock is the fuse's
+        ; one condition, so the cancel clears it; it runs through the break,
+        ; so the cancel also sets battle switch 0 and its first turn back
+        ; restarts it, as the Red Dragon's
+        ot6_fuse $014C, Ot6FuseDirt, Ot6FuseDirt, $ff, $ff, OT6_FUSE_TIMER | OT6_FUSE_SETB0
+        ; ---- end wt/v058-bosses ----
+        ; ---- wt/v058-bosses2: World of Ruin unit G (bosses-wor.md block 21) ----
+        ; the Blue Dragon: "Blue Dragon eyes your Haste!" with its Slow on
+        ; itself, Rippler on its next turn (monster switch 2; 0 is its
+        ; opening's and 1 its "once a rotation", both kept, so a cancel leaves
+        ; the rotation to run before it can try again)
+        ot6_fuse $0152, Ot6FuseBlue, Ot6FuseBlue, $fb, $ff, 0
+        ; ---- end wt/v058-bosses2 ----
         .word   $ffff
 
 ; the announce lines a counter speaks (a `dlg` id, low byte; every id is

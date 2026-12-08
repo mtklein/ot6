@@ -137,7 +137,9 @@ local function arm(name, start, event, wantCount, wantShield)
   })
 end
 
-H.run({ maxFrames = 600000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 600000 }, {
   arm("A (a random battle)", nil, false, nil, CURSED),
   arm("B (254, a random battle)", 254, false, 0, PALADIN),
   arm("C (255, an event battle)", 255, true, 0, PALADIN),

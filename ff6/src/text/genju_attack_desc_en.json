@@ -9,7 +9,7 @@
   "text": [
     "Lightning-elemental attack",
     "Fire-elemental attack",
-    "Ice-elemental attack",
+    "Ice-elemental attack/casts{n}``Slow''",
     "Silences enemies",
     "Earth-elemental attack",
     "Petrifies enemies",

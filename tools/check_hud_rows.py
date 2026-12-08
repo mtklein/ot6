@@ -18,14 +18,21 @@ half of it is checked against live battle RAM by LIVE):
   - the line's row         = that bottom, rounded up to a whole row, held to
     the rows a line may use (the species' MonsterOverlap seed is a
     sprite-priority bias, not a place, and is not added)
-  - its anchor column      = check_hud_columns.py's, held to 2..27
+  - its cells              = the lead, the count and a cell a weakness (its
+    Ot6ShieldTbl or floor weapon types, one cell for all six, and the
+    elements it is weak to, MonsterProp's and Ot6ElemAddTbl's, less those it
+    absorbs), six at least (#572)
+  - its anchor column      = check_hud_columns.py's, held to 2..(32 less its
+    cells): column 31 is behind the screen's masked right 8 pixels
 
 A formation also holds monsters that are not standing as the battle opens:
 an ai script brings them in (the Air Force's Speck, slot 3 of $1CB, whose
 line was drawn over the message box until v0.57).  Bodies die and leave too,
 and each change places the others' lines again.  So every set of a
 formation's monsters is placed, the kept-back ones among them, not only the
-opening's.
+opening's.  And a Debilitator adds an element a firing, until the body is weak
+to all eight: every set is also placed with each one of its bodies, and with
+all of them, weak to everything a Debilitator can add.
 
 It fails, naming the formation, the battle type, the slot and the monster,
 if any formation the game can deal (check_shield_rows.py's reachability
@@ -35,7 +42,7 @@ walk) puts a gauged monster's line, with any of its monsters standing,
     line is drawn over it),
   - below the last field row (FIELD_ROWS: row 19 on is behind the windows),
   - or onto another gauged monster's line (two lines on one row closer than
-    six cells: each is a lead cell and five more),
+    the left one's cells),
   - or more than three rows from its own sprite's last row (OFF_ROWS: the
     farthest the clear-row search moves a line; past that a line reads as
     another monster's: the seeded row put Number 128's upper blade's line
@@ -43,6 +50,10 @@ walk) puts a gauged monster's line, with any of its monsters standing,
 
 A body with no gauge (its Ot6ShieldTbl row 0 shields and no classes) has no
 line and is skipped.  A formation nothing deals is listed, not failed.
+
+It fails too if the ROM's line has fewer weakness cells (Ot6BgHudLine
+@weakcap) than some species can come to show, or if a species nulls an
+element it is weak to (the line leaves out the absorbed ones only).
 
     python3 tools/check_hud_rows.py [--rom R] [--dbg D] [--list]
     python3 tools/check_hud_rows.py --selftest     mutants, each red
@@ -64,7 +75,8 @@ FIELD_ROWS = 19
 # rows 8-39, map rows 1-4 (frame f60672 of v0.57's fc_landing,
 # build/attempts/wt/v057-stretch/1-speck/)
 TOP_ROW = 5
-LINE_GAP = 7            # the lead cell, five more, and the mark cell before the lead
+LINE_MIN = 6            # a line's fewest cells: the lead, the count, four weaknesses
+LAST_COLUMN = 30        # the last bg3 column the battle screen shows whole
 TRIES = (0, 1, -1, 2, -2, 3, -3)   # Ot6RowTryTbl, in rows
 OFF_ROWS = 3            # the farthest a line stands from its sprite's last row
 
@@ -91,6 +103,20 @@ class Rom(ColumnRom):
         self.overlap = off(sym["MonsterOverlap"])
         self.shields = off(sym["Ot6ShieldTbl"])
         self._nogauge = None
+        self.floor = off(sym["OT6_FLOOR_CLASS"])
+        self.mprop = off(sym["MonsterProp"])
+        self.weak_max = rom[off(sym["@weakcap"]) + 1] // 2
+        self.adds = {}
+        at = off(sym["Ot6ElemAddTbl"])
+        while word(rom, at) != 0xFFFF:
+            self.adds.setdefault(word(rom, at), rom[at + 2])
+            at += 4
+        self.rows = {}
+        at = self.shields
+        while word(rom, at) != 0xFFFF:
+            self.rows.setdefault(word(rom, at), rom[at + 3])
+            at += 4
+        self._weak = {}
 
     def height(self, monster, vmap, slot):
         r = self.rom
@@ -126,6 +152,28 @@ class Rom(ColumnRom):
                 at += 4
         return self._nogauge.get(monster, False)
 
+    def weak(self, monster):
+        """(weapon type cells, elements weak and not absorbed, all the
+        elements a Debilitator can bring it to, elements weak and nulled)"""
+        if monster not in self._weak:
+            types = self.rows.get(monster, self.rom[self.floor + monster]) & 0x3F
+            p = self.mprop + monster * 32
+            elems = self.rom[p + 25] | self.adds.get(monster, 0)
+            absorbed, nulled = self.rom[p + 23], self.rom[p + 24]
+            # (a Debilitator adds an element the body is not weak to, and
+            # takes it off what the body absorbs and nulls)
+            full = 0xFF & ~(elems & absorbed)
+            self._weak[monster] = (1 if types == 0x3F else bin(types).count("1"), elems & ~absorbed & 0xFF, full,
+                                   elems & nulled)
+        return self._weak[monster]
+
+    def cells(self, monster, full=False):
+        """its line's cells, with the weaknesses it has or (full) every one
+        Debilitators can add"""
+        types, elems, every, _ = self.weak(monster)
+        n = types + bin(every if full else elems).count("1")
+        return max(2 + min(n, self.weak_max), LINE_MIN)
+
     def row(self, bottom, seed):
         """the ROM's rule (Ot6HudPlace @rowfit, @rowtop): the sprite's own
         last row, rounded up to a whole row, held to the rows a line may use;
@@ -134,8 +182,9 @@ class Rom(ColumnRom):
         return max(min(r, FIELD_ROWS - 1), self.top)
 
     def bodies(self, battle, slots):
-        """{type: [(slot, monster, bottom, own row, anchor column)]}, the
-        gauged monsters of the mask in slot order"""
+        """{type: [(slot, monster, bottom, own row, anchor column before it
+        is held to the screen)]}, the gauged monsters of the mask in slot
+        order"""
         r = self.rom
         f = self.formations + battle * 15
         vmap = r[f] >> 4
@@ -146,38 +195,54 @@ class Rom(ColumnRom):
             y = (r[f + 8 + s] & 0x0F) << 3
             bottom = y + self.height(m, vmap, s) * 8 - 8
             out.setdefault(t, []).append(
-                (s, m, bottom, self.row(bottom, r[self.overlap + m]), min(max(col, 2), 27)))
+                (s, m, bottom, self.row(bottom, r[self.overlap + m]), col))
         return out
 
-    def place(self, bodies):
-        """[(slot, monster, bottom, row, anchor column)]: the lines of the
-        bodies standing, placed in slot order the way the builder places them
-        (Ot6HudPlace @try)"""
+    def hold(self, col, cells):
+        """the anchor's column, held to the screen (Ot6HudPlace @clamp,
+        @wideclamp)"""
+        return max(2, min(col, LAST_COLUMN + 2 - cells))
+
+    def place(self, bodies, full=()):
+        """[(slot, monster, bottom, row, anchor column, cells)]: the lines of
+        the bodies standing, placed in slot order the way the builder places
+        them (Ot6HudPlace @try); the slots in full weak to all a Debilitator
+        can add"""
         out, taken = [], []
         for s, m, bottom, own, col in bodies:
-            row = self.clear(own, col, taken)
-            taken.append(row * 32 + col)
-            out.append((s, m, bottom, row, col))
+            cells = self.cells(m, s in full)
+            col = self.hold(col, cells)
+            row = self.clear(own, col, cells, taken)
+            taken.append((row * 32 + col, cells))
+            out.append((s, m, bottom, row, col, cells))
         return out
 
     def placed(self, battle):
-        """[(type, slot, monster, bottom, row, anchor column)] with every
+        """[(type, slot, monster, bottom, row, anchor column, cells)] with every
         monster the battle opens with standing"""
         return [(t,) + p for t, bs in self.bodies(battle, self.opening(battle)).items() for p in self.place(bs)]
 
-    def clear(self, own, col, lower):
-        """the first try clear of every lower slot's anchor, else the own row"""
+    def clear(self, own, col, cells, lower):
+        """the first try clear of every lower slot's line, else the own row"""
         for d in TRIES:
             row = own + d
-            if self.top <= row < FIELD_ROWS and all(abs(row * 32 + col - a) >= LINE_GAP for a in lower):
+            if self.top <= row < FIELD_ROWS and not any(
+                    close(row * 32 + col, cells, a, n) for a, n in lower):
                 return row
         return own
+
+
+def close(a, n, a2, n2):
+    """are two anchors (map offsets), their lines n and n2 cells, too close:
+    no more than the left line's cells apart (its cells, and the mark cell
+    before the right line's lead)"""
+    return a2 - a <= n if a2 > a else a - a2 <= n2
 
 
 def model_problems(rom):
     bad = []
     for (b, s), (bottom, row) in sorted(LIVE.items()):
-        got = [(bt, rw) for t, ls, m, bt, rw, col in rom.placed(b) if t == "normal" and ls == s]
+        got = [(bt, rw) for t, ls, m, bt, rw, col, n in rom.placed(b) if t == "normal" and ls == s]
         if got != [(bottom, row)]:
             bad.append("battle $%03X slot %d: the live HUD had bottom %d row %d, the model %s"
                        % (b, s, bottom, row, got or "no such line"))
@@ -192,12 +257,35 @@ def standing(rom, battle):
             yield t, [p for i, p in enumerate(bs) if mask >> i & 1]
 
 
+def weak_problems(rom, species):
+    bad = []
+    for m in species:
+        types, elems, full, nulled = rom.weak(m)
+        n = types + bin(full).count("1")
+        if n > rom.weak_max:
+            bad.append("monster $%03X can come to %d weaknesses (%d weapon type cells), and a line has room for %d"
+                       % (m, n, types, rom.weak_max))
+        if nulled:
+            bad.append("monster $%03X nulls element(s) $%02X it is weak to: a '?' that can never open" % (m, nulled))
+    return bad
+
+
+def ways(bodies):
+    """the Debilitator cases of a standing set: nobody, each one, everybody"""
+    slots = [p[0] for p in bodies]
+    out = [()] + [(s,) for s in slots]
+    return out + [tuple(slots)] if len(slots) > 1 else out
+
+
 def problems(rom, battles):
     bad = {}
     for b in battles:
-        for t, bodies in standing(rom, b):
-            ps = rom.place(bodies)
-            for i, (s, m, bottom, row, col) in enumerate(ps):
+        for t, bodies, full in ((t, bs, f) for t, bs in standing(rom, b) for f in ways(bs)):
+            ps = rom.place(bodies, full)
+            for i, (s, m, bottom, row, col, cells) in enumerate(ps):
+                if not 2 <= col or col + cells - 2 > LAST_COLUMN:
+                    bad.setdefault("battle $%03X %s slot %d monster $%03X: a line of %d cells at column %d runs off "
+                                   "the screen's columns (1-%d)" % (b, t, s, m, cells, col, LAST_COLUMN))
                 who = "battle $%03X %s slot %d monster $%03X: bottom %d, " % (b, t, s, m, bottom)
                 if row >= FIELD_ROWS:
                     bad.setdefault(who + "shield line on row %d, behind the windows (field rows %d-%d)"
@@ -209,11 +297,17 @@ def problems(rom, battles):
                 elif abs(row - min((bottom & 0xFF) + 7 >> 3, FIELD_ROWS - 1)) > OFF_ROWS:
                     bad.setdefault(who + "shield line on row %d, more than %d rows off its sprite's last row"
                                    % (row, OFF_ROWS))
-                for s2, m2, _, row2, col2 in ps[i + 1:]:
-                    if abs((row2 * 32 + col2) - (row * 32 + col)) < LINE_GAP:
+                for s2, m2, _, row2, col2, cells2 in ps[i + 1:]:
+                    if close(row * 32 + col, cells, row2 * 32 + col2, cells2):
                         bad.setdefault("battle $%03X %s slots %d and %d (monsters $%03X, $%03X): shield lines on "
-                                       "row %d at columns %d and %d overlap" % (b, t, s, s2, m, m2, row, col, col2))
+                                       "row %d at columns %d and %d overlap (%d and %d cells)"
+                                       % (b, t, s, s2, m, m2, row, col, col2, cells, cells2))
     return list(bad)
+
+
+def species_of(rom, battles):
+    """every gauged monster the battles hold"""
+    return sorted({p[1] for b in battles for bs in rom.bodies(b, rom.seats(b)).values() for p in bs})
 
 
 def main():
@@ -226,7 +320,8 @@ def main():
     a = ap.parse_args()
     data = bytearray(open(a.rom, "rb").read())
     sym = symbols(a.dbg, ["BattleMonsters", "BattleProp", "MonsterGfxProp",
-                          "MonsterStencil", "MonsterVRAMMapPtrs", "MonsterOverlap", "Ot6ShieldTbl"])
+                          "MonsterStencil", "MonsterVRAMMapPtrs", "MonsterOverlap", "Ot6ShieldTbl",
+                          "OT6_FLOOR_CLASS", "MonsterProp", "Ot6ElemAddTbl", "@weakcap"])
     rom = Rom(data, sym)
     src = read_sources(a.root)
     count = len(src["bm"]) // 15
@@ -235,9 +330,9 @@ def main():
         for b in range(count):
             # (every monster it holds at once)
             for t, bs in rom.bodies(b, rom.seats(b)).items():
-                for s, m, bottom, row, col in rom.place(bs):
-                    print("battle $%03X %-6s slot %d monster $%03X bottom %3d seed %2d row %2d column %2d%s%s"
-                          % (b, t, s, m, bottom, data[rom.overlap + m], row, col,
+                for s, m, bottom, row, col, cells in rom.place(bs):
+                    print("battle $%03X %-6s slot %d monster $%03X bottom %3d seed %2d row %2d column %2d cells %2d%s%s"
+                          % (b, t, s, m, bottom, data[rom.overlap + m], row, col, cells,
                              "" if rom.opening(b) >> s & 1 else "  (a script brings it in)",
                              "" if b in reach else "  (no call deals it)"))
     fails = 0
@@ -274,11 +369,37 @@ def main():
         fails += not speck
         # 2. the v0.55 placement (no clear row sought): lines overlap
         keep = Rom.clear
-        Rom.clear = lambda self, own, col, lower: own
+        Rom.clear = lambda self, own, col, cells, lower: own
         got = problems(rom, reach)
         Rom.clear = keep
         print("selftest no clear row sought: %s (%d overlap(s); %s)"
               % ("red, as it must be" if got else "GREEN: the overlap test is blind", len(got),
+                 got[0] if got else "nothing flagged"))
+        fails += not got
+        # 2b. (#572) wide lines placed as if they had six cells
+        keep = Rom.clear
+        Rom.clear = lambda self, own, col, cells, lower: keep(self, own, col, LINE_MIN, [(a, LINE_MIN) for a, _ in lower])
+        got = problems(rom, reach)
+        Rom.clear = keep
+        print("selftest wide lines placed as six cells: %s (%d overlap(s); %s)"
+              % ("red, as it must be" if got else "GREEN: the widths are not seen", len(got),
+                 got[0] if got else "nothing flagged"))
+        fails += not got
+        # 2c. (#572) a wide line held to the column six cells are
+        keep = Rom.hold
+        Rom.hold = lambda self, col, cells: keep(self, col, LINE_MIN)
+        got = [p for p in problems(rom, reach) if "runs off" in p]
+        Rom.hold = keep
+        print("selftest a wide line held as six cells: %s (%d line(s); %s)"
+              % ("red, as it must be" if got else "GREEN: the right edge is not seen", len(got),
+                 got[0] if got else "nothing flagged"))
+        fails += not got
+        # 2d. (#572) the four-cell line of v0.57
+        mut = bytearray(data)
+        mut[off(sym["@weakcap"]) + 1] = 8
+        got = weak_problems(Rom(mut, sym), species_of(rom, reach))
+        print("selftest four weakness cells: %s (%d species; %s)"
+              % ("red, as it must be" if got else "GREEN: the cap is not seen", len(got),
                  got[0] if got else "nothing flagged"))
         fails += not got
         # 3. the model against the live HUD: every height one row short
@@ -289,7 +410,8 @@ def main():
         print("selftest height off by one: %s (%d live line(s) disagree)"
               % ("red, as it must be" if got else "GREEN: the live table is blind", len(got)))
         fails += not got
-    bad = model_problems(rom) + problems(rom, reach)
+    kinds = species_of(rom, reach)
+    bad = model_problems(rom) + weak_problems(rom, kinds) + problems(rom, reach)
     for p in bad:
         print("check_hud_rows:", p)
     if bad or fails:
@@ -297,15 +419,19 @@ def main():
     n = sum(len(bs) for b in reach for _, bs in standing(rom, b))
     late = sorted((b, s) for b in reach for s in range(6)
                   if (rom.seats(b) & ~rom.opening(b)) >> s & 1)
-    rows = [(row, b) for b in reach for _, bs in standing(rom, b) for *_, row, col in rom.place(bs)]
+    rows = [(p[3], b) for b in reach for _, bs in standing(rom, b) for p in rom.place(bs)]
+    natural = sorted(((rom.weak(m)[0] + bin(rom.weak(m)[1]).count("1"), m) for m in kinds), reverse=True)
+    most = max((rom.weak(m)[0] + bin(rom.weak(m)[2]).count("1"), m) for m in kinds)
     unreached = problems(rom, [f for f in range(count) if f not in reach])
     print("check_hud_rows: %d gauged placements over %d reachable formations, every set of their monsters "
           "standing (%d slots in %d formations a script brings in), lines on rows %d (battle $%03X) to %d "
           "(battle $%03X) of field rows %d-%d, no two lines overlap, none more than %d rows off its sprite; "
           "the live table agrees (%d lines); "
+          "%d species have more than four weaknesses, the most %d ($%03X), and with Debilitators %d ($%03X; a line "
+          "has room for %d); "
           "%d problem(s) in unreached formations%s"
           % (n, len(reach), len(late), len({b for b, _ in late}), *min(rows), *max(rows), TOP_ROW, FIELD_ROWS - 1,
-             OFF_ROWS, len(LIVE), len(unreached), (": " + "; ".join(unreached)) if unreached else ""))
+             OFF_ROWS, len(LIVE), sum(n > 4 for n, _ in natural), *natural[0], *most, rom.weak_max, len(unreached), (": " + "; ".join(unreached)) if unreached else ""))
 
 
 if __name__ == "__main__":

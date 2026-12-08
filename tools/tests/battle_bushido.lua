@@ -539,7 +539,9 @@ local WINDOW                             -- techs on rows 0.. at REAL
 local DMG_ROW, DMG_T                     -- the lowest row that is a hit
 local R = {}
 
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

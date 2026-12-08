@@ -416,7 +416,8 @@ local function edgarAttempt(k)
 end
 
 H.kitListWatch()
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(20),

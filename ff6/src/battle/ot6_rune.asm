@@ -93,30 +93,32 @@ OT6_RUIN_BIT    = 1 << ($00a4 & 7)
 Ot6RuneBitTbl:
         .byte   $01, $02, $04, $08, $10, $20, $40, $80
 
-; the list's names, ten cells each, $c8-$d9, in AttackName's encoding.  A
-; blade row is the item lists' sword icon ($d9) and its element, or its
-; line's spell when a boost climbs it: ten letters ("Fire3Blade") run into
-; the row's two-digit price, and a sword before a name is how the game
-; already writes a blade.  The banner spells it out (Ot6RuneBanner).
+; the list's names, twelve cells each, $c8-$d9, in AttackName's encoding,
+; for the battle list and the field page alike.  A blade row is the item
+; lists' sword icon ($d9) and its element, or its line's spell when a boost
+; climbs it: a sword before a name is how the game already writes a blade.
+; The banner spells it out (Ot6RuneBanner).  Break Blade is spelled out here
+; too: "Break" alone is the spell in her Magic list.
+OT6_RUNE_NAMELEN = 12
 Ot6RuneName:
-        .byte   $d9, $85, $a2, $ab, $9e, $ff, $b6, $ff, $ff, $ff ; (sword)Fire 2
-        .byte   $d9, $85, $a2, $ab, $9e, $ff, $b7, $ff, $ff, $ff ; (sword)Fire 3
-        .byte   $d9, $88, $9c, $9e, $ff, $b6, $ff, $ff, $ff, $ff ; (sword)Ice 2
-        .byte   $d9, $88, $9c, $9e, $ff, $b7, $ff, $ff, $ff, $ff ; (sword)Ice 3
-        .byte   $d9, $81, $a8, $a5, $ad, $ff, $b6, $ff, $ff, $ff ; (sword)Bolt 2
-        .byte   $d9, $81, $a8, $a5, $ad, $ff, $b7, $ff, $ff, $ff ; (sword)Bolt 3
-        .byte   $d9, $81, $a2, $a8, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Bio
-        .byte   $d9, $81, $a2, $a8, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Bio
-        .byte   $91, $ae, $a7, $a2, $9c, $ff, $ff, $ff, $ff, $ff ; Runic
-        .byte   $d9, $85, $a2, $ab, $9e, $ff, $ff, $ff, $ff, $ff ; (sword)Fire
-        .byte   $d9, $88, $9c, $9e, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Ice
-        .byte   $d9, $81, $a8, $a5, $ad, $ff, $ff, $ff, $ff, $ff ; (sword)Bolt
-        .byte   $d9, $8f, $a8, $a2, $ac, $a8, $a7, $ff, $ff, $ff ; (sword)Poison
-        .byte   $d9, $96, $a2, $a7, $9d, $ff, $ff, $ff, $ff, $ff ; (sword)Wind
-        .byte   $d9, $8f, $9e, $9a, $ab, $a5, $ff, $ff, $ff, $ff ; (sword)Pearl
-        .byte   $d9, $84, $9a, $ab, $ad, $a1, $ff, $ff, $ff, $ff ; (sword)Earth
-        .byte   $d9, $96, $9a, $ad, $9e, $ab, $ff, $ff, $ff, $ff ; (sword)Water
-        .byte   $d9, $81, $ab, $9e, $9a, $a4, $ff, $ff, $ff, $ff ; (sword)Break
+        .byte   $d9, $85, $a2, $ab, $9e, $ff, $b6, $ff, $ff, $ff, $ff, $ff ; (sword)Fire 2
+        .byte   $d9, $85, $a2, $ab, $9e, $ff, $b7, $ff, $ff, $ff, $ff, $ff ; (sword)Fire 3
+        .byte   $d9, $88, $9c, $9e, $ff, $b6, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Ice 2
+        .byte   $d9, $88, $9c, $9e, $ff, $b7, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Ice 3
+        .byte   $d9, $81, $a8, $a5, $ad, $ff, $b6, $ff, $ff, $ff, $ff, $ff ; (sword)Bolt 2
+        .byte   $d9, $81, $a8, $a5, $ad, $ff, $b7, $ff, $ff, $ff, $ff, $ff ; (sword)Bolt 3
+        .byte   $d9, $81, $a2, $a8, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Bio
+        .byte   $d9, $81, $a2, $a8, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Bio
+        .byte   $91, $ae, $a7, $a2, $9c, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Runic
+        .byte   $d9, $85, $a2, $ab, $9e, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Fire
+        .byte   $d9, $88, $9c, $9e, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Ice
+        .byte   $d9, $81, $a8, $a5, $ad, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Bolt
+        .byte   $d9, $8f, $a8, $a2, $ac, $a8, $a7, $ff, $ff, $ff, $ff, $ff ; (sword)Poison
+        .byte   $d9, $96, $a2, $a7, $9d, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Wind
+        .byte   $d9, $8f, $9e, $9a, $ab, $a5, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Pearl
+        .byte   $d9, $84, $9a, $ab, $ad, $a1, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Earth
+        .byte   $d9, $96, $9a, $ad, $9e, $ab, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Water
+        .byte   $d9, $81, $ab, $9e, $9a, $a4, $ff, $81, $a5, $9a, $9d, $9e ; (sword)Break Blade
 
 ; the battle banner's names, 13 letters, $c8-$d9 (Runic's is never shown)
 OT6_RUNE_BANLEN = 13
@@ -970,14 +972,14 @@ done:   rts
         and     #$00ff
         pha
         asl
-        asl
         clc
-        adc     $01,s           ; * 5
-        asl                     ; * 10
+        adc     $01,s           ; * 3
+        asl
+        asl                     ; * 12
         tax
         pla
         shorta0
-        lda     #10
+        lda     #OT6_RUNE_NAMELEN
         pha                     ; [1,s] letters left
 @lp:    lda     $56
         xba
@@ -1440,7 +1442,7 @@ OT6_SIGN_SWORD = 9              ; OT6_RUNESEEN's code for Break Blade
         lda     f:Ot6ElemPalTbl,x
         ora     #$21
         xba
-        lda     f:Ot6ElemGlyphTbl,x
+        lda     f:Ot6SignGlyphTbl,x
         plx
         bra     @have
 @none:  lda     #$21
@@ -1513,7 +1515,7 @@ Ot6SignOffTbl:
         beq     @yes
         phx
         ldx     #$0007
-:       cmp     f:Ot6ElemGlyphTbl,x
+:       cmp     f:Ot6SignGlyphTbl,x
         beq     @yesx
         dex
         bpl     :-

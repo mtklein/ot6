@@ -29,7 +29,9 @@
 --   RULE revive (fell, queued): an ally's Fenix Down raises the subject, whose
 --     next window opens with nothing raised and the same bank.
 -- Controls: the raise, its arrow and its glow seen before the loss; the loss
--- landed; the Fight of the queued case was in the command list.
+-- landed (seen on the subject after the action that brought it, and still there when judged, but for Sleep and Muddle: the
+-- next monster's blow wakes its target, as it did in v0.58's replay, build/attempts/wt/v058-rc/repairs/lostturn_woken.log);
+-- the Fight of the queued case was in the command list.
 -- Mutants (configure.py): lostturn (Ot6LostTurn returns at once) red at RULE
 -- back on the first fall; lostbegun (the begun test dropped) red at RULE back
 -- in the subject's own Fight, a boost for nothing.
@@ -106,6 +108,7 @@ emu.addEventCallback(function()
 end, emu.eventType.startFrame)
 emu.addEventCallback(function()
   if not W or not W.landed then return end
+  if W.c.set and (status() & W.c.set) == W.c.set then W.took = true end
   -- the action's script ran and ended: the engine has settled it
   if H.readByte(0x57BF) ~= 0 then W.busy = true elseif W.busy then W.over = W.over or H.frame end
   -- the window that opens after the revive, on its first frame
@@ -165,7 +168,10 @@ for i, c in ipairs(CASES) do
     local st = status()
     H.log(string.format("[lostturn] %s: landed f%d (command list $%02X), over f%d; bank %d -> %d, raised %d, cell $%02X, "
       .. "status $%04X", c.name, W.landed, W.listed, W.over, W.bank, bank(), raised(), cell(), st))
-    if c.set then H.assertEq(st & c.set, c.set, "control: " .. c.name .. ": the loss landed") end
+    if c.set then
+      H.assertEq(W.took, true, "control: " .. c.name .. ": the loss landed")
+      if c.set & 0xA000 == 0 then H.assertEq(st & c.set, c.set, "control: " .. c.name .. ": and stands") end
+    end
     if c.gone then H.assertEq(H.readByte(0x3AA0 + seat * 2) & 1, 0, "control: removed: out of the fight") end
     if c.commit and not c.own then
       H.assertEq(W.listed ~= 0xFF and not W.begunThen, true, "control: queued: the Fight was waiting in the command list")
@@ -173,7 +179,7 @@ for i, c in ipairs(CASES) do
     -- (asleep, muddled, berserk: the lost turn can earn its regen point
     -- within these frames, as any unboosted turn does)
     local lo = W.bank - (c.own and 1 or 0)
-    local hi = lo + (st & 0xB000 ~= 0 and 1 or 0)
+    local hi = lo + ((c.set or 0) & 0xB000 ~= 0 and 1 or 0)
     H.assertEq(raised(), 0, "RULE back: " .. c.name .. ": nothing is raised once the turn is lost")
     H.assertEq(bank() >= lo and bank() <= hi, true, string.format("RULE back: %s: the bank is %d (it held %d)%s", c.name,
       bank(), W.bank, c.own and ", the Fight's point charged" or ""))
@@ -210,4 +216,5 @@ for i, c in ipairs(CASES) do
   end
 end
 add(H.call(function() H.assertEq(judged, #CASES, "every case judged") end))
-H.run({ maxFrames = 120000 }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, steps)

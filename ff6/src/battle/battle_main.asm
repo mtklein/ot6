@@ -5836,7 +5836,7 @@ _equipchange:
 Cmd_2a:
 _escape:
 @20de:  lda     $2f45       ; return if characters are not running
-        beq     @2162
+        jeq     @2162
         longa
         lda     #$0902      ; battle command $02 (battle message $09: "can't run away!!")
         sta     $3a28
@@ -5878,6 +5878,8 @@ _escape:
         ora     #$40
         sta     $3204,x
         jsr     _c207c8
+@ranaway:
+        jsl     Ot6RanAway  ; ot6: the points raised for no turn go back
         txy
 @2144:  dex2                ; next character
         bpl     @2102
@@ -8529,6 +8531,7 @@ ExecAttack:
         shorta
         jsr     UpdateStatus
         jsr     CheckWeaponMagic
+        jsl     Ot6ArmFell              ; ot6 #561: the blow that fells Inferno's arm breaks it
         lda     $3401
         cmp     #$ff
         beq     @3262       ; branch if there is no battle message
@@ -12596,7 +12599,8 @@ BattleEndTbl:
 
 _c24903:
 _winallclose:
-@4903:  ldx     #$06        ; ot6 #427: `jsr SaveMorphCounter` dropped
+@4903:  jsl     Ot6FightOver ; ot6: points raised and not used go back
+        ldx     #$06        ; ot6 #427: `jsr SaveMorphCounter` dropped
 @4908:  stz     $3b04,x     ; hide morph gauge
         txa
         lsr
@@ -13605,7 +13609,8 @@ GetMPCost:
 
 Cmd_23:
 _itou:
-@4f57:  lda     $b6         ;
+@4f57:  jsl     Ot6SceneEnds ; ot6: a scene that ends the fight: so here
+        lda     $b6         ;
         xba
         lda     #$0f        ; battle script command $0f (execute battle event)
         jmp     _c262bf       ; add battle script command to queue
@@ -16054,6 +16059,7 @@ UpdateCharGfxBuf:
 WinBattle:
 @5d57:  .a8
         php
+        jsl     Ot6FightOver    ; ot6: points raised and not used go back
         jsr     EndAction
         ldx     #$06
 @5d5d:  stz     $2e99,x     ; clear all status 2 for graphics
@@ -17131,6 +17137,14 @@ GHOSTTRAIN_HP_OT6    = 2600
 ;                    wt/v052-tg-wor2)
 ;   $150 Gold Dragon $EB -> $FB (Berserk)
 ;   $155 Rizopas     $09 -> $19 (Berserk)
+; OT6 (#561, wt/v058-bosses; bosses-wor.md block 13): MagiMaster's max MP, the
+; word at +$0a.  Vanilla's record already says "dies when MP runs out" (+$12
+; bit 0, ApplyDmgMP), but with 50,000 MP; sized by lab so that draining him is
+; a line beside breaking him.
+MAGIMASTER_MP_AT     = $166 * MONSTER_PROP_REC + 10
+MAGIMASTER_MP_OT6    = 9000
+; (The Skull Dragon, $151, has the same flag and keeps vanilla's 1,999 MP: the
+; labs of bosses-wor.md block 27 found it the right size.)
 OT6_IMM1             = 20                       ; +$14: blocked status 1
 OT6_IMM2             = 21                       ; +$15: blocked status 2
 .macro ot6_imm2 species, value
@@ -17155,7 +17169,9 @@ MonsterProp:
         ot6_imm2 $150, $FB
         .incbin "monster_prop.dat", $150 * 32 + OT6_IMM2 + 1, $155 * 32 - $150 * 32 - 1
         ot6_imm2 $155, $19
-        .incbin "monster_prop.dat", $155 * 32 + OT6_IMM2 + 1, MONSTER_PROP_SIZE - ($155 * 32 + OT6_IMM2 + 1)
+        .incbin "monster_prop.dat", $155 * 32 + OT6_IMM2 + 1, MAGIMASTER_MP_AT - ($155 * 32 + OT6_IMM2 + 1)
+        .word   MAGIMASTER_MP_OT6                       ; $166 +$0a (was 50000)
+        .incbin "monster_prop.dat", MAGIMASTER_MP_AT + 2, MONSTER_PROP_SIZE - (MAGIMASTER_MP_AT + 2)
 .assert * - MonsterProp = MONSTER_PROP_SIZE, error, "MonsterProp splice changed the table length"
 
 ; cf/3000

@@ -39,7 +39,7 @@ then what the first shops sell.
 | CELES | nothing in hand; Ice, Runic | Blunt (bare fists) until the player equips her | a spare blade from the bag: Sword (Mithril Blade) or Katana (RegalCutlass) |
 | CYAN | Ashura; SwdTech | Katana | never in the opening |
 | SHADOW (a hire) | Imperial; Throw | Dagger in hand | Ranged once Shurikens are bought (the merchant at the house where he is hired); Fire Skeans on the Phantom Train |
-| GAU | his fangs; Rage | Dagger | never |
+| GAU | his bare hands; Rage | Blunt (Dagger from v0.51 to v0.56; #581) | never |
 
 Three things follow that the class list alone does not show.
 
@@ -76,7 +76,7 @@ Narshe, TERRA takes a sword at South Figaro.
    hand. The stretches with one weapon class are listed in the walk-through.
 2. A new member's class matters in the next fights: LOCKE's dagger at the
    Marshal, EDGAR's AutoCrossbow at the M-TekArmors, SABIN's fists on the way
-   down Mt. Kolts, CYAN's katana in his duel, GAU's fangs in the trench.
+   down Mt. Kolts, CYAN's katana in his duel, GAU's hands in the trench.
 3. No fight needs a class only a hired SHADOW holds.
 4. Elements are the mage's lever and are not changed here.
 5. A species keeps the number of weapon weaknesses it has on main, each a
@@ -85,8 +85,8 @@ Narshe, TERRA takes a sword at South Figaro.
 6. Fliers take a point or a missile: Dagger or Ranged on the Dark Wind, the
    Hornet, the Cirpius and the Vulture, Sword or Ranged on the Pterodon,
    Katana or Ranged on the Beakor. The AutoCrossbow teaches it at Figaro.
-7. Elements and classes together fit the HUD's four cells (elements are
-   drawn first). One body cannot: the FossilFang, with four vanilla elements.
+7. Elements and classes together make four weaknesses or fewer, a line read
+   at a glance. One body has more: the FossilFang, with four vanilla elements.
 
 ## The areas
 
@@ -386,7 +386,7 @@ Teaches: CYAN's katana keys every body but the train itself; AuraBolt's holy key
 
 **SABIN and CYAN (the falls).** SABIN (MetalKnuckle; Pummel, AuraBolt (level 6)); CYAN (Ashura; SwdTech). Holds: Katana, Blunt in hand; elements: holy. Keys 4 of 5 species (4 in hand, 4 by kit, 0 by element); under four classes 5 (3 in hand). Each member's own keys: SABIN 3, CYAN 3.
 
-**SABIN, CYAN, GAU (the trench), SABIN with Mobliz's claw.** SABIN (a Mithril Claw (Mobliz's or Narshe's shop); Pummel, Suplex, AuraBolt); GAU (his fangs; Rage). Holds: Dagger, Katana in hand, Blunt by kit; elements: holy. Keys 5 of 5 species (4 in hand, 5 by kit, 0 by element); under four classes 5 (5 in hand). Each member's own keys: SABIN 4, CYAN 3, GAU 1.
+**SABIN, CYAN, GAU (the trench), SABIN with Mobliz's claw.** SABIN (a Mithril Claw (Mobliz's or Narshe's shop); Pummel, Suplex, AuraBolt); GAU (his bare hands; Rage). Holds: Dagger, Katana, Blunt in hand, Blunt by kit; elements: holy. Keys 5 of 5 species (5 in hand, 5 by kit, 0 by element); under four classes 5 (5 in hand). Each member's own keys: SABIN 4, CYAN 3, GAU 1.
 
 | species | L | HP | shields | weapon weaknesses | elements | on main (four classes) |
 |---|---|---|---|---|---|---|
@@ -398,21 +398,21 @@ Teaches: CYAN's katana keys every body but the train itself; AuraBolt's holy key
 
 Formations: Piranha x2 (battle 18); Actaneon x3 (battle 19); Anguiform (battle 19); Anguiform + Actaneon + Aspik (battle 20); Anguiform x2 (battle 21); Actaneon x3 + Aspik x2 (battle 21).
 
-Teaches: The falls take both hands. The trench is three aquatics, three keys: CYAN's katana, SABIN's Blitzes, GAU's fangs (and SABIN's claw, a dagger).
+Teaches: The falls take both hands. The trench is three aquatics, three keys: CYAN's katana, SABIN's Blitzes and GAU's bare hands (and SABIN's claw, a dagger, on the Aspik).
 
 ### 11. The Narshe defense and Kefka
 
-**All seven.** TERRA (a sword from South Figaro's shop; Fire, Cure); LOCKE (a dagger; Steal, Filch, Bestow, Trickshot (from the Lete on)); EDGAR (the Mithril Pike Narshe's shop sells before the defense; AutoCrossbow; Bio Blaster); SABIN (a Mithril Claw (Mobliz's or Narshe's shop); Pummel, Suplex, AuraBolt); CYAN (Ashura; SwdTech); GAU (his fangs; Rage); CELES (a spare Mithril Blade (she joins unarmed); Ice, Cure, Runic). Holds: Sword, Dagger, Spear, Katana in hand, Blunt, Ranged by kit; elements: fire, ice, poison, holy. Keys 6 of 6 species (6 in hand, 6 by kit, 6 by element); under four classes 6 (6 in hand). Each member's own keys: TERRA 5, LOCKE 6, EDGAR 4, SABIN 6, CYAN 4, GAU 6, CELES 4.
+**All seven.** TERRA (a sword from South Figaro's shop; Fire, Cure); LOCKE (a dagger; Steal, Filch, Bestow, Trickshot (from the Lete on)); EDGAR (the Mithril Pike Narshe's shop sells before the defense; AutoCrossbow; Bio Blaster); SABIN (a Mithril Claw (Mobliz's or Narshe's shop); Pummel, Suplex, AuraBolt); CYAN (Ashura; SwdTech); GAU (his bare hands; Rage); CELES (a spare Mithril Blade (she joins unarmed); Ice, Cure, Runic). Holds: Sword, Dagger, Spear, Katana in hand, Blunt, Ranged by kit; elements: fire, ice, poison, holy. Keys 6 of 6 species (6 in hand, 6 by kit, 6 by element); under four classes 6 (6 in hand). Each member's own keys: TERRA 5, LOCKE 6, EDGAR 4, SABIN 6, CYAN 4, GAU 0, CELES 4.
 
 **A squad as the scenarios ended: TERRA, EDGAR.** Holds: Sword, Spear in hand, Ranged by kit; elements: fire, poison. Keys 6 of 6 species (4 in hand, 4 by kit, 6 by element); under four classes 6 (6 in hand). Each member's own keys: TERRA 5, EDGAR 4.
 
 **A squad as the scenarios ended: LOCKE, CELES.** Holds: Sword, Dagger in hand; elements: ice. Keys 6 of 6 species (6 in hand, 6 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: LOCKE 6, CELES 4.
 
-**A squad as the scenarios ended: SABIN, CYAN, GAU.** Holds: Dagger, Katana in hand, Blunt by kit; elements: holy. Keys 6 of 6 species (6 in hand, 6 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: SABIN 6, CYAN 4, GAU 6.
+**A squad as the scenarios ended: SABIN, CYAN, GAU.** Holds: Dagger, Katana in hand, Blunt by kit; elements: holy. Keys 6 of 6 species (6 in hand, 6 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: SABIN 6, CYAN 4, GAU 0 (without the claw the squad keys 4: neither the HeavyArmor nor Kefka; [bosses-wob.md](bosses-wob.md) block 10).
 
 **The automated route's party 1: TERRA, EDGAR, CELES.** Holds: Sword, Spear in hand, Ranged by kit; elements: fire, ice, poison. Keys 6 of 6 species (4 in hand, 4 by kit, 6 by element); under four classes 6 (6 in hand). Each member's own keys: TERRA 5, EDGAR 4, CELES 4.
 
-**The automated route's party 2: LOCKE, GAU.** Holds: Dagger in hand; elements: -. Keys 6 of 6 species (6 in hand, 6 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: LOCKE 6, GAU 6.
+**The automated route's party 2: LOCKE, GAU.** Holds: Dagger, Blunt in hand; elements: -. Keys 6 of 6 species (6 in hand, 6 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: LOCKE 6, GAU 0.
 
 **The automated route's party 3: CYAN, SABIN (bare fists).** SABIN. Holds: Katana, Blunt in hand; elements: holy. Keys 4 of 6 species (4 in hand, 4 by kit, 0 by element); under four classes 6 (6 in hand). Each member's own keys: CYAN 4, SABIN 0.
 
@@ -427,11 +427,11 @@ Teaches: The falls take both hands. The trench is three aquatics, three keys: CY
 
 Formations: Trooper x4 (battle 22); Bounty Man + Trooper x2 (battle 22); Fidor + Trooper (battle 23); HeavyArmor + Trooper x2 (battle 23); Rider (battle 24); Kefka (battle 57).
 
-Teaches: The player forms three squads from seven without seeing the enemy, so one row serves the raiders: swords, daggers, claws and fangs, the katana and a cutlass. The Rider takes the dagger and the katana, Kefka the sword and the dagger, and both Fire and poison: his four cells are full, and the katana has none.
+Teaches: The player forms three squads from seven without seeing the enemy, so one row serves the raiders: swords, daggers, claws, the katana and a cutlass. The Rider takes the dagger and the katana, Kefka the sword and the dagger, and both Fire and poison: his four cells are full, and the katana has none.
 
 ### 12. Kohlingen, the plains and Zozo, with Dadaluma
 
-**All six.** LOCKE (a dagger; Steal, Filch, Bestow, Trickshot (from the Lete on)); EDGAR (Mithril Pike; AutoCrossbow, the Drill (Figaro, after the dive); Bio Blaster); SABIN (a Mithril Claw; Pummel, Suplex, AuraBolt, Fire Dance (level 15)); CYAN (Ashura; SwdTech); GAU (his fangs; Rage); CELES (a spare Mithril Blade (she joins unarmed); Ice, Cure, Runic). Holds: Sword, Dagger, Spear, Katana in hand, Blunt, Ranged by kit; elements: fire, ice, poison, holy. Keys 13 of 13 species (11 in hand, 13 by kit, 11 by element); under four classes 13 (13 in hand). Each member's own keys: LOCKE 5, EDGAR 12, SABIN 10, CYAN 3, GAU 5, CELES 6.
+**All six.** LOCKE (a dagger; Steal, Filch, Bestow, Trickshot (from the Lete on)); EDGAR (Mithril Pike; AutoCrossbow, the Drill (Figaro, after the dive); Bio Blaster); SABIN (a Mithril Claw; Pummel, Suplex, AuraBolt, Fire Dance (level 15)); CYAN (Ashura; SwdTech); GAU (his bare hands; Rage); CELES (a spare Mithril Blade (she joins unarmed); Ice, Cure, Runic). Holds: Sword, Dagger, Spear, Katana in hand, Blunt, Ranged by kit; elements: fire, ice, poison, holy. Keys 13 of 13 species (11 in hand, 13 by kit, 11 by element); under four classes 13 (13 in hand). Each member's own keys: LOCKE 5, EDGAR 12, SABIN 10, CYAN 3, GAU 5 (HadesGigas, Iron Fist, Over Grunk, FossilFang, Dadaluma, by Blunt), CELES 6.
 
 | species | L | HP | shields | weapon weaknesses | elements | on main (four classes) |
 |---|---|---|---|---|---|---|
@@ -522,8 +522,8 @@ Teaches: The first free party. EDGAR's tools reach almost everything (the sweep,
     but the GhostTrain, which takes only blows, fire, bolt and holy, so SABIN
     breaks it and CYAN's Cleave gets its Broken target.
 17. **Mobliz's shop: a claw for SABIN (Dagger in hand, Blunt by Blitz). GAU:
-    his fangs (Dagger).** The trench's three: the Anguiform takes only CYAN's
-    katana, the Actaneon SABIN's Blitzes, the Aspik GAU's fangs and SABIN's
+    his bare hands (Blunt, #581).** The trench's three: the Anguiform takes only CYAN's
+    katana, the Actaneon SABIN's Blitzes, the Aspik GAU's hands and SABIN's
     claw.
 18. **Narshe's shop, before the defense: the first Mithril Pike (Spear), a
     claw (Dagger), a Kotetsu, the RegalCutlass (Katana).** The raiders take a
@@ -608,8 +608,8 @@ in the row (7 more, and some of those above).**
   are pierce's children and slash has none.
 - Stray Cat (slash|pierce to Dagger, Blunt), Soldier (to Katana, Blunt),
   Templar, Doberman, Brawler: Blunt for SABIN, whose hand was slash on main.
-- Aspik (bludgeon to Dagger): GAU's bare hand was bludgeon and is his fangs
-  now; SABIN's claw is a dagger too.
+- Aspik (bludgeon to Dagger, and Blunt again with #581): SABIN's claw and
+  GAU's bare hand.
 - SlamDancer (slash|pierce to Sword, Katana): both slash's children. The
   body that one-shots takes the two blade classes; Dagger went to the pack
   beside it.
@@ -634,21 +634,19 @@ LOCKE (and SABIN's claw) keys them.
 Not flagged, but the same kind: the Bleary, the Sand Ray, the Areneid, the
 Merchant, the Officer, the HeavyArmor and TunnelArmor take only a dagger.
 The story puts LOCKE (and early TERRA, with her knife) in each party that
-must fight them; at Narshe and Kohlingen LOCKE, GAU and SABIN (a claw)
-hold one.
+must fight them; at Narshe and Kohlingen LOCKE and SABIN (a claw) hold
+one.
 
-## The HUD's four cells
+## More than four weaknesses
 
-Every row here fits the four cells with its elements, except:
+These rows were written when a line had four cells. Since #572 it has one for
+each weakness, so nothing is hidden on the two rows with more:
 
-- **FossilFang** (fire, ice, holy, water vanilla; Spear, Blunt): its four
-  elements fill the line and no class is ever drawn. The classes are kept:
-  a pick with none of those elements (LOCKE, EDGAR, CYAN, GAU) still breaks
-  it with EDGAR's Drill. The honest alternatives are no weapon weakness, or
-  one element fewer.
+- **FossilFang** (fire, ice, holy, water vanilla; Spear, Blunt). The classes
+  are there for a pick with none of those elements (LOCKE, EDGAR, CYAN, GAU),
+  who breaks it with EDGAR's Drill.
 - **Ultros 4** (`$168`, past the opening): it takes Ultros 1's row by
-  `pins.FAMILY` and has three elements (the bolt add), so it shows Sword and
-  never Ranged.
+  `pins.FAMILY` and has three elements (the bolt add).
 
 ## Bosses 1-11, restated
 
@@ -663,7 +661,7 @@ Every row here fits the four cells with its elements, except:
 | 7 | Telstar (Dobermans 2) | 3 | bolt, water; Dagger, Blunt (Dobermans: fire; Dagger, Blunt) | SABIN's fists and Pummel, SHADOW's blade |
 | 8 | GhostTrain | 4 | fire, bolt, holy; Blunt | AuraBolt, Pummel, SABIN's knuckle, SHADOW's Fire Skean; not CYAN |
 | 9 | Rizopas (Piranhas 1) | 4 | bolt; Katana, Blunt | CYAN's Ashura and SABIN's knuckle, as before |
-| 10 | Kefka at Narshe | 6 | +fire, +poison; Sword, Dagger | TERRA's, CELES's and EDGAR's swords (not a cutlass), LOCKE's dagger, SABIN's claw, GAU's fangs, TERRA's Fire, EDGAR's Bio Blaster |
+| 10 | Kefka at Narshe | 6 | +fire, +poison; Sword, Dagger | TERRA's, CELES's and EDGAR's swords (not a cutlass), LOCKE's dagger, SABIN's claw, TERRA's Fire, EDGAR's Bio Blaster |
 | 11 | Dadaluma (Iron Fists 2) | 6 | poison; Dagger, Blunt (Iron Fists: Blunt, Ranged) | every pick of four holds LOCKE, GAU, SABIN or EDGAR |
 
 Two of these change what `bosses-wob.md` measured:
@@ -674,8 +672,8 @@ Two of these change what `bosses-wob.md` measured:
 - **Kefka no longer takes a katana.** On main CYAN's blade and SABIN's
   claws chipped him (slash). SABIN's claw is a dagger now and still keys
   him; a squad of CYAN and SABIN with a knuckle keys him only with Fire
-  Dance (level 15), and with GAU it has his fangs. A RegalCutlass does not
-  key him. Sword, Dagger and Katana together need a fifth cell. The Rider
+  Dance (level 15), with GAU or without him (bosses-wob.md block 10 lists
+  the squads). A RegalCutlass does not key him. Sword, Dagger and Katana together need a fifth cell. The Rider
   before him takes the katana and not the sword.
 
 ## After the 2026-11-24 regroup

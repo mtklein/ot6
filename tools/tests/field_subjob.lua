@@ -58,7 +58,9 @@ local function magicIndexOf(spell)
   return nil
 end
 
-H.run({ maxFrames = 30000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 30000 }, {
   -- A: the same character and list without a stone are the negative control.
   H.loadState(STATE),
   H.waitFrames(30),

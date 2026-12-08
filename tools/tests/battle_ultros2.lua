@@ -156,7 +156,8 @@ end
 
 -- The cap: the seed check ends near f2,000, three cases of about 12,000 frames each follow, and the held case's up
 -- to four lines of about 3,000 frames each, so 150,000 is about 2x.
-H.run({ maxFrames = 150000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
   H.loadState(DOOR),
   H.waitFrames(30),
 
@@ -221,7 +222,7 @@ H.run({ maxFrames = 150000 }, {
     tag = "ultros2", species = ULTROS2, write = WRITE,
     line = 0x62, move = { cmd = 0x0C, atk = 0xA3 }, turns = 1, glows = 1,
     arm = "idle", aim = true,
-    bossHp = 1500,
+    bossHp = 1500, outsideHp = 9000,      -- (two Fights land on him Broken there, doubled: one killed him at 1,500, shift 5)
     -- his first turn taken (his greeting), his tally of turns still under his first slot move's
     partway = function(W)
       return #W.turns >= 1 and H.readByte(0x3EB3) <= 1

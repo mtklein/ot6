@@ -28,7 +28,7 @@
 -- opens (an actor blocked there, by a greyed row or a status, benches that
 -- window too and starts at a later one), presses R three times and plays
 -- the verb through its menu.
--- No state is written.  Every Ot6BoostDmg call the actor
+-- No state is written but the party's whole start (#569).  Every Ot6BoostDmg call the actor
 -- makes during the action is recorded ($11b0 in and out, $b5/$b6, $3a7c/$3a7d,
 -- pending, OT6_WEAPSPELL).  Asserted:
 --   magic   TERRA's Fire, boosted, runs as Fire 3 and leaves unmultiplied
@@ -591,6 +591,11 @@ local function toughest()
   assert(best ~= nil, "a monster stands to take the Fight")
   return best
 end
+-- the actor's window is gone before the command was sent: felled, or another's is up
+local function lostWindow(c)
+  if phase ~= "boost" and phase ~= "cmd" and phase ~= "list" then return false end
+  return H.readWord(HP + c.slot * 2) == 0 or (H.readByte(MENU) ~= 0 and (H.readByte(ACTOR) & 3) ~= c.slot)
+end
 local function decide(c)
   local st, a = H.readByte(MSTATE), H.readByte(ACTOR) & 3
   if phase == "boost" then
@@ -664,6 +669,7 @@ end
 -- produced the thing the case is about (nil = any try does)
 local function tryCase(c, n)
   local req, spent, skip, deferring = nil, 0, false, nil
+  local again, drops = nil, 0
   return {
     H.call(function()
       skip = c.hit ~= nil or c.unservable ~= nil or (c.present ~= nil and not c.present())
@@ -686,6 +692,29 @@ local function tryCase(c, n)
     end),
     H.driveUntil(function() return skip or phase == "sent" or c.preemptF ~= nil end, 6000 + (n - 1) * ROUND_FRAMES, {
       H.call(function()
+        -- a try whose actor loses the window on the way to the command (wt/v058-pips:
+        -- LOCKE fell at f6774 as he walked the bag to the Ice Rod, the window went to
+        -- SHADOW, and the "list" step waited 6,000 frames in SHADOW's target select
+        -- for LOCKE's list) measured nothing: it is dropped, not counted, and starts
+        -- over from the snapshot, with one more window given to the bench so that it
+        -- is not the same fight again
+        if again then
+          if not again.done then return end
+          H.rearmInputInjection()
+          again, inbound = nil, {}
+          c.calls, c.fb, c.swings, c.target = {}, {}, {}, nil
+          tick, phase, held, spent, deferring, shut = 0, "reach", nil, 0, nil, 0
+          return
+        end
+        if lostWindow(c) then
+          drops = drops + 1
+          c.spend = n - 1 + drops
+          H.log(string.format("[procboost] %s try %d: slot %d lost the window at f%d before the command was sent (seats %s): "
+            .. "dropped, and started over (%d)", c.name, n, c.slot, H.frame, seatsLine(), drops))
+          H.setPad({})
+          again = H.requestLoadState(snap.blob)
+          return
+        end
         if phase == "reach" then
           -- the battle ended while this actor's windows were being spent
           -- (v0.49's gate 1, gau_joined: rage entry 0's try 2 spent one of
@@ -1743,4 +1772,5 @@ local function runBudget()
   end
   return f
 end
-H.run({ maxFrames = runBudget() }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = runBudget() }, steps)

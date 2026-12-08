@@ -1153,8 +1153,10 @@ STATES = [
     # there: the `wor-thamasa-v1` checkpoint
     # (docs/design/route-wor-thamasa.md).  A cut.  wor_phoenix below boots
     # its checkpoint.  Re-cut by checkpoint_drift.py --recut.
+    # also: wor_tower_magimaster, the party at the top before MagiMaster's
+    # tile, dressed for him (battle_magimaster, wt/v058-bosses).
     S("wor_tower", gen="gen_wor_tower", prev="wor_relm",
-      checkpoint="wor-tower-v1", timeout=7200),
+      checkpoint="wor-tower-v1", timeout=7200, also=["wor_tower_magimaster"]),
 
     # wor-thamasa-v1 -> the Phoenix Cave's save point, map 315 (37,28):
     # Thamasa's inn and item counter, the Falcon to the cave (Doom Gaze may
@@ -1449,9 +1451,11 @@ STATES = [
     # (docs/design/route-wor-kefka-tower.md).  A cut.  wor_kt_doom below
     # boots its checkpoint.  Re-cut by checkpoint_drift.py --recut.
     # golddrgn_entry: its second artifact, party 2 two tiles below the Gold
-    # Dragon before the talk -- battle_golddrgn's fixture.
+    # Dragon before the talk -- battle_golddrgn's fixture.  skulldrgn_entry:
+    # party 3 two tiles below the Skull Dragon (battle_skulldrgn,
+    # wt/v058-bosses2).
     S("wor_kt_guardian", gen="gen_wor_kt_guardian", prev="wor_kt_atma",
-      checkpoint="wor-kt-atma-v1", also=["golddrgn_entry"], timeout=7200),
+      checkpoint="wor-kt-atma-v1", also=["golddrgn_entry", "skulldrgn_entry"], timeout=7200),
 
     # wor-kt-guardian-v1 -> Doom's save point, map 355 (64,11): party 2
     # opens the cell doors (337 (8,6)) and stays there; party 3 down the west

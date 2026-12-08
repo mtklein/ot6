@@ -69,7 +69,8 @@ local function worn(ch, a, b, what)
 end
 
 local unmeetable
-H.run({ maxFrames = 6000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 6000 }, {
   H.loadState(STATE),
   H.waitFrames(10),
   H.call(function()

@@ -5,7 +5,7 @@
 -- such a monster's line from its centre with nothing holding it on the
 -- screen: the audit saw a Cirpius's line clipped at x=255 in a back attack
 -- on Mt. Kolts (opening-audit crops/s_93540.png, sf_ba.png).  The builder
--- holds a line's anchor to columns 2..27 (Ot6BgHudLine @clamp), so all six
+-- holds a line's anchor to columns 2..26 (Ot6BgHudLine @clamp), so all six
 -- cells stay on the screen and the emblem clear of the battle screen's
 -- masked left 8 pixels.
 --
@@ -25,7 +25,7 @@
 -- into the next row or puts its lead under the masked column, each lies
 -- under its monster (or at the clamp's held column beside it).
 -- Controls, per case: the type the battle really had ($201f), >= 300
--- frames checked, line-frames whose unclamped anchor is outside 1..27.
+-- frames checked, line-frames whose unclamped anchor is outside 1..26.
 -- Mutants (configure.py): hudclamp (the upper bound gone) red in the back
 -- attack, hudclampmin (the lower bound gone) red in the front attack.
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -67,8 +67,8 @@ emu.addEventCallback(function()
   for k = 0, 5 do
     if (shown >> k) & 1 == 1 and H.readWord(H.HUD_SHADOW + 14 * k) ~= 0 then
       local cx = H.readByte(0x800f + 2 * k)
-      -- an unclamped anchor (centre/8 - 1) past column 27 or before 1
-      if (cx >> 3) - 1 > 27 or (cx >> 3) - 1 < 1 then s.edge = s.edge + 1 end
+      -- an unclamped anchor (centre/8 - 1) past column 26 or before 1
+      if (cx >> 3) - 1 > 26 or (cx >> 3) - 1 < 1 then s.edge = s.edge + 1 end
     end
   end
 end, emu.eventType.endFrame)
@@ -94,7 +94,7 @@ for c, case in ipairs(CASES) do
     local S, s = H.hudScreen, seen[c]
     H.log(string.format("[hudedge] formation $%03X", s.form or 0))
     H.log(string.format("[hudedge] %s, slot %s held at centre x=%d: %d battle frames checked, %d with a "
-      .. "violation, %d line-frames at the edge (unclamped anchor outside columns 1..27)",
+      .. "violation, %d line-frames at the edge (unclamped anchor outside columns 1..26)",
       case[2], tostring(s.slot), case[3], S.frames - f0, S.bad - bad0, s.edge))
     H.assertEq(S.frames - f0 >= 300, true, "control: >= 300 battle frames checked in the " .. case[2])
     H.assertEq(s.edge >= 1, true, "control: a line's monster stood at the screen's edge in the " .. case[2])

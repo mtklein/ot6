@@ -887,6 +887,11 @@ nmi_player_mp_set:
         inx2
         cpy     #$000e
         bne     @0525
+.if LANG_EN
+        jsl     Ot6NeedLine     ; ot6: the price line, "nn MP" or a gil row's
+        rts                     ;   "nnnn GP" (ot6_setzer.asm)
+        .res    80, $ea         ; (vanilla's length: nothing in the bank moves)
+.else
         stz     $40
         stz     $41
         lda     w7e6178
@@ -904,31 +909,6 @@ nmi_player_mp_set:
         bra     @054e
 @0557:  clc
         adc     #$12
-.if LANG_EN
-        sta     w7e5d15+$12
-        lda     #$02
-        sta     w7e5d15+$13
-        sta     w7e5d15+$11
-        sta     w7e5d15+$0f
-        lda     $41
-        clc
-        adc     #$08
-        sta     w7e5d15+$10
-        lda     $40
-        clc
-        adc     #$08
-        sta     w7e5d15+$0e
-        cmp     #$08
-        bne     @0584
-        lda     #$ff
-        sta     w7e5d15+$0e
-        stz     w7e5d15+$0f
-@0584:  lda     $41
-        bne     @0590
-        lda     #$ff
-        sta     w7e5d15+$10
-        stz     w7e5d15+$11
-.else
         sta     w7e5d15+$16
         lda     $41
         clc
@@ -1693,8 +1673,9 @@ BattleNMI:
         jsr     _c10373
         jsr     _c10347       ; update hdma #7
         jsr     _c103fb
-        lda     w7ee9c4
-        sta     f:hM7A
+        jsl     Ot6Mode7_ext  ; ot6 #590: same size, was `lda w7ee9c4 / sta
+        bra     @m7done       ;   f:hM7A`: all twelve writes, in mode 7 only
+        nop
         lda     w7ee9c4+1
         sta     f:hM7A
         lda     w7ee9c6
@@ -1717,6 +1698,7 @@ BattleNMI:
         sta     f:hM7Y
         lda     w7ee9ce+1
         sta     f:hM7Y
+@m7done:
         longa
         lda     #$f708
         sta     f:hWH0
@@ -1731,7 +1713,9 @@ BattleNMI:
 @0c95:  lda     w7ee9f9       ; screen brightness
 @0c98:  bne     @0c9c       ; branch if 0 brightness
         ora     #$80        ; screen off
-@0c9c:  sta     f:hINIDISP
+@0c9c:  jsl     Ot6RasterPost_ext       ; ot6 #590: same size, was `sta
+                              ;   f:hINIDISP`: that, then the shield lines' rows
+                              ;   while an attack plays
         jsr     _c107ea       ;
         jsr     CheckPause
         bcs     @0d03       ; branch if battle is paused
@@ -3828,6 +3812,11 @@ UpdateCtrl:
         stx     $04
         plx
         stx     $0a
+.if LANG_EN
+        jsl     Ot6LrFrames     ; ot6: L and R, every frame (ot6_hud.asm), for
+        rts                     ;   the new-button words nothing read
+        .res    31, $ea         ; (vanilla's length: nothing in the bank moves)
+.else
         stx     w7e6268
         longa
         lda     w7e6266       ; buttons pressed last frame
@@ -3841,6 +3830,7 @@ UpdateCtrl:
         sta     w7e6268
         stx     w7e6266
         shorta0
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -8839,7 +8829,8 @@ v_mode_init:
 .if LANG_EN
 _c23fcb:
 @3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$87,$8f,$c0,$8d,$9e
-        .byte   $9d,$8c,$8f,$ff,$ff
+        .byte   $9d,$8c,$8f,$86,$ff              ; ot6: the first spare tile ($1b) is
+                                                ;   the G of a gil row's "GP"
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -9827,7 +9818,8 @@ disp_window_open:
         jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jsr     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jsr     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
         lda     #$01
         sta     w7e7b85
         stz     $10
@@ -10241,7 +10233,8 @@ ken_window_data_set:
         jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -10264,7 +10257,8 @@ def_window_data_set:
 @48c0:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6DefTfr_c1  ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -10286,7 +10280,8 @@ _c148cb:
 @48e7:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     _c14721       ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+                              ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
 
@@ -10761,7 +10756,10 @@ get_attr_info2:
 .if LANG_EN
 
 EquipListText:
-@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$ff,$04,$21,$0e,$00,$ff,$00
+; ot6 #591: the left hand one cell further left (the $07, which draws nothing,
+; was a blank), and its heading and cursor with it: the icon after a
+; ThunderBlade there lay on the window's edge
+@4bac:  .byte   $05,$02,$04,$21,$0e,$00,$ff,$07,$04,$21,$0e,$00,$ff,$00
 
 .else
 
@@ -15335,7 +15333,7 @@ ListTextCmd_0f:
         bne     @65a8
         lda     w7e6168             ; ot6: an empty blitz cell must blank the
         beq     :+                  ;   whole attack-name column -- MagicName's
-        lda     #AttackName::ITEM_SIZE  ;   narrower blank would leave the right
+        lda     #AttackName::ITEM_SIZE+1 ;  narrower blank would leave the right
         jmp     _c166a5             ;   of the cell stale.  spell rows (flag 0)
 :       lda     #MagicName::ITEM_SIZE   ;   keep the vanilla width.
         jmp     _c166a5
@@ -15344,7 +15342,7 @@ ListTextCmd_0f:
 .if LANG_EN
         cmp     #$51
         bcc     @65cc
-        jsl     Ot6KitListName  ; ot6: a kit list whose names are not in
+        jsl     Ot6KitListElem  ; ot6: a kit list whose names are not in
         bcc     @atkname        ;   AttackName draws them in bank F0: SwdTech's
         rts                     ;   from BushidoName (bushido mode), Locke's
                                 ;   later rows from Ot6ThiefName (thief mode).
@@ -15385,6 +15383,11 @@ ListTextCmd_0f:
         dec     $40
         bne     @65db
         rts
+.if LANG_EN
+@65e8:  jsl     Ot6SpellListName ; ot6 #591: the name, its element's icon in
+        rts                     ;   the dot's place (bank F0)
+        .res    19, $ea         ; (the old body's bytes)
+.else
 @65e8:  lda     #MagicName::ITEM_SIZE
         sta     $2e
         sta     $40
@@ -15396,6 +15399,7 @@ ListTextCmd_0f:
         dec     $40
         bne     @65f3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -15482,7 +15486,13 @@ ListTextCmd_1a:
         bne     @668d
         lda     #$08
         jmp     _c166a5
-@668d:  lda     #$08
+@668d:
+.if LANG_EN
+        jsl     Ot6EsperListName ; ot6 #591: the name and its attack's element
+        rts
+        .res    19, $ea         ; (the old body's bytes)
+.else
+        lda     #$08
         sta     $2e
         sta     $40
         jsr     Mult8NoHW
@@ -15493,6 +15503,7 @@ ListTextCmd_1a:
         dec     $40
         bne     @6698
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -19850,9 +19861,9 @@ set_scr_line_tfr_poi:
 MagicCursorXPosTbl:
 @8280:  .byte   $08,$50,$70
 
-; equip window cursor x positions
+; equip window cursor x positions (ot6 #591: the left hand's was $78)
 EquipCursorXPosTbl:
-@8283:  .byte   $00,$78
+@8283:  .byte   $00,$70
 
 ; tools list cursor x positions
 ToolsCursorXPosTbl:
@@ -26436,7 +26447,7 @@ magic_type_rset:
         jsr     SetColorMathHDMA
         lda     #$33
         sta     f:hW12SEL
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; clear circle shape
         jsl     InitCircle_far
         lda     #$ff
@@ -29753,8 +29764,8 @@ bg_main_magic_anim:
         adc     wAnimThread::w7e74d0,x     ; y offset
         sta     w7e7b1f       ; bg1 animation graphics y offset
         shorta0
-        lda     #$7f
-        sta     w7e7b1a+2       ; bank byte of graphics pointer
+        jsl     Ot6Bg1Frame_ext ; ot6 #590: same size, was `lda #$7f / sta
+        nop                     ;   w7e7b1a+2` (the pointer's bank)
         stz     wAnimThread::w7e64de,x     ; deactivate sprite
         lda     #$01
         sta     w7e7b15       ; enable bg1 animation tile data update
@@ -29800,8 +29811,9 @@ bg_main_magic_anim3:
         adc     wAnimThread::w7e74d0,x     ; y offset
         sta     w7e7b2b       ; bg3 vertical scroll position
         shorta0
-        lda     #$7f
-        sta     w7e7b26+2       ; tile data pointer bank
+        jsl     Ot6Bg3Frame_ext ; ot6 #590: same size, was `lda #$7f / sta
+        nop                     ;   w7e7b26+2` (the pointer's bank): and which
+                                ;   rows the picture fills
         lda     #$01
         sta     w7e7b21       ; enable b3 animation tile data update
         rts
@@ -30796,7 +30808,8 @@ magic_init_88:
 AnimCmd_80_57:
 magic_init_87:
 @cd1f:  lda     [$5b],y
-        sta     f:hW34SEL     ; bg3/bg4 window mask settings
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
+                                    ; bg3/bg4 window mask settings
         jmp     _c1cfc6
 
 ; ------------------------------------------------------------------------------
@@ -38865,6 +38878,15 @@ _c1_rune_open:
 Ot6SwingPal_c1:
         jml     Ot6SwingPal_ext
 
+; The windows sent to $7a00 (the list an ally is chosen from, Row, Def.): the
+; boost cells in their buffer first (ot6_hud.asm), then _c14721.
+Ot6AllyTfr_c1:
+        jsl     Ot6PipAllies_ext
+        jmp     _c14721
+Ot6DefTfr_c1:
+        jsl     Ot6PipDef_ext
+        jmp     _c14721
+
 ; The names' colours set (_c14780: white, the active character's yellow),
 ; which takes the name buffer's sixth cell with them: a rune's sign there gets
 ; its own colour back before the window is composed from the buffer.  The
@@ -45281,8 +45303,8 @@ MenuText::_9:
 
 ; menu text region $06: "r-hand", "l-hand"
 MenuText::_6:
-@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$09,$8b,$c4,$87,$9a,$a7,$9d
-        .byte   $05,$07,$00
+@e172:  .byte   $05,$03,$91,$c4,$87,$9a,$a7,$9d,$05,$08,$8b,$c4,$87,$9a,$a7,$9d
+        .byte   $05,$08,$00             ; ot6 #591: was 9 and 7 (EquipListText)
 
 .else
 MenuText::_8:
@@ -46508,7 +46530,7 @@ AnimType_74:
         jsr     InitCircle
         stz     w7e961b       ; circle shape 0 (circle)
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$01
         jmp     SetNumThreads
 
@@ -46670,7 +46692,7 @@ AnimType_65:
         lda     #$06
         sta     w7e961b       ; circle shape 6 (horizontal oval)
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         rts
 
 ; ------------------------------------------------------------------------------
@@ -46840,7 +46862,7 @@ AnimType_61:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jmp     AnimType_0b
 
 ; ------------------------------------------------------------------------------
@@ -46906,7 +46928,7 @@ AnimType_5d:
 @edfd:  stz     w7e961b       ; circle shape 0 (circle)
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jmp     _c2f9c7
 
 ; ------------------------------------------------------------------------------
@@ -47029,7 +47051,7 @@ AnimType_55:
 @eebd:  jsr     AnimType_1d
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$03
         sta     w7e961b       ; circle shape 3 (beam from top)
         lda     w7e896f
@@ -47047,7 +47069,7 @@ AnimType_54:
 @eede:  jsr     _c2f973
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         lda     w7e896f
         and     #$ef
@@ -47355,7 +47377,7 @@ AnimType_43:
         jsr     _c2fa1b
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         jmp     AnimType_0b
 
@@ -47371,7 +47393,7 @@ AnimType_42:
         jsr     LoadSummonPalBG1
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47575,7 +47597,7 @@ AnimType_36:
 @f241:  stz     w7e961b       ; circle shape 0 (circle)
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         ldx     #$0187      ; bismark
         jsl     LoadSummonGfxSprite_far
         jsr     LoadSummonPalSprite
@@ -47630,7 +47652,7 @@ AnimType_32:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$07
         sta     w7e961b       ; circle shape 7 (ultima)
         lda     w7e896f
@@ -47658,7 +47680,7 @@ AnimType_08:
         jsl     SetColorMathHDMA_far
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         jsl     ClearBG3Tiles_far
         lda     w7e896f       ; 16x16 bg3 tiles
@@ -47801,7 +47823,7 @@ AnimType_20:
         lda     #$3c
         sta     f:hW12SEL
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47812,7 +47834,7 @@ AnimType_20:
 AnimType_2c:
 @f3d9:  jsr     _c2fa1b
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         jsr     InitCircle
         stz     w7e961b       ; circle shape 0 (circle)
         rts
@@ -47826,7 +47848,7 @@ magic_type2a:
 @f3e9:  jsr     _c2f9df
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$02
         sta     w7e961b       ; circle shape 2 (big blob)
         rts
@@ -47863,7 +47885,7 @@ AnimType_1a:
         jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         rts
 
@@ -47900,7 +47922,7 @@ AnimType_0c:
 @f46b:  jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         stz     w7e961b       ; circle shape 0 (circle)
         inc     w7e60ac       ; pause bg1 animation threads
         inc     w7e60ad       ; pause bg3 animation threads
@@ -48242,7 +48264,8 @@ magic_type28:
         lda     #$3c
         sta     f:hW12SEL     ; enable bg1 in window 2, bg2 in window 1
         lda     #$cc
-        sta     f:hW34SEL     ; enable bg3 in window 2
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
+                                    ; enable bg3 in window 2
 
 _c2f66d:
 magic_type28_main:
@@ -48476,7 +48499,7 @@ AnimType_03:
 @f7ef:  jsr     _c2fa33
         jsr     InitCircle
         lda     #$cc
-        sta     f:hW34SEL
+        jsl     Ot6W34_ext      ; ot6 #590: `sta f:hW34SEL`, a copy kept
         lda     #$01
         sta     w7e961b       ; circle shape 1 (bio blast)
         lda     #$02

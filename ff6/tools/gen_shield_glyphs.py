@@ -173,6 +173,39 @@ def encode(rows):
     return bytes(out)
 
 
+# #589: the white weakness icons over clouds (the airship's deck, the Air
+# Force's sky): each one's own drawing, with every clear pixel beside it made
+# palette 0's black.  The six types' are the battle font's icons, in
+# Ot6ClassGlyphTbl's order; then wind's (ot6_icons.asm's drawing) and the
+# any-weapon sparkle
+EDGED_FONT = (0xd9, 0xd8, 0xdc, 0xde, 0xdb, 0xda)
+WIND = ["........", ".33332..", "....13..", "3333321.", "....11..", ".33331..", "..1111..", "........"]
+SPARKLE = 0xdf
+# and Ice's and Water's signs beside a name in the party window, blue on its
+# blue: the same shapes in palette 3 (1, 2 = greys, 3 = blue) with a light rim
+SIGN_ICE = ["...2....", "..232...", ".23332..", "2333332.", ".233321.", "..2321..", "...21...", "....1..."]
+SIGN_WATER = ["..22....", ".2332.2.", "2322.232", "232.2232", ".2322321", ".2333321", "..22221.", "...1111."]
+
+
+def font_rows(code):
+    f = open(FONT, "rb").read()[code * 16:code * 16 + 16]
+    return ["".join(".123"[(f[2 * r] >> (7 - c) & 1) | (f[2 * r + 1] >> (7 - c) & 1) << 1] for c in range(8))
+            for r in range(8)]
+
+
+def edged(rows):
+    def lit(r, c):
+        return 0 <= r < 8 and 0 <= c < 8 and rows[r][c] in "23"
+    return ["".join("1" if rows[r][c] == "." and any(lit(r + a, c + b) for a in (-1, 0, 1) for b in (-1, 0, 1))
+                    else rows[r][c] for c in range(8)) for r in range(8)]
+
+
+def plate_tiles():
+    return [("type %d, edged" % i, edged(font_rows(c))) for i, c in enumerate(EDGED_FONT)] + [
+        ("wind, edged", edged(WIND)), ("any weapon, edged", edged(font_rows(SPARKLE))),
+        ("Ice's sign", SIGN_ICE), ("Water's sign", SIGN_WATER)]
+
+
 def tile(n):
     if n == 100:
         return encode(broken_rows())
@@ -201,6 +234,10 @@ def render():
         lines.append("; %s" % ("broken" if n == 100 else n))
         for k in (0, 8):
             lines.append("        .byte   " + ",".join("$%02x" % x for x in b[k:k + 8]))
+    lines += ["", "; #589: the weakness icons over clouds, and Ice's and Water's signs in a window", "Ot6PlateGlyphs:"]
+    for name, rows in plate_tiles():
+        b = encode(rows)
+        lines += ["; " + name] + ["        .byte   " + ",".join("$%02x" % x for x in b[k:k + 8]) for k in (0, 8)]
     return "\n".join(lines) + "\n"
 
 
@@ -215,7 +252,7 @@ def main():
         return 0
     with open(OUT, "w") as f:
         f.write(text)
-    print("wrote %s (100 tiles)" % os.path.relpath(OUT))
+    print("wrote %s (%d tiles)" % (os.path.relpath(OUT), 100 + len(plate_tiles())))
     return 0
 
 

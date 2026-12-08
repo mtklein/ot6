@@ -15,7 +15,9 @@
 -- (tools/state_write_waivers.txt): the formation word ($11E0) at
 -- LoadBattleProp is written to 52, five Rhobites (level 10, 135 HP each;
 -- Bombs, the six-monster formation of their level, explode and wipe the
--- party first, build/attempts/wt/v055-rc/fix/a2/try2).  Everything after is play: from figaro_cleared (TERRA,
+-- party first, build/attempts/wt/v055-rc/fix/a2/try2), and the battle is a front attack ($201F): in a pincer an all-enemy
+-- tool reaches one side, three of the five, so no hit has five targets (v0.58's replay rolled one and the party fell,
+-- build/attempts/wt/v058-rc/repairs/massnum_pincer.log).  Everything after is play: from figaro_cleared (TERRA,
 -- LOCKE, EDGAR in the desert) the party walks into a desert encounter,
 -- EDGAR opens his real Tools list and fires the first all-enemy damage tool
 -- he carries (AutoCrossbow, Bio Blaster or Flash) on each of his turns
@@ -101,7 +103,9 @@ local function drive()
   return { b = true }
 end
 
-H.run({ maxFrames = 60000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),
@@ -123,6 +127,10 @@ H.run({ maxFrames = 60000 }, {
         H.frame, H.readWord(0x11E0) & 0x7FFF, FORMATION))
       WRITE.word(0x11E0, FORMATION)
     end, emu.callbackType.exec, lb, lb)
+    local bt = H.sym("InitBattleType")
+    emu.addMemoryCallback(function()
+      if H.readByte(0x201F) ~= 0 then H.writeByte(0x201F, 0) end
+    end, emu.callbackType.exec, bt, bt)
   end),
   H.driveUntil(function() return H.battleLoadStarted() end, 20000, {
     H.call(function() H.setPad(P.pad()) end),
@@ -134,6 +142,7 @@ H.run({ maxFrames = 60000 }, {
     H.assertEq(staged, true, "the formation was staged at LoadBattleProp")
     local n = #H.formationSpecies()
     H.assertEq(n, 5, "five monsters stand (the staged formation)")
+    H.assertEq(H.readByte(0x201F), 0, "control: a front attack (staged)")
     for slot = 0, 3 do
       if H.readByte(0x3ED8 + slot * 2) == EDGAR then edgar = slot end
     end

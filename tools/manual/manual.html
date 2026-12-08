@@ -113,7 +113,7 @@
       <li>Copy the <span class="kw">.srm</span> next to the patched ROM and name it after the ROM:
         <span class="kw">OT6.srm</span> for the Android patcher, or <span class="kw">Final Fantasy III (USA).srm</span>
         when an emulator applies the patch.</li>
-      <li>Start the game, choose Continue, and load slot 3.</li>
+      <li>Start the game. On the screen with New Game at the top, choose the save at the bottom, then Yes.</li>
     </ol>
   </div>
 </section>
@@ -271,7 +271,7 @@
         <figcaption>Each advisor explains one rule, in plain words.</figcaption></figure>
     </div>
     <p>The advisors in Narshe's Beginner's House explain shields and weaknesses, Boost Points, stronger spells,
-    each character's skills, and how Espers work. A chest beside the right-hand room
+    each character's skills, and how Espers work. A chest in the right-hand room
     holds a practice fight.</p>
   </div>
 </section>
@@ -347,9 +347,8 @@
     <p>A skill has its own type: Pummel is Blunt whatever Sabin wears. A weapon with an element hits with its type
     and its element at once.</p>
     <h2>Elements</h2>
-    <p>Fire, Ice, Bolt (lightning), Wind, Pearl (holy), Poison, Earth and Water. A spell hits with its element, and
-    the Magic list shows each spell's element as an icon. A hit on an elemental weakness also does the extra
-    damage it does in FF6.</p>
+    <p>Fire, Ice, Bolt (lightning), Wind, Pearl (holy), Poison, Earth and Water. Spells have their
+    element's icon before the name, weapons after it. A hit on an elemental weakness also does FF6's extra damage.</p>
     <h2>Break!</h2>
     <figure class="fig-right"><img class="shot" src="img/break.png" alt="">
       <figcaption>Broken: the Whelk's head shows the broken shield, and a beam on it does double.</figcaption></figure>
@@ -586,7 +585,7 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_locke.png" alt=""><span class="name">Locke</span><span class="job"><del>Thief</del> &mdash; <i class="ahem">ahem!</i> &mdash; Treasure Hunter</span><span class="arms">Dagger</span></div>
       <figure class="fig-right"><img class="shot" src="img/locke.png" alt="">
-        <figcaption>Locke's TresHnt command opens his skills. He learns more as the story goes on.</figcaption></figure>
+        <figcaption>Skills, then TresHnt: Locke's skills and their MP costs. He learns more as the story goes on.</figcaption></figure>
       <p>Locke joins with Steal, Filch and Bestow. Without a boost, Steal has the odds it has in FF6. Each point
       improves them; with three points Locke always steals, and takes the rare item if the enemy has one.</p>
       <p>Filch gives Locke a point for the first shield only. Trickshot and Dismantle are Dagger hits; Mug hits
@@ -652,7 +651,7 @@
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_sabin.png" alt=""><span class="name">Sabin</span><span class="job">Monk</span><span class="arms">Dagger &middot; Blunt</span></div>
       <figure class="fig-right"><img class="shot" src="img/sabin.png" alt="">
-        <figcaption>Every Blitz with its element or type icon; the highlighted one's MP cost shows beside the list.</figcaption></figure>
+        <figcaption>Skills, then Blitz: each Blitz with its MP cost. An icon shows the element or type of those that have one.</figcaption></figure>
       <p>You pick a Blitz from a list. Unlike in FF6, there are no button codes to enter, and each Blitz costs MP.
       Sabin learns them by level, as in FF6.</p>
       <p>Fists and knuckles are Blunt, and so are Pummel, Suplex and Bum Rush whatever he wears. A claw makes his
@@ -719,7 +718,7 @@
       <div class="charhead"><img class="portrait" src="img/portrait_setzer.png" alt=""><span class="name">Setzer</span><span class="job">Gambler</span><span class="arms">Ranged</span></div>
       <figure class="fig-right" style="width:1.7in"><img class="shot" src="img/setzer.png" alt="">
         <figcaption>Slot opens a short list of Setzer's games.</figcaption></figure>
-      <p>Setzer's Slot command opens a short list. Coin Toss and Hired Help cost GP, not MP.</p>
+      <p>Setzer's Slot command opens a short list. Coin Toss and Hired Help cost GP, not MP; the price shows beside the list.</p>
       <p>Cards, dice, darts and Coin Toss are Ranged. Many machines, spirits and casters are weak to it, so Setzer is
       worth bringing where they gather.</p>
       <div class="clear"></div>
@@ -874,8 +873,8 @@
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_narshe.png" alt="">
       <figcaption>Narshe, the mining town in the snow.</figcaption></figure>
     <div class="area"><h3>Narshe</h3>
-      <p>Guards break to Ranged; Lobos to Spear, Dagger or Fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (Fire for Were-Rats, Poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, Fire or Pearl.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42 -->
+      <p>Guards break to Ranged; Lobos to Spear, Dagger or Fire; Vomammoths to Sword, Blunt or Fire. In the mines, Were-Rats and Repo Men break to Sword or Dagger (Fire for Were-Rats, Poison for Repo Men). A Vaporite has one shield and breaks to Dagger, Blunt, Fire or Pearl.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:2002, ff6/src/battle/ot6_hud.asm:2004, ff6/src/battle/ot6_hud.asm:3088, ff6/src/battle/ot6_hud.asm:3101, ff6/src/battle/ot6_hud.asm:2411; sub_battle_group.dat maps 42 and 50 (group 58); docs/design/break-coverage-wob.md:33-42; Vomammoth: ot6_hud.asm species $001b, monster_prop.dat species $01b, event battles 4 and 5 -->
       <p class="boss"><b>Whelk.</b> Hit the head, never the shell. The head has four shields and breaks to Ranged or Fire; the shell shows no shield line and answers with MegaVolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2006, ff6/src/battle/ot6_hud.asm:2008, ff6/src/battle/ot6_break.asm:216 (head + fire), ff6/src/battle/monster_prop.dat species $134; docs/design/bosses-wob.md:137-156 -->
       <p class="boss"><b>The Marshal</b>, the guard captain who corners Terra in the mines. Four shields; Spear, Dagger or Poison breaks him, and his Lobos (three shields) break to Spear, Dagger or Fire. The moogles' spears work too. Send in a healthy squad, Mog's if you can.</p>
@@ -884,6 +883,8 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:2050, ff6/src/battle/ot6_break.asm:226 (poison|fire add), ff6/src/battle/ot6_hud.asm:2097, ff6/src/battle/ot6_hud.asm:2101; docs/design/bosses-wob.md:650-676; the Ice 2 wind-up is from the doc only: UNVERIFIED in source -->
     </div>
     <div class="area"><h3>Figaro Castle and the South Figaro cave</h3>
+      <p>Fire breaks both enemies of the first plains: Leafers also take Sword, Dagger or Water (they absorb Ice), Dark Winds Dagger or Ranged. In the desert, Sand Rays and Areneids take Dagger, Ice, Poison or Water. The two M-TekArmors that chase you from the castle have three shields and take Dagger, Ranged, Bolt or Poison: Edgar's AutoCrossbow hits both.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $0017, $0028, $005c, $005d, $0042; monster_prop.dat the same species; ff6/src/battle/ot6_break.asm Ot6ElemAddTbl (poison: $0042, $005c, $005d); world_battle_group.dat groups 0-2; event battle 65 (formation $1b2, two M-TekArmors) -->
       <p>In the cave, Bleary, Crawly and Hornet are all weak to Fire, so Terra's Fire breaks any of them; Bleary also takes Dagger, Crawly Sword or Blunt, Hornet (one shield) Dagger or Ranged. On the plains, Rhinotaurs (Ranged, Blunt), Rhodoxes (Sword, Dagger) and Grease Monks (Dagger, Blunt) all take Poison.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2439, ff6/src/battle/ot6_hud.asm:2441, ff6/src/battle/ot6_hud.asm:2443, sub_battle_group.dat map 72 (group 59); ff6/src/battle/ot6_hud.asm:2426, ff6/src/battle/ot6_hud.asm:2430, ff6/src/battle/ot6_hud.asm:2433, world_battle_group.dat groups 3 and 5; ff6/src/battle/ot6_break.asm:238-240 -->
     </div>
@@ -1003,13 +1004,15 @@
   <div class="body">
     <h1>The World of Ruin</h1>
     <div class="sub">The main places, in a likely order</div>
-    <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_tomb.png" alt="">
-      <figcaption>Inside Darill's Tomb.</figcaption></figure>
     <div class="area"><h3>Solitary Island</h3>
       <p>Peepers and EarthGuards have one shield and break to Sword; Peepers also to Ice or Water, EarthGuards to Water. A Black Drgn has four shields and breaks to Sword, Fire or Pearl.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2581, ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2589; world_battle_group.dat groups 29 and 30; docs/design/wor-coverage.md:105-107 -->
     </div>
     <div class="area"><h3>Albrook, Tzen and Mobliz</h3>
+      <p>On the first plains, where Celes walks alone, Sword breaks all but Chitonids (Blunt or Bolt). Ice also breaks Mesosaurs, Ospreys and Gigan Toads; Fire breaks a Gilomantis, which counterattacks when you Fight it. A Lunaris breaks only to weapons.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3258, ff6/src/battle/ot6_hud.asm:3261, ff6/src/battle/ot6_hud.asm:3266, ff6/src/battle/ot6_hud.asm:3271, ff6/src/battle/ot6_hud.asm:3273, ff6/src/battle/ot6_hud.asm:3276; monster_prop.dat species $21, $31, $7c, $98, $ca, $e6; ai_script.asm AIScript::_49 (if_cmd FIGHT); world_battle_group.dat groups 31-35 -->
+      <p>In Tzen's collapsing house, every enemy has two shields and breaks to Sword: HermitCrabs also to Ranged or Water, Pm Stalkers to Ranged, Fire or Pearl (they absorb Poison), Scorpions to Spear.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3285, ff6/src/battle/ot6_hud.asm:3289, ff6/src/battle/ot6_hud.asm:3281; monster_prop.dat species $2c, $c0, $e1 (the Pm Stalker absorbs poison); docs/design/wor-coverage.md:357, 985 -->
       <p>Tzen's desert has the EarthGuards, Peepers and Black Drgns of the island. On Mobliz's plain, Buffalax take Blunt; Delta Bugs Spear or Blunt; Bloompires Sword or Fire; Lizards Sword, Spear or Ice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2585, ff6/src/battle/ot6_hud.asm:2650, ff6/src/battle/ot6_hud.asm:2657, ff6/src/battle/ot6_hud.asm:2642, ff6/src/battle/ot6_hud.asm:2654; world_battle_group.dat groups 36-39; docs/design/wor-coverage.md:105-142. Albrook's own pool is UNVERIFIED (not identified) -->
       <p class="boss"><b>Phunbaba</b>, the beast that attacks Mobliz, the village Terra protects. The first time you meet him he has no shields and cannot be broken. Weak to Poison; absorbs Bolt, so Bolt only heals him. Ranged and Blunt break him; the last meeting also takes Sword.</p>
@@ -1027,17 +1030,20 @@
       <p class="boss"><b>Storm Drgn</b> (Storm Dragon), one of the eight dragons (optional). Ten shields, two more each time it recovers from a break, up to fourteen; Sword, Dagger, Curved and Bolt break it. It absorbs Wind, so skip Air Blade and Quadra Slice.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2859, ff6/src/battle/monster_prop.dat species $14b (weak bolt, absorbs wind) -->
     </div>
+  </div>
+</section>
+<section class="page">
+  <div class="runhead"><span>The journey &middot; World of Ruin</span><span class="mark">Tips</span></div>
+  <div class="body">
+    <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_tomb.png" alt="">
+      <figcaption>Inside Darill's Tomb.</figcaption></figure>
     <div class="area"><h3>Kohlingen and Darill's Tomb</h3>
       <p>Kohlingen has no fights. In the tomb, Orogs, Power Demons and Osteosaurs break to Ranged, Blunt, Fire or Pearl (Orogs and Power Demons also Sword); Exorays to Sword or Ranged; Mad Oscars to Sword or Fire.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2751, ff6/src/battle/ot6_hud.asm:2761, ff6/src/battle/ot6_hud.asm:2756, ff6/src/battle/ot6_hud.asm:2769, ff6/src/battle/ot6_hud.asm:2765; sub_battle_group.dat maps 298-300; docs/design/wor-coverage.md:225, 289-290 -->
       <p class="boss"><b>Dullahan</b>, guarding the tomb's last room. Ten shields; Dagger, Ranged, Blunt and Fire break it, and it absorbs Ice. Setzer's cards and dice are Ranged.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2774, ff6/src/battle/monster_prop.dat species $11c (weak fire, absorbs ice); ff6/src/battle/ot6_hud.asm:2760-2780 comment -->
     </div>
-  </div>
-</section>
-<section class="page">
-  <div class="runhead"><span>The journey &middot; World of Ruin</span><span class="mark">Tips</span></div>
-  <div class="body">
+    <div class="clear"></div>
     <figure class="fig-right" style="width:1.75in"><img class="shot" src="img/area_owzer.png" alt="">
       <figcaption>Owzer's House, by night.</figcaption></figure>
     <div class="area"><h3>Owzer's House, Jidoor</h3>
@@ -1079,11 +1085,15 @@
       <p class="boss"><b>Ice Dragon</b>, one of the eight dragons, on the cliffs (optional). Six shields; Spear, Ranged and Fire break it, and Ice heals it. Mog's spear works.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2925, ff6/src/battle/monster_prop.dat species $149 -->
     </div>
+    <div class="area"><h3>The Opera House</h3>
+      <p class="boss"><b>Dirt Drgn</b> (Dirt Dragon), one of the eight dragons, on the stage (optional). Six shields; Dagger, Blunt, Wind and Water break it. Float keeps you clear of its earthquakes. When it gets mad it pulls you down, and Quake follows on its next turn.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $014c; ff6/src/battle/monster_prop.dat species $14C (weak wind|water); ff6/src/battle/ai_script.asm AIScript::_332 -->
+    </div>
     <div class="area"><h3>The Fanatics' Tower</h3>
       <p>Only magic works inside. Fire and Pearl break L.10 and L.50 Magic; Poison breaks L.30 and L.80; Bolt L.40; Fire L.60. L.20 and L.70 Magic carry Reflect, but Quake still reaches them, and both break to Earth. L.90 Magic has no shields and takes full damage. The Magic Urn heals you and leaves.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:2982-3004 (Ot6ShieldTbl, the tower rows); ff6/src/battle/ot6_break.asm:206-211 (L.20 and L.70 + earth); docs/design/route-wor-thamasa.md:221-238 (section 4.2) -->
-      <p class="boss"><b>MagiMaster</b>, the boss at the top of the tower. Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; docs/design/route-wor-thamasa.md:236 -->
+      <p class="boss"><b>MagiMaster</b>, the boss at the top of the tower. Eight shields. His one weakness changes as his wall changes; read it, or use the Break spell, which needs no weakness. He falls when his MP runs out, and Ramuh's Rasp can take it.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; ff6/src/battle/battle_main.asm MAGIMASTER_MP_OT6; docs/design/route-wor-thamasa.md:236 -->
       <p class="boss"><b>White Drgn</b>, one of the eight dragons, in the tower's treasure room (optional). Six shields and no weakness at all: only the Break spell removes its shields.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3005-3007; docs/design/route-wor-thamasa.md:235 -->
     </div>
@@ -1107,8 +1117,8 @@
     <div class="area"><h3>Ancient Castle</h3>
       <p>Curved swords break every enemy: Goblin, Figaliz, Enuo, Boxed Set and Lethal Wpn. Pearl hits Goblins, Enuo and Boxed Sets.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3273-3282, sub_battle_group.dat maps 401, 406, 407; ff6/src/battle/ot6_hud.asm:3268-3272 comment (reflect and high magic defense: a source comment, not re-measured: UNVERIFIED) -->
-      <p class="boss"><b>Blue Drgn</b>, one of the eight dragons (optional). Six shields; Spear, Curved and Bolt break it, and it absorbs Water.</p>
-      <!-- src: ff6/src/battle/ot6_hud.asm:3285, ff6/src/battle/monster_prop.dat species $152 (weak bolt, absorbs water) -->
+      <p class="boss"><b>Blue Drgn</b>, one of the eight dragons (optional). Six shields; Spear, Curved and Bolt break it, and it absorbs Water. Haste a friend and it will try to trade its own Slow for that Haste. It says so first: break it then.</p>
+      <!-- src: ff6/src/battle/ot6_hud.asm species $0152, ff6/src/battle/monster_prop.dat species $152 (weak bolt, absorbs water); ff6/src/battle/ai_script.asm AIScript::_338 -->
     </div>
     <div class="area"><h3>Kefka's Tower</h3>
       <p>Machines (Dueller, Fortis, Junk, IronHitman, Innoc, Scullion, Prometheus, Sky Base) break to Spear or Ranged and to Bolt or Water. Ghosts and casters (Dark Force, Didalos, Madam, Hemophyte, Vectagoyle) break to Ranged; only Dark Force and Didalos also break to Pearl.</p>
@@ -1117,11 +1127,11 @@
       <!-- src: ff6/src/battle/ot6_hud.asm:3443, ff6/src/battle/ot6_hud.asm:3447, ff6/src/battle/ot6_hud.asm:3450, ff6/src/battle/monster_prop.dat species $127, $128, $129 -->
       <p class="boss"><b>Guardian</b>, the machine that barred the way in Vector. Ten shields; Spear, Ranged, Bolt and Water break it.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3438, ff6/src/battle/monster_prop.dat species $112 (weak bolt|water) -->
-      <p class="boss"><b>Inferno</b> and its two arms, Striker and Rough. Inferno: six shields; Spear, Ranged, Bolt; absorbs Fire. Striker: Dagger, Curved, Fire; absorbs Ice. Rough: Curved, Blunt, Ice; absorbs Bolt.</p>
+      <p class="boss"><b>Inferno</b> and its two arms, Striker and Rough. Breaking or felling an arm takes two shields off Inferno too. Inferno: six shields; Spear, Ranged, Bolt; absorbs Fire. Striker: Dagger, Curved, Fire; absorbs Ice. Rough: Curved, Blunt, Ice; absorbs Bolt.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3428, ff6/src/battle/ot6_hud.asm:3432, ff6/src/battle/ot6_hud.asm:3435, ff6/src/battle/monster_prop.dat species $10c, $142, $141 -->
       <p class="boss"><b>Atma</b>, a guardian on one of the tower's three paths. Ten shields; Spear or Curved breaks it. It absorbs Wind, Pearl, Poison, Earth and Water.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3454, ff6/src/battle/monster_prop.dat species $17d (absorb byte) -->
-      <p class="boss"><b>Gold Drgn and Skull Drgn</b> (the Gold and Skull Dragons), the last two of the eight dragons. Six shields each. Gold: Spear, Curved, Water; absorbs Bolt. Skull: Ranged, Blunt, Fire, Pearl; absorbs Poison.</p>
+      <p class="boss"><b>Gold Drgn and Skull Drgn</b> (the Gold and Skull Dragons), the last two of the eight dragons. Six shields each. Gold: Spear, Curved, Water; absorbs Bolt. Skull: Ranged, Blunt, Fire, Pearl; absorbs Poison. It lives on its MP, so Rasp can fell it too.</p>
       <!-- src: ff6/src/battle/ot6_hud.asm:3458, ff6/src/battle/ot6_hud.asm:3462, ff6/src/battle/monster_prop.dat species $150, $151 -->
     </div>
   </div>

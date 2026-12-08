@@ -9,7 +9,7 @@
 -- theirs), then on the same save TERRA's stone swapped through the real
 -- Skills > Espers walk (H.equipEsper) for another the party owns, and
 -- wor_gogo (TERRA, STRAGO with his Analyze, RELM, and GOGO, whose page is the
--- union of the others').  Nothing is written.
+-- union of the others').  Nothing is written but each party's whole start (#569).
 --
 -- Per character with a Magic page:
 --   * the page's list ($7e9d89, the array its draw, its A and its MP line
@@ -132,7 +132,8 @@ end
 local function nameOf(id)
   local out = {}
   for k = 0, 6 do out[#out + 1] = H.readRomByte(MAGICNAME + 7 * id + k) end
-  return out
+  H.elem.name(out, H.elem.attack(id), "dot", "icon")     -- #591: the element in the dot's place
+  return { table.unpack(out, 1, 7) }
 end
 local BLANK = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }
 
@@ -241,7 +242,9 @@ local function terraRow()
   error("TERRA is not in the active party", 0)
 end
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.waitFrames(20),
   H.loadState("build/states/fc_landing.mss.lua"),
   H.waitFrames(30),

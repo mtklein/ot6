@@ -95,7 +95,9 @@ local function crossing(tag, before, after, mask, turns)
 end
 local function atmaUp() return (H.readByte(0x1EEB) >> 7) & 1 == 1 end      -- $035F: AtmaWeapon stands at (60,15)
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(20),

@@ -95,6 +95,7 @@
 .proc Ot6MsgShown_ext
         .a8
         jsr     Ot6WeakShown
+        jsr     Ot6ArmMsg       ; #561: Inferno's shields, with its arm's line
         lda     #^AttackMsg
         sta     f:$7e88d9
         rtl

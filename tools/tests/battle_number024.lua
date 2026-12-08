@@ -64,7 +64,8 @@ end
 
 -- The cap: three cases of about 21,000 frames (wt/v052-tg-wob2's run) and the held tries, about 11,000 frames an
 -- announce, a third of them castable: 300,000 covers sixteen.
-H.run({ maxFrames = 300000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 300000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

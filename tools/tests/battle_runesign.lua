@@ -36,7 +36,9 @@
 --     the element's colour: the party window's two bands and the third the
 --     Def. and Row windows show (+$200 words), where the engine's colouring
 --     of the names left it white (LOCKE's Def. window stands open with a
---     sign up on every turn after the first arm).
+--     sign up on every turn after the first arm).  She takes her blade row only once that window has opened four times with
+--     a sign up: on the mutant the white stands for a few frames, at eight openings of ten, and one opening was no test
+--     (build/attempts/wt/v058-rc/replay1-stopped.log, runesign_signwhite).
 -- Then CELES takes her list's first blade row (her own Ice: TunnelArmr
 -- casts no Ice, so it is a second element whatever the absorb's was), which
 -- arms the blade as her action runs, and swings it at TunnelArmr.
@@ -47,13 +49,37 @@
 -- timing) red at RULE early; mutant bladesign (no sign as the swing is drawn)
 -- at RULE blade: the sign comes with the hit's numeral; mutant signwhite (the
 -- names coloured, the signs not put back) at RULE colour.
+--   RULE rim (#589): Ice's and Water's signs are blue on the window's blue, so
+--     no blue pixel of either touches the window (her Ice row shows Ice's;
+--     Water's tile is read too).  Mutant signblue (the list's Ice icon) red.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, CHID = 0x7BCA, 0x62CA, 0x3ED8
 local CELES = 0x06
 local RUNE = 0xED8F                 -- OT6_RUNE, by entity offset
 local NAMES = { [1] = "fire", [2] = "ice", [4] = "bolt", [8] = "poison", [16] = "wind", [32] = "pearl",
   [64] = "earth", [128] = "water" }
-local PAL, GLY = H.sym("Ot6ElemPalTbl") & 0x3FFFFF, H.sym("Ot6ElemGlyphTbl") & 0x3FFFFF
+local PAL, GLY = H.sym("Ot6ElemPalTbl") & 0x3FFFFF, H.sym("Ot6SignGlyphTbl") & 0x3FFFFF
+-- #589: a sign's blue pixels with the window beside them (colour 3 next to a
+-- clear pixel), as VRAM has the tile
+local function bareBlue(cell)
+  local v, n = {}, 0
+  for r = 0, 7 do
+    local w = emu.readWord((0x5800 + cell * 8 + r) * 2, emu.memType.snesVideoRam)
+    v[r] = {}
+    for x = 0, 7 do v[r][x] = ((w >> (7 - x)) & 1) | ((w >> (15 - x)) & 1) << 1 end
+  end
+  for r = 0, 7 do
+    for x = 0, 7 do
+      if v[r][x] == 3 then
+        for _, d in ipairs({ { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } }) do
+          local q = v[r + d[1]] and v[r + d[1]][x + d[2]]
+          if q == nil or q == 0 then n = n + 1; break end
+        end
+      end
+    end
+  end
+  return n
+end
 
 local function seat()
   for s = 0, 3 do if H.readByte(CHID + 2 * s) == CELES then return s end end
@@ -197,6 +223,11 @@ local function have()
   end
   return false
 end
+-- the Def. window sent with a sign followed before
+local defSent = 0
+emu.addMemoryCallback(function() if have() then defSent = defSent + 1 end end, emu.callbackType.exec, H.sym("Ot6PipDef_ext"),
+  H.sym("Ot6PipDef_ext"))
+local function ready() return have() and defSent >= 4 end
 -- the blade row's arm followed to its sign
 local function haveBlade()
   for _, a in ipairs(arms) do
@@ -232,7 +263,7 @@ local function celesPress(a)
     for i = 0, 7 do
       local id = H.readByte(0x4005 + i * 3)
       if id == ROW_RUNIC then runic = runic or i end
-      if have() and not want and id > ROW_RUNIC and id < ROW_RUNIC + 9
+      if ready() and not want and id > ROW_RUNIC and id < ROW_RUNIC + 9
           and H.readByte(0x4006 + i * 3) <= mp then
         want = i
       end
@@ -241,7 +272,7 @@ local function celesPress(a)
     H.assertEq(want ~= nil, true, "CELES's list holds Runic ($D0)")
     local step = H.kitStep(a, want)
     if step then return { step } end
-    if have() and want ~= runic then
+    if ready() and want ~= runic then
       bladeTurns = bladeTurns + 1
       bladePicked = 1 << (H.readByte(0x4005 + want * 3) - ROW_RUNIC - 1)
       H.log(string.format("[runesign] f%d CELES takes her list's row %d ($%02X)", H.frame, want,
@@ -310,6 +341,7 @@ H.run({ maxFrames = 60000 }, {
       defSeen, badColour))
     H.assertEq(badColour, 0, "RULE colour: a sign is always in its element's colour")
     H.assertEq(defSeen > 0, true, "control: the Def. window's band held a sign")
+    H.assertEq(defSent >= 4, true, "control: the Def. window opened four times or more with a sign up")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
     H.log(string.format("[runesign] CELES took a blade row on %d turn(s) (bound %d)", bladeTurns, BLADE_TURNS))
     H.assertEq(haveBlade(), true, "control: a blade row's arm was followed to its sign")
@@ -317,6 +349,11 @@ H.run({ maxFrames = 60000 }, {
     for _, a in ipairs(arms) do els[lowBit(a.rune)] = true end
     local n = 0
     for _ in pairs(els) do n = n + 1 end
+    for _, e in ipairs({ 1, 7 }) do
+      local c = H.readRomByte(GLY + e)
+      H.log(string.format("[runesign] the %s sign's cell $%02X: %d blue pixels against the window", NAMES[1 << e], c, bareBlue(c)))
+      H.assertEq(bareBlue(c), 0, "RULE rim: the " .. NAMES[1 << e] .. " sign is blue only inside its rim")
+    end
     H.assertEq(n >= 2, true, "control: two elements' signs followed (the absorb's and the blade's)")
   end),
 })

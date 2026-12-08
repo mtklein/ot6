@@ -1,0 +1,146 @@
+-- @suite savestate=kolts_cave
+-- battle_fled.lua -- an enemy's shield line goes with its body, however it leaves.
+--
+-- An enemy that runs away is hidden by its own animation (AnimCmd_e1 clears its bit
+-- of w7e61ab) some twenty frames before the battle drops it from the "shown" mask,
+-- $201e, which is what the lines went by.  v0.57 hid every line for the length of an
+-- animation; with the lines up (#590) a Doberman's stood on the bare ground after it
+-- had gone.  The sprites are drawn by both masks, and so is a line now.  The screen
+-- check (M.hudScreenCheck) took $201e for the body too, and never saw it.
+--
+-- Three enemies of the cave.  The fight is kept as one of them acts, and as TERRA
+-- does, and each way out is played from there (DECLARED, tools/state_write_waivers.txt:
+-- the command and the attack, $B5/$B6, as battle_fontrestore's; the party's HP held;
+-- and the enemies' immunities off and the hit made sure, for the spells):
+--   Escape, the enemy's own; Sneeze, on one enemy; X-Zone, on one; and a Fire that
+--   kills (its HP at 1), for which nothing changes.
+-- Read in the pixels of every frame, from the command to the end of its script:
+--   RULE line:  no line's lead stands where a body was, past M.HUD_FOLLOW frames after
+--     the frame it was last drawn (both masks);
+--   RULE check: the screen check is clean, and it saw the body go;
+--   RULE rest:  the other enemies' lines are back within 30 frames.
+-- Controls: the body went; its line was up while it stood.
+-- Mutant fledline (configure.py: $201e alone) red at RULE line on the Escape.
+local H = dofile("tools/tests/lib/ot6.lua")
+local CASES = {
+  { name = "Escape", side = "enemy", id = 0xC2 },
+  { name = "Sneeze", side = "party", id = 0xCB, sure = true },
+  { name = "X-Zone", side = "party", id = 0x12, sure = true },
+  { name = "a kill", side = "party", id = 0x00, kill = true },
+}
+local hold, want, blobs, C = false, nil, {}, nil
+emu.addEventCallback(function()
+  if C then H.requestRender() end
+  if not hold or not H.battleActive() then return end
+  for s = 0, 3 do if H.readWord(0x3BF4 + 2 * s) > 0 then H.writeWord(0x3BF4 + 2 * s, 999); H.writeWord(0x3C08 + 2 * s, 500) end end
+end, emu.eventType.startFrame)
+local ec = H.sym("ExecCmd@battle_code")
+emu.addMemoryCallback(function()
+  if not want or blobs[want] then return end
+  local x, c = emu.getState()["cpu.x"] & 0xFF, H.readByte(0xB5)
+  if want == "enemy" and x >= 8 and x < 20 and c == 0 or want == "party" and x < 8 and c == 2 then blobs[want] = emu.createSavestate() end
+end, emu.callbackType.exec, ec, ec)
+-- (DECLARED: the spells of the cases marked sure cannot miss, the record's own bits for that: X-Zone's stamina roll off
+-- ($11A4 bit 4) and "can't dodge" on (bit 5).  On v0.58's replay it missed: build/attempts/wt/v058-rc/repairs/fled_red.log)
+local ch = H.sym("CheckHit")
+emu.addMemoryCallback(function()
+  if C and C.live and C.sure then H.writeByte(0x11A4, H.readByte(0x11A4) & 0xEF | 0x20) end
+end, emu.callbackType.exec, ch, ch)
+local function drawn() return H.readByte(0x201E) & H.readByte(0x61AB) end
+
+emu.addEventCallback(function()
+  if not C or not C.live then return end
+  C.n = C.n + 1
+  if H.readByte(0x57BF) ~= 0 then C.busy = true; C.idle = 0 elseif C.busy then C.idle = (C.idle or 0) + 1 end
+  if (C.idle or 0) > 60 or C.n > 1500 then C.over = true end
+  local mask = H.battleActive() and drawn() or 0
+  if not C.mask then
+    C.mask = mask
+    C.at = {}
+  end
+  if not H.frameDrawn() or not H.battleActive() then return end
+  local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
+  for k = 0, 5 do
+    if C.mask >> k & 1 == 1 then
+      local here = mask >> k & 1 == 1
+      if not here and not C.gone then C.gone, C.goneF = k, C.n end
+      -- the line's lead at the place it last had, light on dark (an effect tints it)
+      local a = H.hudAt(k)
+      if a ~= 0 then C.at[k] = { ((a - 1) & 31) * 8, (((a - 0x5400) >> 5) & 31) * 8 + 6, H.readWord(H.HUD_LEADS + 2 * k) } end
+      local p, n, on = C.at[k], 0, 0
+      if p then
+        for _, q in ipairs(H.hudTemplate(p[3])) do
+          local px = buf[(p[2] + q[2]) * w + p[1] + q[1] + 1] or 0
+          local want2 = q[3]
+          n = n + 1
+          if (px >> 16 & 255) >= (want2 >> 16 & 255) - 8 and (px >> 8 & 255) >= (want2 >> 8 & 255) - 8 and (px & 255) >= (want2 & 255) - 8
+              and ((want2 >> 8 & 255) > 80 or (px >> 8 & 255) < 170) then on = on + 1 end
+        end
+      end
+      local up = n > 0 and on == n
+      if k == C.gone then
+        if up and C.n > C.goneF + H.HUD_FOLLOW then C.left = C.left + 1; C.leftF = C.leftF or C.n - C.goneF end
+      elseif here then
+        if not C.gone and up then C.was[k] = true end
+        if C.gone and C.was[k] then
+          C.out[k] = up and 0 or (C.out[k] or 0) + 1
+          C.worst = math.max(C.worst, C.out[k])
+        end
+      end
+    end
+  end
+  if C.gone and C.n == C.goneF + 12 then H.screenshot("fled_" .. C.name:gsub("%W", "")) end
+end, emu.eventType.endFrame)
+
+local function keep(side, plan)
+  return H.seqStep({
+    H.call(function() want = side end),
+    H.lazy(function()
+      local function kept() return blobs[side] ~= nil end
+      return H.kitBattle(plan, { idle = "defend", care = false, maxFrames = 20000, untilPlanDone = true, planDone = kept, giveUp = kept })
+    end),
+  })
+end
+local steps = { H.call(H.renderAlways), H.waitFrames(20), H.loadState("build/states/kolts_cave.mss.lua"), H.waitFrames(10),
+  H.call(function() H.hudScreenWatch() end), H.paceToEncounter("fled", 0),
+  H.waitUntil(function() return H.battleActive() and H.fieldHudPresent() end, 3000, "the cave's enemies", 5),
+  H.call(function() hold = true end), keep("enemy", {}), keep("party", { { who = 0x00, cmd = 0x02, spell = 0x00, boost = 0 } }) }
+local function add(s) steps[#steps + 1] = s end
+for _, c in ipairs(CASES) do
+  local bad0
+  add(H.call(function()
+    H.setPad({})
+    for k, v in pairs({ n = 0, left = 0, worst = 0 }) do c[k] = v end
+    c.was, c.out, c.at = {}, {}, {}
+    C, bad0 = c, H.hudScreen.bad
+    local ref, done = nil, false
+    local req = H.requestLoadState(blobs[c.side])
+    ref = emu.addMemoryCallback(function()
+      if done or not req.done then return end
+      done = true
+      H.writeByte(0xB5, 0x02); H.writeByte(0xB6, c.id)
+      for m = 0, 5 do
+        if c.sure then
+          H.writeWord(0x331C + 8 + 2 * m, 0xFFFF)           -- no status is blocked
+          H.writeByte(0x3AA1 + 8 + 2 * m, H.readByte(0x3AA1 + 8 + 2 * m) & 0xFB)      -- nor instant death
+        end
+        if c.kill and H.readWord(0x3BFC + 2 * m) > 0 then H.writeWord(0x3BFC + 2 * m, 1) end
+      end
+      c.live = true
+      emu.removeMemoryCallback(ref, emu.callbackType.exec, 0, 0xFFFFFF)
+    end, emu.callbackType.exec, 0, 0xFFFFFF)
+  end))
+  add(H.waitUntil(function() return c.over end, 2000, c.name .. ": played", 1))
+  add(H.call(function()
+    C = nil
+    H.log(string.format("[fled] %s: enemy %s's body went at frame %s of %d; its line stood after it on %d frames%s; another's was out %d at most; "
+      .. "the screen check: %d", c.name, tostring(c.gone), tostring(c.goneF), c.n, c.left, c.leftF and " (from " .. c.leftF .. " after)" or "", c.worst,
+      H.hudScreen.bad - bad0))
+    H.assertEq(c.gone ~= nil, true, "control: " .. c.name .. ": a body went")
+    H.assertEq(c.left, 0, "RULE line: " .. c.name .. ": no line is left where the body was")
+    H.assertEq(H.hudScreen.bad - bad0, 0, "RULE check: " .. c.name .. ": the screen check is clean")
+    H.assertEq(c.worst <= 30, true, string.format("RULE rest: %s: the others' lines are back within 30 frames (%d)", c.name, c.worst))
+  end))
+end
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, steps)

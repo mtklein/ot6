@@ -158,7 +158,8 @@ local function assertGeometry(what)
     end
   end
   for y = 1, 15, 2 do
-    for _, x in ipairs({ 0, 1, 2, 13, 15, 30, 31 }) do
+    -- (column 13, after the name's field, is a full name's icon's: assertIconRun and assertLockedRow hold it)
+    for _, x in ipairs({ 0, 1, 2, 15, 30, 31 }) do
       H.assertEq(cell(x, y), 0, string.format(
         "%s: {%d,%d} must stay blank -- %s", what, x, y,
         (x <= 2) and "the cursor sprite's gutter"
@@ -201,14 +202,32 @@ local function assertCursorGutter(n, what)
 end
 
 -- ---- one row ----
+-- the name's ten cells and the one after them, with the icon right after the last letter (#591)
+local function iconRun(id, want)
+  local t = nameBytes(id)
+  t[11] = PAD
+  local at = 11
+  while t[at - 1] == PAD do at = at - 1 end
+  if want ~= PAD then t[at] = want end
+  return t, at
+end
+local function assertIconRun(i, id, want, y)
+  local t, at = iconRun(id, want)
+  for k = 1, 11 do
+    local got = cell(NAME_COL + k - 1, y)
+    if k == 11 and got == 0 then got = PAD end      -- (the cell after the field, never drawn)
+    H.assertEq(got, t[k], string.format("blitz %d (%s) and its probe icon -- the element its data gives it, else "
+      .. "its break class -- in the cell right after the last letter {%d,%d}: cell {%d,%d}", i, nameText(id),
+      NAME_COL + at - 1, y, NAME_COL + k - 1, y))
+  end
+  local gap = cell(ICON_COL, y)
+  H.assertEq(gap == 0 or gap == PAD, true, string.format("blitz %d: the column before the price is blank", i))
+end
+
 local function assertLearnedRow(i)
   local id, y = BLITZ_ATK0 + i, blitzRow(i)
-  assertRun(NAME_COL, y, nameBytes(id), string.format("blitz %d name %s", i, nameText(id)))
   local want = iconGlyph(id)
-  H.assertEq(cell(ICON_COL, y), want, string.format(
-    "blitz %d (%s) draws the probe icon its own data gives it -- MagicProp's "
-    .. "element byte first, Ot6SkillClassTbl's break class second -- at {%d,%d}",
-    i, nameText(id), ICON_COL, y))
+  assertIconRun(i, id, want, y)
   -- and the cell it named is one the field font has art in.
   if want ~= PAD then
     H.assertEq(fontCellHasArt(want), true, string.format(
@@ -239,6 +258,7 @@ local function assertLockedRow(i)
     "the locked marker must be exactly a name field wide, or learning a Blitz "
     .. "leaves the tail of the marker on screen")
   assertRun(NAME_COL, y, LOCKED, string.format("blitz %d '- LOCKED -'", i))
+  H.assertEq(cell(NAME_COL + NAME_SIZE, y), 0, string.format("blitz %d is not learned: no icon behind the marker", i))
   H.assertEq(cell(ICON_COL, y), PAD, string.format(
     "blitz %d is not learned, so it advertises no probe at {%d,%d}", i, ICON_COL, y))
   for x = COST_COL, COST_COL + 4 do

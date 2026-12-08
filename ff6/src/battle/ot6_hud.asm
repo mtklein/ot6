@@ -118,8 +118,9 @@
 ; vblank. shadow at OT6_SHADOW, 6 lines x 14 bytes:
 ;   +0  vram word address of the line's first cell (0 = line disabled)
 ;   +2  five tilemap words (glyph | attr << 8)
-; monsters: [shield emblem][shield count][up to 4 weakness slots:
-; elements, then weapon classes, revealed icon or '?' on both axes]
+; monsters: [shield emblem][shield count][a cell a weakness, in the one order
+; (Ot6WeakOrderTbl): its icon once revealed, or '?'].  the shadow holds the
+; first four; a line with more is whole in OT6_WIDECELLS too (#572).
 ; (#397: the emblem is the line's lead cell, OT6_HUDLEAD, written at the
 ; anchor minus one; a broken monster shows the broken shield there and an
 ; empty count cell). entities animate and drift, so each line remembers
@@ -181,6 +182,7 @@
         lda     #$7e
         pha
         plb
+        jsr     Ot6NoFoeSet
         jsr     Ot6ShowFlush
         jsr     Ot6PipPending   ; and a deferred point shows (#540)
         plb
@@ -287,9 +289,31 @@
 :       lda     OT6_FUSEPOLL    ; or a body with a fuse stands in this battle
         and     #$80            ;   (#561).  a live Slow or Stop: below
         tsb     OT6_LK_MARKS
-        lda     a:$201e
+        inc     OT6_LK_TURN
+        lda     a:$201e         ; the bodies on the screen: both masks, as the
+@bodies:                        ;   sprites' drawers have it (mutant_rom.py's
+        and     a:$61ab         ;   seam: the and)
         sta     OT6_LK_SHOWN
-        ldy     #$0000          ; monster slot offset
+        ; #589: a battle over clouds (the airship's deck, the sky the Air
+        ; Force is met in) draws the white icons edged in black
+        lda     $ecb8           ; w7eecb8, the battle background
+        cmp     OT6_LK_BG
+        beq     @sky
+        sta     OT6_LK_BG
+        ldx     #$0003
+:       cmp     f:Ot6CloudBgTbl,x
+        beq     :+
+        dex
+        bpl     :-
+        lda     #$00            ; (a background's number is never 0 in the
+        bra     :++             ;   table: 0 is "no clouds")
+:       lda     #$01
+:
+@clouds:                        ; (mutant_rom.py's seam: +0 the store)
+        sta     OT6_CLOUDS
+        lda     #$ff            ; every line is drawn again (no mask is $ff)
+        sta     OT6_LK_PAINT
+@sky:   ldy     #$0000          ; monster slot offset
         bra     @slot
 
         ; a line is drawn for a monster that is present ($3aa8) and shown.
@@ -300,7 +324,10 @@
         ; and DoMonsterEntryExit SETS a monster's bit as its entry completes,
         ; :45554) holds 0 for the whole fade-in window.  gating the hud on
         ; the same mask the sprites use keeps it from painting an entering
-        ; monster's shield/'?' cells before the sprite exists.  a dead
+        ; monster's shield/'?' cells before the sprite exists.  the drawers
+        ; test w7e61ab with it, which an animation clears when it takes its
+        ; body off the screen: an Escape does some twenty frames before $201e
+        ; goes, and its line stood on the bare ground that long.  a dead
         ; monster also clears its $201e bit, but the gauge's dead bit already
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
@@ -315,12 +342,53 @@
         lda     #$0000
         sta     OT6_SHADOW,x
         jsr     Ot6HudReplace   ; its neighbours may take their own rows
+        jsr     Ot6RasterStale
         shorta
 @off:   jmp     @next
+; local: carry set = the body is off its place
+@offplace:
+        lda     $804b,y
+        sec
+        sbc     $8057,y
+        sec
+        sbc     OT6_LK_POS+1,y
+        clc
+        adc     #10
+        cmp     #2*10+1
+        bcs     :+
+        lda     $800f,y
+        sec
+        sbc     OT6_LK_POS,y
+        clc
+        adc     #18
+        cmp     #2*18+1
+:       rts
+@build0:
+        jmp     @build
 
 @slot:  lsr     OT6_LK_SHOWN    ; carry = this slot's shown bit
         bcc     @gone1
-        lsr     OT6_LK_HELD     ; carry = its held bit
+        ; while a script runs the line stays where the body last stood quiet
+        ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
+        ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
+        ; moves one past 8 or 15) has no line there until the script is over.
+        ; Nearly always it has not moved at all, which two compares settle: this
+        ; runs for every body on every tick of an attack
+        lda     OT6_SCRIPTBUSY
+@away:                          ; (mutant_rom.py's seam: +0 the beq)
+        beq     @home
+        lda     $800f,y         ; its column
+        cmp     OT6_LK_POS,y
+        bne     @moved
+        lda     $804b,y         ; the sprite's last row, as at @pos
+        sec
+        sbc     $8057,y
+        cmp     OT6_LK_POS+1,y
+@unmoved:                       ; (and the beq, +0)
+        beq     @home
+@moved: jsr     @offplace
+        bcs     @gone1
+@home:  lsr     OT6_LK_HELD     ; carry = its held bit
         lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
         bcc     @gone
@@ -335,15 +403,23 @@
 @have:  eor     #$ff
         cmp     OT6_LK_GR,y
 @linekey:                       ; (mutant_rom.py's seam: +0 the bne)
-        bne     @build
+        bne     @build0
+        ; what else a line is made from changes a few times in a battle: on
+        ; every second tick (this runs for six bodies on every one)
+        lda     OT6_LK_TURN
+        lsr
+        bcs     @marks
         lda     $3e91,y         ; revealed elements
         cmp     OT6_LK_GR+1,y
         bne     @build
         lda     $3e41,y         ; OT6_SHIELD_MAX + 8
         cmp     OT6_LK_MAX,y
         bne     @build
-        lda     $3be8,y         ; element weaknesses, as the player has seen
-        eor     OT6_WEAKLATE,y  ;   them (#580)
+        lda     $3bd4,y         ; element weaknesses, less what the body
+@absorbkey:                     ; (mutant_rom.py's seam: +0 the eor)
+        eor     #$ff            ;   absorbs (#572: below), as the player has
+        and     $3be8,y         ;   seen them (#580)
+        eor     OT6_WEAKLATE,y
         cmp     OT6_LK_ELEM,y
         bne     @build
         longa
@@ -351,7 +427,7 @@
         cmp     OT6_LK_CLS,y
         bne     @build
         shorta
-        lda     OT6_LK_MARKS
+@marks: lda     OT6_LK_MARKS
         bne     @mark
         lda     $3f00,y         ; status 3
         and     #STATUS3::SLOW | STATUS3::STOP
@@ -372,13 +448,13 @@
 @next:  iny
         iny
         cpy     #$000c
-        bcc     @slot
+        jcc     @slot
         bra     @lines
+@held:  lda     OT6_SHOWN,y
+        bra     @have
 @dead:  lda     #$40            ; the line draws empty
         bra     @have
 @broke: lda     #$80
-        bra     @have
-@held:  lda     OT6_SHOWN,y
         bra     @have
 @mark:  lda     OT6_LK_GR,y
         eor     #$ff            ; the gauge drawn
@@ -398,7 +474,10 @@
         sta     OT6_LK_GR+1,y
         lda     $3e41,y
         sta     OT6_LK_MAX,y
-        lda     $3be8,y
+        lda     $3bd4,y
+@absorbset:                     ; (mutant_rom.py's seam: +0 the eor)
+        eor     #$ff
+        and     $3be8,y
         eor     OT6_WEAKLATE,y
         sta     OT6_LK_ELEM,y
         longa
@@ -412,8 +491,16 @@
 @placekey:                      ; (mutant_rom.py's seam: +0 the beq)
         beq     @placed
         lda     OT6_SCRIPTBUSY
-        bne     @placed         ; hold: the next quiet tick places them
-        stz     OT6_LK_PLACE
+        beq     @quiet
+        ; a script runs: hold, the next quiet tick places them.  But a line
+        ; that only grew (#572: a Debilitator's weakness, shown with its
+        ; message) is placed now, from where the sprites last stood quiet
+        ; (OT6_LK_POS)
+        lda     OT6_LK_PLACE
+        cmp     #$02
+@grow:                          ; (mutant_rom.py's seam: +0 the bne)
+        bne     @placed
+@quiet: stz     OT6_LK_PLACE
         ldy     #$0000
 @place: lda     OT6_LK_GR,y
         beq     :+              ; no line
@@ -424,6 +511,10 @@
         cpy     #$000c
         bcc     @place
 @placed:
+        lda     OT6_RT_STATE    ; #590: the lines while an attack plays, their
+        bne     :+              ;   places changed
+        jsr     Ot6RasterTick
+:
         clr_a                   ; b = 0
         jsr     Ot6Boost        ; l/r boost input
         jsr     Ot6RevealPoll   ; a numeral appeared? commit the reveals
@@ -464,7 +555,7 @@
         pha
         shorta
         lda     #$01
-        sta     OT6_LK_PLACE    ; (db = $7e)
+        tsb     OT6_LK_PLACE    ; (db = $7e)
         longa
         pla
         rts
@@ -497,6 +588,7 @@ Ot6LineBaseTbl:
         ; blank the five cell words, rebuild below. the anchor word at +0
         ; is only committed at the very end (and only when it changes):
         ; the NMI flush can fire mid-rebuild, so the enable is the commit.
+        stz     $3ed2           ; the weakness cells claimed so far, x2
         longa
         lda     #$21ff          ; (#573: into the stage, OT6_HUDSTAGE, and
 @hudstage:                      ; (mutant_rom.py's seam: the six stores)
@@ -505,7 +597,10 @@ Ot6LineBaseTbl:
         sta     f:$7e0000+OT6_HUDSTAGE+4        ;   in place, a flush that fell
         sta     f:$7e0000+OT6_HUDSTAGE+6        ;   inside the rebuild painted
         sta     f:$7e0000+OT6_HUDSTAGE+8        ;   the line blank for a frame)
-        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell too
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD     ; the lead cell too
+        .repeat ::OT6_WEAK_MAX-4, i               ; and a wide line's others
+        sta     f:$7e0000+OT6_HUDSTAGE+10+2*i
+        .endrepeat
         shorta0
         ; the shield gauge (#397): the lead cell and cell 0.  shielded: the
         ; emblem (fixed cell $71) in the lead cell and the slot's count tile
@@ -565,7 +660,7 @@ Ot6LineBaseTbl:
         lda     #OT6_BROKEN_ATTR ; broken: the slot's cell in the lead cell,
         xba                     ;   palette 7; cell 0 stays empty
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
         bra     @slots
 @pbroke:
@@ -575,7 +670,7 @@ Ot6LineBaseTbl:
         xba                     ;   holds the break or waits on the next
         pla
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
         bra     @slots
 @gauge: lda     OT6_UNDERPAINT  ; #538: anything painted on a shield line?
@@ -587,7 +682,7 @@ Ot6LineBaseTbl:
         longa                   ; a = attr << 8 | the slot's cell
         sta     f:$7e0000+OT6_HUDSTAGE+0        ; cell 0: the count tile
         lda     #(OT6_GAUGE_ATTR << 8) | OT6_EMBLEM
-        sta     f:$7e0000+OT6_HUDSTAGE+10       ; the lead cell: the emblem
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD     ; the lead cell: the emblem
         shorta0
         bra     @slots
 @pgauge:
@@ -603,21 +698,23 @@ Ot6LineBaseTbl:
         xba
         lda     #OT6_EMBLEM
         longa
-        sta     f:$7e0000+OT6_HUDSTAGE+10
+        sta     f:$7e0000+OT6_HUDSTAGE_LEAD
         shorta0
-        ; weakness slots into cells 1-4, in Octopath's fixed order (#571):
+        ; weakness slots into cells 1 on, in Octopath's fixed order (#571):
         ; one draw-order table (Ot6WeakOrderTbl, ot6_icons.asm) names the
         ; fourteen keys, the weapon types first, then the elements, and the
         ; same table orders every other place a row is shown.  A key the
         ; body is weak to claims the next cell: its icon once revealed, else
-        ; a grey '?'.  A fifth weakness is truncated, the deliberate cap: the
-        ; row is five cells wide (the shadow strip has no room for more
-        ; without moving the $57c0+ occupants).  A body every type breaks
+        ; a grey '?'.  Every weakness has a cell (#572: until v0.58 the line
+        ; stopped at four, and the AtmaWeapon's fifth, bolt, had none).  An
+        ; element the body also absorbs is no weakness: the hit heals it and
+        ; chips nothing, so its '?' could never open (the Anemone's bolt; the
+        ; Girl of the final battle, weak to all eight and absorbing all
+        ; eight).  A body every type breaks
         ; (the Intangir, the Speck) shows one cell for the six at the first
         ; type's place, the any-weapon mark (#566), '?' until any type of it
         ; is revealed.
-@slots: phx                     ; [1,s] the line's base, for the cap test
-        stz     $3ed2           ; the cells claimed so far, x2
+@slots: phx                     ; [1,s] the line's base
         ; v0.56: a body with no gauge (its Ot6ShieldTbl row: no shields, no
         ; types) shows no weakness either (#573 point 3): the naked Merchant
         ; in South Figaro (B.Day Suit, $13B, weak to an element) showed a
@@ -633,9 +730,8 @@ Ot6LineBaseTbl:
         ; are spent, so a body weak to two keys walks to its second and no
         ; further (the walk runs for every live line on every frame of the
         ; battle loop, whose budget is close to full)
-        lda     $3be8,y
-        eor     OT6_WEAKLATE,y  ; #580: as the player has seen them
-        sta     $3ecf           ; elements still to draw
+        lda     OT6_LK_ELEM,y   ; as the player has seen them (#580), less
+        sta     $3ecf           ;   the absorbed: elements still to draw
         lda     $3ea4,y         ; type weaknesses (OT6_BP_CLASS + 8)
         and     #OT6_CLASSES
         sta     $3ece           ; types still to draw
@@ -649,8 +745,12 @@ Ot6LineBaseTbl:
         lda     $3ea5,y
         and     #OT6_CLASSES
         beq     @anyq
+        lda     OT6_CLOUDS
         longa
+        bne     :+
         lda     #($21 << 8) | OT6_ANYWEAPON
+        bra     @anyw
+:       lda     #($21 << 8) | OT6_PLATE_ANY     ; over clouds (#589)
         bra     @anyw
 @anyq:  longa
         lda     #(OT6_QMARK_ATTR << 8) | OT6_QMARK      ; '?' in grey
@@ -661,8 +761,9 @@ Ot6LineBaseTbl:
         ora     $3ecf
         jeq     @edone          ; every weak key drawn
         lda     $3ed2
-        cmp     #$08
-        jcs     @edone          ; four cells claimed: the line is full
+@weakcap:                       ; (mutant_rom.py's seam: +1 the cap)
+        cmp     #OT6_WEAK_MAX*2
+        jcs     @edone          ; the line is full (no body has more)
         phx
         lda     f:Ot6WeakOrderTbl,x
         tax                     ; the key (b is 0)
@@ -689,8 +790,19 @@ Ot6LineBaseTbl:
         cpx     #$0008
         bcs     @tg
         lda     f:Ot6ElemGlyphTbl,x
+        cpx     #$0004          ; wind, the one white element
+        bne     @w
+        lda     OT6_CLOUDS
+        beq     :+
+        lda     #OT6_PLATE_WIND
         bra     @w
-@tg:    lda     f:Ot6ClassGlyphTbl-8,x
+:       lda     f:Ot6ElemGlyphTbl,x
+        bra     @w
+@tg:    lda     OT6_CLOUDS      ; over clouds (#589): the white icons edged in
+        bne     :+              ;   black
+        lda     f:Ot6ClassGlyphTbl-8,x
+        bra     @w
+:       lda     f:Ot6PlateCellTbl-8,x
 @w:     longa
         bra     @put
         .a8
@@ -724,9 +836,63 @@ Ot6LineBaseTbl:
         sta     f:$7e0000+OT6_SHADOW+10,x
         lda     f:$7e0000+OT6_HUDSTAGE+8
         sta     f:$7e0000+OT6_SHADOW+12,x
-        lda     f:$7e0000+OT6_HUDSTAGE+10
+        lda     f:$7e0000+OT6_HUDSTAGE_LEAD
         sta     OT6_HUDLEAD,y   ; (db = $7e here)
-        shorta0
+        ; the line's width (#572), never less than it has in the map already:
+        ; a line that loses a weakness (WallChange) draws its end blank, and
+        ; takes its own width when it next comes up
+        lda     $3ed2
+        and     #$00ff
+        clc
+        adc     #$0004          ; the lead cell and the count
+        cmp     #OT6_LINE_MIN
+        bcs     :+
+        lda     #OT6_LINE_MIN
+:       phx                     ; [3,s] the shadow line base
+        pha                     ; [1,s] the width wanted
+        lda     OT6_SHADOW,x
+        bne     @up
+        lda     OT6_WPREV,y     ; no line now: what is still to be blanked
+        bra     @max
+@up:    txa
+        asl
+        tax
+        lda     OT6_WIDE,x
+@max:   cmp     $01,s
+        bcc     :+
+        sta     $01,s
+:       pla
+        sta     OT6_LINEW,y
+        plx
+        cmp     #OT6_LINE_MIN+1
+        bcc     @narrow
+        txa
+        asl
+        tax
+        lda     OT6_LINEW,y
+        cmp     OT6_WIDE,x
+        beq     @wide
+        lda     #$0002          ; wider than it is drawn: it is placed again
+        tsb     OT6_LK_PLACE
+@wide:  lda     OT6_HUDSTAGE_LEAD       ; the line whole, its lead first
+        sta     OT6_WIDECELLS,x
+        .repeat ::OT6_WEAK_MAX+1, i
+        lda     OT6_HUDSTAGE+2*i
+        sta     OT6_WIDECELLS+2+2*i,x
+        .endrepeat
+        txa
+        lsr
+        tax                     ; the shadow line base again
+@narrow:
+        tya                     ; #590: and in the lines' other map
+        lsr
+        phx
+        tax
+        shorta
+        lda     f:Ot6ShownBitTbl,x
+        tsb     OT6_RT_COPY
+        plx
+        clr_a
         rts
 .endproc
 
@@ -760,9 +926,9 @@ Ot6LineBaseTbl:
         ; the cells' stage (copied into the lines already) is this anchor's
         ; scratch: +0 the line's own row * 8, +2 the column
         ; (word), +4 the try (word), +6 the candidate anchor (word)
-        lda     $804b,y
-        sec
-        sbc     $8057,y         ; strip the live priority shift: the
+        ; (#572: row and column as the last quiet tick read them, OT6_LK_POS:
+        ; on a quiet tick this one, while a script runs the resting ones)
+        lda     OT6_LK_POS+1,y  ; $804b less the live priority shift: the
                                 ;   sprite's last row, as drawn
         clc
 @rowadd:                        ; (mutant_rom.py's seam: +1 the round-up)
@@ -789,24 +955,26 @@ Ot6LineBaseTbl:
         bcs     :+
         lda     #OT6_FIELD_TOP*8
 :       sta     OT6_HUDSTAGE+0  ; the line's own row * 8
-        lda     $800f,y
+        lda     OT6_LK_POS,y    ; $800f, the sprite's centre
         lsr
         lsr
         lsr
         dec                     ; the anchor column, -1..30
         ; #573: all six cells on the screen.  the lead cell is the anchor's
         ; left neighbour and the last cell four past it, so the anchor is
-        ; held to columns 2..27: a monster at the right edge (a back
+        ; held to columns 2..26: a monster at the right edge (a back
         ; attack's, or a pincer's) has its line shifted left rather than
-        ; clipped at x=255 and wrapped into the next row, one at the left
+        ; clipped (the battle screen masks its right 8 pixels, column 31,
+        ; too: at anchor 27, as until v0.58, the fourth weakness was behind
+        ; the mask) or wrapped into the next row, one at the left
         ; edge shifted right rather than losing its emblem to the row above
         ; or to the battle screen's masked left 8 pixels (column 0: round
         ; two's battle_hudedge saw the emblem gone at anchor 1).
 @clamp:                         ; (mutant_rom.py's seam: +0 the cmp)
-        cmp     #$1c
-        bcc     @cmin           ; 0..27
+        cmp     #$1b
+        bcc     @cmin           ; 0..26
         bmi     @clo            ; -1 ($ff)
-        lda     #$1b            ; 28..30: column 27
+        lda     #$1a            ; 27..30: column 26
         bra     @cok
 @cmin:  cmp     #$02
 @clampmin:                      ; (mutant_rom.py's seam: +0 the bcs)
@@ -814,6 +982,22 @@ Ot6LineBaseTbl:
 @clo:   lda     #$02            ; -1 to 1: column 2
 @cok:   sta     OT6_HUDSTAGE+2
         stz     OT6_HUDSTAGE+3  ; the column, a word
+        longa
+        lda     OT6_LINEW,y
+        lsr
+        sta     OT6_HUDSTAGE+8  ; the line's cells
+        cmp     #OT6_LINE_MIN/2+1
+        bcc     @colok
+        ; #572: a wide line's last cell is on the screen too: the more cells,
+        ; the further left its anchor is held (column 32 less the cells)
+        eor     #$ffff
+        sec
+        adc     #32
+        cmp     OT6_HUDSTAGE+2
+@wideclamp:                     ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @colok
+        sta     OT6_HUDSTAGE+2
+@colok: shorta
         ; v0.56 Gold Bear: no two lines overlap.  monsters stand 32 px apart and a line
         ; is six cells (48 px) and writes all six every frame, so a line
         ; drawn next to another's erased its neighbour's emblem and count
@@ -822,12 +1006,14 @@ Ot6LineBaseTbl:
         ; below, three above that stays on the field and stands clear of
         ; every lower slot's line: lower slots are placed first in this
         ; same pass, so the order is fixed and a line moves only when a
-        ; neighbour's does (one enters, dies, or moves).  Clear is seven
-        ; cells apart on one row (the six cells and the trap's mark cell
-        ; before the lead, #546); with every anchor in columns 2..27, two
-        ; anchors on different rows are at least 32 - 25 = 7 words apart, so
-        ; one test of the anchors' distance covers both rows and columns.
-        ; If no try is clear, the line keeps its own row.
+        ; neighbour's does (one enters, dies, moves or grows).  Clear is, on
+        ; one row, more than the left line's cells apart (seven for a line of
+        ; six: the trap's mark cell stands before the right one's lead, #546).
+        ; every line's mark cell is in column 0 or later and its last cell in
+        ; column 30 or before, so anchors on different rows are always that
+        ; far apart, and one test of their distance covers rows and columns.
+        ; If no try is clear, the line keeps its own row (no formation comes
+        ; to that, whatever Debilitators add: tools/check_hud_rows.py).
         longa
         stz     OT6_HUDSTAGE+4
 @try:   ldx     OT6_HUDSTAGE+4
@@ -847,25 +1033,36 @@ Ot6LineBaseTbl:
         clc
         adc     OT6_MAPBASE
         sta     OT6_HUDSTAGE+6          ; the candidate anchor
+        phy
         ldx     #$0000
+        ldy     #$0000                  ; the lower slot's offset
 @low:   txa
-        cmp     $01,s
+        cmp     $03,s
         bcs     @take                   ; every lower slot's line is clear
         lda     OT6_SHADOW,x
         beq     @lnext                  ; that slot has no line
         sec
         sbc     OT6_HUDSTAGE+6
-        bpl     :+
+        bpl     @right
         eor     #$ffff
         inc
-:       cmp     #OT6_LINE_GAP
-@clear:                                 ; (mutant_rom.py's seam: +0 the bcc)
-        bcc     @next                   ; too close: the next try
-@lnext: txa
+        sta     OT6_HUDSTAGE+10         ; it stands left: its cells count
+        lda     OT6_LINEW,y
+        lsr
+        bra     @far
+@right: sta     OT6_HUDSTAGE+10
+        lda     OT6_HUDSTAGE+8          ; this line does: its own count
+@far:   cmp     OT6_HUDSTAGE+10
+@clear:                                 ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @close                  ; too close: the next try
+@lnext: iny
+        iny
+        txa
         clc
         adc     #$000e
         tax
         bra     @low
+@close: ply
 @next:  lda     OT6_HUDSTAGE+4
         inc
         inc
@@ -881,11 +1078,12 @@ Ot6LineBaseTbl:
         clc
         adc     OT6_MAPBASE
         bra     @have
-@take:  lda     OT6_HUDSTAGE+6
+@take:  ply
+        lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
         ; v0.56 review: an anchor off the field map is never committed.
         ; Every anchor the search above makes is in rows 5-18, columns
-        ; 2-27; one that is not was made from corrupted scratch (the
+        ; 2-26 (fewer for a wide line); one that is not was made from corrupted scratch (the
         ; numeral lift's NMI shared this stage until the review: $015F,
         ; below the map, sent the flush's six cells outside bg3's map),
         ; and the flush has no range check of its own (its NMI budget has
@@ -900,20 +1098,42 @@ Ot6LineBaseTbl:
         and     #$001f
         cmp     #$0002
         bcc     @unfit          ; column 0 or 1
-        cmp     #$001c
-        bcs     @unfit          ; column 28 on: cells past column 31
+        asl                     ; (carry 0)
+        adc     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN+26*2+1
+        bcs     @unfit          ; its cells past column 30
         pla
         cmp     OT6_SHADOW,x
         beq     @keep           ; unchanged: write nothing at all
+        jsr     Ot6RasterStale
         sta     OT6_SHADOW,x    ; adopt (atomic word: the enable
                                 ;   is still the commit; the
                                 ;   nmi flush can fire mid-frame,
                                 ;   and the flush's prev/cur pass
                                 ;   blanks the vacated cells)
-@keep:  shorta0
+@keep:  ; and the width to draw it at (#572), after its place: a flush between
+        ; the two stores draws a grown line's first cells in the new place
+        txa
+        asl
+        tax
+        lda     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN+1
+        bcs     :+
+        lda     #$0000          ; six cells
+        bra     @setw
+:       sta     OT6_WIDEANY
+@setw:  cmp     OT6_WIDE,x
+        beq     :+
+        sta     OT6_WIDE,x
+        jsr     Ot6RasterStale
+:
+        txa
+        lsr
+        tax
+@out:   shorta0
         rts
 @unfit: pla
-        bra     @keep
+        bra     @out
 .endproc
 
 ; monster slot (0-5) -> its bit in the $201e "monsters shown" mask. slot s is
@@ -971,7 +1191,7 @@ Ot6RowTryEnd:
 ; reserves two buffers, w7e5755,128 and w7e57d5,128, both vanilla's.
 ; vanilla's writes into the $5755 buffer stop at $576b, so the OT6 strip
 ; from $57b6 up is clear. Below $576b is not. See OT6_SHADOW.
-OT6_RELAY_STAGES := 3           ; icons, glyphs x2 (~128b each)
+OT6_RELAY_STAGES := 4           ; icons x2, glyphs x2 (128-160b each)
 
 ; the strip $57ba-$57bf (between OT6_FONTDIRTY and OT6_SPECIES,
 ; inside the m2 trace-verified free range). InitBP's @clr loop deliberately
@@ -1066,12 +1286,13 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
 .macro ot6_flush_line k
         lda     OT6_SHADOW+14*k         ; cur
         ora     OT6_SHADOW+14*k+2       ; prev
-        beq     .ident(.sprintf("@fs%d", k))    ; never drawn: nothing to do
+        jeq     .ident(.sprintf("@fs%d", k))    ; never drawn: nothing to do
         lda     OT6_SHADOW+14*k+2
         beq     .ident(.sprintf("@fw%d", k))
         cmp     OT6_SHADOW+14*k         ; moved?
         beq     .ident(.sprintf("@fw%d", k))
         ldx     #14*k                   ; one-shot: blank the old cells,
+        ldy     #2*k
         jsr     @trans                  ;   gated
         bcs     .ident(.sprintf("@fs%d", k))    ; too late: hold prev, redo
                                         ;   the whole transition next nmi
@@ -1087,16 +1308,12 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         dec     a                       ; no: the address of the lead cell
         sta     z:OT6_DP_VMADD
 .ident(.sprintf("@fq%d", k)):
+        lda     OT6_WIDE+OT6_WIDE_STRIDE*k      ; more than four weaknesses
+        bne     .ident(.sprintf("@fx%d", k))    ;   (#572)?
         lda     $03,s                   ; the veil
         bne     .ident(.sprintf("@fv%d", k))
-        ; the lead cell.  a line anchored in column 0 would put it in the
-        ; last column of the row above, so there it is vanilla's fill word
-        lda     OT6_SHADOW+14*k
-        and     #$001f
-        beq     .ident(.sprintf("@fe%d", k))
-        lda     OT6_HUDLEAD+2*k
-.ident(.sprintf("@fl%d", k)):
-        sta     z:OT6_DP_VMDATA
+        lda     OT6_HUDLEAD+2*k         ; the lead cell (an anchor is never in
+        sta     z:OT6_DP_VMDATA         ;   column 0: Ot6HudPlace @anchorfit)
         lda     OT6_SHADOW+14*k+4
         sta     z:OT6_DP_VMDATA
         lda     OT6_SHADOW+14*k+6
@@ -1108,9 +1325,18 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         lda     OT6_SHADOW+14*k+12
         sta     z:OT6_DP_VMDATA
         bra     .ident(.sprintf("@fs%d", k))
-.ident(.sprintf("@fe%d", k)):
-        lda     #$01ee
-        bra     .ident(.sprintf("@fl%d", k))
+.ident(.sprintf("@fx%d", k)):           ; a wide line, whole, by dma (the
+        sta     f:hDMA7::SIZE           ;   channel is set up before the
+        sta     OT6_WPREV+2*k           ;   lines): what six cells cost by hand
+        lda     $03,s                   ; the veil
+        bne     :+
+        lda     #.loword(OT6_WIDECELLS+OT6_WIDE_STRIDE*k)
+        bra     :++
+:       lda     #.loword(Ot6HudFill)    ; veiled: vanilla's fill, as below
+:       sta     f:hDMA7::ADDR
+        lda     #BIT_7                  ; (a16: hHDMAEN takes 0, which it
+        sta     f:hMDMAEN               ;   holds until _c103fb, later in
+        bra     .ident(.sprintf("@fs%d", k))    ;   this nmi)
 .ident(.sprintf("@fm%d", k)):
         ldx     #14*k                   ; the mark cell (#546) and the
         ldy     #2*k                    ;   address of the lead cell
@@ -1126,6 +1352,17 @@ OT6_RANDMAGIC := $a5            ; the marker value (junk is $00/$ff in
         sta     z:OT6_DP_VMDATA
 .ident(.sprintf("@fs%d", k)):
 .endmacro
+
+; the backgrounds with clouds where the lines stand (gfx/battle_bg.inc): CLOUDS,
+; AIRSHIP_CENTER, AIRSHIP_WOR, AIRSHIP_WOB
+Ot6CloudBgTbl:
+        .byte   $07,$25,$29,$30
+
+; a veiled wide line's cells (#572)
+Ot6HudFill:
+        .repeat OT6_LINE_MAX/2
+        .word   $01ee
+        .endrepeat
 
 ; the flush's line loop addresses the vram ports as direct page (d = $2100)
 OT6_DP_VMADD    = .lobyte(hVMADDL)
@@ -1174,10 +1411,14 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:$7e0000+OT6_FONTDIRTY
         dec     a
         sta     f:$7e0000+OT6_FONTDIRTY
-        beq     @s0             ; a = stage 2..0, most visible first
+        beq     @s0             ; a = stage 3..0, most visible first
         cmp     #$01
         beq     @s1
-        jsr     Ot6LoadElemIcons        ; 2: menu element icons
+        cmp     #$02
+        beq     @s2
+        jsr     Ot6LoadElemIcons        ; 3: menu element icons
+        bra     @nofont
+@s2:    jsr     Ot6LoadPlateGlyphs      ; 2: the icons over clouds, the signs
         bra     @nofont
 @s1:    jsr     Ot6LoadBgGlyphsA        ; 1: hud shield glyphs
         bra     @nofont
@@ -1246,7 +1487,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ;
         ; each line is six cells (#397): the lead cell (OT6_HUDLEAD, the
         ; shield gauge's emblem) at the anchor minus one, then the shadow's
-        ; five.  x walks the shadow lines, y the matching slot offsets.
+        ; five; with more than four weaknesses, up to thirteen (#572).  x walks the shadow lines, y the matching slot offsets.
         ;
         ; the loop's cost is the battle nmi's margin (#571, battle_banner):
         ; vanilla's own transfers before this flush can take 31.7 of
@@ -1340,7 +1581,41 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ora     $4af5                   ;   scroll loads, +0 and +3)
         ora     $4af7
         and     #$00ff                  ;   (the four are bytes)
+        ; under a veil the fill is written once, not on every nmi (#572): the
+        ; nmi holds the screen in forced blank (_c10a16), so the write always
+        ; lands, and from then on only vanilla writes those cells, the fill or
+        ; its own effect.  An effect's frames are the nmi's longest (vanilla's
+        ; transfers can end at line 257), and six veiled lines rewritten then
+        ; put the INIDISP and hdma writes after this flush past vblank (v0.57,
+        ; six Vectaurs: 10 of 1800 frames, up to line 1).  A line that moves or
+        ; ends meanwhile is set right when the veil lifts (prev is kept).
         pha                             ; [1,s] the veil
+        jsr     Ot6RasterVeil           ; #590: the lines by scanline instead
+        lda     $01,s
+        beq     @unveil
+        lda     OT6_VEILED
+@veilonce:                              ; (mutant_rom.py's seam: +0 the beq)
+        beq     @veil1
+        pla
+        jmp     @noline
+@unveil:
+        stz     OT6_VEILED
+        bra     :+
+@veil1: inc     OT6_VEILED
+:       ; #572: a wide line in this battle?  dma channel 7, the nmi's own, is
+        ; set up once for all of them: words to $2118, from the lines' bank,
+        ; or the fill's under a veil
+        lda     OT6_WIDEANY
+        beq     @nodma
+        lda     #(<hVMDATAL << 8) | $01
+        sta     f:hDMA7::CTRL           ; and HREG
+        lda     $01,s
+        beq     :+
+        lda     #^Ot6HudFill
+        bra     :++
+:       lda     #$007e
+:       sta     f:hDMA7::ADDR_B         ; (and SIZE's low byte, which each
+@nodma:                                 ;   line sets)
         ; any mark live (OT6_MARKCELL, 6 bytes) or shown (OT6_MARKSHOWN,
         ; the byte after them): four words cover the seven bytes
         lda     OT6_MARKCELL
@@ -1356,6 +1631,7 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ot6_flush_line 5
         pla                     ; the marks
         pla                     ; the veil
+@noline:
         pld                     ; d = 0
         plb                     ; db = 0
         shorta0
@@ -1366,20 +1642,26 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; face does and a write the ppu dropped is made again within four
         ; frames (the old live cell's steady rewrite, which needed no
         ; lateness gate either; a late nmi skips the row, below).  the
-        ; party window is double-buffered: each
-        ; name row is staged at map row 1+2r and at 9+2r (+$100 words) and
-        ; the scroll picks a band, so both are painted.  a row with no
-        ; character (word 0) is left alone.
-        shorta0
-        lda     f:$7e0000+OT6_PIPLIVE
-        beq     @pdone          ; the party window not drawn yet this battle
+        ; party list stands in three maps, $100 words apart, and the scroll
+        ; picks one: $7800, $7900 with the command window, and $7a00, the
+        ; list an ally is chosen from (Magic, Item and the others' target
+        ; window) and the one beside Row and Def.  each row is painted in
+        ; all three, so they always agree.  a row with no character (word 0,
+        ; which every row is until the party window is drawn) is left alone.
+        ; while an attack plays with the lines' rows cut out of it (#590), only a
+        ; row that changed: the rewrite in turn waits, for the time it takes
+        lda     f:$7e0000+OT6_RT_ON
+        beq     :+
+        lda     f:$7e0000+OT6_PIPDIRTY
+        beq     @pdone
+:
         ; late (v past 255, #571)?  then no row this nmi: the dirty bit and
         ; the turn stay, so the row is painted on the next one, and the
         ; vanilla tail after this flush (~2 lines) still ends inside vblank
-        lda     f:hSLHV         ; software-latch the h/v counters
-        lda     f:hSTAT78       ; reset the opvct read flip-flop
-        lda     f:hOPVCT        ; v low byte (unused)
-        lda     f:hOPVCT        ; v bit 8 (in bit 0)
+        lda     hSLHV           ; software-latch the h/v counters (db = 0)
+        lda     hSTAT78         ; reset the opvct read flip-flop
+        lda     hOPVCT          ; v low byte (unused)
+        lda     hOPVCT          ; v bit 8 (in bit 0)
         lsr
         bcs     @pdone
         ldx     #$0000
@@ -1410,25 +1692,39 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
                                         ;   reads it, the old live cell's word)
         ; #563: the cell before it, the name's sixth, as the name buffer
         ; holds it: a rune's sign (Ot6RuneSignStage) or the name's own cell.
-        ; the sign, then the pip (the port steps on), at the row and at its
-        ; band twin (+$100 words)
+        ; the sign, then the pip (the port steps on), in each of the maps
         dec     a
         sta     hVMADDL
-        clc
-        adc     #$0100
-        pha                     ; the twin's sign cell
+        pha                     ; the first map's sign cell
         lda     f:Ot6SignOffTbl,x
         tax
         lda     f:$7e0000+OT6_SIGN_CELL,x
-        sta     hVMDATAL        ; the sign
-        sty     hVMDATAL        ; the pip
         tax                     ; x = the sign word
+        stx     hVMDATAL        ; the sign
+        sty     hVMDATAL        ; the pip
         pla
+        adc     #$0100          ; (carry 0 since the row's asl)
+        sta     hVMADDL
+        stx     hVMDATAL
+        sty     hVMDATAL
+@pipthird:                      ; (mutant_rom.py's seam: +1 the step)
+        adc     #$0100
         sta     hVMADDL
         stx     hVMDATAL
         sty     hVMDATAL
 @pdone: shorta0
-@out:   plb
+        ; #590: a job on the lines' other map, with vblank to spare
+        lda     f:$7e0000+OT6_RT_COPY
+        beq     @out
+        jsr     @late
+        bcs     @out
+        jsr     Ot6RasterCopy
+@out:
+@highzero:                      ; (mutant_rom.py's seam)
+        clr_a                   ; b = 0: @late leaves the counter's open bus in
+                                ;   it, and _c102fa, next, counts y up from
+                                ;   b:a to exactly 5
+        plb
         ply
         plx
         plp
@@ -1525,8 +1821,9 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 @l1:    rts
 ; local: a line's one-shot transition (a move, or a disable): blank the cells
 ; it held, gated on the live v counter.  a16, d = $2100, db = $7e, x = the
-; shadow line base.  Out: carry set = too late, nothing written (the caller
-; holds prev, so the whole transition is redone next nmi).  Clobbers a.
+; shadow line base, y = the slot offset.  Out: carry set = too late, nothing
+; written (the caller holds prev, so the whole transition is redone next nmi).
+; Clobbers a, x.
 @trans: sep     #$20
         .a8
         jsr     @late                   ; (long-addressed: any d and db)
@@ -1571,6 +1868,20 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     z:OT6_DP_VMDATA
         sta     z:OT6_DP_VMDATA
         sta     z:OT6_DP_VMDATA
+        lda     OT6_WPREV,y             ; #572: a wide line's other cells
+@widetail:                              ; (mutant_rom.py's seam: +0 the beq)
+        beq     @tblank
+        lsr
+        sec
+        sbc     #OT6_LINE_MIN/2
+        tax
+        lda     #$01ee
+:       sta     z:OT6_DP_VMDATA
+        dex
+        bne     :-
+        txa
+        sta     OT6_WPREV,y             ; nothing of it is left in the map
+@tblank:
         clc
 @tdone: rts
 ; local: a line's mark cell, with marks in play: @mark's walk, in the flush's
@@ -1625,98 +1936,174 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 ; than buzzing: the menu lingers open for a few frames after every
 ; confirm, so a buzz here would fire on ordinary play and teach the
 ; player that a legal boost had been rejected.
+;
+; L and R held together run (escape_set, btlgfx), and a run moves no point.
+; No press waits to find out which it is: each acts on its own read, also with
+; the other button down, so a roll from one to the other, or taps of one with
+; the other kept down, move what they say.  When both have stayed down
+; OT6_RUN_FRAMES frames the pair was a run, and the points go back to what
+; they were before it: before the first press when the second joined it
+; within OT6_RUN_JOIN frames, else before the second (a first press that
+; stood alone longer was made for its own sake).  Both landing on one read, or
+; both held as a window opens, move nothing.
+;
+; The two times, from typing (Dhakal et al., "Observations on Typing from 136
+; Million Keystrokes", CHI 2018): rolled keys overlap by 30 ms on average and
+; 100 at most (6 frames), and a press lasts 80-150 ms (9 frames), the longest
+; overlap of a tap under a button kept down.  15 frames, a quarter second, is
+; past both.  Fast typists' two hands strike 109 ms apart (SD 18); 8 frames,
+; 133 ms, takes two presses meant as one for a pair.
+; Who pressed what is found in the nmi, each frame (Ot6LrFrames), as the Control
+; Pad's presses are taken (UpdateMenuState): the loop comes round every 9 to 18
+; frames while the battle is busy, and a tap between two of its passes was lost.
+; The points are moved here, on the loop, whose pricing and spell-list code an
+; nmi must not enter; the presses wait in OT6_LRQ, in order.
+OT6_RUN_FRAMES = 15
+OT6_RUN_JOIN   = 8
 
 .proc Ot6Boost
         .a8
         .i16
-        lda     $7bca           ; battle menu open?
-        jeq     @off
-        ; edge-detect L/R from the held-buttons byte
-        lda     $0a
-        and     #$30            ; held L/R bits
-        sta     OT6_LASTLR+1    ; scratch: held ($57d3)
-        eor     OT6_LASTLR      ; changed since last frame
-        and     OT6_LASTLR+1    ; & held = newly pressed
-        pha
-        lda     OT6_LASTLR+1
-        sta     OT6_LASTLR      ; remember for next frame
-        ; active character -> entity offset in y
-        lda     $62ca
-        longa
-        and     #$0003
-        asl
-        tay
-        shorta0
-        pla
-        ; the action is committed once the actor has a command-list
-        ; pointer: the tier is already frozen, so a spend here would be
-        ; charged and buy nothing. display only from that point on.
-        ; the $32cc + $2bae-ring test lives in Ot6CommittedSlot, because
-        ; the live pip painter needs the same answer per row and the two
-        ; readings must not diverge.
-        pha
-        lda     $62ca
-        and     #$03
-        jsr     Ot6CommittedSlot
-        bcc     :+
-        pla
-        rts                     ; committed: display only
-        ; ...and a latched slot spin is committed the same way: the first
-        ; reel press latched the spin's tier (Ot6SlotRig -> OT6_SLOTTIER)
-        ; and Ot6SlotCommit re-banks that latch at the queue write, so an
-        ; L/R edge mid-spin changes nothing the reels or the charge will
-        ; see. input goes fully inert from the first press: no bank, no
-        ; sound.
-:       lda     $7bc2           ; menu state $08 = the reel spin
-        cmp     #$08
+@next:  lda     OT6_LRTAIL
+        cmp     OT6_LRHEAD
         bne     :+
-        lda     $7b92           ; reel-1 press latch: the spin has begun
-        beq     :+
+        rts                     ; nothing pressed
+:       longa
+        and     #$0007
+        tax
+        shorta0
+        lda     OT6_LRQ,x
+        inc     OT6_LRTAIL      ; (read first: the nmi may fill the cell now)
+        sta     OT6_LRNOW
+        pha                     ; [$01,s] the press
+        and     #$0c
+        cmp     #OT6_LR_RUN
+        beq     @run
+        lda     $01,s
+        jsr     @slot           ; y = whose window it was made in
+@lrlate:                        ; (mutant_rom.py's seam: the branch)
+        bcs     @late
+        lda     $01,s
+        and     #$0c
+        cmp     #OT6_LR_NEAR
+        bne     @here
+        tya                     ; the second of one gesture: back to before
+        cmp     OT6_LRWHO       ;   the first, if that was the same
+        bne     @here           ;   character's and nothing has moved the
+        lda     OT6_BOOST_REVEALED,y    ;   points between them
+        cmp     OT6_LRLEFT
+        beq     @press
+@here:  lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRBACK
+@press: tya
+        sta     OT6_LRWHO
         pla
-        rts                     ; latched spin: display only, silently
-:       pla
-        ; #555: at the target select of an action picked from a list (a
-        ; spell, a lore, a summon, a kit row, a dance, an item), the boost
-        ; is the one the list showed when the row was picked: its name, its
-        ; price and its grey are drawn there and nowhere else, and the list
-        ; stays on screen through the target select unchanged.  So L and R
-        ; leave the pending boost alone here.  On a spell that can be spread
-        ; over a group (MANUAL | MULTI_TARGET) they are vanilla's spread
-        ; keys, and moving the boost with them cast a tier the list did not
-        ; show: Fire 3 picked at 2 points, spread with L, cast Fire 2 for
-        ; one (the owner, v0.47).  There they are silent; elsewhere R or L
-        ; buzzes, as any refused boost does.  An action picked straight off
-        ; the command window (Fight, Capture...) has no list and keeps L/R.
+        phy
+        jsr     @act
+        ply
+        lda     OT6_BOOST_REVEALED,y
+        sta     OT6_LRLEFT
+        bra     @next
+; the action is committed (the tier is frozen: a point would be charged and buy
+; nothing) or the turn is gone: the press is too
+@late:  pla
+        lda     #$ff
+        sta     OT6_LRWHO       ; nor does a run go back to what was before it
+        bra     @next
+; the pair has been down long enough to be a run.  The points are its
+; character's, whoever's window is up now, unless something else has moved them
+@run:   pla
+        lda     OT6_LRWHO
+        bmi     @next
+        lsr
+        jsr     @slot
+        bcs     @next
+        lda     OT6_BOOST_REVEALED,y
+        cmp     OT6_LRLEFT
+        bne     @next
+        cmp     OT6_LRBACK
+        beq     @next
+        jsr     @picked
+        bcs     @next
+        lda     OT6_LRBACK
+        sta     OT6_BOOST_REVEALED,y
+        inc     $94             ; cursor click, as L's
+        jsr     @refold
+        jmp     @next
+; A's low bits, a slot -> y, its entity offset; carry set: no longer waiting for
+; a command ($4001, the menu queue; Ot6CommittedSlot)
+@slot:  and     #$03
+        longa
+        and     #$00ff
+        tay
+        asl
         pha
-        lda     $7bc2
-        cmp     #$38            ; target select
-        bne     @free
-        lda     OT6_MENU_RETURN ; the state it returns to: the picking list
-        cmp     #$05            ;   ($05, the command window: no list)
-        beq     @free
+        shorta0
+        lda     $4001,y
+        cmp     #$ff
+        beq     :+              ; (carry set)
+        tya
+        jsr     Ot6CommittedSlot
+:       ply
+        rts
+; carry set: y's window has had a row picked from its list (Ot6RowPicked).
+; The boost is the one the list showed as the row was picked (#555), so a press
+; still waiting then moves nothing.  Keeps A.
+@picked:
+        pha
+        tya
+        lsr
+        eor     $62ca
+        and     #$03
+        bne     @open
+        jsr     Ot6RowPicked
+        bcc     @open
         pla
-        and     #$30
-        beq     @held           ; no L/R edge
-        lda     OT6_MENU_FLAGS  ; the pick's targeting flags
-        and     #$21
-        cmp     #$21            ; MANUAL | MULTI_TARGET: L/R spread it
-        beq     @held
-        inc     $95             ; error buzz: the boost is the list's
-@held:  rts
-@free:  pla
+@lrpick:                        ; (mutant_rom.py's seam: the carry)
+        sec
+        rts
+@open:  pla
+        clc
+        rts
+; Z clear: the press is priced by no row: no list was up as it was made, or
+; another character's window is up now
+@theirs:
+        lda     OT6_LRNOW
+@lrcmd:                         ; (mutant_rom.py's seam: the branch)
+        bmi     @bare
+        tya
+        lsr
+        eor     $62ca
+        and     #$03
+@bare:  rts
+@act:
         bit     #$10            ; R: boost up
         beq     @tryl
+        lda     OT6_NOFOE       ; the fight is over: nothing to raise for
+@overdeny:                      ; (mutant_rom.py's seam: the bmi)
+        bmi     @deny
+        jsr     @theirs
+        bne     :+              ; another's window is up: no row of his
         jsl     Ot6RowNoBoost   ; #463: not on a row the boost buys nothing
         bcs     @deny           ;   on (Filch, Bestow, a status cure...)
+:
         lda     OT6_BOOST_REVEALED,y
         inc     a
         cmp     #$04            ; spend at most 3
         bcs     @deny
         jsr     Ot6BoostRoom    ; and never past the bank, plus a Portrait
         bcc     @deny           ;   gift held (#538)
+        pha
+        jsr     @theirs
+        beq     :+
+        pla
+        bra     @store
+:       pla
         jsl     Ot6RaiseUnpaid  ; #555: nor past what the MP pays for the
         bcs     @deny           ;   action under the cursor at that boost
-@store: sta     OT6_BOOST_REVEALED,y
+@store: jsr     @picked
+        bcs     @show
+        sta     OT6_BOOST_REVEALED,y
         inc     $6281           ; ching (spc $2c): boost committed
         bra     @refold
 @deny:  inc     $95             ; error buzz: at cap or out of bp
@@ -1726,6 +2113,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     OT6_BOOST_REVEALED,y
         beq     @show
         dec     a
+        jsr     @picked
+        bcs     @show
         sta     OT6_BOOST_REVEALED,y
         inc     $94             ; cursor click: boost taken back
 @refold:
@@ -1755,7 +2144,262 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         tya                     ; the boosting character's entity offset
         jsl     Ot6RecheckMagic
 @show:  rts                     ; display is Ot6PipStage's job
-@off:   rts
+.endproc
+
+; [ L and R, each frame ]
+; jsl from UpdateCtrl (btlgfx), the battle nmi's last work, as soon as the pad is
+; read.  Counts the frames each button has been down (OT6_RHELD, OT6_LHELD, to
+; 255), and queues each press made while a window takes boosts, once, for
+; Ot6Boost: alone, or joining the other button near or far (OT6_RUN_JOIN), and
+; the moment a pair has been down OT6_RUN_FRAMES frames.  Both landing on one
+; frame queue nothing, nor does a press
+;   * with the battle paused or no window open: one still down alone as it opens
+;     is the window's, both down are no press;
+;   * after the actor's confirm (Ot6CommittedSlot), in a spin under way, or at
+;     the target select of a row picked from a list, whose boost is the list's.
+; OT6_LRPAIR and OT6_LASTLR (the buttons last seen) are this proc's alone.  The
+; presses wait in OT6_LRQ; a ninth would be lost (the loop's longest gap holds
+; five of a person's fastest).
+; a8/i16, db=$7e, d=0.  Clobbers a; out a8, B = 0.
+OT6_LR_ALONE    = $00
+OT6_LR_NEAR     = $04
+OT6_LR_FAR      = $08
+OT6_LR_RUN      = $0c
+OT6_LR_BARE     = $80
+.proc Ot6LrFrames
+        .a8
+        .i16
+        lda     $0a
+        and     #$30
+        bne     @down
+        stz     OT6_RHELD
+        stz     OT6_LHELD
+        stz     OT6_LASTLR
+@lrgone:                        ; (mutant_rom.py's seams: the two stores)
+        stz     OT6_LRPAIR      ; neither is down: no first, no pair
+        rtl
+@down:  pha                     ; the buttons down
+        bit     #$10
+        bne     :+
+        stz     OT6_RHELD
+        bra     @l
+:       inc     OT6_RHELD
+        bne     @l
+        dec     OT6_RHELD
+@l:     bit     #$20
+        bne     :+
+        stz     OT6_LHELD
+        bra     @open
+:       inc     OT6_LHELD
+        bne     @open
+        dec     OT6_LHELD
+@open:  lda     $62ab           ; paused?
+@lrpause:                       ; (mutant_rom.py's seam: the branch)
+        bne     @shut
+        lda     $7bca           ; a window open?
+        bne     @seen
+@shut:  stz     OT6_LRPAIR
+        pla
+        cmp     #$30
+@lropen:                        ; (mutant_rom.py's seam: the branch)
+        bne     :+
+        sta     OT6_LASTLR      ; both: no press of the window to come
+        rtl
+:       and     OT6_LASTLR      ; one let go is seen, one pressed is not yet
+        sta     OT6_LASTLR
+        rtl
+@seen:  lda     $01,s
+        cmp     #$30
+        beq     @edge
+        lda     OT6_LRPAIR
+        cmp     #$02
+        bne     @edge
+@lrone: stz     OT6_LRPAIR      ; one of the pair let go
+@edge:  lda     $01,s
+        eor     OT6_LASTLR
+        and     $01,s
+        pha                     ; [$01,s] newly down, [$02,s] down
+        lda     $02,s
+        sta     OT6_LASTLR
+        lda     $01,s
+        ora     OT6_LRPAIR
+        beq     @done           ; a button held on: nothing to find
+        lda     $62ca
+        and     #$03
+        jsr     Ot6CommittedSlot
+        bcs     @none
+        lda     $7bc2           ; menu state $08 = the reel spin
+        cmp     #$08
+        bne     :+
+        lda     $7b92           ; reel-1 press latch: the spin has begun
+        beq     @takes
+@lrreel:                        ; (mutant_rom.py's seam: the store)
+        stz     OT6_LRPAIR
+        bra     @done
+:       jsr     Ot6RowPicked
+        bcc     @takes
+        ; #555: at the target select of an action picked from a list (a
+        ; spell, a lore, a summon, a kit row, a dance, an item), the boost
+        ; is the one the list showed when the row was picked: its name, its
+        ; price and its grey are drawn there and nowhere else, and the list
+        ; stays on screen through the target select unchanged.  So L and R
+        ; leave the pending boost alone here.  On a spell that can be spread
+        ; over a group (MANUAL | MULTI_TARGET) they are vanilla's spread
+        ; keys, and moving the boost with them cast a tier the list did not
+        ; show: Fire 3 picked at 2 points, spread with L, cast Fire 2 for
+        ; one (the owner, v0.47).  There they are silent; elsewhere R or L
+        ; buzzes, as any refused boost does.  An action picked straight off
+        ; the command window (Fight, Capture...) has no list and keeps L/R.
+@lrexit:                        ; (mutant_rom.py's seam: the store)
+        stz     OT6_LRPAIR
+        lda     $01,s
+        beq     @done           ; no press
+        lda     OT6_MENU_FLAGS  ; the pick's targeting flags
+        and     #$21
+        cmp     #$21            ; MANUAL | MULTI_TARGET: L/R spread it
+        beq     @done
+        inc     $95             ; error buzz: the boost is the list's
+        bra     @done
+@none:
+@lrnone:                        ; (and its third)
+        stz     OT6_LRPAIR
+@done:  pla
+        pla
+        rtl
+@takes: lda     $01,s
+        beq     @still
+        cmp     #$30
+@lrboth:                        ; (mutant_rom.py's seam: the branch)
+        beq     @none           ; both on one frame: a run, and no point moves
+        lda     $02,s
+        cmp     #$30
+        beq     @join
+        lda     #$01
+        sta     OT6_LRPAIR      ; L or R alone: perhaps a pair's first
+        lda     #OT6_LR_ALONE
+        bra     @queue
+@join:  lda     OT6_LRPAIR
+        cmp     #$01
+        bne     @far
+        lda     $01,s
+        bit     #$10
+        bne     :+
+        lda     OT6_RHELD       ; R was first
+        sec
+        sbc     OT6_LHELD
+        bra     @lrjoin
+:       lda     OT6_LHELD       ; L was
+        sec
+        sbc     OT6_RHELD
+@lrjoin:                        ; (mutant_rom.py's seam: +1 the time)
+        cmp     #OT6_RUN_JOIN+1
+        bcs     @far
+        lda     #$02
+        sta     OT6_LRPAIR
+        lda     #OT6_LR_NEAR
+        bra     @queue
+@far:   lda     #$02
+        sta     OT6_LRPAIR
+        lda     #OT6_LR_FAR
+        bra     @queue
+@still: lda     OT6_LRPAIR      ; no press: has a pair become a run?
+        cmp     #$02
+        bne     @done
+@lrtime:                        ; (mutant_rom.py's seam: +1 and +8 the time)
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_RHELD
+        bcs     @done
+        lda     #OT6_RUN_FRAMES-1
+        cmp     OT6_LHELD
+        bcs     @done
+        stz     OT6_LRPAIR
+        lda     #OT6_LR_RUN
+@queue: ora     $01,s
+        sta     $01,s
+        lda     $62ca
+        and     #$03
+        ora     $01,s
+        sta     $01,s
+        jsr     Ot6ListUp
+        bcs     :+
+        lda     #OT6_LR_BARE    ; made with no list up: R stands whatever the
+        ora     $01,s           ;   row under the cursor when it is taken
+        sta     $01,s           ; the press, whole
+:
+        lda     OT6_LRHEAD
+        sec
+        sbc     OT6_LRTAIL
+@lrroom:                        ; (mutant_rom.py's seam: +1 the room)
+        cmp     #$08
+        bcc     :+
+        jmp     @done           ; (full)
+:
+        phx
+        lda     OT6_LRHEAD
+        longa
+        and     #$0007
+        tax
+        shorta0
+        lda     $03,s
+        sta     OT6_LRQ,x
+        plx
+@lrlatch:                       ; (mutant_rom.py's seam: the count)
+        inc     OT6_LRHEAD
+        jmp     @done
+.endproc
+
+; [ has A picked a row from the open window's list? ]
+; From the A to its target's confirm or B.  Every pick that asks for a target
+; goes through _c17795, to $38, and $7a83 says where B goes back to ($05, the
+; command window: no list).  One aimed at the party (Magic's and Item's; $3f)
+; first slides the party's status window in, _c2e348's last line: $01 with $41
+; to come, some 17 frames, then $41, which calls _c17795 itself.
+; a8, db=$7e.  out: carry set = yes.  Clobbers A.
+.proc Ot6RowPicked
+        .a8
+        lda     $7bc2
+        cmp     #$38
+        beq     @aim
+@lrparty:                       ; (mutant_rom.py's seam: the compare)
+        cmp     #$01
+        bne     :+
+        lda     $7bc3           ; a window moves: the state to come
+:       cmp     #$41
+        beq     @yes
+        cmp     #$3f
+        beq     @yes
+        clc
+@yes:   rts                     ; (a compare that met left the carry set)
+@aim:   lda     OT6_MENU_RETURN
+        cmp     #$05
+        beq     @no
+        sec
+        rts
+@no:    clc
+        rts
+.endproc
+
+; [ is a list up whose rows price R (Ot6RowNoBoost, Ot6RaiseUnpaid)? ]
+; a8, db=$7e.  out: carry set = yes.  Clobbers A.
+.proc Ot6ListUp
+        .a8
+        lda     $7bc2
+        cmp     #$0a            ; Item
+        beq     @yes
+        cmp     #$0e            ; Magic
+        beq     @yes
+        cmp     #$16            ; Summon
+        beq     @yes
+        cmp     #$1b            ; Lore
+        beq     @yes
+        cmp     #$21            ; Dance
+        beq     @yes
+        cmp     #$2a            ; MagiTek
+        beq     @yes
+        cmp     #$30            ; the kits
+        beq     @yes
+        clc
+@yes:   rts                     ; (a compare that met left the carry set)
 .endproc
 
 ; [ is there room for this pending boost? ]  in: A = the pending wanted, y =
@@ -1909,8 +2553,22 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         phy
         jsr     Ot6BpWindowSeen ; a window open: its earned point shows
         clr_a                   ; b = 0
-        lda     OT6_PIPLIVE
+        lda     $3a77
+        bne     @foe
+        lda     OT6_SCRIPTBUSY
+        bne     @foes
+        jsr     Ot6NoFoeSet     ; no enemy is left standing
+        bra     @foes
+@foe:   lda     OT6_NOFOE
+        lsr
+        bcc     @foes
+        jsr     Ot6NoFoeClear   ; one stands again
+@foes:  lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        lda     OT6_DEFBOX
+        beq     :+
+        jsr     Ot6PipDefGone   ; Short's Def. box closed?
+:
         ; the pulsing character, + 1: the open window's, with a boost pending
         ldx     #$0000
         lda     $7bca
@@ -1925,8 +2583,17 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lsr
         inc     a
 :       tax
-@pulse: txa                     ; [$01,s] the pulse, + 1
+@pulse: txa                     ; [$01,s] the pulse, + 1, and in bit 3 its
+        beq     @none           ;   colour (Ot6PipRowFace: eight frames each)
+        lda     $0e
+        and     #$08
         pha
+        txa
+        ora     $01,s
+        sta     $01,s
+        bra     @keyed
+@none:  pha
+@keyed:
         ; signs and gifts: their faces hang on more than the copies below
         longa
         lda     OT6_RUNESEEN
@@ -1945,10 +2612,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 :       shorta
         tax                     ; x = this tick's force (b is 0)
         ora     OT6_PK_FORCE    ; or the last tick's: one more after they end
-        bne     @all
+        jne     @all
         lda     $01,s
-        cmp     OT6_PK_PULSE
-        bne     @all
+        eor     OT6_PK_PULSE
+        and     #$f7
+        bne     @all            ; another's, or none
         longa
         .repeat 4, I
         lda     OT6_BP_CLASS+2*I        ; the bank, and the pending boost
@@ -1969,7 +2637,16 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         bne     @all
         shorta0
         lda     $01,s
-        beq     @synced                 ; nothing moved, nothing pulses
+@colour:                                ; (mutant_rom.py's seam: the cmp)
+        cmp     OT6_PK_PULSE
+        bne     :+
+        ; nothing moved, and no colour turns: nearly every tick
+        pla
+        lda     $7bbb                   ; the buffer on its way to vram?
+        bne     @sync
+        jmp     @out
+:       sta     OT6_PK_PULSE
+        and     #$07
         dec     a
         ldx     #$0000                  ; the pulsing character's row
 :       cmp     $64d6,x
@@ -1981,7 +2658,10 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
 :       txa
         asl
         tax
+        jsr     Ot6PipCovered
+        bcs     @synced
         lda     $01,s
+        and     #$07
         dec     a
         jsr     Ot6PipRowFace
         bra     @synced
@@ -2006,13 +2686,16 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     OT6_PK+14
         shorta0
         ldx     #$0000                  ; menu row * 2
-:       jsr     Ot6PipRow
-        inx
+:       jsr     Ot6PipCovered
+        bcs     :+
+        jsr     Ot6PipRow
+:       inx
         inx
         cpx     #$0008
-        bcc     :-
+        bcc     :--
 @synced:
         pla
+@sync:
         ; the party window's buffered copy of each row's boost cell.
         ; The battle menu's tile map for $7800-$78ff is drawn in WRAM at
         ; w7e5855 (a word a cell, from $7800) and copied whole to vram when a
@@ -2024,9 +2707,11 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; arrows for three frames that way (battle_bpdisplay: "arrows held 3
         ; frames after a spent boost began"; the buffer read "r2 src $216D"
         ; with the row staged $2173;
-        ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So every
-        ; tick the staged faces go into the buffer as well.  (A row with no
-        ; character, never drawn or blanked, is left to the engine.)
+        ; build/attempts/wt/v055-order-icons/repairs/lab_bpd4.log).  So the
+        ; staged faces go into the buffer as well, when one may have moved and
+        ; on every tick while the buffer is being copied (w7e7bbb).  (A row with
+        ; no character, never drawn or blanked, is left to the engine.)
+        ; And into the ally list's while it is on its way to vram.
         longa
         .repeat 4, I
         lda     OT6_PIPROWW+2*I
@@ -2036,9 +2721,158 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         sta     $5855+2*($34+$40*I)     ; Ot6PipRowAddr's cell
 :
         .endrepeat
-        shorta0
+        lda     $7bc0
+        cmp     #OT6_ALLYBUF
+        bne     :+
+        lda     $7bbb
+        and     #$00ff
+        beq     :+
+        jsr     Ot6PipAllies
+:       shorta0
 @out:   ply
         plx
+        rts
+.endproc
+
+; [ the staged faces into the ally list's buffer ]
+; w7e8d13 + 64: the map sent to $7a00, laid out as w7e5855 is.  a16, db = $7e.
+; clobbers a.
+OT6_ALLYBUF = $8d13 + 64
+.proc Ot6PipAllies
+        .a16
+        .repeat 4, I
+        lda     OT6_PIPROWW+2*I
+        beq     :+
+        sta     OT6_ALLYBUF+2*($34+$40*I)
+:
+        .endrepeat
+        rts
+.endproc
+
+; [ Short's Def. box ]
+; With Config's Cmd. Set on Short, Def. is drawn over the first two name rows of
+; the ally list's map, its right border where their boost cells are.  While it is
+; up those two rows' words are 0, which every painter takes for "no cell here":
+; the flush, the buffers' writers, and the stage, which leaves them alone
+; (Ot6PipCovered).  The maps under the box are not on the screen meanwhile, and
+; the rows are staged anew the tick after it has closed.
+
+; jsl from Ot6DefTfr_c1 (btlgfx), as Ot6PipAllies_ext for the others: the box is
+; drawn and about to be sent.  a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipDef_ext
+        .a8
+        .i16
+        pha
+        lda     f:$7e2f2e
+@defshort:                      ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+              ; Window: the box is beside the names
+        lda     #$01
+        sta     f:$7e0000+OT6_DEFBOX
+        longa
+        lda     #$0000
+        sta     f:$7e0000+OT6_PIPROWW
+        sta     f:$7e0000+OT6_PIPROWW+2
+        shorta0
+:       pla
+        jml     Ot6PipAllies_ext
+.endproc
+
+; is this row under it?  x = menu row * 2 -> carry set = yes.  a8/i16, db = $7e.
+; clobbers a (b kept).
+.proc Ot6PipCovered
+        .a8
+        .i16
+        lda     OT6_DEFBOX
+        beq     @no
+        cpx     #$0004
+        bcs     @no
+        sec
+        rts
+@no:    clc
+        rts
+.endproc
+
+; each tick while the flag stands: the box is up, or opening or closing, in menu
+; states $25-$27 and in $01 (a window moving) between them.  a8/i16, db = $7e.
+; clobbers a (b = 0) and x.
+.proc Ot6PipDefGone
+        .a8
+        .i16
+        lda     $7bca
+        beq     @gone
+        lda     $7bc2
+        cmp     #$01
+        beq     @out
+        cmp     #$25
+        bcc     @gone
+        cmp     #$28
+        bcc     @out
+@gone:  stz     OT6_DEFBOX
+        lda     #$01
+        sta     OT6_PK_FORCE    ; every row is staged on this tick
+        ldx     #$0000
+:       lda     $64d6,x         ; a row whose character has left meanwhile: blank
+        cmp     #$ff
+        bne     :+
+        phx
+        longa
+        txa
+        asl
+        tax
+        lda     #$2100
+        sta     OT6_PIPROWW,x   ; (Ot6PipRow blanks it: neither 0 nor $21ff)
+        shorta0
+        plx
+:       inx
+        cpx     #$0002
+        bcc     :--
+@out:   rts
+.endproc
+
+; [ a window of $7a00's is about to be sent: its boost cells ]
+; jsl from Ot6AllyTfr_c1 (btlgfx): the ally list, made from the names' buffer
+; (its points as old as the names, and in the active character's colour), and the
+; party beside Row and Def., a copy as old as the last window that closed.  The
+; flush would mend them in four frames, but not while an attack plays, when it
+; paints only a row that changes (#590).
+; a8/i16; preserves a (b = 0), x and y.
+.proc Ot6PipAllies_ext
+        .a8
+        .i16
+        phb
+        pha
+        lda     #$7e
+        pha
+        plb
+        longa
+        jsr     Ot6PipAllies
+        shorta0
+        pla
+        plb
+        rtl
+.endproc
+
+; [ no enemy is left standing ]
+; $3a77, the battle's count of the enemies in the fight.  It is made anew after an
+; action's script, so the last one's fall has been seen by then; but another script
+; may run already, so it is asked on a tick with none and as each one ends.  One that
+; comes, or comes back, counts from the next tick.  a8, db = $7e.  clobber a.
+.proc Ot6NoFoeSet
+        .a8
+        lda     $3a77
+@nofoe:                         ; (mutant_rom.py's seam: the bne)
+        bne     @out
+        lda     #$01
+        tsb     OT6_NOFOE
+        bne     @out            ; (so already)
+        sta     OT6_PK_FORCE    ; every name's cell is staged again
+@out:   rts
+.endproc
+.proc Ot6NoFoeClear
+        .a8
+        lda     #$01
+        trb     OT6_NOFOE
+        sta     OT6_PK_FORCE
         rts
 .endproc
 
@@ -2187,6 +3021,8 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     f:$7e0000+OT6_BPMARK
         and     $01,s
         bne     @pips           ; the action has begun: the spend shows
+        lda     f:$7e0000+OT6_NOFOE
+        bne     @pips           ; no enemy stands: nothing raised is shown
         lda     f:$7e0000+OT6_GIFTLATE
         and     $01,s
         beq     :+
@@ -2343,8 +3179,8 @@ Ot6PipRowAddr:
 ; $17/$18, three frames a row) is the exception (#579): it is kept as a fresh
 ; request for the browse state the scroll returns to, so the rows that were
 ; not re-drawn do not keep the old boost's names and greys.  One raised
-; mid-open ($0d, $1f, $2e) is dropped: the open stages every row from live
-; data itself.
+; mid-open ($0d, $1f, $2e, and $01 while the window rises) is kept the same
+; way: the open stages each row once, and may have staged it before the boost.
 ;
 ; Where a row goes (#579): the window's lines are a ring of five that a
 ; scroll walks one line on ($7afd: the line above the window's first; 4 at
@@ -2361,7 +3197,9 @@ Ot6PipRowAddr:
         lda     $7bca           ; menu closed: stale flag
         bne     :+
         jmp     @drop
-:
+:       jsr     Ot6RowPicked    ; a row picked before the rows were all drawn:
+@lrrest:                        ; (mutant_rom.py's seam: the branch)
+        bcs     @hold           ;   the rest wait for a B back to the list
         lda     $7bc2           ; the per-frame menu state: $0e = magic list,
         cmp     #$0e            ;   $30 = kit window, $21 = dance list (#573:
         beq     @browse         ;   its prices and greys move with a boost);
@@ -2373,7 +3211,21 @@ Ot6PipRowAddr:
         beq     @hold           ;   request waits the three frames out
         cmp     #$18
         beq     @hold
-        jmp     @drop
+        cmp     #$01            ; a window on its way up: its rows may be drawn
+        beq     @rising         ;   already, and a press from the command window
+        cmp     #$0d            ;   can be taken after its A
+        beq     @rising
+        cmp     #$1f
+        beq     @rising
+        cmp     #$40            ; (B from the party's window, back to the list)
+        beq     @rising
+        cmp     #$2e
+        bne     @jdrop
+@rising:
+        lda     f:$7e0000+OT6_RESTAGE
+@lrstage:                       ; (mutant_rom.py's seam: the branch)
+        bmi     @idle           ; kept, as made, for the list that comes
+@jdrop: jmp     @drop
 @hold:  lda     f:$7e0000+OT6_RESTAGE
         bmi     @idle           ; not started: keep it as it is
         stz     $7ba5           ; started: hand the shared byte back, and
@@ -2517,13 +3369,18 @@ Ot6RestageRing:                 ; (the mutant listring's seam)
         pla
         jsr     Ot6PipFace      ; a = tile, b = attribute
         pha
+        lda     f:$7e0000+OT6_DEFBOX
+        beq     :+
+        cpx     #$0004
+        bcc     @held           ; under Short's Def. box
+:       lda     $01,s
         longa
         sta     f:$7e0000+OT6_PIPROWW,x
         shorta
         lda     f:Ot6CharBitTbl,x
         ora     f:$7e0000+OT6_PIPDIRTY
         sta     f:$7e0000+OT6_PIPDIRTY
-        lda     #$01
+@held:  lda     #$01
         sta     f:$7e0000+OT6_PIPLIVE
         tdc                     ; b = 0, as the text engine's 16-bit reads of
         pla                     ;   a expect (the old body left it so); a =
@@ -3935,8 +4792,10 @@ Ot6ShieldTbl:
                                 ;   poison vanilla
         ; ---- the world of ruin: the colosseum's own bodies (route-wor-
         ; colosseum.md section 3) ----------------------------------------------
-        ; One fighter, sent by the player, auto-battles each; these three are
-        ; met nowhere else.  The fighter's weapon is the key a player chooses
+        ; One fighter, sent by the player, auto-battles each; siegfried and
+        ; chupon are met nowhere else, and $07f is also the veldt cave's
+        ; second srbehemoth (its first body's change_battle 424,
+        ; ai_script.asm).  The fighter's weapon is the key a player chooses
         ; by choosing who fights.  Vanilla elements stay.
         .word   $0037
         .byte   6, OT6_SPEAR|OT6_KATANA ; siegfried (the impostor): a
@@ -3947,7 +4806,7 @@ Ot6ShieldTbl:
                                 ;   colosseum will not take; it sneezes the
                                 ;   fighter out, so no gauge
         .word   $007f
-        .byte   6, OT6_SPEAR|OT6_RANGED ; srbehemoth (the colosseum's): the
+        .byte   6, OT6_SPEAR|OT6_RANGED ; srbehemoth (the undead one): the
                                 ;   dead beast, as the veldt cave's; a dagger
                                 ;   or a rod.  fire|holy vanilla; absorbs poison
         ; ---- the world of ruin: the side trips by the falcon (route-wor-side-

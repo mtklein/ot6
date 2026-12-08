@@ -50,12 +50,20 @@ emu.addEventCallback(function()
   end
 end, emu.eventType.endFrame)
 
--- The cap: its run ended at f34,113 on the merged ROM (wt/v051-tg-wob1), and at f72,927 on wt/v053-whelk-vanilla's
--- replay, whose draw gave the train its ordinary turns (the count toward the toot) rarely: its monster timer stood at
--- 15 or more on most of its turns, so Acid Rain's block took them (the unbroken case's arming took 15 of its turns;
--- build/attempts/wt/v053-whelk-vanilla/replay1/red/battle_ghosttrain-red.log, frame budget exceeded at 70,000;
--- replay1/repair/battle_ghosttrain-measure.log).  150,000 is about 2x the longest.
-H.run({ maxFrames = 150000 }, {
+-- The train's monster timer is held at 0 (DECLARED, #569).  Past 15 counts since its last ordinary turn, vanilla's Acid
+-- Rain block takes the turn, and that turn counts nothing toward the toot: a draw that spaces its turns arms it late, or
+-- not for 15 turns (wt/v053-whelk-vanilla's replay, whose run passed 70,000 frames), and no cap bounds it.  Held, every
+-- turn it has is an ordinary one, and the toot comes on its count.
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for s = 0, 5 do
+    if H.readWord(0x57C0 + 2 * s) == TRAIN and H.readWord(0x3DC0 + 8 + 2 * s) ~= 0 then WRITE.word(0x3DC0 + 8 + 2 * s, 0) end
+  end
+end, emu.eventType.endFrame)
+
+-- The cap is the longest of the grid's runs (build/attempts/wt/v058-tests/fuse_grid/), doubled.
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 50000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
   H.waitFrames(30),

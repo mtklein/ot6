@@ -3613,7 +3613,17 @@ AIScript::_356:
 ; ------------------------------------------------------------------------------
 
 ; magimaster
+; OT6 (bosses-wor.md block 13, #561): his MP can be drained.  His record says "dies when MP runs out" (vanilla's flag), his
+; pool is MAGIMASTER_MP_OT6 (battle_main.asm; vanilla's 50,000 no party could drain), and MP damage that empties it is his
+; death: the counter below, whose Ultima he then cannot pay for ("No MP!").  Vanilla's flag reads MP damage alone, so the
+; first block is for the pool his own last spell empties to exactly zero: on his next turn he reaches for Ultima, has
+; nothing to pay with, and falls.  The rest is vanilla's.
 AIScript::_358:
+        if_mp SELF, 0                   ; ot6: nothing left
+                set_target NOTHING
+                attack ULTIMA           ; ("No MP!")
+                kill_monsters_debug SELF, FADE_HORIZONTAL       ; (the exit that counts as a death: he
+                end_if                                          ;   leaves what he carries)
         if_status_set ALL_MONSTERS, REFLECT
                 attack FIRE_3, ICE_3, BOLT_3
                 end_if
@@ -7803,18 +7813,35 @@ Ot6FuseStorm:                   ; the fuse is lit here (Ot6FuseTbl's row)
 ; ------------------------------------------------------------------------------
 
 ; dirt drgn
+; OT6 (bosses-wor.md block 18, #561): the fall is followed by the quake.  Vanilla's clock, every 20 counts: if one member
+; picked at random floats, 50 Gs on the party, and a turn like any other after it.  Now every time the clock comes it says
+; "Dirt Dragon got mad!" (battle dialogue $74, a vanilla line no script spoke), glows and casts 50 Gs on the party, and its
+; next turn is Quake.  Quake comes only so: Magnitude8 and Slide take its three picks in the rotation.  Float cast again in
+; between is an answer (Quake misses whoever floats), and so is a break (Ot6FuseTbl).  The clock runs through a break, so
+; the cancel sets battle switch 0 (OT6_FUSE_SETB0) and its first turn back restarts the clock, as the Red Dragon's does.
+; The counter (its tusk) is vanilla's.
 AIScript::_332:
-        if_monster_timer 20
+        if_battle_switch_set 0, 0       ; ot6: a break cancelled its Quake (OT6_FUSE_SETB0)
+                clr_battle_switch 0, 0  ;   the clock restarts on its first turn back
                 reset_monster_timer
-                if_status_set RAND_CHAR, FLOAT
-                        set_target ALL_CHARS
-                        attack FIFTY_GS
-                        end_if
-        attack BATTLE, QUAKE, QUAKE
+                attack BATTLE, MAGNITUDE8, SLIDE
+                end_if
+        if_monster_timer 20             ; ot6: the fuse block (the clock only climbs until the move or the restart)
+                dlg $74
+; Dirt Dragon got mad!
+                short_glow MONSTER_1
+                set_target ALL_CHARS
+                attack FIFTY_GS
+                wait
+Ot6FuseDirt:                    ; the fuse is lit here (Ot6FuseTbl's row)
+                reset_monster_timer     ; the trigger's clear first, then the move
+                attack QUAKE
+                end_if
+        attack BATTLE, MAGNITUDE8, SLIDE        ; ot6: no Quake unannounced (vanilla BATTLE, QUAKE, QUAKE)
         wait
         attack BATTLE, MAGNITUDE8, SLIDE
         wait
-        attack BATTLE, MAGNITUDE8, QUAKE
+        attack BATTLE, MAGNITUDE8, SLIDE        ; ot6: (vanilla BATTLE, MAGNITUDE8, QUAKE)
         wait
         attack BATTLE, BATTLE, SLIDE
         end_if
@@ -7937,7 +7964,31 @@ AIScript::_336:
 ; ------------------------------------------------------------------------------
 
 ; skull drgn
+; OT6 (bosses-wor.md block 27, #561): it lives on magic, and says so.  Its record says "dies when MP runs out" (vanilla's flag:
+; ApplyDmgMP) and gives it 1,999, and its first turn speaks the line vanilla wrote for it and no script
+; spoke, "Skull Dragon lives on magic pwr!" (battle dialogue $75), with the first beat of its bar.  Vanilla's flag reads MP damage
+; alone, so the first block is for a pool its own last spell empties to exactly zero: it falls on its next turn, and leaves what it
+; carries as from any death.  The bar of four beats, the fourth always Disaster, and the counter are vanilla's.
 AIScript::_337:
+        if_mp SELF, 0                   ; ot6: nothing left to live on
+                kill_monsters_debug SELF, BOSS_DEATH    ; (the exit that counts as a death)
+                end_if
+        if_monster_switch_clr 0         ; ot6: its first bar, with the line
+                dlg $75
+; Skull Dragon lives on magic pwr!
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, ELF_FIRE
+                wait
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, SPECTER
+                wait
+                set_target NOTHING
+                attack BATTLE, CONDEMNED, ELF_FIRE
+                wait
+                set_monster_switch 0    ; (on its last beat: a block's conditions are read again on every turn it waits)
+                set_target RAND_CHAR
+                attack DISASTER
+                end_if
         set_target NOTHING
         attack BATTLE, CONDEMNED, ELF_FIRE
         wait
@@ -7961,7 +8012,45 @@ AIScript::_337:
 ; ------------------------------------------------------------------------------
 
 ; blue drgn
+; OT6 (bosses-wor.md block 21, #561): the theft is announced, and a break stops it.  Vanilla Slowed itself and cast Rippler on a
+; Hasted member in the same turn, so the player saw a Slow and a lost Haste and not the trade.  Now that turn says "Blue
+; Dragon eyes your Haste!" (battle dialogue $A9), glows and Slows itself, and sets monster switch 2; Rippler is its next
+; turn: the fire blocks, which stand first (ahead of CleanSweep's clock), take that turn whatever the statuses read then.
+; They pick as vanilla's four blocks did, the first seat that is Hasted; if nobody is by then (the Hasted member fell, or
+; the Haste was dispelled), one standing member at random, so the announced move always comes.  Switch 1, vanilla's "once a
+; rotation", is set with the announce.  A break in between clears switch 2 (Ot6FuseTbl) and leaves switch 1: the dragon keeps
+; its Slow, nothing is traded, and it runs its rotation before it can try again.  CleanSweep, both rotations and the counter
+; are vanilla's.
 AIScript::_338:
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_1, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_1
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_2, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_2
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_3, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_3
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2
+        if_status_set CHAR_SLOT_4, HASTE
+                clr_monster_switch 2    ; ot6: the trigger's clear first, then the move
+                set_target CHAR_SLOT_4
+                attack RIPPLER
+                end_if
+        if_monster_switch_set 2         ; ot6: nobody is Hasted any more
+                clr_monster_switch 2
+                set_target RAND_CHAR
+                attack RIPPLER
+                end_if
         if_monster_switch_clr 0
                 attack CLEANSWEEP
                 set_monster_switch 0
@@ -7971,44 +8060,18 @@ AIScript::_338:
                 attack CLEANSWEEP
                 end_if
         if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_1, HASTE
+        if_status_set ALL_CHARS, HASTE  ; ot6: (one block for vanilla's four, a seat each)
         if_status_clr SELF, HASTE
         if_status_clr SELF, PROTECT
+                set_monster_switch 1
+                set_monster_switch 2    ; ot6: the fire blocks (above) take its next turn
+                dlg $a9
+; Blue Dragon eyes your Haste!
+                short_glow MONSTER_1
                 set_target SELF
                 attack SLOW
-                set_target CHAR_SLOT_1
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_2, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_2
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_3, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_3
-                attack RIPPLER
-                set_monster_switch 1
-                end_if
-        if_monster_switch_clr 1
-        if_status_set CHAR_SLOT_4, HASTE
-        if_status_clr SELF, HASTE
-        if_status_clr SELF, PROTECT
-                set_target SELF
-                attack SLOW
-                set_target CHAR_SLOT_4
-                attack RIPPLER
-                set_monster_switch 1
+                wait
+Ot6FuseBlue:                    ; the fuse is lit here (Ot6FuseTbl's row)
                 end_if
         if_hp SELF, 16384
                 set_target NOTHING

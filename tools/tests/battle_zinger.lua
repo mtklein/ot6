@@ -4,7 +4,7 @@
 --
 -- Played: the wor_doma leg's own snapshot below the dream's throne
 -- (wor_doma_throne; CELES, RELM and TERRA, the arms the leg chose; nothing
--- here writes it).  The throne (126 (25,11), _cb97d6) opens event battle
+-- here writes it but the party's whole start, #569).  The throne (126 (25,11), _cb97d6) opens event battle
 -- 92: Wrexsoul and two Soul Savers.  Wrexsoul's first turn is Zinger
 -- (AIScript _290): TargetEffect_3a keeps it in $33F8 and the member it
 -- hides in in $33F9 (entity x 2), and only that member's fall brings it
@@ -81,7 +81,9 @@ local function arm(what, stop)
   })
 end
 
-H.run({ maxFrames = 400000 }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 400000 }, {
   H.loadState("build/states/wor_doma_throne.mss.lua"),
   H.call(function()
     H.assertEq(map(), 126, "the snapshot stands in the dream's Doma (map 126)")

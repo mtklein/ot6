@@ -930,6 +930,70 @@ for fx in golden_fixtures:
 # or a labelled seam rewritten (tools/build/mutant_rom.py; ff6-en.dbg still
 # describes them).  Each must turn its run red, for the reason named.
 MUTANTS = {
+    # #591, an element's icon (battle_elemicons, menu_elemicons): a spell keeps
+    # its dot; a weapon's is read from the spell it casts at random (ItemProp
+    # +18); armour's bytes count; the cell after a full name is not taken from
+    # the row; a tool in the list has no weapon type; a field spell keeps its
+    # dot; the cell after a name is not cleared; BG1's icons lack their colour's
+    # two bits; a price of five digits gives way
+    "elemspell": ("@elemspell=a900ea", None, None),
+    "elemrandom": ("@elemprop+1=12", None, None),
+    "elemarmour": ("@elemweap+1=a3", None, None),
+    "elemrow": ("Ot6ListTakeCell=3860", None, None),
+    "elemtool": ("@elemtool=80", None, None),
+    # an icon in the field's last cell, not right after the last letter (the
+    # walk back over the blanks gone): the battle's lists, then the menus
+    "elemgap": ("@elemback=eaeaeaea", None, None),
+    "elemtypegap": ("@typeback=eaeaeaea", None, None),      # ... a tool's weapon type
+    "menugap": ("@menuback=eaeaeaea", None, None),
+    "menuspell": ("Ot6MenuSpellIcon=6b", None, None),
+    "menustale": ("@elemclear=eaeaea", None, None),
+    "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
+    "menuprice": ("@elemprice=80", None, None),
+    # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
+    # 0; it names one toss's price whatever the boost; a fifth digit has no
+    # cell; CELES's ultimate reads "Break" again
+    "gilmp": ("@gilmark=a900ea", None, None),
+    "gilone": ("Ot6CoinTotal..Ot6PurseHolds/bd9d3e=a900ea", None, None),
+    "gilwide": ("Ot6GilLine..Ot6NeedLine/c91027=c9ffff", None, None),
+    "breakname": ("Ot6RuneName+210=ffffffffffff", None, None),
+    # the help window after another page under Skills (menu_pagehelp): its map
+    # left as that page left it
+    "pagehelp": ("Ot6PageLeft=eaeaea", None, None),
+    # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
+    # both held as a window opens count as a press; a pair is never a run; a run
+    # after 5 frames; any first press is the pair's; target select keeps the
+    # pair; the nmi does not end a pair at its let-go
+    "runraise": ("@lrboth=eaea", None, None),
+    "runopen": ("@lropen=80", None, None),
+    "runkeep": ("@lrtime+1=ff @lrtime+8=ff", None, None),
+    "runsoon": ("@lrtime+1=04 @lrtime+8=04", None, None),
+    "runfar": ("@lrjoin+1=ff", None, None),
+    "runstale": ("@lrexit=eaeaea", None, None),
+    "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
+    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea @lrnone=eaeaea", None, None),
+    # the pad read whole (battle_padread): no wait for the console's shift; one
+    # that began under the read is not looked for; the wait has no end (its count
+    # never falls)
+    "padwait": ("@padwait=80 @padagain=80", None, None),
+    "padagain": ("@padagain=80", None, None),
+    "padbound": ("Ot6CtrlRead1..@padlook/3a=ea", None, None),
+    # a tap between two of the battle loop's passes (battle_lrtap): no press is
+    # kept for the loop; only one is; a committed action's counts; the pause is
+    # not asked; a press still waiting as a row is picked moves the boost; one from
+    # the command window is priced by the row of the list that opened since; that
+    # list keeps the rows it drew before the press was taken
+    "lrlatch": ("@lrlatch=eaeaea", None, None),
+    "lrsingle": ("@lrroom+1=01", None, None),
+    "lrlate": ("@lrlate=eaea", None, None),
+    "lrpause": ("@lrpause=eaea", None, None),
+    "lrpick": ("@lrpick=18", None, None),
+    "lrparty": ("@lrparty=1860", None, None),   # a row aimed at the party is picked only at $38
+    "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
+    "lrcmd": ("@lrcmd=eaea", None, None),
+    "lrstage": ("@lrstage=eaea", None, None),
+    # #560: a Debilitator adds one weakness whatever the boost
+    "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
     "listring": ("Ot6RestageRing=eaeaea", None, None),
     # #588: the load's spear goes to the bag and stays in the hand too
@@ -1031,12 +1095,12 @@ MUTANTS = {
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
     "masslift": ("@masslift=a53838e53c8538", None, None),
-    "hudclamp": ("@clamp+1=ff @anchorfit=8010", None, None),
+    "hudclamp": ("@clamp+1=ff @anchorfit=8014", None, None),
     # v0.56 Gold Bear: the v0.55 line placement -- the Gold Bear's seed ($48)
     # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
     # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
     # (@clear's bcc two nops)
-    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8010", None, None),
+    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8014", None, None),
     # v0.56: a body with no gauge draws its weaknesses' cells again (the
     # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
     "nogaugeweak": ("@nogaugeweak=80", None, None),
@@ -1056,6 +1120,10 @@ MUTANTS = {
     # #582: the names coloured with no sign put back (the Def. window's white
     # sign)
     "signwhite": ("Ot6NameSigns=eaeaeaea", None, None),
+    # #589: Ice's sign the list's blue icon again; and no background has clouds
+    # (@clouds' store made stz)
+    "signblue": ("Ot6SignGlyphTbl+1=ec", None, None),
+    "clouds": ("@clouds=9c", None, None),
     "pipgone": ("@pipgone+1=0000", None, None),
     # v0.57: a line's first row gone (@rowtop's bcs a bra, @trytop's bcc two
     # nops): the Speck's line over the message box
@@ -1080,24 +1148,91 @@ MUTANTS = {
     "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
+    # v0.58: what the battle NMI's hooks hand back (M.nmiReturnWatch): the HUD
+    # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
+    "highzero": ("@highzero=ea", None, None),
+    "needhigh": ("Ot6NeedLine..Ot6SetzerConfirm/7be2206b=eae2206b", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
+    # #572: every weakness its cell.  A line stops at four again; a wide line
+    # that ends leaves its tail in the map (@widetail's beq a bra); one at the
+    # right edge is held as if it had six cells (@wideclamp's bcs a bra, and
+    # the commit's range test jumped over); an absorbed element gets a cell
+    # (both `eor #$ff` made `lda #$ff`: nothing absorbed); a line that grew
+    # waits for the script's end (@grow's bne a bra); and a veiled line's fill
+    # written on every nmi again (@veilonce's beq a bra)
+    "fourcells": ("@weakcap+1=08", None, None),
+    "widetail": ("@widetail=80", None, None),
+    "wideclamp": ("@wideclamp=80 @anchorfit=8014", None, None),
+    "absorbcell": ("@absorbkey=a9ff @absorbset=a9ff", None, None),
+    "widegrow": ("@grow=80", None, None),
+    "veilonce": ("@veilonce=80", None, None),
+    # #572: a numeral's lift takes every line for six cells (@numwide's bne two
+    # nops)
+    "numwide": ("@numwide=eaea", None, None),
+    # #590: the battlefield never divided: every line hidden for an effect's
+    # length again (Ot6RasterVeil's first test always true)
+    "rasteroff": ("@rasteron=a9ff00", None, None),
+    # #590: no bg3 picture is seen to reach a line's row (the store made stz):
+    # the line cuts through it; black bg3 taken for clear whatever bg1 has
+    # under it (the beq a bra); the lines' map on rows 16 on of $7c00, the
+    # R-Hand/L-Hand window's (its scroll, its clear and its copy); and a line
+    # copied there at the width the builder wants, not the one it was placed
+    # with (`lda OT6_WIDE,x` made `lda OT6_LINEW,y`)
+    "rastercut": ("@rowsdrawn=9c", None, None),
+    "rasterblack": ("@bg1+3=80", None, None),
+    "rasterhand": ("@maprow1+1=7f @maprow2+2=7e @maprow3+1=10", None, None),
+    # (and only shown from row 18 on, the hands' names: they stand on the field)
+    "rasternames": ("@maprow1+1=8f", None, None),
+    "rasterwide": ("@copywide=b988ef", None, None),
+    # a row given back to its line on every picture that leaves it clear (and the
+    # battlefield kept divided for it); and some sixty scanlines of main loop
+    # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
+    # the load the jsr replaced and `rts`, in mode 7's place)
+    "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
+    "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    # the boost cells of the list an ally is chosen from: not painted by the flush
+    # (its third map the second again); as old as the names in the map sent to it
+    "pipthird": ("@pipthird+1=0000", None, None),
+    "pipallies": ("Ot6PipAllies=60", None, None),
+    # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
+    "pipdef": ("@defshort=80", None, None),
+    # points raised and not used when the fight is decided: kept at every ending
+    # (Ot6FightOver an rtl); kept when a scene that ends it begins (no event in the
+    # list: its load made `lda #$ff`); by who has run (Ot6RanAway's jsl in Cmd_2a
+    # made nops); and dropped by every scene (the beq a bra)
+    "fightover": ("Ot6FightOver=6b", None, None),
+    "scenenone": ("@sceneid=a9ff", None, None),
+    "ranaway": ("@ranaway=eaeaeaea", None, None),
+    "sceneall": ("@scenetest=80", None, None),
+    # raised points shown with no enemy left standing (the bne a bra); and R taken
+    # after the fight was called over (the bmi, nops)
+    "nofoe": ("@nofoe=80", None, None),
+    "overraise": ("@overdeny=eaea", None, None),
+    # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
+    "fledline": ("@bodies=eaeaea", None, None),
+    # a line stays while its body is thrown off its place (the beq a bra)
+    "awayline": ("@away=80", None, None),
+    # a standing enemy's line is gone for the length of every script
+    "scriptline": ("@unmoved=eaea @moved=38eaea", None, None),
+    # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
+    "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
-    "hudclampmin": ("@clampmin=80 @anchorfit=8010", None, None),
+    "hudclampmin": ("@clampmin=80 @anchorfit=8014", None, None),
     # (each of the three placement mutants above also jumps over the
     # commit's range test, @anchorfit's bra: v0.56's review made the builder
     # refuse an anchor off the field, which would hide their bad lines)
     # v0.56 review: the numeral lift's scratch back on the hud builder's
     # stage (its four words' addresses, OT6_NUMLIFT+0..+6 = $7EEE09..,
-    # rewritten OT6_HUDSTAGE+0..+6 = $7EEDAA.., in Ot6NumLift_ext up to
+    # rewritten OT6_HUDSTAGE+0..+6 = $7EEFA4.., in Ot6NumLift_ext up to
     # @liftend): the lift, inside the NMI, writes the main loop's scratch
-    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=aaed7e Ot6NumLift_ext..@liftend/0bee7e=aced7e "
-                   "Ot6NumLift_ext..@liftend/0dee7e=aeed7e Ot6NumLift_ext..@liftend/0fee7e=b0ed7e", None, None),
+    "numscratch": ("Ot6NumLift_ext..@liftend/09ee7e=a4ef7e Ot6NumLift_ext..@liftend/0bee7e=a6ef7e "
+                   "Ot6NumLift_ext..@liftend/0dee7e=a8ef7e Ot6NumLift_ext..@liftend/0fee7e=aaef7e", None, None),
     # #573 point 1: the kit window's row without its four leading blanks
     # (Ot6KitRowFrame's `lda #$04 / sta $5756` made 1): every name starts in
     # column 1, under the cursor (Lore's rows start in column 3)
@@ -1156,6 +1291,26 @@ MUTANTS = {
     "halfoff": ("Ot6ShieldedMulW=10", None, None),
     "brk2x": ("Ot6BrokenDmg+8=2900ea", None, None),
     "nobrk": ("Ot6BrokenDmg+23=eaeaeaea", None, None),
+    # #569: the Tentacles' claims and holds.  A claim looks at no other body (the
+    # loop's `ldx #$08` made #$12, the last slot); a fuse outlives its member
+    # (Ot6SeizeFell's "no claim" branch taken always; Ot6SeatHoldable blind to
+    # the member's status and standing); a break frees no one (the sixteen rows'
+    # RELEASE flags off)
+    "tentshare": ("Ot6SeizeCond+22=12", None, None),
+    "tentfell": ("Ot6SeizeFell+5=80", None, None),
+    "tenthold": ("Ot6SeatHoldable+22=00 Ot6SeatHoldable+31=eaea", None, None),
+    "tentrelease": ("Ot6FuseTbl..Ot6FuseLineTbl/01f0ff40=01f0ff00", None, None),
+    # the battle loads a character's maximum MP as the current one (LoadCharProp's
+    # lda $160d,y made $160f)
+    "fullmp": ("LoadCharProp+13=0f", None, None),
+    # #569: the name box with the menu slid reads table $11 unsplit; its close
+    # keeps the centring offset
+    "boxslid": ("Ot6Hdma2Pick_ext+25=eaea", None, None),
+    "boxkeep": ("Ot6NameBoxClose_ext+13=80", None, None),
+    # #569: the Ice Dragon's four arming blocks ask `if_status_clr` (AI condition
+    # $09) of their seats, not `if_status_set` ($08)
+    "icearm": ("Ot6FuseIceDragon+11=09 Ot6FuseIceDragon+28=09 Ot6FuseIceDragon+45=09 Ot6FuseIceDragon+62=09",
+               None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1258,6 +1413,8 @@ for tag, t, mutant, want in (
         # (his bare Fight's check or his raging one's, whichever the draw deals
         # first)
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
+        # #560: a Debilitator and its Mimic, one weakness whatever the boost
+        ("gogomimic_mimicdebil", "battle_gogomimic", "mimicdebil", "M1: firing 1 of it adds four weaknesses"),
         # #571: the one order, Scan's order and the flush rewrite
         ("sixhud_octorder", "battle_sixhud", "octorder", "revealed: the spear cell is its glyph"),
         ("banner_flushaddr", "battle_banner", "flushaddr", "cell 0 present at vram"),
@@ -1297,7 +1454,16 @@ for tag, t, mutant, want in (
         ("stormdrgn_noupload", "battle_stormdrgn", "noupload", "drew the new count"),
         # v0.55 review: Dadaluma armed by exactly two spells, on either side
         ("dadaluma_dada3", "battle_dadaluma", "dada3", "the fan arms on his first turn after TWO spells"),
-        ("dadaluma_dada1", "battle_dadaluma", "dada1", "the fan arms on his first turn after TWO spells")):
+        ("dadaluma_dada1", "battle_dadaluma", "dada1", "the fan arms on his first turn after TWO spells"),
+        # #569: each Tentacle and Ice Dragon mutant red at its own rule
+        ("tentacles_tentshare", "battle_tentacles", "tentshare", "RULE one-claim"),
+        ("tentacles_tentfell", "battle_tentacles", "tentfell", "fell: the fuse is snuffed"),
+        ("tentacles_tenthold", "battle_tentacles", "tenthold", "fell: the fuse is snuffed"),
+        ("tentaclefree_tentrelease", "battle_tentaclefree", "tentrelease", "RULE freed"),
+        ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
+        ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
+        ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
+        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1360,6 +1526,8 @@ for tag, t, mutant, want in (
         # six lines rebuilt on every tick drop frames with a list open; a
         # halo budget counted whole on every frame drops more with an aura up
         ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
+        ("nmireturn_highzero", "battle_nmireturn", "highzero", "RULE nmi-return:"),
+        ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
@@ -1370,6 +1538,36 @@ for tag, t, mutant, want in (
         # the message box; on speckweak: weak to the magic it absorbs
         ("speck_toprow", "battle_speck", "toprow", "RULE top:"),
         ("speck_speckweak", "battle_speck", "speckweak", "RULE one cell: the Speck is weak to no element"),
+        # #572: every weakness its cell, each mutant at its own rule
+        ("weakcells_fourcells", "battle_weakcells", "fourcells", "RULE atma: the line shows a cell for each"),
+        ("weakcells_widetail", "battle_weakcells", "widetail", "RULE tail:"),
+        ("weakcells_wideclamp", "battle_weakcells", "wideclamp", "RULE edge:"),
+        ("weakcells_absorbcell", "battle_weakcells", "absorbcell", "RULE absorb:"),
+        ("weakcells_veilonce", "battle_weakcells", "veilonce", "RULE nmi:"),
+        ("weakcells_numwide", "battle_weakcells", "numwide", "RULE busy:"),
+        ("landshow_widegrow", "battle_landshow", "widegrow", "RULE late: Debilitator, a fifth weakness"),
+        # #590: the lines while an attack plays
+        ("effectlines_rasteroff", "battle_effectlines", "rasteroff", "RULE shown: Fire Beam"),
+        ("effectlines_rastercut", "battle_effectlines", "rastercut", "RULE same: Fire Beam"),
+        ("effectlines_rasterblack", "battle_effectlines", "rasterblack", "RULE same: Engulf"),
+        ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
+        ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
+        ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
+        ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
+        ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),
+        ("pipcopy_pipdef", "battle_pipcopy", "pipdef", "RULE short: nothing is painted"),
+        ("pipcopy_pipallies", "battle_pipcopy", "pipallies", "RULE sent:"),
+        ("fightover_fightover", "battle_fightover", "fightover", "RULE held: victory"),
+        ("fightover_scenenone", "battle_fightover", "scenenone", "RULE held: raft"),
+        ("fightover_nofoe", "battle_fightover", "nofoe", "RULE glow: lines"),
+        ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
+        ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
+        ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
+        ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
+        ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
+        ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
         ("lostturn_lostturn", "battle_lostturn", "lostturn", "RULE back: fell:"),
@@ -1390,6 +1588,8 @@ for tag, t, mutant, want in (
         # #582: the same suite on bladesign: a blade row's sign after its hit
         ("runesign_bladesign", "battle_runesign", "bladesign", "RULE blade:"),
         ("runesign_signwhite", "battle_runesign", "signwhite", "RULE colour:"),
+        ("runesign_signblue", "battle_runesign", "signblue", "RULE rim: the ice sign"),
+        ("clouds_clouds", "battle_clouds", "clouds", "RULE edged: over the sky"),
         # #582: a blade row's swing, each mutant red at its own rule
         ("bladeswing_noswing", "battle_bladeswing", "bladenoswing", "RULE swing: case 1 (swing, 0 BP): the swings"),
         ("bladeswing_norune", "battle_bladeswing", "bladenorune", "RULE swing: case 1 (swing, 0 BP): the hits that carried ice"),
@@ -1402,6 +1602,46 @@ for tag, t, mutant, want in (
         ("walletmp_kitneeded", "battle_walletmp", "kitneeded", "the kit window's layout"),
         # #579: every converted list scrolled and boosted, on listring
         ("listscroll_listring", "battle_listscroll", "listring", "RULE rows"),
+        # #589: the lists' words, and L+R, each mutant at its own rule
+        ("listwords_gilmp", "battle_listwords", "gilmp", "RULE gil: Coin Toss at level"),
+        ("listwords_gilone", "battle_listwords", "gilone", "RULE gil: Coin Toss at level"),
+        ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
+        ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
+        ("pagehelp_pagehelp", "menu_pagehelp", "pagehelp", "RULE help:"),
+        ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
+        ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),
+        ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, L first"),
+        ("runboost_runsoon", "battle_runboost", "runsoon", "RULE roll:"),
+        ("runboost_runfar", "battle_runboost", "runfar", "RULE long:"),
+        ("runboost_runstale", "battle_runboost", "runstale", "RULE exit:"),
+        ("runboost_runreel", "battle_runboost", "runreel", "RULE exit: the reels"),
+        ("runboost_rununseen", "battle_runboost", "rununseen", "RULE unseen:"),
+        # #591: the element icons, each mutant red at its own rule
+        ("elemicons_elemspell", "battle_elemicons", "elemspell", "RULE spell:"),
+        ("elemicons_elemrandom", "battle_elemicons", "elemrandom", "RULE none:"),
+        ("elemicons_elemarmour", "battle_elemicons", "elemarmour", "RULE armour:"),
+        ("elemicons_elemrow", "battle_elemicons", "elemrow", "RULE row:"),
+        ("elemicons_elemtool", "battle_elemicons", "elemtool", "RULE kit:"),
+        ("elemicons_signblue", "battle_elemicons", "signblue", "RULE rim:"),
+        ("elemicons_elemgap", "battle_elemicons", "elemgap", "RULE after:"),
+        ("elemicons_elemtypegap", "battle_elemicons", "elemtypegap", "RULE after:"),
+        ("elemicons_menugap", "menu_elemicons", "menugap", "RULE after:"),
+        ("elemicons_menuspell", "menu_elemicons", "menuspell", "RULE spell:"),
+        ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
+        ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
+        ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
+        ("padread_padwait", "battle_padread", "padwait", "RULE true:"),
+        ("padread_padagain", "battle_padread", "padagain", "RULE true:"),
+        ("padread_padbound", "battle_padread", "padbound", "RULE bound:"),
+        ("lrtap_lrlatch", "battle_lrtap", "lrlatch", "RULE tap:"),
+        ("lrtap_lrsingle", "battle_lrtap", "lrsingle", "RULE two:"),
+        ("lrtap_lrlate", "battle_lrtap", "lrlate", "RULE late:"),
+        ("lrtap_lrpause", "battle_lrtap", "lrpause", "RULE shut:"),
+        ("lrtap_lrpick", "battle_lrtap", "lrpick", "RULE pick:"),
+        ("lrpick_lrparty", "battle_lrpick", "lrparty", "RULE pick: Cure"),
+        ("lrpick_lrrest", "battle_lrpick", "lrrest", "RULE drawn:"),
+        ("lrtap_lrcmd", "battle_lrtap", "lrcmd", "RULE before:"),
+        ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE before:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas
@@ -1617,13 +1857,14 @@ check("break_reach", "python3 tools/check_break_reach.py --strict-holders",
        "ff6/src/battle/battle_main.asm", "ff6/src/battle/ot6_break_floor.inc",
        "ff6/src/menu/item_prop_en.dat", "ff6/src/field/char_prop.asm"]
       + glob("src/battle/ot6_*.asm", "ff6"))
-# #566: the area dress's table (M.LEG_SPECIES, ot6_field.lua) against the replayed line's legs (their maps' pools,
-# the sectors walked, the battles opened), read from the play's own logs: a report, not a failure (the table is
-# read from play, so a strict check is circular; leg_species.py's header).  --strict makes it fail.
-check("leg_species", "python3 tools/six_classes/leg_species.py build/states --covers",
-      ["tools/six_classes/leg_species.py", "tools/six_classes/stages.py", "tools/tests/lib/ot6_field.lua",
-       "ff6/src/field/map_prop.dat", "ff6/src/field/sub_battle_group.dat", "ff6/src/field/rand_battle_group.dat",
-       "ff6/src/field/world_battle_group.dat", "ff6/src/battle/battle_monsters.dat"] + all_stamps)
+# #566, #568: the area dress's table (M.LEG_SPECIES, ot6_field.lua).  It is the built ROM's: every species the pools of
+# each leg's ground hold (leg_ground.txt: the maps, the world map's battle cells, the event battles), so no draw is in it;
+# and the replayed line's legs walked no ground and met no battle it lacks.
+check("leg_species", "python3 tools/six_classes/leg_species.py --check && "
+      "python3 tools/six_classes/leg_species.py --covers build/states",
+      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
+       "tools/route_data.py", "tools/ot6_class.py", "tools/tests/lib/ot6_field.lua", "ff6/rom/ff6-en.dbg",
+       copy_if_changed_from("build/ot6.sfc")] + all_stamps)
 # The $1600-$1FFF save block is a compatibility contract
 # (docs/design/save-layout.md): every OT6 symbol in it is documented at the
 # address and width the build assembled it at, no two fields overlap, and none
@@ -1716,6 +1957,12 @@ check("six_classes",
       ["tools/check_six_classes.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc"),
        "build/mutants/sixpike.sfc", "ff6/tools/char_table/text_en.json",
        "ff6/tools/char_table/small_symbols_en.json"])
+# #591: the data the element icons' layout counts on (one element a weapon, a
+# black dot under each elemental spell, room after the names); the selftest
+# breaks each rule once.
+check("elem_icons",
+      "python3 tools/check_elem_icons.py --selftest && python3 tools/check_elem_icons.py",
+      ["tools/check_elem_icons.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc")])
 # #571: one weakness order (Octopath's, with OT6's keys) everywhere a row or
 # the six types are listed: the ROM's draw-order table the HUD walks, and the
 # lists and tables of the player docs, the booklet's source and the school's
@@ -1785,10 +2032,13 @@ check("monster_dlg",
       ["tools/check_monster_dlg.py", "ff6/src/text/monster_dlg_en.json", "ff6/rom/ff6-en.dbg",
        copy_if_changed_from("build/ot6.sfc")] + glob("tools/romtools/*.py", "ff6") + glob("tools/char_table/*.json", "ff6"))
 # #561 (wt/v052-tg-wob3): every body with a row in Ot6FuseTbl is immune to Berserk, and to Mute where its announced
-# move costs MP (the boss contract: no status loses an announced move); the selftest restores two vanilla bytes.
+# move costs MP (the boss contract: no status loses an announced move), and has shields, without which neither its "!"
+# nor a break exists (#569); the selftest restores two vanilla bytes and takes a body's shields away.
 check("fuse_immune",
       "python3 tools/check_fuse_immune.py --selftest && python3 tools/check_fuse_immune.py",
-      ["tools/check_fuse_immune.py", "ff6/rom/ff6-en.dbg", copy_if_changed_from("build/ot6.sfc")])
+      ["tools/check_fuse_immune.py", "tools/check_shield_rows.py", "tools/ot6_class.py",
+       "ff6/src/battle/ot6_hud.asm", "ff6/src/battle/ot6_class.asm", "ff6/rom/ff6-en.dbg",
+       copy_if_changed_from("build/ot6.sfc")])
 # #550: the condensed numeral digits are generated; the checked-in .inc must
 # be what tools/numeral_font.py writes.
 check("numeral_font", "python3 tools/numeral_font.py",
@@ -1796,6 +2046,9 @@ check("numeral_font", "python3 tools/numeral_font.py",
 # #292/#397: the HUD's shield-count tiles are generated (counts 1-9 from the
 # battle font's numerals); the checked-in .inc must be what the generator
 # writes.
+check("effect_rows", "python3 ff6/tools/gen_effect_rows.py --check",
+      ["ff6/tools/gen_effect_rows.py", "ff6/src/battle/ot6_effect_rows.inc", "build/ot6.sfc",
+       "ff6/rom/ff6-en.dbg"])
 check("shield_glyphs", "python3 ff6/tools/gen_shield_glyphs.py --check",
       ["ff6/tools/gen_shield_glyphs.py", "ff6/src/battle/ot6_shield_glyphs.inc",
        "ff6/src/gfx/small_font_en.2bpp"])

@@ -11,7 +11,8 @@
 -- encounter is walked into; SABIN's real Blitz menu is opened and Suplex
 -- picked with the d-pad and A; every other window is the library fight
 -- driver's, and encounters are fought until one Suplex has landed (a
--- body too heavy to throw takes none).  No state is written.
+-- body too heavy to throw takes none).  No state is written but the party's
+-- whole start (#569).
 --
 -- Asserted:
 --   1. the Suplex executed ($3410 <- $5f);
@@ -176,4 +177,5 @@ steps[#steps + 1] = H.call(function()
   H.assertEq(gateHits[1].species ~= GHOSTTRAIN, true, "on a monster that is not the Ghost Train")
   H.assertEq(kills, 0, "Ot6SuplexTrainKill never ran: a Suplex on another monster is untouched")
 end)
-H.run({ maxFrames = 20 + ENCOUNTERS * (W_CONTROL + W_ENCOUNTER + W_ARM + W_SETTLE + W_FIGHT) }, steps)
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 20 + ENCOUNTERS * (W_CONTROL + W_ENCOUNTER + W_ARM + W_SETTLE + W_FIGHT) }, steps)
