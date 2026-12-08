@@ -1,0 +1,12 @@
+{
+  "schema": "ot6.sram-checkpoint/v1",
+  "payload": "battery.sram",
+  "slot": 3,
+  "persistent_layout": "ot6-codex-o8-v1",
+  "size": 32768,
+  "sha256": "7d0f2ef23e7527b4351dce4dbb3178e937bc7c36c3f45f53945041298176cfc9",
+  "provenance": "v0.58 release zip ot6-v0.58.zip (sha256 40629d3b0fac09d1a5af58e602c22dbe0a3f10c7e854d56c25ded89e534779b3), saves/24 - Esper Mountain, save point.srm, as published; a release artifact, not a capture",
+  "golden": {
+    "esper": "signed"
+  }
+}
