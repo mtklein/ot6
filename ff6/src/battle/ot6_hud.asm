@@ -1749,12 +1749,26 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         jmp     @pdone
 @pshort:
         lda     f:$7e0000+OT6_SHORTROW
+        bmi     @pbox
         tax                     ; the row's word index + 1
         longa
         lda     f:$7e0000+OT6_PIPROWW-1,x
         beq     @pdone1         ; (its row is under Def.'s box)
         tax
         lda     #OT6_SHORT_CELL
+        sta     hVMADDL
+        stx     hVMDATAL
+        bra     @pdone1
+        .a8
+@pbox:  and     #$7f            ; Row's box: the face, in the ally list's map
+        clc
+        adc     #$60
+        longa
+        and     #$00ff
+        ora     #$2100
+        tax
+@pboxcell:                      ; (mutant_rom.py's seam: +1 the cell)
+        lda     #OT6_SHORT_CELL + $0100
         sta     hVMADDL
         stx     hVMDATAL
         bra     @pdone1
@@ -2801,8 +2815,8 @@ OT6_ALLYBUF = $8d13 + 64
 ; words are 0, which every painter takes for "no cell here": the flush, the
 ; buffers' writers, and the stage, which leaves them alone.  The maps under the
 ; box are not on the screen meanwhile, and the rows are staged anew the tick
-; after it has closed.  The points of who is choosing go into the map once, as it
-; is sent, unless Def.'s box is over them (#592: they do not move under a box).
+; after it has closed.  The points of who is choosing stand in Row's box, at the
+; window's corner, and move as they do (#592: Ot6ShortStage, the flush's @pbox).
 
 ; jsl from Ot6DefTfr_c1 (btlgfx), as Ot6PipAllies_ext for the others: the box is
 ; drawn and about to be sent.  a8/i16; preserves a (b = 0), x and y.
@@ -2815,16 +2829,7 @@ OT6_ALLYBUF = $8d13 + 64
         beq     :+              ; Window: the box is beside the names
         lda     #$01
         sta     f:$7e0000+OT6_DEFBOX
-        lda     f:$7e0000+OT6_ALLYBUF+2*(OT6_SHORT_CELL-$7900)
-        cmp     #$ff
-        beq     @put
-        cmp     #$80            ; (points a Row left there are below the letters)
-        bcs     @rows           ; Def.'s own letters
-@put:   lda     f:$7e62ca       ; (their face made here: a box opened before the
-        jsr     Ot6PipFace      ;   next tick finds the rows' words 0 still)
         longa
-        sta     f:$7e0000+OT6_ALLYBUF+2*(OT6_SHORT_CELL-$7900)
-@rows:  longa
         lda     #$0000
         sta     f:$7e0000+OT6_PIPROWW
         sta     f:$7e0000+OT6_PIPROWW+2
@@ -2880,7 +2885,8 @@ OT6_ALLYBUF = $8d13 + 64
 ; that map alone (OT6_PIPMAP), and the points of the character who is choosing
 ; stand in the window itself, at the top right, where no command is drawn
 ; (OT6_SHORTROW: the row they are copied from, so they change and pulse as it
-; does).  The main map and the ally list's go on as ever.  A character who
+; does; with Row's box over the window, $80 + the face's tile less $60, painted
+; in the box's map).  The main map and the ally list's go on as ever.  A character who
 ; controls a monster has another window there, beside the names: as in Window.
 OT6_SHORT_CELL = $7900 + 1*32 + 17
 
@@ -2906,6 +2912,19 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
 :       txa
         sec
         rol                     ; row * 2 + 1
+        sta     OT6_SHORTROW
+        lda     OT6_DEFBOX
+        beq     @shortmap
+        lda     $7bc2           ; Row's box (menu states $22-$24) over the
+        cmp     #$22            ;   window: its corner keeps the points as they
+        bcc     @shortmap       ;   move (#592), the face itself, $80 + its
+        cmp     #$25            ;   tile less $60 (Def.'s box has its word there)
+        bcs     @shortmap
+        lda     $62ca
+        jsr     Ot6PipFace      ; a = the tile (b, the attribute: the dots'
+        sec                     ;   or the arrows' own, $21, unpulsed)
+        sbc     #$60
+        ora     #$80
         bra     @set
 @shut:  lda     #$00
 @set:   sta     OT6_SHORTROW

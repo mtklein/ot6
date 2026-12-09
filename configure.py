@@ -963,7 +963,7 @@ MUTANTS = {
     # Short's command window (battle_short): the name rows painted over it; the
     # next character's points in it (Row's box taken for Window's is pipdef)
     "shortmap": ("@shortmap+1=01", None, None),
-    "shortface": ("@put+4=eaeaea", None, None),             # Row's box without them
+    "shortlive": ("@pboxcell+1=3179", None, None),          # Row's box without them
     "shortbeam": ("@prtidle=8007", None, None),             # ... no turn under an attack
     "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
@@ -1672,7 +1672,7 @@ for tag, t, mutant, want in (
         ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
         ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
-        ("short_shortface", "battle_short", "shortface", "RULE box:"),
+        ("short_shortlive", "battle_short", "shortlive", "RULE box:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
         ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),

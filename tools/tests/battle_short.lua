@@ -19,8 +19,8 @@
 --                more than six frames behind (the list's four rows go first, one a
 --                frame, when a press redraws them; then a pulse; then its turn);
 --   RULE box:    with Row's or Def.'s box over it (the same window in the map at
---                $7A00), every cell outside the box is the same, the points too
---                where the box does not cover them;
+--                $7A00), every cell outside the box is the same, and Row's box has
+--                the points, never more than four frames behind;
 --   RULE list:   the party list, when the window has gone, shows everyone's points as
 --                the banks and boosts have them.
 -- DECLARED: Config's setting is written in the field; the banks, MP, the party's HP
@@ -28,7 +28,7 @@
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
 -- whole, shortrow (the points of the next row) and shortbeam (no turn for
 -- them while an attack has the lines' layer) at RULE points, pipdef (Row's and
--- Def.'s boxes taken for Window's) and shortface (no points made for Row's box) at RULE box.
+-- Def.'s boxes taken for Window's) and shortlive (no points in Row's box) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local CMD, ROW, DEF, PICK = 0x05, 0x24, 0x27, 0x38
@@ -86,7 +86,7 @@ local function window(map, a, skip0, skip1)
 end
 -- every frame it is up
 local lag, worst, pulses, last = 0, 0, {}, nil
-local boxes, since, under, quick = {}, 0, 0, 0
+local boxes, since, under, quick, boxlag = {}, 0, 0, 0, 0
 local function watch()
   local a, s = H.readByte(ACTOR) & 3, st()
   since = s == last and since + 1 or 0
@@ -97,8 +97,10 @@ local function watch()
     local n, b = H.readByte(0x3E9D + 2 * a), H.readByte(0x3E9C + 2 * a)     -- the arrows of a boost, else the bank's dots
     local want = n > 0 and H.readRomByte((H.sym("Ot6ArrowCellTbl") & 0x3FFFFF) + math.min(3, n) - 1)
       or H.readRomByte((H.sym("Ot6PipCellTbl") & 0x3FFFFF) + math.min(5, b))
-    if s == ROW and pip ~= want then
-      wrong("box", string.format("frame %d: Row's window has $%02X for the points, not $%02X", H.frame, pip, want))
+    boxlag = (s == ROW and pip ~= want) and boxlag + 1 or 0
+    if boxlag > 4 then
+      wrong("box", string.format("frame %d: Row's window has $%02X for the points, not $%02X, %d frames now", H.frame, pip, want,
+        boxlag))
     end
     boxes[s] = (boxes[s] or 0) + 1
     seen.box = seen.box + 1
@@ -233,6 +235,10 @@ local function walk()
       if st() == ROW then
         quick = quick + 1
         for _ = 1, 8 do frame({ l = true }) end
+        local a = H.readByte(ACTOR) & 3                     -- DECLARED: a point gained under the box
+        hold[a] = H.readByte(0x3E9C + 2 * a) < 5 and H.readByte(0x3E9C + 2 * a) + 1 or 4
+        for _ = 1, 12 do frame({ l = true }) end
+        hold[a] = nil
       end
       early = false
       H.progress(string.format("Row %d frames after %s", k, first))
