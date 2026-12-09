@@ -551,6 +551,13 @@ Ot6Mode7Out:
 Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         lda     OT6_RT_ON
         bne     :+
+        lda     $8995           ; the division off, and the effect adds bg3:
+        and     #$04            ;   rows it left may still have the bit clear
+        bne     @back
+        rtl
+@back:  longa
+        jsr     Ot6RasterMath
+        shorta0
         rtl
 :
         longa
@@ -589,9 +596,119 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         lda     OT6_RT_NEW
         sta     OT6_RT_PIC
 :       jsr     Ot6RasterRows
+        jsr     Ot6RasterMath
         shorta0
 Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
         rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+; [ nmi, the screen on: the lines' rows out of the effect's colour math ]
+; (wt/v059-shadow)  hdma #4 writes $212f-$2132 on every scanline from w7e8993,
+; four bytes a line.  An effect that adds bg3 to the screen behind it (CGADSUB,
+; $2131, bit 2: the beams, Engulf) added the lines too while they stood on its
+; scanlines: black plus what is behind is what is behind, so the font's shadow
+; went and the "?" cells' blue and grey went lighter, on every frame of it
+; (build/attempts/wt/v059-shadow/, Mesen, bsnes and snes9x).
+; So on a shown line row's eight lines the bit is cleared: there bg3 is the lines
+; alone (the effect's bg3 is cut out of them), so the lines are drawn as at rest
+; and nothing else changes.  A row the effect has, and every row once the
+; division is off, gets the bit back from line 0 (the battlefield's colour math
+; is one value on all of its lines: SetColorMathHDMA writes lines 0-150 alike),
+; on a line that holds line 0's value but for the bit (line 39 can be the
+; message window's, $81, and is left so).
+; THIS WRITES VANILLA'S DATA, w7e8993's $2131 bytes on the lines' rows, after
+; the screen is on (by about scanline 20; the first row is line 39).  Nothing
+; reads those bytes but hdma (OT6 reads line 0's, $8994, which is never a row's).
+; An effect that writes them again between this and the beam's reaching a row
+; (AnimCmd_d4 does not wait for line 160) shows that row tinted for that one
+; frame; the next nmi clears the bit again (battle_effectlines' RULE redo stages
+; it).  The 242 bytes a copy of the rows would take have no place free in battle
+; RAM (wt/v059-shadow-a: the watched writes of the suites' battles).
+; Nothing at all while the effect adds no bg3 (line 0 without the bit); else
+; eight bytes a laid-out row (about 650 cycles for six), and every field row
+; once on the division's going off.
+; a16/i16, db = $7e.  Clobbers a/x/y, RR_BIT and RR_Y (the rows' scratch, done
+; with).  Returns a16.
+OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
+.assert OT6_FIELD_ROWS * 8 - 1 = OT6_RT_FIELD, error, "the field's last row ends where the battlefield does"
+.assert OT6_FIELD_TOP * 8 - 1 > 0, error, "line 0 is no row's"
+.proc Ot6RasterMath
+        .a16
+        .i16
+        sep     #$20
+        .a8
+        lda     $8995           ; line 0's $2131: the effect's
+        sta     RR_BIT
+        and     #$04
+        bne     @adds
+@out:   rep     #$20            ; it adds no bg3: no line has the bit (a value
+        .a16                    ;   without it is written to every line)
+        rts
+        .a8
+@adds:  lda     OT6_RT_ON
+        bne     @on
+        ldx     #$8995 + 4 * (OT6_FIELD_TOP * 8 - 1)
+        ldy     #OT6_RT4_ROWS   ; the division off: every field row the effect's
+:       jsr     @give
+        rep     #$20
+        .a16
+        txa
+        clc
+        adc     #$0020
+        tax
+        sep     #$20
+        .a8
+        dey
+        bne     :-
+        bra     @out
+@on:    ldy     #$0000          ; the rows laid out, by number
+@row:   tya
+        cmp     OT6_RT_ROWS
+        bcs     @out
+        tyx
+        lda     f:Ot6RasterBitTbl8,x
+        and     OT6_RT_SHOWN
+        sta     RR_Y            ; nonzero: the line's
+        rep     #$20
+        .a16
+        lda     OT6_RT_ROW,x    ; the field row, from the first, * 16
+        and     #$00f0
+        asl
+        adc     #$8995 + 4 * (OT6_FIELD_TOP * 8 - 1)
+        tax                     ; its first line's $2131
+        sep     #$20
+        .a8
+        lda     RR_Y
+        beq     :+
+        jsr     @clear
+        bra     :++
+:       jsr     @give
+:       iny
+        bra     @row
+; local: the row's eight lines at x, the line's: bg3 takes no colour math
+@clear:
+        .repeat 8, i
+        lda     a:4 * i,x
+        and     #$fb            ; (the mutant rastertint makes each #$ff)
+        sta     a:4 * i,x
+        .endrepeat
+        rts
+; local: the row's eight lines at x, the effect's: line 0's value again on a
+; line that has it but for the bit
+@give:
+        lda     a:4,x           ; (its second line as line 0: nothing of it
+        cmp     RR_BIT          ;   cleared, or written again since, by a
+        beq     @gone           ;   SetColorMathHDMA whose loop goes on)
+        .repeat 8, i
+        lda     a:4 * i,x
+        ora     #$04
+        cmp     RR_BIT
+        bne     :+
+        sta     a:4 * i,x
+:
+        .endrepeat
+@gone:  rts
 .endproc
 
 ; [ nmi: which rows are their lines' ]  a16/i16, db = $7e.  Clobbers a/x/y.
