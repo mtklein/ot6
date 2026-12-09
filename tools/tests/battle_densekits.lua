@@ -211,12 +211,13 @@ local function pressMove(btn, read)
     H.log("[densekits] a " .. btn .. " press moved nothing: pressed again")
   end
 end
-local LASTLR = H.sym("OT6_LASTLR") & 0xFFFF
+local LASTLR, LRHEAD, LRTAIL = H.sym("OT6_LASTLR") & 0xFFFF, H.sym("OT6_LRHEAD") & 0xFFFF, H.sym("OT6_LRTAIL") & 0xFFFF
 local function pressLR(btn)
   local bit, n = btn == "r" and 0x10 or 0x20, 0
   repeat frame({ [btn] = true }); n = n + 1 until (H.readByte(LASTLR) & bit) ~= 0 or n == 60
   H.assertEq((H.readByte(LASTLR) & bit) ~= 0, true, "control: the battle loop read " .. btn:upper())
-  repeat frame({}); n = n + 1 until (H.readByte(LASTLR) & bit) == 0 or n == 120
+  -- (the press is seen each frame; the battle loop moves the point when it comes round, OT6_LRTAIL)
+  repeat frame({}); n = n + 1 until ((H.readByte(LASTLR) & bit) == 0 and H.readByte(LRHEAD) == H.readByte(LRTAIL)) or n == 120
   idle(10)
 end
 

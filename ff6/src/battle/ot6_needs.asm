@@ -133,22 +133,51 @@ Ot6PointRowEnd:
 
 ; ------------------------------------------------------------------------------
 
-; [ the SwdTech page's help line ]
-; The tech in the slot under the cursor, 0-7, and 8 more when the set is the
-; player's own: the same words with the button that leads back (tools/
-; kit_pages.py, SWD).  jsl from Ot6LoadoutHelp, after the cursor's update ($4e
-; the slot, $4b the cell LoadBigText reads).  a8/i16.  clobbers A, X and Y.
+; [ the SwdTech, Rage and Lore pages' help line ]
+; The table (tools/kit_pages.py, LOAD) has a line for each tech, one for a rage
+; and one for no rage, one for each Lore and one for none, and then the same lines
+; again for a set that is the player's own, with the button that leads back.  By
+; the menu's state ($26), the row in the slot under the cursor.  jsl from
+; Ot6LoadoutHelp, after the cursor's update ($4b the cell LoadBigText reads).
+; a8/i16, d = 0.  clobbers A, X and Y.
+OT6_HELP_RAGE  = 8
+OT6_HELP_LORE  = 10
+OT6_HELP_LINES = 35
 .proc Ot6LoadoutHelpLine
         .a8
         .i16
+        lda     $26
+        cmp     #$7c
+        beq     @rage
+        cmp     #$80
+        beq     @lore
         lda     $4e
         inc     a
         jsl     Ot6LoadoutSlotTech
         pha
         jsl     Ot6LoadoutIsAuto
-        pla                     ; (pulls leave carry)
+        bra     @own
+@rage:  jsl     Ot6RageCurSlot
+        jsl     Ot6RageShow
+        lda     #OT6_HELP_RAGE
         bcs     :+
-        adc     #$08
+        inc     a
+:       pha
+        jsl     Ot6RageIsAuto
+        bra     @own
+@lore:  lda     $4e
+        jsl     Ot6LoreShow
+        bcs     :+
+        lda     #24
+:       clc
+@lorehelp:                              ; (mutant_rom.py's seam)
+        adc     #OT6_HELP_LORE
+        pha
+        jsl     Ot6LoreIsAuto
+@own:   pla                             ; (pulls leave carry)
+        bcs     :+
+@ownline:                               ; (mutant_rom.py's seam: +1 the lines)
+        adc     #OT6_HELP_LINES
 :       pha
         lda     $4b
         longa
@@ -160,4 +189,6 @@ Ot6PointRowEnd:
         rtl
 .endproc
 
-        .include "ot6_swdpage_desc.inc"
+.segment "ot6_page_text"
+        .include "ot6_loadpage_desc.inc"
+.segment "ot6_code"

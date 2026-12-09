@@ -5325,12 +5325,48 @@ function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW e
 -- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
 -- check, wt/v058-pips)
 function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
--- a battle script ended this frame or in the two before it: a body it brought back to
--- its place has its line placed on the first quiet tick, and drawn by the nmi after
-function M.hudSettling() return M.frame - (M.hudBusyAt or -99) <= 2 end
+-- M.hudExcused(k): a standing body may be without its line while a battle script runs
+-- only if the script has moved it off its place, as far as the ROM's own test has it
+-- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
+-- is where its sprite stood on the last frame with no script, kept here and not read
+-- from the ROM's copy (OT6_LK_POS), which can be what is wrong.  It is excused then
+-- to the script's end and two frames more, for its line is placed on the first quiet
+-- tick and drawn by the nmi after.  (Until v0.58's last review any line could be missing
+-- for the length of any script: one standing enemy's was taken away in every script,
+-- on 2,102 frames, and none was flagged)
+M.hudAway, M.hudQuiet, M.hudRest = {}, 99, {}
+function M.hudExcused(k)
+  local e = M.hudAway[k]                                   -- til: its last frame, once that script is over
+  return e ~= nil and (e.til == nil or M.frame <= e.til)
+end
+function M.hudSpriteAt(k)
+  local o = 2 * k
+  return (M.readByte(0x804b + o) - M.readByte(0x8057 + o)) & 0xFF, M.readByte(0x800f + o)
+end
+function M.hudOffPlace(k)
+  local function s8(v) v = v & 0xFF; return v > 127 and v - 256 or v end
+  local at, y, x = M.hudRest[k], M.hudSpriteAt(k)
+  return at ~= nil and (math.abs(s8(y - at[1])) > 10 or math.abs(s8(x - at[2])) > 18)
+end
 function M.hudFollow()
-  if M.readByte(0x57BF) ~= 0 then M.hudBusyAt = M.frame end
   local shown = M.hudBodies()
+  local busy = M.readByte(0x57BF) ~= 0
+  if busy then
+    if M.hudQuiet > 0 then M.hudStood = shown end          -- a script begins: who stands
+    M.hudQuiet = 0
+    for k = 0, 5 do
+      if M.hudOffPlace(k) or (M.hudStood or 0) >> k & 1 == 0 and shown >> k & 1 == 1 then
+        local e = M.hudAway[k]
+        if e == nil or e.til then M.hudAway[k] = {} end
+      end
+    end
+  else
+    M.hudQuiet = M.hudQuiet + 1
+    for k = 0, 5 do if shown >> k & 1 == 1 then M.hudRest[k] = { M.hudSpriteAt(k) } end end
+    -- (each runs out by itself: Number 128's blade came on in a script, and the next
+    -- began a frame after it)
+    for _, e in pairs(M.hudAway) do e.til = e.til or M.frame + 1 end
+  end
   for k = 0, 5 do
     local o = 2 * k
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
@@ -5823,12 +5859,12 @@ function M.hudScreenCheck(buf, width)
         local sk = spans[k]
         -- (a body just shown: M.hudYoung; and a slot between two bodies, its
         -- species not set: the last battle's tiers)
-        -- (nor while a battle script runs: the builder holds every anchor
-        -- then, Ot6BgHudLine's OT6_SCRIPTBUSY test, so a body a script brings
-        -- on gets its line as the script ends: falls_done's Piranhas, called
-        -- in by the Rizopas, 12 frames each time)
+        -- (nor one a running script brought on or moved off its place,
+        -- M.hudExcused: the builder holds every anchor then, so it gets its
+        -- line as the script ends: falls_done's Piranhas, called in by the
+        -- Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and not M.hudSettling() and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6056,7 +6092,7 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudSettling() then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
             bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
               (sum.live or 0) - nh)
           end
@@ -27927,6 +27963,108 @@ local function installShim()
   end
 end
 
+-- What OT6's hooks hand back to the battle's graphics code (v0.58).  Vanilla's battle NMI runs with an 8-bit A whose high half B
+-- is 0, 16-bit X and Y, D 0 and DB $7E, and leans on all of it: _c102fa's `tay` counts from B:A to exactly 5, so the HUD flush
+-- returning with B at $7C sent it through 64K of writes, and the battle hung (build/attempts/wt/v058-rc/repairs/).  So in every
+-- battle of every run, at the return of every `jsl` from bank C1 into bank F0 made inside the NMI ($46 set), and at the HUD's
+-- own tick and the font's load whoever calls: those widths, D and DB, and B 0.  In the list-text commands B is the text's
+-- attribute ($56) and must be still.  (Ot6KitListElem may leave 0 there: after a Blitz with no element the blanks behind the
+-- window take it, v0.59's to mend.)  The tools window's two confirms, each called from one place, may leave any B: the price's
+-- high byte (Setzer's Coin Toss and Hired Help).  What follows clears it before an index is made of it: _c17970's `clr_ay` and
+-- `clr_ax` after a row taken, Ot6KitNeeded's `and #$00ff` after one refused.  A violation fails the run on the next frame, for
+-- the game may hang before its end.
+-- Its price is emu.getState, once a judged return: battle_framerate 11.7 s without the watch, 16.2 s with it, 12.5 s with it and
+-- no register read.
+function M.nmiReturnWatch()
+  local lists, always = {}, {}
+  for _, a in ipairs({ M.sym("Ot6MagitekIcon_ext"), M.sym("Ot6ToolListIcon_ext"), M.sym("Ot6PreviewList_ext"),
+    M.sym("Ot6SpellListName"), M.sym("Ot6EsperListName"), M.sym("Ot6LoreIcon_ext") }) do lists[a] = 1 end
+  lists[M.sym("Ot6KitListElem")] = 2
+  local anyB = { [M.sym("Ot6KitConfirmMP")] = true, [M.sym("Ot6KitConfirm")] = true }
+  for _, a in ipairs({ M.sym("Ot6BgHud_ext"), M.sym("Ot6LoadFontIcons_ext") }) do always[a] = true end
+  if M.nmiSites == nil then
+    M.nmiSites = {}
+    for at = 0x10000, 0x1FFFC do
+      if M.readRomByte(at) == 0x22 and M.readRomByte(at + 3) == 0xF0 then
+        M.nmiSites[#M.nmiSites + 1] = { 0xC00000 | at, 0xF00000 | M.readRomByte(at + 2) << 8 | M.readRomByte(at + 1) }
+      end
+    end
+  end
+  -- (and how often play itself makes the event that hung it: an hdma #3 update asked for in an NMI that has a line's copy
+  -- waiting, which is a line changed under an effect.  Said, not judged)
+  local hdma, copy = M.sym("_c102fa"), M.sym("OT6_RT_COPY") & 0xFFFF
+  emu.addMemoryCallback(function()
+    if M.readByte(0x7B95) == 0 or M.readByte(copy) == 0 or not M.battleActive() then return end
+    M.nmiEvents = (M.nmiEvents or 0) + 1
+    if M.nmiEvents <= 20 then
+      M.log(string.format("[nmireturn] f%d formation $%03X: a line changed under an effect (copy %02X); command $%02X attack $%02X", M.frame,
+        M.readWord(0x11E0) & 0x3FF, M.readByte(copy), M.readByte(0xB5), M.readByte(0xB6)))
+    end
+  end, emu.callbackType.exec, hdma, hdma)
+  for _, s in ipairs(M.nmiSites) do
+    local site, to, called = s[1], s[2], false
+    emu.addMemoryCallback(function() called = true end, emu.callbackType.exec, site, site)
+    emu.addMemoryCallback(function()
+      if not called then return end
+      called = false
+      if not always[to] and (M.readByte(0x46) ~= 1 or not M.battleActive()) then return end
+      local c = emu.getState()
+      local b, p = c["cpu.a"] >> 8 & 0xFF, c["cpu.ps"]
+      M.nmiJudged = (M.nmiJudged or 0) + 1
+      local want = lists[to] and M.readByte(0x56) or 0
+      if b ~= want and not anyB[to] and not (lists[to] == 2 and b == 0) or p & 0x30 ~= 0x20 or c["cpu.d"] ~= 0 or c["cpu.dbr"] ~= 0x7E then
+        error(string.format("RULE nmi-return: f%d the hook at $%06X (to $%06X) came back with B %02X (want %02X), A %d bits, X/Y %d, "
+          .. "D %04X, DB %02X", M.frame, site, to, b, want, p & 0x20 ~= 0 and 8 or 16, p & 0x10 ~= 0 and 8 or 16, c["cpu.d"],
+          c["cpu.dbr"]), 0)
+      end
+    end, emu.callbackType.exec, site + 4, site + 4)
+  end
+end
+
+-- #592: a page under Skills where the player picks a set (Cyan's, Gau's, Strago's), read whole from video memory: the
+-- title, the texts where they should stand and nothing else in the window, and the help window's line (the buffer at
+-- $7E9EC9 against tools/kit_pages.py's LOAD table; a settled page, its line typed).  texts = { { column, row, bytes or a
+-- string }, ... }, help = the line's index.
+function M.pickPage(title, texts, help, what)
+  local vr = emu.memType.snesVideoRam
+  local function code(c)
+    if c == 0x20 then return 0xFF end
+    if c >= 65 and c <= 90 then return 0x80 + c - 65 end
+    if c >= 97 then return 0x9A + c - 97 end
+    return 0xB4 + c - 48
+  end
+  local want = {}
+  local function lay(t, x, y, v)
+    if type(v) == "string" then v = { v:byte(1, -1) }; for i, c in ipairs(v) do v[i] = code(c) end end
+    for i, b in ipairs(v) do t[y * 32 + x + i - 1] = b end
+  end
+  for _, t in ipairs(texts) do lay(want, t[1], t[2], t[3]) end
+  local function row(base, y, x0, x1, w)
+    local a, b = {}, {}
+    for x = x0, x1 do
+      local g, e = emu.readWord((base + y * 32 + x) * 2, vr) & 0xFF, w[y * 32 + x] or 0xFF
+      a[#a + 1], b[#b + 1] = string.format("%02X", g == 0 and 0xFF or g), string.format("%02X", e)
+    end
+    return table.concat(a, " "), table.concat(b, " ")
+  end
+  local head = {}
+  lay(head, 23, 5, title .. string.rep(" ", 7 - #title))
+  local got, exp = row(0x4400, 5, 23, 29, head)
+  M.assertEq(got, exp, "RULE title: " .. what .. ": the title box reads " .. title)
+  for y = 0, 27 do
+    got, exp = row(0x0000, y, 0, 31, want)
+    M.assertEq(got, exp, string.format("RULE words: %s: row %d", what, y))
+  end
+  local ptrs, strs = M.sym("Ot6LoadPageDescPtrs") & 0x3FFFFF, M.sym("Ot6LoadPageDescStr") & 0x3FFFFF
+  local at, k = strs + (M.readRomByte(ptrs + help * 2) | M.readRomByte(ptrs + help * 2 + 1) << 8), 0
+  repeat
+    local b = M.readRomByte(at + k)
+    M.assertEq(M.readByte(0x9EC9 + k), b, string.format("RULE help: %s: the help window's line is line %d, byte %d", what, help, k))
+    k = k + 1
+  until b == 0
+  M.assertEq(k > 20, true, "control: line " .. help .. " is in the table")
+end
+
 -- compose.py wraps everything after the `local H = dofile(...)` line in a
 -- call to this, so the runner can replay the body.  A script composed
 -- before this existed (or composed by hand) never calls it: the
@@ -28258,6 +28396,8 @@ function M.run(opts, steps)
   -- #573's screen lever; v0.56 (the Gold Bear): on for every leg of the line
   -- (a gen_* segment), so every fight the play meets is held to it
   if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
+  -- v0.58: on for every run, suites and legs (OT6_NMIRETURN = false is a lab's, to see the game itself)
+  if OT6_NMIRETURN ~= false then M.nmiReturnWatch() end
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.

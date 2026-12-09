@@ -325,7 +325,7 @@ Details:
 ### Gau, Beast Tamer (Blunt)
 
 Gau learns rages on the Veldt, as in FF6. Under Skills > Rage you choose the
-eight he takes into battle.
+eight he takes into battle, with the same buttons as Cyan's techs.
 
 - Choosing a rage costs 8 MP, and Gau keeps it for the whole battle. Each
   turn he either attacks or uses the rage's special move, half the time
@@ -353,8 +353,8 @@ His cards, dice and darts are Ranged.
 ### Strago, Scholar (Blunt)
 
 Strago learns a Lore when an enemy casts it in a battle he is in, as in
-FF6. Under Skills > Lore you choose the five he takes into battle. Aqua
-Rake, once learned, is always in his list as a sixth.
+FF6. Under Skills > Lore you choose the five he takes into battle, with the
+same buttons as Cyan's techs. Aqua Rake, once learned, is always in his list as a sixth.
 
 - **Scan** is his from the start, for 3 MP. It shows all of an enemy's
   weaknesses. With a boost it shows every enemy's.

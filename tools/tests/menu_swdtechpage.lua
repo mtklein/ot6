@@ -21,7 +21,7 @@
 --                with no leading zero;
 --   RULE pool:   every tech learned, in two columns of four, and no other;
 --   RULE help:   the help window's line is the table's for the tech under the
---                cursor (tools/kit_pages.py, SWD), with the second line that goes
+--                cursor (tools/kit_pages.py, LOAD), with the second line that goes
 --                with who picked the set, at each slot, after R, L and Y;
 --   RULE drawn:  the same line shows the same pixels whether the cursor came to
 --                it or L and R changed it under a still cursor;
@@ -45,7 +45,7 @@ local VR = emu.memType.snesVideoRam
 local BG1A, BG3B = 0x0000, 0x4400
 local NAMES, COSTS = H.sym("BushidoName") & 0x3FFFFF, H.sym("Ot6AbilityCostTbl") & 0x3FFFFF
 local CMDS, CURSORS = H.sym("BattleCmdName") & 0x3FFFFF, H.sym("Ot6LoadoutCursorPos") & 0x3FFFFF
-local PTRS, STRS = H.sym("Ot6SwdPageDescPtrs") & 0x3FFFFF, H.sym("Ot6SwdPageDescStr") & 0x3FFFFF
+local PTRS, STRS = H.sym("Ot6LoadPageDescPtrs") & 0x3FFFFF, H.sym("Ot6LoadPageDescStr") & 0x3FFFFF
 
 local function st() return H.menuRunning() and H.readByte(ZMENUSTATE) or -1 end
 local function word() return H.readByte(LOADOUT) | H.readByte(LOADOUT + 1) << 8 end
@@ -141,7 +141,7 @@ end
 -- the help window's text ($7e9ec9) against the table's line
 local function help(tag)
   local cur, own = H.readByte(0x4E), word() ~= 0
-  local idx = slots()[cur + 1] + (own and 8 or 0)
+  local idx = slots()[cur + 1] + (own and 35 or 0)
   local off = H.readRomByte(PTRS + idx * 2) | H.readRomByte(PTRS + idx * 2 + 1) << 8
   local want, got, k, b = {}, {}, 0, nil
   repeat

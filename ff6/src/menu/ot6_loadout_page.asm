@@ -51,14 +51,10 @@ MenuState_7b:
         beq     @exit
         cmp     #$01
         bne     @done
-        jsr     PlayMoveSfx
-        lda     #$10                    ; the help line starts anew: the slot's
-        tsb     z45                     ;   tech can change under a still cursor
+        jsr     Ot6LoadoutMoved
         jsr     Ot6LoadoutDrawSlots     ; the labels and the pool stay
 @done:  rts
-@exit:  stz     $4a                     ; re-arm self-init for the next entry
-        jsr     Ot6PainterTitleOff      ; the seven-letter title gone again
-        jmp     ReloadSkillsMenu
+@exit:  jmp     Ot6LoadoutExit
 
 ; ---- init: load the slot cursor, draw, flush both screens ----
 Ot6LoadoutInitC3:
@@ -73,16 +69,8 @@ Ot6LoadoutInitC3:
 
 ; ---- draw the whole page ----
 Ot6LoadoutDrawC3:
-        ; (BG3's screen B holds the help window's map, as on the other pages)
-        jsr     ClearBG1ScreenA
-        lda     #$2c                    ; the title, as Celes's page has hers
-        sta     zTextColor
-        ldy_pos BG3B, {23, 5}
         ldx     #BATTLE_CMD::BUSHIDO * BattleCmdName::ITEM_SIZE
-        jsr     Ot6SkillsCmdRow
-        jsr     CreateSubPortraitTask
-        lda     #BG1_TEXT_COLOR::BLUE
-        sta     zTextColor
+        jsr     Ot6LoadoutHead
         ldy     #near Ot6LoadoutPoolText
         jsr     DrawPosText
         lda     #BG1_TEXT_COLOR::DEFAULT
@@ -140,49 +128,115 @@ Ot6LoadoutDrawSlots:
         inx
         cpx     #$0003
         bcc     @lp
-        lda     #BG1_TEXT_COLOR::TEAL
-        sta     zTextColor
-        ldy     #near Ot6LoadoutAutoText
+        lda     #$07
+        sta     $e6
         jsl     Ot6LoadoutIsAuto        ; F0: carry set = automatic
-        bcs     :+
-        ldy     #near Ot6LoadoutOwnText
-:       jmp     DrawPosText
+        ; fall through
 
-; ---- draw the mode word.  in: $e5 = 0 AUTO / 1 MANUAL, $e6 = row, X = col ----
-; Shared by both loadout pages (the Rage page's Ot6RageDrawMode calls it), so the
-; two cannot disagree about what the words are or how wide the field
-; is.  OT6_MODE_AUTO is space-padded to OT6_MODE_MANUAL's six cells, so a
-; MANUAL -> AUTO revert overwrites the whole field, the Ot6RageEmptyTiles rule.
-Ot6DrawModeWord:
+; ---- who picked the set.  in: carry set = the game, $e6 = the row ----
+; At column 17, on all three pages.  Drawn on every change: the first L or R
+; makes the set the player's own, and Y gives it back.
+Ot6LoadoutMode:
+        ldy     #Ot6LoadoutWordAuto - Ot6LoadoutWords
+        bcs     :+
+        ldy     #Ot6LoadoutWordOwn - Ot6LoadoutWords
+:       lda     #BG1_TEXT_COLOR::TEAL
+        sta     zTextColor
+        ldx     #$0011
+        ; fall through
+
+; ---- a word of the pages'.  in: Y = its offset, $e6 = the row, X = the column --
+Ot6LoadoutWord:
+        jsr     Ot6LoadoutPos
+        tyx
+:       lda     f:Ot6LoadoutWords,x     ; (long,X: there is no long,Y mode)
+        beq     Ot6LoadoutWordEnd
+        sta     hWMDATA
+        inx
+        bra     :-
+Ot6LoadoutWordEnd:
+        stz     hWMDATA
+        jmp     DrawPosTextBuf
+
+; "Automatic  ", "Your choice": one covers the other; "Empty     ": an unset
+; slot, as wide as a rage's or a Lore's name
+Ot6LoadoutWords:
+Ot6LoadoutWordAuto:     raw_text OT6_LOADOUT_AUTO
+Ot6LoadoutWordOwn:      raw_text OT6_LOADOUT_OWN
+Ot6LoadoutWordEmpty:    raw_text OT6_LOADOUT_EMPTY
+
+; ---- the text buffer aimed at a cell.  in: $e6 = the row, X = the column ----
+; preserves Y.
+Ot6LoadoutPos:
         lda     $e6
         jsr     GetBG1TilemapPtr        ; A = row, X = col -> X = tilemap dest
         longa
         txa
-        sta     $7e9e89                 ; DrawPosTextBuf position header
+        sta     $7e9e89                 ; DrawPosTextBuf's position header
         shorta
         ldx     #$9e8b
         stx     hWMADDL
-        ldx     #$0000                  ; (long,X: there is no long,Y mode)
-        lda     $e5
-        bne     @man
-@auto:  lda     f:Ot6ModeAutoTiles,x
-        beq     @term
-        sta     hWMDATA
-        inx
-        bra     @auto
-@man:   lda     f:Ot6ModeManualTiles,x
-        beq     @term
-        sta     hWMDATA
-        inx
-        bra     @man
-@term:  stz     hWMDATA
-        jmp     DrawPosTextBuf
+        rts
 
-Ot6ModeAutoTiles:       raw_text OT6_MODE_AUTO   ; "AUTO  " + $00
-Ot6ModeManualTiles:     raw_text OT6_MODE_MANUAL ; "MANUAL" + $00, encoded via
-                        ; menu_text_en.inc; a bare literal here would pick up
-                        ; ending_anim.asm's credits charmap and carry no
-                        ; terminator.
+; ---- a page begins: its title, the portrait.  in: X = the command's record ----
+; Then the captions' colour.  (BG3's screen B holds the help window's map, as on
+; the other pages under Skills, so only the title is written there.)
+Ot6LoadoutHead:
+        phx
+        jsr     ClearBG1ScreenA
+        lda     #$2c
+        sta     zTextColor
+        plx
+        ldy_pos BG3B, {23, 5}
+        jsr     Ot6SkillsCmdRow
+        jsr     CreateSubPortraitTask
+        lda     #BG1_TEXT_COLOR::BLUE
+        sta     zTextColor
+        rts
+
+; ---- something changed: the sound, and the help line starts anew, since the ----
+; slot's row can change under a still cursor
+Ot6LoadoutMoved:
+        jsr     PlayMoveSfx
+        lda     #$10
+        tsb     z45
+        rts
+
+; ---- back to the Skills list ----
+Ot6LoadoutExit:
+        stz     $4a                     ; re-arm self-init for the next entry
+        jsr     Ot6PainterTitleOff      ; the title gone again
+        jmp     ReloadSkillsMenu
+
+; ---- how many are learned.  in: A = the count, X = the tilemap cell ----
+Ot6LoadoutCount:
+        phx
+        jsr     HexToDec3
+        plx
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        jmp     DrawNum3
+
+; ---- the help window: the row under the cursor, and the button ----
+; LoadBigText takes the line's index from the list buffer's cell at $4b.  Called
+; every frame, as the other pages' loaders are.
+Ot6LoadoutHelp:
+        jsl     Ot6LoadoutHelpLine      ; F0: the line's index, into that cell
+        ldx     #near Ot6LoadPageDescPtrs
+        stx     $e7
+        ldx     #near Ot6LoadPageDescStr
+        stx     $eb
+        lda     #^Ot6LoadPageDescPtrs
+        sta     $e9
+        sta     $ed                     ; (one bank)
+        jmp     LoadBigText
+
+; ---- one tech's name and its icon.  in: $e5 = tech value, $e6 = row, X = col ----
+Ot6DrawTechName:
+        jsr     Ot6DrawBushName
+        lda     $e5
+        jsl     Ot6MenuTechIcon         ; F0: its element's or type's, after it
+        rts
 
 ; ---- draw the LEARNED pool as a 2 x 4 grid on the window's ODD rows ----
 ; Column-major: filled cells 0..3 go down the left column (col 3), 4..7 down the
@@ -225,12 +279,7 @@ Ot6LoadoutDrawPool:
 
 ; ---- draw one bushido tech name.  in: $e5 = tech value, $e6 = row, X = col ----
 Ot6DrawBushName:
-        lda     $e6
-        jsr     GetBG1TilemapPtr        ; A = row, X = col -> X = tilemap dest
-        longa
-        txa
-        sta     $7e9e89                 ; DrawPosTextBuf position header
-        shorta
+        jsr     Ot6LoadoutPos
         jsr     _c35328                 ; BushidoName array ptr ($eb/$ef/$f1)
         lda     $e5
         jsr     LoadArrayItem           ; write the 12-tile name into $7e9e8b
@@ -260,14 +309,7 @@ Ot6DrawBushName:
 ; btlgfx_main.asm:15045) can render (Ot6AbilityCostTbl, ot6_boost.asm).
 Ot6LoadoutDrawCost:
         pha                             ; save cost
-        lda     $e6
-        jsr     GetBG1TilemapPtr        ; X = tilemap dest
-        longa
-        txa
-        sta     $7e9e89
-        shorta
-        ldx     #$9e8b
-        stx     hWMADDL
+        jsr     Ot6LoadoutPos
         pla                             ; cost
         beq     @blank
         ldx     #$0000                  ; X = tens
@@ -325,11 +367,3 @@ Ot6LoadoutPoolText:     pos_text OT6_LOADOUT_POOL
 Ot6LoadoutLbl1Text:     pos_text OT6_LOADOUT_LBL1
 Ot6LoadoutLbl2Text:     pos_text OT6_LOADOUT_LBL2
 Ot6LoadoutLbl3Text:     pos_text OT6_LOADOUT_LBL3
-Ot6LoadoutAutoText:     pos_text OT6_LOADOUT_AUTO
-Ot6LoadoutOwnText:      pos_text OT6_LOADOUT_OWN
-
-; (Ot6LoadoutHelp and Ot6DrawTechName are in ot6_elem_menu.asm)
-; the page's room as it was, so that nothing after it in the bank moves
-.assert * - MenuState_7b <= $0223, error, "the SwdTech page outgrew its room"
-        .res    $0223 - (* - MenuState_7b), $ff
-

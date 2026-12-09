@@ -13,9 +13,11 @@
 --
 -- Boots reddragon_entry (gen_wor_locke: the Red Dragon's battle, event battle 138, as it comes up).  From a snapshot
 -- at the battle's open:
---   landed    (M.fuseLanded, lib/ot6.lua) only its HP held (20,000, UMARO's doing): the party Defends; its clock runs, the line
---             comes and Flare Star on its next turn, and lands: a member's HP falls.  The effect is logged member by
---             member.
+--   landed    (M.fuseLanded, lib/ot6.lua) its HP held (20,000, UMARO's doing), and the party's at 9,999 until the line
+--             (on v0.58's replay three clocks' rolls did not arm, and the party, which only Defends, fell first,
+--             build/attempts/wt/v058-rc/repairs/reddragon_wipe.log), full at the line and not held after it: the party
+--             Defends; its clock runs, the line comes and Flare Star on its next turn, and lands: a member's HP falls.  The
+--             effect is logged member by member.
 --   then the three cases from the same snapshot (M.fuseCases, where the cases and the DECLARED staging are written
 --   out: the gauge, the row's classes for the breaking Fight, HP held -- its at 20,000, above its Flare phase, since
 --   UMARO fights on his own -- and the party's):
@@ -32,7 +34,7 @@
 --   names Flare Star once (the fuse's); every roll of its arming block arms exactly when it is under the chance (a roll
 --   whose turn a break purged excepted, and logged).
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor2/mutants/): see the report there.  A mechanism
--- test, not play (the landed case writes only the boss's HP).
+-- test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge and the row's classes, and holds the party's HP, through
 -- them, and nothing else)
@@ -110,6 +112,18 @@ local function effect(m)
   return fell
 end
 
+-- (DECLARED: the landed case's party, held at 9,999 HP until the line is dispatched, then full, once)
+local lasting = false
+emu.addEventCallback(function()
+  if not lasting or not H.battleActive() then return end
+  if #seen > 0 then lasting = false end
+  for i = 0, 3 do
+    if H.readByte(0x3ED8 + 2 * i) ~= 0xFF and H.readWord(0x3BF4 + 2 * i) > 0 then
+      WRITE.word(0x3BF4 + 2 * i, lasting and 9999 or H.readWord(0x3C1C + 2 * i))
+    end
+  end
+end, emu.eventType.startFrame)
+
 local S = {}
 -- The cap: the landed case is up to ~9,000 frames (a clock is ~2,700 and one in three arms); three cases of ~12,000
 -- and the clocks case (up to 50,000)
@@ -124,7 +138,7 @@ H.run({ maxFrames = 160000 }, {
     watchAll()
   end),
   H.fuseSnap(S),
-  H.call(function() gen = gen + 1 end),
+  H.call(function() gen = gen + 1; lasting = true end),
   H.fuseLanded({
     tag = "red", species = RED, line = LINE, move = { cmd = 0x0C, atk = FLARESTAR }, turns = 1,
     -- (DECLARED: its HP held at 20,000 until Flare Star is dispatched, as in the cases: UMARO fights on his own, and
@@ -137,6 +151,7 @@ H.run({ maxFrames = 160000 }, {
       H.assertEq(fell >= 1, true, "red landed: Flare Star landed (a target's HP fell within 420 frames)")
     end,
   }),
+  H.call(function() H.assertEq(lasting, false, "control: the party's HP was its own from the line on") end),
   H.fuseRestore(S, "red"),
   H.fuseCases({
     tag = "red", species = RED, write = WRITE,

@@ -129,16 +129,20 @@ def _refresh_trees():
     if ROOT not in roots:
         roots.insert(0, ROOT)
     extra = set(glob.glob(os.path.join(main, ".claude/worktrees/*")))
+    running = set()
     try:   # clones anywhere else, found through their running workers' argv
         ps = subprocess.run(["ps", "-Ao", "command"], capture_output=True,
                             text=True, timeout=5).stdout
-        extra |= set(RUNNING_TREE.findall(ps))
+        running = set(RUNNING_TREE.findall(ps))
     except Exception:
         pass
-    for d in sorted(extra):
-        if d in roots or not os.path.exists(os.path.join(d, ".git")):
+    for d in sorted(extra | running):
+        # a tree with a running worker counts without a .git: a comparison of
+        # releases plays an exported copy (2026-12-08)
+        if d in roots or not (d in running and os.path.isdir(d)
+                              or os.path.exists(os.path.join(d, ".git"))):
             continue
-        roots.append(d)   # a plain clone: not in the worktree list
+        roots.append(d)   # a plain clone or an export: not in the worktree list
         try:
             branch[d] = subprocess.run(
                 ["git", "-C", d, "branch", "--show-current"],
@@ -1563,12 +1567,20 @@ def critical_path(edges):
     return max((finish(n) for n in by), default=0.0)
 
 
+def _mtime(p):
+    """p's mtime, 0 when it went away since it was listed (a cleanup, a pass)."""
+    try:
+        return os.path.getmtime(p)
+    except OSError:
+        return 0.0
+
+
 def newest_workspace():
     """The workspace with the newest run.log, or None when there is none."""
     logs = run_logs()
     if not logs:
         return None
-    return os.path.dirname(max(logs, key=os.path.getmtime))
+    return os.path.dirname(max(logs, key=_mtime))
 
 
 def follow(log_path, webroot, test, stop, hop=False, live_ref=None):

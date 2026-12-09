@@ -120,97 +120,21 @@ MENU_TEXT_INC = 1
 .define OT6_LOADOUT_LBL2                BG1A, {3, 3},  {"2 BP"}
 .define OT6_LOADOUT_LBL3                BG1A, {3, 5},  {"3 BP"}
 .define OT6_LOADOUT_POOL                BG1A, {3, 7},  {"Learned"}
-; who picked the three techs, at {17, 7}: both eleven cells, so one covers the
-; other
-.define OT6_LOADOUT_AUTO                BG1A, {17, 7}, {"Automatic  "}
-.define OT6_LOADOUT_OWN                 BG1A, {17, 7}, {"Your choice"}
+; who picked the set (Ot6LoadoutMode), both eleven cells, so one covers the
+; other; and an unset slot, as wide as a rage's or a Lore's name
+.define OT6_LOADOUT_AUTO                {"Automatic  "}
+.define OT6_LOADOUT_OWN                 {"Your choice"}
+.define OT6_LOADOUT_EMPTY               {"Empty     "}
 ; The suffix both loadout pages and the Blitz page hang on a price.  Two digits
 ; ride in front of it (Ot6LoadoutDrawCost), so the field is five cells: a tens
 ; digit or a blank, a ones digit, then this.
 .define OT6_LOADOUT_MP_SUFFIX           {" MP"}
 
-; Gau's 8-slot rage loadout page.  Same encode-pipeline rule as the
-; Bushido labels above: a bare literal in field_menu.asm picks up
-; ending_anim.asm's credits charmap and carries no terminator.  Rows must be
-; odd and <= 15: the EN window shows a tilemap row pair in twelve scanlines
-; and stops after row 15 (Ot6RageDrawSlots' cadence note).  {2,20} put
-; LEARNED off the bottom of the window entirely.
-;
-; Column 3 for the left margin, for the cursor-gutter reason spelled out over
-; OT6_LOADOUT_TITLE above: this page's left slot column is cursored at x=8, so
-; nothing of its rows may sit in columns 1-2.  The page's right slot column was
-; already correct (col 16 under `cursor_pos {112, ...}` is vanilla's magic-list
-; pair), which is why only the left half moves.  The title and the
-; LEARNED caption follow it so the page has one left margin.
-.define OT6_RAGE_TITLE                  BG1A, {3, 1},  {"RAGE LOADOUT"}
-.define OT6_RAGE_EACH                   BG1A, {22, 1}, {"EACH"}
-.define OT6_RAGE_LEARNED                BG1A, {3, 15}, {"LEARNED"}
-; The control hint, on row 3.  This page uses six of the window's eight
-; text rows (1 title, 5/7/9/11 slots, 15 LEARNED); rows 3 and 13 are its
-; deliberate breathing space, so unlike the Bushido page nothing had to be
-; shortened to make room; row 3 sits directly under the title and directly
-; above the first slot, which is where a first-time player looks next.
-;
-; Note for anyone re-deriving the budget: row 1 is not free on this page.  The
-; flat trance price occupies it: a five-cell price field at columns 16-20
-; (five cells, not four, and one column further left so the EACH label below
-; keeps its gap) and OT6_RAGE_EACH at 22-25 (Ot6RagePrice, field_menu.asm),
-; so the title row's only spare runs are 15, 21 and 26-29.  None of them fits
-; a legible hint.
-;
-.define OT6_RAGE_HINT                   BG1A, {3, 3},  {"L/R SWAPS"}
-; What an unset slot says.  It is not "-default-": nothing defaults into
-; an unset slot.  A blank row on this page has two causes and both mean
-; the same thing: the slot is empty and contributes nothing to the battle
-; list:
-;   * AUTO (all eight bytes zero) with fewer than eight rages hunted:
-;     Ot6RageNth returns carry clear past the end of the window
-;     (ot6_kits.asm:1856-1858) and Ot6RageList's AUTO arm writes nothing for it;
-;   * MANUAL with a $00 byte: Ot6RageSlot returns carry clear (:1820) and
-;     Ot6RageList's @manual arm SKIPS the slot outright (:1993-2002).  Reachable
-;     because Ot6RageSeed stops as soon as the window runs out (:2075), so
-;     editing a loadout while fewer than eight are known leaves the tail unset.
-; Calling either state "default" would be misleading: the page
-; would name something the battle menu does not contain.  The marker is
-; MonsterName::ITEM_SIZE (10) cells wide so it overwrites a name completely,
-; keeping the property the old $ff fill had: a revert wipes what was there.
-.define OT6_RAGE_EMPTY                  {"- EMPTY - "}
-; The mode indicator and the revert control.  Row 13 was this page's one
-; genuinely spare row (the page draws on 1/3/5/7/9/11/15), with 27 free
-; columns -- enough to carry both halves side by side.  Columns 3 and 16 are
-; the page's own two slot columns, so the pair lines up with the grid above
-; it instead of floating.
-.define OT6_RAGE_MODE_HINT              BG1A, {16, 13}, {"Y=AUTO"}
-
-; Strago's lore loadout page, the third configurator.  Single column of
-; five, so the control hint and the revert hint share row 3 (the rage page's
-; columns 3 and 16), the per-row price owns column 16 of the slot rows, and
-; row 15 carries the LEARNED count (max 24: two digits) beside the mode word.
-; The empty marker is shared with the rage page (OT6_RAGE_EMPTY: AttackName
-; and MonsterName rows are both 10 cells).
-.define OT6_LORE_TITLE                  BG1A, {3, 1},  {"LORE LOADOUT"}
-.define OT6_LORE_HINT                   BG1A, {3, 3},  {"L/R SWAPS"}
-.define OT6_LORE_MODE_HINT              BG1A, {16, 3}, {"Y=AUTO"}
-.define OT6_LORE_LEARNED                BG1A, {3, 15}, {"LEARNED"}
-
-; ------------------------------------------------------------------------------
-
-; AUTO vs MANUAL, the state neither loadout page showed.
-;
-; An all-zero loadout means AUTO -- the game picks, and keeps re-picking as the
-; character learns more (Ot6LoadoutAutoTech's moving window; Ot6RageNth's first
-; eight in id order).  The first L/R edit freezes that window into the save
-; bytes and the page is MANUAL from then on, permanently, until Y clears it.
-; Nothing on either page said which of the two states the player was in, and
-; nothing named Y.
-;
-; The two words are the SAME WIDTH on purpose: six cells, "AUTO" space-padded.
-; The field is redrawn in place on every redraw, so a MANUAL -> AUTO revert has
-; to overwrite all six cells or the tail of "MANUAL" survives under "AUTO" --
-; the same overwrite property OT6_RAGE_EMPTY is sized for.  Both pages draw
-; from these two, so the vocabulary cannot drift between them.
-.define OT6_MODE_AUTO                   {"AUTO  "}
-.define OT6_MODE_MANUAL                 {"MANUAL"}
+; Gau's Rage page and Strago's Lore page: the same words in the same places
+; (ot6_rage_page.asm and ot6_lore_page.asm have the layouts).
+.define OT6_RAGE_LEARNED                BG1A, {3, 9},  {"Learned"}
+.define OT6_RAGE_EACH                   BG1A, {8, 11}, {"each"}
+.define OT6_LORE_LEARNED                BG1A, {3, 11}, {"Learned"}
 
 ; ------------------------------------------------------------------------------
 

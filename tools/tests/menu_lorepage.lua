@@ -1,9 +1,17 @@
 -- @suite savestate=arvis_wake
--- menu_lorepage.lua -- the field Skills->Lore loadout page (Strago) renders.
--- MenuState_80 and Ot6Lore* is the Bushido page's single-column-of-five
--- shape, with a per-row MP price (the lore's own vanilla MagicProp cost)
--- where the Rage/Bushido pages state one flat number, because unlike a
--- possess-verb, every lore prices differently.
+-- menu_lorepage.lua -- Strago's page under Skills > Lore.
+--
+-- Driven through the real menu and read whole from video memory at each step
+-- (H.pickPage, lib/ot6.lua; the layout is in ot6_lore_page.asm):
+--   RULE title:  the title box reads "Lore";
+--   RULE words:  the five slots, each its name, its element's icon and its own MP,
+--                "Learned" and the count, "Automatic" or "Your choice", an unset slot
+--                "Empty" with no price, and nothing else in the window;
+--   RULE help:   what the Lore does and the button that changes it, or, once the set
+--                is the player's own, the one that leads back; with the cursor on an
+--                unset slot, that it is.
+-- And what L, R and Y store.  Mutants (configure.py): loreprice (an unset slot's price
+-- left) at RULE words, lorehelp (the first Lore's line always) at RULE help.
 --
 -- No savestate in the fixture chain contains Strago, so this test boots
 -- arvis_wake (Terra, alone, moments after the Whelk/esper scene) and pokes
@@ -26,12 +34,7 @@
 -- InitLore's three starting lores (ids 3, 7, 20) are fewer than the five
 -- loadout slots.  Aqua Rake (3) is the free row (#381), never a slot's, so
 -- AUTO's window fills slots 0-1 and leaves 2-4 genuinely empty, and the
--- "- EMPTY -" marker is reachable on the first open.
---
--- Geometry: this window shows only odd tilemap rows 1-15 whole; row 1
--- title, row 3 hint + Y=AUTO, rows 5/7/9/11/13 the five slots (name col 3,
--- price "nn MP" col 16), row 15 LEARNED (caption col 3, count col 11)
--- sharing its row with the AUTO/MANUAL word (col 16).
+-- word "Empty" is reachable on the first open.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/arvis_wake.mss.lua"
 
@@ -46,24 +49,6 @@ local SKILLS_ROW_LORE = 4               -- Espers Magic SwdTech Blitz LORE Rage 
 
 local function st() return H.readByte(ZMENUSTATE) end
 
--- BG1 screen A tilemap shadow (wBG1Tiles::ScreenA = $7e3849, menu_ram.inc):
--- 2 bytes per cell (char, color), 64 bytes per row; cell(x,y) = char byte.
-local BG1A = 0x3849
-local function cell(x, y) return H.readByte(BG1A + x * 2 + y * 64) end
-
--- menu text codec: 'A'=$80.. 'a'=$9a.. '0'=$b4.. ' '=$ff.
-local T = { A=0x80, C=0x82, D=0x83, E=0x84, G=0x86, H=0x87, L=0x8b, M=0x8c,
-            N=0x8d, O=0x8e, P=0x8f, R=0x91, S=0x92, T=0x93, U=0x94, W=0x96,
-            Y=0x98, DASH=0xc4, SLASH=0xc0, EQ=0xd2, SP=0xff }
-local TITLE   = { T.L,T.O,T.R,T.E,T.SP,T.L,T.O,T.A,T.D,T.O,T.U,T.T } -- LORE LOADOUT
-local LEARNED = { T.L,T.E,T.A,T.R,T.N,T.E,T.D }
-local HINT    = { T.L,T.SLASH,T.R,T.SP,T.S,T.W,T.A,T.P,T.S }        -- L/R SWAPS
-local MODE_AUTO   = { T.A,T.U,T.T,T.O,T.SP,T.SP }
-local MODE_MANUAL = { T.M,T.A,T.N,T.U,T.A,T.L }
-local MODE_HINT   = { T.Y,T.EQ,T.A,T.U,T.T,T.O }                    -- Y=AUTO
-local EMPTY_TX = { T.DASH,T.SP,T.E,T.M,T.P,T.T,T.Y,T.SP,T.DASH,T.SP } -- "- EMPTY - "
-local ZERO_CHAR = 0xb4
-local MP_SUFFIX = { T.SP, T.M, T.P }
 local PAD = 0xff
 
 -- AttackName, read out of the ROM the drawing code reads (Ot6DrawLoreName ->
@@ -103,175 +88,32 @@ local CHARPROP_REC = 22
 local STRAGO_REC = CHARPROP + CHAR_STRAGO * CHARPROP_REC
 local BATTLE_CMD_LORE = 0x0c            -- const.inc BATTLE_CMD::LORE
 
-local TITLE_ROW, HINT_ROW, LEARNED_ROW = 1, 3, 15
-local LEFT_COL, COST_COL = 3, 16
-local COUNT_COL = 11                    -- just past "LEARNED " at 3..9
-local MODE_HINT_COL = 16                -- shares row 3 with the hint's own text
-local MODE_ROW, MODE_COL = 15, 16       -- shares row 15 with LEARNED's count
 local NSLOTS = 5
-local function slotRow(slot) return 5 + slot * 2 end   -- odd rows 5/7/9/11/13
-
-local function assertRun(x0, y, bytes, what)
-  for i, b in ipairs(bytes) do
-    H.assertEq(cell(x0 + i - 1, y), b,
-      string.format("%s: cell {%d,%d}", what, x0 + i - 1, y))
-  end
-end
-
-local function assertRowBlank(y, what)
-  for x = 0, 31 do
-    H.assertEq(cell(x, y), 0, string.format("%s: cell {%d,%d} blank", what, x, y))
-  end
-end
-
--- Entry n's sprite reserves tilemap columns cx/8, cx/8+1 and slot n's text
--- must start at column cx/8+2 (vanilla: cursor_x = 8*col - 16).
 local CURSOR_POS = H.sym("Ot6LoreCursorPos") & 0x3FFFFF
-local function cursorEntry(n)
-  return H.readRomByte(CURSOR_POS + n * 2), H.readRomByte(CURSOR_POS + n * 2 + 1)
-end
-local function assertCursorGutter(n, what)
-  local cx, cy = cursorEntry(n)
-  local col, y = cx // 8, (cy - 116) // 6 + 1
-  H.assertEq(y % 2 == 1 and y >= 1 and y <= 15, true, string.format(
-    "%s: cursor entry %d (y=%d) points at tilemap row %d, which this window "
-    .. "does not show whole", what, n, cy, y))
-  H.assertEq(y, slotRow(n), string.format(
-    "%s: cursor entry %d must point at slot %d's row", what, n, n))
-  for _, x in ipairs({ col, col + 1 }) do
-    H.assertEq(cell(x, y), 0, string.format(
-      "%s: cursor entry %d sits at x=%d, so tilemap {%d,%d} is under the "
-      .. "sprite and must be blank", what, n, cx, x, y))
-  end
-  H.assertEq(cell(col + 2, y) ~= 0, true, string.format(
-    "%s: cursor entry %d at x=%d reserves columns %d-%d, so slot %d must start "
-    .. "at column %d (vanilla: cursor_x = 8*col - 16)",
-    what, n, cx, col, col + 1, n, col + 2))
-  H.assertEq(col + 2, LEFT_COL, string.format(
-    "%s: cursor entry %d and slot %d's draw column must agree", what, n, n))
-  for x = 0, col + 1 do
-    H.assertEq(cell(x, y), 0, string.format(
-      "%s: {%d,%d} is left of the cursored row's first glyph (column %d)",
-      what, x, y, col + 2))
-  end
-end
-
-local function assertModeBlock(auto, what)
-  H.assertEq(#MODE_AUTO, #MODE_MANUAL,
-    "the two mode words must be the same width, or a MANUAL -> AUTO revert "
-    .. "leaves the tail of MANUAL on screen")
-  assertRun(MODE_COL, MODE_ROW, auto and MODE_AUTO or MODE_MANUAL,
-    string.format("%s: the page states %s", what, auto and "AUTO" or "MANUAL"))
-end
-
-local function assertFilledRow(slot, id)
-  local y = slotRow(slot)
-  assertRun(LEFT_COL, y, nameBytes(id),
-    string.format("slot %d name %s", slot, nameText(id)))
-  local cost = loreCost(id)
-  local tens = cost // 10
-  H.assertEq(cell(COST_COL, y), tens > 0 and (ZERO_CHAR + tens) or PAD,
-    string.format("slot %d (%s) cost %d MP: tens cell {%d,%d}",
-      slot, nameText(id), cost, COST_COL, y))
-  H.assertEq(cell(COST_COL + 1, y), ZERO_CHAR + (cost % 10),
-    string.format("slot %d cost %d: ones cell {%d,%d}", slot, cost, COST_COL + 1, y))
-  assertRun(COST_COL + 2, y, MP_SUFFIX, string.format("slot %d ' MP'", slot))
-end
-
--- An unset slot: "- EMPTY - " over the name field, and the price field
--- blanked to PAD ($ff) x5.
-local function assertEmptyRow(slot)
-  local y = slotRow(slot)
-  H.assertEq(#EMPTY_TX, NAME_SIZE,
-    "the empty marker must be exactly a name field wide")
-  assertRun(LEFT_COL, y, EMPTY_TX, string.format("empty slot %d '- EMPTY -'", slot))
-  for i = 0, 4 do
-    H.assertEq(cell(COST_COL + i, y), PAD,
-      string.format("empty slot %d: blanked price cell {%d,%d}", slot, COST_COL + i, y))
-  end
-end
-
--- win[1..5] = the id each slot shows, or nil for empty; nKnown = the LEARNED
--- count (the whole bitfield, not the slots).
-local function assertPage(win, nKnown, what)
-  assertRun(LEFT_COL, TITLE_ROW, TITLE, what .. ": title LORE LOADOUT")
-  assertRun(LEFT_COL, HINT_ROW, HINT, what .. ": L/R SWAPS control hint")
-  assertRun(MODE_HINT_COL, HINT_ROW, MODE_HINT, what .. ": Y=AUTO revert control")
-  assertRun(LEFT_COL, LEARNED_ROW, LEARNED, what .. ": LEARNED caption")
-  assertRun(COUNT_COL, LEARNED_ROW,
-    { ZERO_CHAR + (nKnown // 10) % 10, ZERO_CHAR + (nKnown % 10) },
-    string.format("%s: LEARNED count = %02d", what, nKnown))
-
-  for slot = 0, NSLOTS - 1 do
-    if win[slot + 1] then assertFilledRow(slot, win[slot + 1])
-    else assertEmptyRow(slot) end
-  end
-
-  -- This window shows only odd rows 1-15 whole.
-  for y = 0, 27 do
-    if y % 2 == 0 or y > 15 then
-      assertRowBlank(y, string.format(
-        "%s: row %d is unusable (%s) and must stay blank", what, y,
-        y > 15 and "outside the window" or "even: unshown scanlines"))
+-- the whole page, as the save says it must read: the stored set, or the first five known less Aqua Rake
+local function page(what)
+  local own, known, ids, count = false, {}, {}, 0
+  for id = 0, 23 do
+    if (H.readByte(0x1d29 + (id >> 3)) >> (id & 7)) & 1 == 1 then
+      count = count + 1
+      if id ~= 3 then known[#known + 1] = id end
     end
   end
-  -- title row: head (cursor gutter) and tail past "LORE LOADOUT" (3..14)
-  for _, x in ipairs({ 0, 1, 2 }) do
-    H.assertEq(cell(x, TITLE_ROW), 0,
-      string.format("%s: {%d,%d} is the cursor gutter", what, x, TITLE_ROW))
+  for i = 0, NSLOTS - 1 do own = own or H.readByte(0x1e27 + i) ~= 0 end
+  local texts = { { 3, 11, string.format("Learned%3d", count) }, { 17, 11, own and "Your choice" or "Automatic" } }
+  for i = 0, NSLOTS - 1 do
+    local b = H.readByte(0x1e27 + i)
+    if own then ids[i] = b > 0 and b - 1 or nil else ids[i] = known[i + 1] end
+    texts[#texts + 1] = { 3, 1 + 2 * i, ids[i] and H.elem.name(nameBytes(ids[i]), H.elem.attack(0x8b + ids[i]), "after", "icon")
+      or "Empty" }
+    if ids[i] then texts[#texts + 1] = { 22, 1 + 2 * i, string.format("%2d MP", loreCost(ids[i])) } end
   end
-  for x = LEFT_COL + #TITLE, 31 do
-    H.assertEq(cell(x, TITLE_ROW), 0,
-      string.format("%s: title row tail blank {%d,%d}", what, x, TITLE_ROW))
+  local at = ids[H.readByte(0x4E)]
+  H.pickPage("Lore", texts, 10 + (at or 24) + (own and 35 or 0), what)
+  for n = 0, NSLOTS - 1 do
+    H.assertEq(H.readRomByte(CURSOR_POS + n * 2), 8, "the cursor's column at slot " .. n)
+    H.assertEq(H.readRomByte(CURSOR_POS + n * 2 + 1), 116 + 12 * n, "the cursor's row at slot " .. n)
   end
-  -- hint row: head, the gap between the hint and Y=AUTO, and the tail
-  for _, x in ipairs({ 0, 1, 2 }) do
-    H.assertEq(cell(x, HINT_ROW), 0,
-      string.format("%s: {%d,%d} is the cursor gutter", what, x, HINT_ROW))
-  end
-  for x = LEFT_COL + #HINT, MODE_HINT_COL - 1 do
-    H.assertEq(cell(x, HINT_ROW), 0,
-      string.format("%s: hint/Y=AUTO gap blank {%d,%d}", what, x, HINT_ROW))
-  end
-  for x = MODE_HINT_COL + #MODE_HINT, 31 do
-    H.assertEq(cell(x, HINT_ROW), 0,
-      string.format("%s: hint row tail blank {%d,%d}", what, x, HINT_ROW))
-  end
-  -- each slot row: head, the name/price gap, and the tail past the price
-  for slot = 0, NSLOTS - 1 do
-    local y = slotRow(slot)
-    for _, x in ipairs({ 0, 1, 2 }) do
-      H.assertEq(cell(x, y), 0, string.format(
-        "%s: {%d,%d} is the cursor gutter", what, x, y))
-    end
-    for x = LEFT_COL + NAME_SIZE, COST_COL - 1 do
-      H.assertEq(cell(x, y), 0, string.format(
-        "%s: slot %d name/price gap blank {%d,%d}", what, slot, x, y))
-    end
-    for x = COST_COL + 5, 31 do
-      H.assertEq(cell(x, y), 0, string.format(
-        "%s: slot %d row tail blank {%d,%d}", what, slot, x, y))
-    end
-  end
-  -- LEARNED/mode row: head, LEARNED/count gap, count/mode gap, tail
-  for _, x in ipairs({ 0, 1, 2 }) do
-    H.assertEq(cell(x, LEARNED_ROW), 0,
-      string.format("%s: {%d,%d} is the cursor gutter", what, x, LEARNED_ROW))
-  end
-  for x = LEFT_COL + #LEARNED, COUNT_COL - 1 do
-    H.assertEq(cell(x, LEARNED_ROW), 0, string.format(
-      "%s: LEARNED/count gap blank {%d,%d}", what, x, LEARNED_ROW))
-  end
-  for x = COUNT_COL + 2, MODE_COL - 1 do
-    H.assertEq(cell(x, LEARNED_ROW), 0, string.format(
-      "%s: count/mode gap blank {%d,%d}", what, x, LEARNED_ROW))
-  end
-  for x = MODE_COL + #MODE_AUTO, 31 do
-    H.assertEq(cell(x, LEARNED_ROW), 0, string.format(
-      "%s: LEARNED row tail blank {%d,%d}", what, x, LEARNED_ROW))
-  end
-  -- the cursor gutter canary, on every slot
-  for n = 0, NSLOTS - 1 do assertCursorGutter(n, what) end
 end
 
 -- KNOWN: the save's own learned-lore ids, ascending.  SLOTTABLE: the same
@@ -402,14 +244,12 @@ H.run({ maxFrames = 40000 }, {
   H.waitFrames(90),                         -- draws + DMA settle
 
   H.call(function()
-    local win = {}
-    for s = 1, #SLOTTABLE do win[s] = SLOTTABLE[s] end
-    assertPage(win, #KNOWN, "AUTO, opened untouched (Aqua Rake, the free row, in no slot)")
+    page("AUTO, opened untouched (Aqua Rake, the free row, in no slot)")
     for i = 0, NSLOTS - 1 do
       H.assertEq(H.readByte(0x1e27 + i), 0,
         string.format("opening the page did not seed OT6_LORELOAD+%d", i))
     end
-    assertModeBlock(true, "opened untouched")
+    page("opened untouched")
     H.screenshot("lorepage_player_path")
     H.log("RENDER OK: Skills->Lore via the player's path for a (hand-staged) "
       .. "STRAGO -- title, three filled slots against AttackName/MagicProp "
@@ -418,6 +258,16 @@ H.run({ maxFrames = 40000 }, {
       .. "nothing on an even row, nothing past row 15, nothing in the "
       .. "cursor gutter")
   end),
+
+  H.repeatN(4, { H.pressButtons({ "down" }, 3), H.waitFrames(12) }),
+  H.waitFrames(20),
+  H.call(function()
+    H.assertEq(H.readByte(0x4E), 4, "the cursor is on the last slot")
+    page("the cursor on an unset slot")
+    H.screenshot("lorepage_unset")
+  end),
+  H.pressButtons({ "down" }, 3),                            -- (wraps to the first)
+  H.waitFrames(20),
 
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
@@ -432,14 +282,12 @@ H.run({ maxFrames = 40000 }, {
       H.assertEq(H.readByte(0x1e27 + i), 0,
         string.format("slot %d had no AUTO window entry to freeze, stays unset", i))
     end
-    assertFilledRow(0, SLOTTABLE[2])
-    for slot = #SLOTTABLE, NSLOTS - 1 do assertEmptyRow(slot) end
-    assertModeBlock(false, "after the first edit")
+    page("after the first edit")
     H.assertEq(H.readByte(ZMENUSTATE), ST_LORELOAD, "still on the lore page")
     H.screenshot("lorepage_after_cycle")
     H.log("LIVE: R redrew slot 0 as '" .. nameText(SLOTTABLE[2])
       .. "', the first edit froze the AUTO window into the loadout bytes, and "
-      .. "the mode indicator followed it from AUTO to MANUAL in the same frame")
+      .. "the page says Your choice in the same frame")
   end),
 
   -- R walks slot 0 on through the slottable lores and wraps: Aqua Rake,
@@ -451,7 +299,6 @@ H.run({ maxFrames = 40000 }, {
     H.assertEq(H.readByte(0x1e27 + 0), want + 1,
       string.format("R from '%s' went to '%s', past Aqua Rake (the free row is never a slot's)",
         nameText(SLOTTABLE[2]), nameText(want)))
-    assertFilledRow(0, want)
   end),
 
   H.pressButtons({ "y" }, 3),
@@ -461,16 +308,9 @@ H.run({ maxFrames = 40000 }, {
       H.assertEq(H.readByte(0x1e27 + i), 0,
         string.format("Y cleared OT6_LORELOAD+%d: the loadout is AUTO again", i))
     end
-    assertModeBlock(true, "after Y")
-    local win = {}
-    for s = 1, #SLOTTABLE do win[s] = SLOTTABLE[s] end
-    for slot = 0, NSLOTS - 1 do
-      if win[slot + 1] then assertFilledRow(slot, win[slot + 1])
-      else assertEmptyRow(slot) end
-    end
+    page("after Y")
     H.screenshot("lorepage_reverted")
-    H.log("REVERT: Y put the page back on AUTO -- the five bytes are zero, "
-      .. "the window is recomputed, and 'MANUAL' left nothing of itself "
-      .. "behind in the six-cell field")
+    H.log("REVERT: Y put the page back on Automatic -- the five bytes are zero, "
+      .. "the window is recomputed")
   end),
 })

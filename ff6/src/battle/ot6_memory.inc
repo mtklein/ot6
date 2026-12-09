@@ -239,8 +239,16 @@ OT6_FUSEPOLL         := OT6_RVPEND_CLS + 1
 ; list window every nmi.  CUR/PREV are the first cell's vram word address
 ; (0 = off; prev != cur blanks the old cells one-shot), CELLS the staged
 ; glyph|attr words.  CUR/PREV cleared by InitBP's extended shadow clear.
-OT6_WALLETCUR        := $ed5d
-OT6_WALLETPREV       := $ed5f
+; (#589) the wallet's cur/prev, $ed5d-$ed60, and its fifth cell, $ed69, went to
+; L and R (Ot6LrFrames, Ot6Boost; the rest at OT6_RHELD)
+OT6_LRNOW            := OT6_LASTLR+1    ; the press being taken (main loop only)
+OT6_LRPAIR           := $ed5d   ; 1: one went down alone and is down still, 2:
+                                ;   the other joined it, else 0 (nmi only)
+OT6_LRHEAD           := $ed5e   ; presses queued (nmi only), and
+OT6_LRTAIL           := $ed5f   ;   taken (main loop only), in OT6_LRQ
+OT6_LRBACK           := $ed60   ; the points a run goes back to,
+OT6_LRLEFT           := $ed69   ;   what the last press left, and whose they
+OT6_LRWHO            := $ed6a   ;   are (entity offset; $ff: no one's)
 OT6_WALLET_W         = 5        ; [M][P][hundreds][tens][ones]
 OT6_WALLETCELLS      := $ed61   ; OT6_WALLET_W words
 OT6_LISTPRICE        := $ed61   ; #573: 8 bytes, the kit or Dance list's
@@ -422,7 +430,8 @@ OT6_BREAK_FLASH      = $18      ; 24 frames: three 4-frame pulses (see
 OT6_BREAK_SFX        = $be      ; vanilla's Odin/Raiden cleave sfx
                                 ;   (btlgfx_main.asm:26054); see Ot6BreakArm
 .assert OT6_RVPEND_ELEM = OT6_SHADOW + (14 * 6), error, "reveal-pending must follow the shadow (InitBP clears both in one loop)"
-.assert OT6_WALLETPREV + 1 <= OT6_SHADOW + $70 - 1, error, "wallet cur/prev must sit inside InitBP's $70-byte clear"
+.assert OT6_LRBACK <= OT6_SHADOW + $70 - 1, error, "L and R's state must sit inside InitBP's $70-byte clear"
+.assert OT6_LRLEFT >= OT6_LISTPRICE + 8, error, "L and R's state runs into the kept prices"
 .assert OT6_COVERPAID = OT6_NUMCTR + 1, error, "cover-earn flag must follow the numeral counter (both live past InitBP's shadow clear)"
 .assert OT6_COVERPAID > OT6_SHADOW + $70 - 1, error, "cover-earn flag must sit PAST InitBP's shadow clear (it is cleared by its own store)"
 .assert OT6_COVERPAID + 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
@@ -927,6 +936,8 @@ OT6_RT_W34           := OT6_LK_ELEM+11
 OT6_LK_BG            := OT6_LK_MAX+1            ; #589: the battle background
 OT6_CLOUDS           := OT6_LK_MAX+3            ;   the lines were drawn for, and
                                                 ;   whether it has clouds there
+OT6_LK_TURN          := OT6_LK_MAX+5            ; counts the ticks: the keys past
+                                                ;   the gauge on every second one
 OT6_LK_POS           := OT6_LK+48       ; where the line was placed from: the
                                         ;   sprite's column, its last row
 OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
@@ -1034,23 +1045,15 @@ OT6_NOFOE            := OT6_RT_PIC+2            ; byte
 ; price line for Coin Toss, then Hired Help, seven words each, made as the row
 ; is drawn (Ot6GilLine) and read only while w7e6178 holds that row's mark
 ; (Ot6NeedLine).
-; L and R (Ot6Boost): OT6_RHELD and OT6_LHELD, the frames each has been down
-; (written by the nmi alone, Ot6LrFrames).  OT6_LRPAIR: 1 one went down alone
-; and is down still, 2 the other joined it (the nmi clears it at a let-go),
-; else 0, and then the three after it mean nothing: OT6_LRBACK the points a
-; run goes back to, OT6_LRLEFT what the last press left, OT6_LRWHO the
-; character (entity offset).  OT6_LRSHUT (a word, the high byte 0): no window
-; was open at the loop's last read.  InitBP sets all but the last press's two.
+; L and R: OT6_RHELD and OT6_LHELD, the frames each has been down, and OT6_LRQ,
+; eight presses the main loop has yet to take (Ot6LrFrames writes all three, in
+; the nmi; a press is %b0LR kkss, ss the slot, kk OT6_LR_ALONE..., b no list up).
 OT6_GILLINE_LEN      = 14
 OT6_GILLINE          := $f0fa   ; 28 bytes
 OT6_RHELD            := OT6_GILLINE+2*OT6_GILLINE_LEN
 OT6_LHELD            := OT6_RHELD+1
-OT6_LRPAIR           := OT6_RHELD+2
-OT6_LRBACK           := OT6_RHELD+3
-OT6_LRLEFT           := OT6_RHELD+4
-OT6_LRWHO            := OT6_RHELD+5
-OT6_LRSHUT           := OT6_RHELD+6
+OT6_LRQ              := OT6_RHELD+2     ; 8 bytes
 .assert OT6_GILLINE >= OT6_NOFOE + 1, error, "the raster's tables run into the gil lines"
-.assert OT6_LRSHUT + 2 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
+.assert OT6_LRQ + 8 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
 .endif

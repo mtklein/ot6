@@ -76,7 +76,8 @@
         jsr     Ot6LoadPlateGlyphs
         jsr     Ot6LoadBgGlyphsA
         jsr     Ot6LoadBgGlyphsB
-        plb
+        clr_a                   ; b = 0, as the caller needs (the slices leave
+        plb                     ;   the last glyph's there)
         plp
         rtl
 .endproc

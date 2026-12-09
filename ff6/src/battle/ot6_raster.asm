@@ -603,11 +603,12 @@ Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
 ; The scratch is the aura's, nmi-only, and written before it is read (the aura
 ; runs later in this nmi).
 OT6_RT_RAIDEN = $01ef           ; his bg3 graphics (w7e6277), no other attack's
-RR_LINE = OT6_AURAWORK+0        ; the row's first scanline
-RR_ADDS = OT6_AURAWORK+2        ; nonzero: black is clear
-RR_ONE  = OT6_AURAWORK+4        ; bg1's picture, as OT6_RT_BG1 has it; 0 none
-RR_BIT  = OT6_AURAWORK+6
-RR_Y    = OT6_AURAWORK+8
+; (AW_LO on, +20: AW_TOP and AW_BOT stand from one frame to the next)
+RR_LINE = OT6_AURAWORK+20       ; the row's first scanline
+RR_ADDS = OT6_AURAWORK+22       ; nonzero: black is clear
+RR_ONE  = OT6_AURAWORK+24       ; bg1's picture, as OT6_RT_BG1 has it; 0 none
+RR_BIT  = OT6_AURAWORK+26
+RR_Y    = OT6_AURAWORK+28
 .proc Ot6RasterRows
         .a16
         .i16

@@ -14,15 +14,15 @@
 --   RULE help:  each time, the window and the title box show the same pixels as the
 --               first time;
 --   RULE page:  and so does the rest of the screen (the Dance page's names took the
---               last colour used; and after the Rage or the Lore page no page had its
---               portrait);
+--               last colour used; and after the Rage or the Lore page, which had none,
+--               no page had its portrait);
 --   RULE white: the Dance page's names are white, as the other pages' are, also when
 --               it is the first page a character without the RuneKnt row opens.
 -- SYNTHETIC (declared writes): CELES's record and the switches are given every spell,
 -- Blitz, SwdTech, Lore, Rage, Dance and kit row, and the ten rows' colours are written
 -- white on the Skills list, which A reads (a real party needs GOGO for two kits' pages).
 -- Mutants (configure.py): pagehelp (the map left as the page left it) at RULE help,
--- pageface (the portrait's mark left on a free task) at RULE page, dancehue (no colour
+-- pageface (the SwdTech, Rage and Lore pages without their portrait, as Rage and Lore were) at RULE page, dancehue (no colour
 -- set for the Dance page) at RULE white.
 local H = dofile("tools/tests/lib/ot6.lua")
 local SABIN, CELES = 5, 6

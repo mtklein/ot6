@@ -90,6 +90,7 @@ Ot6EsperRowName:
 ; [ a Lore, on the Lore list ($e5) and on the loadout page ]
 Ot6LoreRowName:
         jsr     DrawPosTextBuf
+Ot6LoreRowIcon:
         lda     $e5
         jsl     Ot6MenuLoreIcon
         rts
@@ -101,55 +102,19 @@ Ot6RuneRowName:
         jsl     Ot6MenuRuneIcon
         rts
 
-; two of the SwdTech page's routines, for want of room beside it (#592)
-
-; ---- the help window: the tech under the cursor, and the button ----
-; LoadBigText takes the line's index from the list buffer's cell at $4b.  Called
-; every frame, as the other pages' loaders are.
-Ot6LoadoutHelp:
-        jsl     Ot6LoadoutHelpLine      ; F0: the line's index, into that cell
-        ldx     #near Ot6SwdPageDescPtrs
-        stx     $e7
-        ldx     #near Ot6SwdPageDescStr
-        stx     $eb
-        lda     #^Ot6SwdPageDescPtrs
-        sta     $e9
-        sta     $ed                     ; (one bank)
-        jmp     LoadBigText
-
-; ---- one tech's name and its icon.  in: $e5 = tech value, $e6 = row, X = col ----
-Ot6DrawTechName:
-        jsr     Ot6DrawBushName
-        lda     $e5
-        jsl     Ot6MenuTechIcon         ; F0: its element's or type's, after it
-        rts
-
 ; [ a page under Skills is left ]
 ; The help window's two lines and the page titles are in one map, the title's row
 ; the lower half of the second line, and the map is laid out only when Skills is
 ; entered.  Each page leaves it its own way: FF6's leave their title ("Blitz"
 ; after "Espers" read "Blitzs"), Locke's, Relm's and Celes's blank the title's
 ; cells and more (the next page's second line was cut: "Boost it like Fir"), and
-; the Rage and Lore pages clear it all (no help line on any page after; the
-; SwdTech page did too, until it had a help line of its own, #592).
+; the SwdTech, Rage and Lore pages cleared it all (no help line on any page
+; after), until they had help lines of their own (#592).
 ; Laid out again here, on every page's way back to the list; the next page's
 ; opening sends it with its title.
 Ot6PageLeft:
         jsr     _c3a662
         jmp     PlayCancelSfx
-
-; [ the Rage or the Lore page is left ]
-; ReloadSkillsMenu ends the page's portrait by a mark on its task ($60, _c35807).
-; These two pages have none, so the mark stood on a free task, and the next
-; page's portrait, given that task, ended at once, and every one after it (#592).
-Ot6BarePageLeft:
-        jsr     ReloadSkillsMenu
-        clr_a
-        lda     $60
-        tax
-        clr_a
-        sta     $7e35c9,x
-        rts
 
 ; [ the Dance page's names ]
 ; In white, as the other pages' are: FF6 set no colour here, so they had the last

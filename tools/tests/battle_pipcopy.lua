@@ -54,7 +54,7 @@ end
 emu.addEventCallback(function()
   if H.battleActive() and H.readByte(0xEEFC) ~= 0 then H.requestRender() end
 end, emu.eventType.startFrame)
-local hold, slowed, form
+local hold, slowed, form, waits
 emu.addMemoryCallback(function()
   if form then H.writeWord(0x11E0, form); form = nil end
 end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
@@ -62,6 +62,7 @@ emu.addEventCallback(function()
   if not hold or not H.battleActive() then return end
   H.writeByte(0x3A8F, 0)                                    -- Config's Active: the fight goes on under an open window
   for s = 0, 3 do if H.readWord(0x3BF4 + 2 * s) > 0 then H.writeWord(0x3BF4 + 2 * s, 999); H.writeWord(0x3C08 + 2 * s, 99) end end
+  if waits then H.writeByte(0x3AB5 + 2 * waits, 0) end      -- (its advance-wait counter, as battle_lostturn's)
   if slowed then H.writeByte(0x3EF8 + 2 * slowed, H.readByte(0x3EF8 + 2 * slowed) | 0x04) end
   for m = 0, slowed and -1 or 5 do if H.readWord(0x3BFC + 2 * m) > 0 then H.writeWord(0x3BFC + 2 * m, 9000) end end
 end, emu.eventType.startFrame)
@@ -170,8 +171,9 @@ add(H.call(function() hold = false end), H.loadState("build/states/kolts_cave.ms
   drive("EDGAR's Fight confirmed", seat(EDGAR), 0x00, function() return H.readByte(MENU) == 0 or H.readByte(ACTOR) & 3 ~= seatOf(EDGAR) end, { confirm = true }),
   begin(), drive("LOCKE's Fight raised", seat(LOCKE), 0x00, function() return H.readByte(ACTOR) & 3 == seatOf(LOCKE) and pend(seatOf(LOCKE)) > 0
     and H.readByte(STATE) == PICK end, { boost = 1 }),
+  H.call(function() waits = seatOf(LOCKE) end),             -- (DECLARED: his Fight waits for the window)
   drive("LOCKE's Fight confirmed", seat(LOCKE), 0x00, function() return H.readByte(MENU) == 0 or H.readByte(ACTOR) & 3 ~= seatOf(LOCKE) end, { confirm = true }),
-  drive("TERRA's Cure window before he acts", seat(TERRA), 0x02, picking),
+  drive("TERRA's Cure window before he acts", seat(TERRA), 0x02, picking, { held = 10 }), H.call(function() waits = nil end),
   H.waitUntil(function() return pend(seatOf(LOCKE)) == 0 end, 3000, "LOCKE's point is spent", 1), H.waitFrames(40),
   check("acts", "Cure while LOCKE spends his point", 1), begin())
 do

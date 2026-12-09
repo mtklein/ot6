@@ -18,7 +18,7 @@ CODE_EXT_INC = 1
                                  ;   (ot6_elemicon.asm): the battle's lists
 .global Ot6MenuItemIcon, Ot6MenuShopIcon, Ot6MenuSpellIcon ;   ... and the menus
 .global Ot6MenuEsperIcon, Ot6MenuLoreIcon, Ot6MenuRuneIcon, Ot6MenuBlitzIcon
-.global Ot6MenuTechIcon, Ot6LoadoutHelpLine, Ot6SwdPageDescPtrs, Ot6SwdPageDescStr ; #592: the
+.global Ot6MenuTechIcon, Ot6LoadoutHelpLine, Ot6LoadPageDescPtrs, Ot6LoadPageDescStr ; #592: the
                                  ;   SwdTech page's icons and help (ot6_needs.asm)
 .global Ot6ToolListIcon_ext
 .global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext, Ot6PipAllies_ext, Ot6PipDef_ext
@@ -170,6 +170,7 @@ CODE_EXT_INC = 1
 .global _c19917, _c1ab43, _c1ab8b, _c1b86b, _c1b890
 .global Ot6MsgShown_ext, AttackMsg ; #580: an attack's message shows
 .global Ot6KitNeeded, _c1898f, _c18291, InitListTextTfr, DrawListText, Ot6KitRowDraw, Ot6KitScrollDown, Ot6KitScrollBar ; #573: the one-column kit window
+.global Ot6LrFrames             ; L and R's presses, each frame (ot6_hud.asm)
 .global Ot6NeedLine             ; its side window's price line (ot6_setzer.asm)
 .global DrawToolsListText       ; #77: the kit window's row drawer, staged
                                 ;   from Ot6RestageGate_ext exactly as

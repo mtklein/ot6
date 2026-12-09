@@ -966,10 +966,13 @@ MUTANTS = {
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
     # line of the automatic set always; no icon; the help line not typed anew
     # when L or R changes the tech under the cursor
-    "swdwords": ("Ot6LoadoutDrawSlots..Ot6DrawModeWord/b003=8003", None, None),
-    "swdhelp": ("Ot6LoadoutHelpLine..Ot6SwdPageDescPtrs/6908=6900", None, None),
+    "swdwords": ("Ot6LoadoutMode+3=80", None, None),
+    "swdhelp": ("@ownline+1=00", None, None),
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
-    "swddrawn": ("MenuState_7b..Ot6LoadoutInitC3/a9100445=a9000445", None, None),
+    # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
+    "loreprice": ("@unset=eaea", None, None),
+    "lorehelp": ("@lorehelp=a90a", None, None),
+    "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
     # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
     # 0; it names one toss's price whatever the boost; a fifth digit has no
     # cell; CELES's ultimate reads "Break" again
@@ -981,19 +984,39 @@ MUTANTS = {
     # left as that page left it
     "pagehelp": ("Ot6PageLeft=eaeaea", None, None),
     "dancehue": ("Ot6DancePageList=eaeaeaea", None, None),
-    "pageface": ("Ot6BarePageLeft+3=60", None, None),
+    "pageface": ("Ot6LoadoutHead+15=eaeaea", None, None),
     # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
     # both held as a window opens count as a press; a pair is never a run; a run
-    # after 3 frames; any first press is the pair's; target select keeps the
+    # after 5 frames; any first press is the pair's; target select keeps the
     # pair; the nmi does not end a pair at its let-go
     "runraise": ("@lrboth=eaea", None, None),
     "runopen": ("@lropen=80", None, None),
     "runkeep": ("@lrtime+1=ff @lrtime+8=ff", None, None),
-    "runsoon": ("@lrtime+1=02 @lrtime+8=02", None, None),
+    "runsoon": ("@lrtime+1=04 @lrtime+8=04", None, None),
     "runfar": ("@lrjoin+1=ff", None, None),
     "runstale": ("@lrexit=eaeaea", None, None),
     "runreel": ("@lrreel=eaeaea", None, None),      # the reels keep the pair
-    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea", None, None),
+    "rununseen": ("@lrgone=eaeaea @lrone=eaeaea @lrnone=eaeaea", None, None),
+    # the pad read whole (battle_padread): no wait for the console's shift; one
+    # that began under the read is not looked for; the wait has no end (its count
+    # never falls)
+    "padwait": ("@padwait=80 @padagain=80", None, None),
+    "padagain": ("@padagain=80", None, None),
+    "padbound": ("Ot6CtrlRead1..@padlook/3a=ea", None, None),
+    # a tap between two of the battle loop's passes (battle_lrtap): no press is
+    # kept for the loop; only one is; a committed action's counts; the pause is
+    # not asked; a press still waiting as a row is picked moves the boost; one from
+    # the command window is priced by the row of the list that opened since; that
+    # list keeps the rows it drew before the press was taken
+    "lrlatch": ("@lrlatch=eaeaea", None, None),
+    "lrsingle": ("@lrroom+1=01", None, None),
+    "lrlate": ("@lrlate=eaea", None, None),
+    "lrpause": ("@lrpause=eaea", None, None),
+    "lrpick": ("@lrpick=18", None, None),
+    "lrparty": ("@lrparty=1860", None, None),   # a row aimed at the party is picked only at $38
+    "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
+    "lrcmd": ("@lrcmd=eaea", None, None),
+    "lrstage": ("@lrstage=eaea", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1150,6 +1173,10 @@ MUTANTS = {
     "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
+    # v0.58: what the battle NMI's hooks hand back (M.nmiReturnWatch): the HUD
+    # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
+    "highzero": ("@highzero=ea", None, None),
+    "needhigh": ("Ot6NeedLine..Ot6SetzerConfirm/7be2206b=eae2206b", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1212,6 +1239,8 @@ MUTANTS = {
     "fledline": ("@bodies=eaeaea", None, None),
     # a line stays while its body is thrown off its place (the beq a bra)
     "awayline": ("@away=80", None, None),
+    # a standing enemy's line is gone for the length of every script
+    "scriptline": ("@unmoved=eaea @moved=38eaea", None, None),
     # wind's icon back in cell $ef, which the fill draws in 16x16 tiles
     "windcell": ("Ot6ElemGlyphTbl+4=ef", None, None),
     # #583: the halo's budget counted whole on every frame again (the step's
@@ -1522,6 +1551,8 @@ for tag, t, mutant, want in (
         # six lines rebuilt on every tick drop frames with a list open; a
         # halo budget counted whole on every frame drops more with an aura up
         ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
+        ("nmireturn_highzero", "battle_nmireturn", "highzero", "RULE nmi-return:"),
+        ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
@@ -1558,6 +1589,7 @@ for tag, t, mutant, want in (
         ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
         ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
@@ -1638,6 +1670,22 @@ for tag, t, mutant, want in (
         ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
         ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
+        ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
+        ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
+        ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),
+        ("lorepage_lorehelp", "menu_lorepage", "lorehelp", "RULE help:"),
+        ("padread_padwait", "battle_padread", "padwait", "RULE true:"),
+        ("padread_padagain", "battle_padread", "padagain", "RULE true:"),
+        ("padread_padbound", "battle_padread", "padbound", "RULE bound:"),
+        ("lrtap_lrlatch", "battle_lrtap", "lrlatch", "RULE tap:"),
+        ("lrtap_lrsingle", "battle_lrtap", "lrsingle", "RULE two:"),
+        ("lrtap_lrlate", "battle_lrtap", "lrlate", "RULE late:"),
+        ("lrtap_lrpause", "battle_lrtap", "lrpause", "RULE shut:"),
+        ("lrtap_lrpick", "battle_lrtap", "lrpick", "RULE pick:"),
+        ("lrpick_lrparty", "battle_lrpick", "lrparty", "RULE pick: Cure"),
+        ("lrpick_lrrest", "battle_lrpick", "lrrest", "RULE drawn:"),
+        ("lrtap_lrcmd", "battle_lrtap", "lrcmd", "RULE before:"),
+        ("lrtap_lrstage", "battle_lrtap", "lrstage", "RULE before:"),
         # #587: a boosted two-weapon Fight on offhand
         ("mainhand_offhand", "battle_mainhand", "offhand", "RULE main-hand"),
         # #586: the five Slurms' Makeup on canvas

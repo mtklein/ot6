@@ -55,7 +55,6 @@
         .a8
         .i16
         jsr     Ot6NmiScratchSave
-        jsr     Ot6LrFrames             ; L and R, by the frame (ot6_hud.asm)
         lda     $3e9d                   ; any character's pending boost?
         ora     $3e9f
         ora     $3ea1
@@ -140,7 +139,12 @@
 ; While no enemy stands (OT6_NOFOE) only an action under way glows.
 .proc Ot6AuraPend
         .a8
-        lda     OT6_NOFOE
+        lda     OT6_NOFOE       ; nearly always neither: it is asked some five
+        ora     OT6_GIFTLATE    ;   times a frame
+        bne     @slow
+        lda     $3e9d,x
+        rts
+@slow:  lda     OT6_NOFOE
         beq     @show
         lda     f:Ot6CharBitTbl,x
         and     OT6_BPMARK      ; its begun bit
@@ -395,7 +399,9 @@
 ; a8/i16, db=$7e.  Clobbers a, $3f and OT6_AURAWORK; preserves x/y.
 
 AW_TOP   = OT6_AURAWORK+0               ; the halo's body entries * 4:
-AW_BOT   = OT6_AURAWORK+2               ;   top, bottom half (0 = none)
+AW_BOT   = OT6_AURAWORK+2               ;   top, bottom half (0 = none); they
+                                        ;   stand to the next frame, where they
+                                        ;   are looked at first (InitBP: 0)
 AW_SLOT2 = OT6_AURAWORK+4               ; its entity offset
 AW_LEVEL = OT6_AURAWORK+6
 AW_TT    = OT6_AURAWORK+8               ; its top tile (byte)
@@ -532,13 +538,48 @@ h_have: stx     AW_SLOT2
         sta     AW_AN                   ; its attr: palette 4 + slot, table 0
         ; its two body entries: the first of each tile in its palette
         longa
-        stz     AW_TOP
-        stz     AW_BOT
         lda     $71
         and     #$00ff
         asl     a
         asl     a
         sta     AW_END                  ; the frame's own entries end
+        shorta0
+        ; where they were on the last frame: there, nearly always, and some
+        ; twenty entries in (the boost display's own frames dropped, v0.58)
+        ldy     AW_TOP
+h_hint:                                 ; (mutant_rom.py's seam: +0 the beq)
+        beq     h_scan
+        cpy     AW_END
+        bcs     h_scan
+        lda     $0302,y
+        cmp     AW_TT
+        bne     h_scan
+        lda     $0303,y
+        and     #$0f
+        cmp     AW_AN
+        bne     h_scan
+        lda     $0301,y
+        cmp     #$97
+        bcs     h_scan
+        ldy     AW_BOT
+        beq     h_scan
+        cpy     AW_END
+        bcs     h_scan
+        lda     $0302,y
+        eor     AW_TT
+        cmp     #$02
+        bne     h_scan
+        lda     $0303,y
+        and     #$0f
+        cmp     AW_AN
+        bne     h_scan
+        lda     $0301,y
+        cmp     #$97
+        bcs     h_scan
+        jmp     h_found
+h_scan: longa
+        stz     AW_TOP
+        stz     AW_BOT
         shorta0
         ldy     #$0020                  ; entry 8, the first per-frame one
 h_find: cpy     AW_END

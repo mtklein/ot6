@@ -75,8 +75,12 @@ again:  .byte   $c7, $16, t, f, $fa
 .endmacro
 .macro paint_gleam t, p                 ; the ally's own colours from t, the
         .byte   $80, $3c                ;   skill landing with the star two
-        paint_show t+2, $1f             ;   frames on
-        paint_glint p
+                                        ;   frames on.  And two passes of the
+        .byte   $1f, $1f                ;   loop at least: the ally is drawn in
+        paint_show t+2, $1f             ;   them by the second, and only then is
+        paint_glint p                   ;   the palette free for the star's (a
+                                        ;   pass can take three frames, and the
+                                        ;   ally wore the star's for two)
         .byte   $c9, $7d
         paint_lands
         paint_show t+4, $1f

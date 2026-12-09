@@ -13,7 +13,8 @@
 -- Slurms ($0A6), six Vectaurs ($227), and Tritoch (487), a boss.  In each, by
 -- the menus, TERRA casts Fire three times (STRAGO and the others Defend), the
 -- monsters acting as they will; the monsters' HP is held and the party's
--- topped up, its MP too (Tritoch's Rasp emptied TERRA's, and her second Fire was
+-- too, at 9999 (a Vectaur is level 59: its special felled TERRA from full HP in v0.58's replay, and her second Fire never
+-- came, build/attempts/wt/v058-rc/repairs/boxopen_felled.log), its MP topped up (Tritoch's Rasp emptied TERRA's, and her second Fire was
 -- never cast), and no weakness of theirs is known at the open (declared), so the
 -- fight lasts and a first Fire on one is announced.  H.boxOpenWatch reads every box in
 -- the pixels on every frame from its command's start.
@@ -36,7 +37,7 @@ emu.addEventCallback(function()
   if not HOLD or not H.battleActive() then return end
   for m = 0, 5 do if H.readWord(0x3BFC + m * 2) > 0 then H.writeWord(0x3BFC + m * 2, 30000) end end
   for s = 0, 3 do
-    if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2)) end
+    if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, 9999) end
     H.writeWord(0x3C08 + s * 2, H.readWord(0x3C30 + s * 2))
   end
 end, emu.eventType.startFrame)

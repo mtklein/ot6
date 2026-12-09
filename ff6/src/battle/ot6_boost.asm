@@ -175,11 +175,8 @@
                                         ;   not left to the shadow loop above,
                                         ;   which stops at $ed61
         sta     f:$7e0000+OT6_LASTLR
-        sta     f:$7e0000+OT6_RHELD     ; neither L nor R counted yet, no
-        sta     f:$7e0000+OT6_LRPAIR    ;   pair (and OT6_LHELD, _LRBACK)
-        lda     #$0001                  ; no window has opened yet (a word)
-        sta     f:$7e0000+OT6_LRSHUT
-        lda     #$0000
+        sta     f:$7e0000+OT6_RHELD     ; neither L nor R counted yet (the
+                                        ;   rest of theirs: the shadow's loop)
         sta     f:$7e0000+OT6_BOXOFS    ; #570: no name box is centred yet
                                         ;   (field ram held junk here, which
                                         ;   would split the hdma #2 table)
@@ -222,6 +219,11 @@
         shorta
         lda     #$00
         sta     f:$7e0000+OT6_NOFOE
+        longa
+        lda     #$0000
+        sta     f:$7e0000+OT6_AURAWORK+0        ; the halo's body: not found yet
+        sta     f:$7e0000+OT6_AURAWORK+2        ;   (AW_TOP, AW_BOT)
+        shorta
         lda     #$33                    ; bg3's window as InitHardware leaves it
         sta     f:$7e0000+OT6_RT_W34
         longa
