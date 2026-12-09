@@ -8828,9 +8828,10 @@ v_mode_init:
 
 .if LANG_EN
 _c23fcb:
-@3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$87,$8f,$c0,$8d,$9e
-        .byte   $9d,$8c,$8f,$86,$ff              ; ot6: the first spare tile ($1b) is
-                                                ;   the G of a gil row's "GP"
+; ot6: $13 is the B of "1 BP" (#592; FF6's H, which no window names), and the
+; first spare tile, $1b, the G of a gil row's "GP"
+@3fcb:  .byte   $b4,$b5,$b6,$b7,$b8,$b9,$ba,$bb,$bc,$bd,$8c,$81,$8f,$c0,$8d,$9e
+        .byte   $9d,$8c,$8f,$86,$ff
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -10280,7 +10281,7 @@ _c148cb:
 @48e7:  jsr     _c14704
         lda     #$02
         ldy     #w7e8d13 + 64
-        jmp     Ot6AllyTfr_c1 ; update battle menu tile data (-> $7a00 vram)
+        jmp     Ot6DefTfr_c1  ; update battle menu tile data (-> $7a00 vram)
                               ; (ot6: _c14721, after the boost cells)
 
 ; ------------------------------------------------------------------------------
@@ -38883,7 +38884,7 @@ Ot6SwingPal_c1:
 Ot6AllyTfr_c1:
         jsl     Ot6PipAllies_ext
         jmp     _c14721
-Ot6DefTfr_c1:
+Ot6DefTfr_c1:                   ; Row and Def. (in Short, boxes over the commands)
         jsl     Ot6PipDef_ext
         jmp     _c14721
 

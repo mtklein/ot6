@@ -8,31 +8,31 @@
 ; ------------------------------------------------------------------------------
 
 ; ==============================================================================
-; Bushido loadout configurator: thin C3 shim over bank F0
+; Cyan's SwdTech page: a thin C3 shim over bank F0
 ;
-; Skills -> SwdTech opens this in place of the vanilla browse list: the browse
-; list only named the learned techs, and this names them too (the LEARNED pool)
-; beside the four editable boost slots, so nothing is lost.  Every decision
-; (seed-from-auto, each slot's validated tech, assign/cycle, revert, and the
-; write to $1e1d) is made by the OT6 bank-F0 procs jsl'd below; the code here
-; does only the tilemap / cursor / DMA framework work that must run in the
-; menu bank.
+; Skills -> SwdTech opens this in place of the vanilla browse list.  It shows the
+; three techs the battle list will have, by the Boost Points each takes, the
+; techs he has learned, and in the help window what the tech under the cursor
+; does and which button changes it (#592: it was "1xDispatch", "L/R SWAPS" and
+; "Y=AUTO" with no title and no help).  Every decision (the automatic three,
+; each slot's validated tech, the change, the way back, the write to $1e1d) is
+; made by the bank-F0 procs jsl'd below; the code here does only the tilemap /
+; cursor / DMA work that must run in the menu bank.
 ;
-;   Up / Down   move the cursor over the four boost slots (0x..3x)
-;   L / R       cycle the cursored slot through the LEARNED techs (first edit
-;               flips the loadout to MANUAL)
-;   Y           revert to AUTO (reseed the slots from the moving window).  Y and
-;               not Select: FF6's default pad config aliases physical Select onto
-;               the R bit, so it cannot be told apart from the R-shoulder cycle.
-;   B           save-and-exit (writes are already live in the checksummed block)
-;
-; MP cost is priced through Ot6LoadoutCost.
+;   Up / Down   move the cursor over the three slots
+;   L / R       put another learned tech in the slot (the set is then the
+;               player's own)
+;   Y           automatic again.  Y and not Select: FF6's default pad config
+;               aliases physical Select onto the R bit, so it cannot be told
+;               apart from the R shoulder.
+;   B           back to the Skills list (the writes are already in the save)
 ; ------------------------------------------------------------------------------
 
 
+inc_lang "text/battle_cmd_name_%s.inc"  ; (guarded) the title's record
 MENU_STATE_LOADOUT = $7b
 
-; menu state $7b: loadout configurator, per frame
+; menu state $7b: the page, per frame
 MenuState_7b:
 @ldo:   lda     $4a                     ; self-init sentinel (0 = not yet drawn)
         bne     @run
@@ -44,19 +44,19 @@ MenuState_7b:
         trb     z45
         jsr     InitDMA1BG1ScreenA
         ldy     #near Ot6LoadoutCursorPos
-        jsr     UpdateCursorPos         ; track the cursor sprite to $4e (slot)
+        jsr     UpdateCursorPos         ; the cursor sprite to $4e (slot), $4b
+        jsr     Ot6LoadoutHelp
         jsl     Ot6LoadoutInput         ; F0: 0 = idle, 1 = redraw, 2 = exit
         cmp     #$02
         beq     @exit
         cmp     #$01
         bne     @done
-        jsr     PlayMoveSfx
-        jsr     Ot6LoadoutDrawSlots     ; labels + pool stay; redraw the slot column
+        jsr     Ot6LoadoutMoved
+        jsr     Ot6LoadoutDrawSlots     ; the labels and the pool stay
 @done:  rts
-@exit:  stz     $4a                     ; re-arm self-init for the next entry
-        jmp     ReloadSkillsMenu
+@exit:  jmp     Ot6LoadoutExit
 
-; ---- init: load the slot cursor, seed + draw, flush both screens ----
+; ---- init: load the slot cursor, draw, flush both screens ----
 Ot6LoadoutInitC3:
         ldy     #near Ot6LoadoutCursorProp
         jsr     LoadCursor
@@ -67,16 +67,10 @@ Ot6LoadoutInitC3:
         jsr     InitDMA1BG1ScreenA
         jmp     InitDMA1BG3ScreenB
 
-; ---- draw the whole configurator ----
+; ---- draw the whole page ----
 Ot6LoadoutDrawC3:
-        jsr     ClearBG1ScreenA
-        jsr     ClearBG3ScreenB         ; wipe the caller's BG3 text (skills list)
-        lda     #BG1_TEXT_COLOR::BLUE
-        sta     zTextColor
-        ldy     #near Ot6LoadoutTitleText
-        jsr     DrawPosText
-        ldy     #near Ot6LoadoutHintText        ; "L/R SWAPS", blue chrome
-        jsr     DrawPosText
+        ldx     #BATTLE_CMD::BUSHIDO * BattleCmdName::ITEM_SIZE
+        jsr     Ot6LoadoutHead
         ldy     #near Ot6LoadoutPoolText
         jsr     DrawPosText
         lda     #BG1_TEXT_COLOR::DEFAULT
@@ -90,57 +84,25 @@ Ot6LoadoutDrawC3:
         jsr     Ot6LoadoutDrawSlots
         jmp     Ot6LoadoutDrawPool
 
-; ---- draw the three boost-slot rows (tech name + MP cost) ----
-; Every Bushido tech costs at least 1 BP, so the page shows 1x/2x/3x and there
-; is no 0x row.  Row i (0..2) draws word slot i+1; the stored format is four
-; 3-bit fields at $1e1d, and slot 0 is never read.
+; ---- the three slots: the tech, its icon, its MP; then who picked them ----
+; Every tech takes at least 1 point, so there are three rows.  Row i (0..2) is
+; word slot i+1; the stored format is four 3-bit fields at $1e1d, and slot 0 is
+; never read.
 ;
-; The 12-pixel cadence, and why every row on this page is odd.
-; The EN field-menu window does not show BG1 ScreenA one tile row per eight
-; scanlines: a tilemap row pair is displayed in twelve scanlines, the odd row
-; getting eight of them and the even row four, and nothing past row 15 is
-; inside the window at all.  Odd rows 1,3,5,..,15 render whole at
-; screen y = 116 + 6*(row-1); even rows show only their bottom three
-; scanlines.  Vanilla's own tables agree: every EN cursor list for this
-; window is `cursor_pos {x, 116 + n*12}` (skills.asm:125-126, :249-250,
-; :292-293) and DrawRageName biases its row `.if LANG_EN` (skills.asm:1571-1574).
+; The window shows a tilemap row pair in twelve scanlines, eight of them the odd
+; row's, and nothing past row 15: eight rows of text, vanilla's own shape here
+; (every EN cursor list is `cursor_pos {x, 116 + n*12}`, skills.asm).
 ;
-; Eight usable rows, vanilla's own shape for this window:
-;
-;   row  1   SWDTECH  L/R SWAPS  LEARNED  (cols 3 / 11 / 22)
-;   row  3   1x<tech, 12 cells @5>  nn MP @18
-;   row  5   2x  ...
-;   row  7   3x  ...
+;   row  1   1 BP  <tech @8, its icon after it, to 20>  nn MP @22
+;   row  3   2 BP  ...
+;   row  5   3 BP  ...
+;   row  7   Learned @3      Automatic / Your choice @17
 ;   row  9   pool cell 0 (col 3)   pool cell 4 (col 17)
-;   row 11   pool cell 1           pool cell 5
-;   row 13   pool cell 2           pool cell 6
-;   row 15   pool cell 3           pool cell 7
+;   ...      down to row 15, cells 3 and 7
 ;
-; The page needs nine rows and the window has eight, so the pool's caption
-; sits on the title row: it is the one row where a second blue chrome word
-; cannot be misread as a slot's data.  A third word, the L/R control hint,
-; also sits on the title row: "SWDTECH" (cols 3-9) leaves columns 11-21 free.
-; See OT6_LOADOUT_HINT in menu_text_en.inc.
-;
-; The cursor gutter.  `cursor_pos {x,y}` is the top-left of a 16x16 sprite, so
-; the cursor at x=8 owns tilemap columns 1 and 2.  Vanilla's rule is
-; cursor_x = 8*col - 16 in every case: magic 3/16 under 8/112
-; (skills.asm:831,:836 vs :125-126), espers 3/17 under 8/120 (:1733,:1737 vs
-; :249-250), rage 5/19 under 24/136 (:1544,:1548 vs :292-293), config col 14
-; under 96 (config.asm:50).  Names start at column 3, and the window's own
-; right border is column 30.  The pool's right column is 17, keeping a
-; two-column gutter between two full-width names ("Quadra Slice" fills all
-; twelve cells); a 12-cell name at 17 ends at 28, still inside the frame.
-;
-; The row layout, columns 3..29 (27 cells):
-;
-;   3-4 "1x" | 5..16 name | 17 gap | 18..22 "nn MP" | 23 gap | 24..29 mode
-;
-; Names start at column 5, directly after the tier label ("1x"): that gap is
-; the one whose two sides cannot be confused for each other, a digit and a
-; lowercase 'x' against a capitalised tech name.  The gap before "nn MP" is
-; what keeps "Quadra Slice" off "30 MP", and the gap at 23 is what keeps the
-; price field off "MANUAL".
+; A cursor at x = 8 is 16 pixels wide, so a row starts at column 3; column 30 is
+; the window's right edge.  "Quadra Slice", the one twelve-letter name, ends at
+; 19 and its icon is at 20, or at 29 in the pool's right column.
 Ot6LoadoutDrawSlots:
         lda     #BG1_TEXT_COLOR::DEFAULT
         sta     zTextColor
@@ -151,94 +113,130 @@ Ot6LoadoutDrawSlots:
         jsl     Ot6LoadoutSlotTech      ; F0: A = validated tech for this slot
         sta     $e5                     ; -> name value
         lda     $e2
-        asl                             ; row = 3 + i*2: odd rows 3/5/7
-        clc
-        adc     #$03
+        asl
+        inc     a                       ; rows 1/3/5
         sta     $e6
-        ldx     #$0005                  ; name column (5: right after "1x" at
-        jsr     Ot6DrawBushName         ;   3-4; see the budget note above)
+        ldx     #$0008
+        jsr     Ot6DrawTechName
         lda     $e5
         clc
         adc     #$55                    ; tech index -> attack id
         jsl     Ot6LoadoutCost          ; F0: A = MP cost
-        ldx     #$0012                  ; cost column (18: "nn MP" is 18..22,
-        jsr     Ot6LoadoutDrawCost      ;   right-aligned; 17 is the gap)
+        ldx     #$0016
+        jsr     Ot6LoadoutDrawCost      ; right-aligned, 22..26
         ldx     $e2
         inx
         cpx     #$0003
         bcc     @lp
-        ; fallthrough: the mode block is drawn last on purpose, see below
-
-; ---- AUTO / MANUAL, and the control that gets back to AUTO ----
-; The page's one free block is columns 23-29 of the three slot rows; the mode
-; takes row 3 and the control that changes it row 5, so the two read as a
-; pair.  Column 23 is spent as a separator, since the slot's price field
-; abuts it.  The six mode cells run 24-29, up to but not into the window's
-; border column 30.
-;
-; Drawn here, at the tail of the slot redraw, rather than from
-; Ot6LoadoutDrawC3 with the other chrome:
-;   * the mode is live: the first L/R cycle flips AUTO -> MANUAL and Y flips
-;     it back, and Ot6LoadoutDrawSlots is the only thing that runs on a
-;     redraw (MenuState_7b @run), so a mode drawn at init would keep
-;     reporting stale state;
-;   * Ot6LoadoutDrawCost's zero-cost arm blanks the full five-cell price
-;     field (columns 18-22), so drawing the mode after the slot loop keeps
-;     the ordering safe.
-; The hint is redrawn every time too; six cells is not worth a second code
-; path to skip.
-Ot6LoadoutDrawMode:
-        jsl     Ot6LoadoutIsAuto        ; F0: carry set = AUTO (the packed word)
-        lda     #$00
-        bcs     :+
-        lda     #$01                    ; MANUAL
-:       sta     $e5                     ; -> Ot6DrawModeWord's selector
-        lda     #BG1_TEXT_COLOR::DEFAULT
-        sta     zTextColor              ; the mode is data, not chrome
-        lda     #$03                    ; row 3
+        lda     #$07
         sta     $e6
-        ldx     #$0018                  ; col 24 (23 is the separator, see above)
-        jsr     Ot6DrawModeWord
-        lda     #BG1_TEXT_COLOR::BLUE
-        sta     zTextColor              ; ... the control that changes it is chrome
-        ldy     #near Ot6LoadoutModeHintText
-        jmp     DrawPosText
+        jsl     Ot6LoadoutIsAuto        ; F0: carry set = automatic
+        ; fall through
 
-; ---- draw the mode word.  in: $e5 = 0 AUTO / 1 MANUAL, $e6 = row, X = col ----
-; Shared by both loadout pages (the Rage page's Ot6RageDrawMode calls it), so the
-; two cannot disagree about what the words are or how wide the field
-; is.  OT6_MODE_AUTO is space-padded to OT6_MODE_MANUAL's six cells, so a
-; MANUAL -> AUTO revert overwrites the whole field, the Ot6RageEmptyTiles rule.
-Ot6DrawModeWord:
+; ---- who picked the set.  in: carry set = the game, $e6 = the row ----
+; At column 17, on all three pages.  Drawn on every change: the first L or R
+; makes the set the player's own, and Y gives it back.
+Ot6LoadoutMode:
+        ldy     #Ot6LoadoutWordAuto - Ot6LoadoutWords
+        bcs     :+
+        ldy     #Ot6LoadoutWordOwn - Ot6LoadoutWords
+:       lda     #BG1_TEXT_COLOR::TEAL
+        sta     zTextColor
+        ldx     #$0011
+        ; fall through
+
+; ---- a word of the pages'.  in: Y = its offset, $e6 = the row, X = the column --
+Ot6LoadoutWord:
+        jsr     Ot6LoadoutPos
+        tyx
+:       lda     f:Ot6LoadoutWords,x     ; (long,X: there is no long,Y mode)
+        beq     Ot6LoadoutWordEnd
+        sta     hWMDATA
+        inx
+        bra     :-
+Ot6LoadoutWordEnd:
+        stz     hWMDATA
+        jmp     DrawPosTextBuf
+
+; "Automatic  ", "Your choice": one covers the other; "Empty     ": an unset
+; slot, as wide as a rage's or a Lore's name
+Ot6LoadoutWords:
+Ot6LoadoutWordAuto:     raw_text OT6_LOADOUT_AUTO
+Ot6LoadoutWordOwn:      raw_text OT6_LOADOUT_OWN
+Ot6LoadoutWordEmpty:    raw_text OT6_LOADOUT_EMPTY
+
+; ---- the text buffer aimed at a cell.  in: $e6 = the row, X = the column ----
+; preserves Y.
+Ot6LoadoutPos:
         lda     $e6
         jsr     GetBG1TilemapPtr        ; A = row, X = col -> X = tilemap dest
         longa
         txa
-        sta     $7e9e89                 ; DrawPosTextBuf position header
+        sta     $7e9e89                 ; DrawPosTextBuf's position header
         shorta
         ldx     #$9e8b
         stx     hWMADDL
-        ldx     #$0000                  ; (long,X: there is no long,Y mode)
-        lda     $e5
-        bne     @man
-@auto:  lda     f:Ot6ModeAutoTiles,x
-        beq     @term
-        sta     hWMDATA
-        inx
-        bra     @auto
-@man:   lda     f:Ot6ModeManualTiles,x
-        beq     @term
-        sta     hWMDATA
-        inx
-        bra     @man
-@term:  stz     hWMDATA
-        jmp     DrawPosTextBuf
+        rts
 
-Ot6ModeAutoTiles:       raw_text OT6_MODE_AUTO   ; "AUTO  " + $00
-Ot6ModeManualTiles:     raw_text OT6_MODE_MANUAL ; "MANUAL" + $00, encoded via
-                        ; menu_text_en.inc; a bare literal here would pick up
-                        ; ending_anim.asm's credits charmap and carry no
-                        ; terminator.
+; ---- a page begins: its title, the portrait.  in: X = the command's record ----
+; Then the captions' colour.  (BG3's screen B holds the help window's map, as on
+; the other pages under Skills, so only the title is written there.)
+Ot6LoadoutHead:
+        phx
+        jsr     ClearBG1ScreenA
+        lda     #$2c
+        sta     zTextColor
+        plx
+        ldy_pos BG3B, {23, 5}
+        jsr     Ot6SkillsCmdRow
+        jsr     CreateSubPortraitTask
+        lda     #BG1_TEXT_COLOR::BLUE
+        sta     zTextColor
+        rts
+
+; ---- something changed: the sound, and the help line starts anew, since the ----
+; slot's row can change under a still cursor
+Ot6LoadoutMoved:
+        jsr     PlayMoveSfx
+        lda     #$10
+        tsb     z45
+        rts
+
+; ---- back to the Skills list ----
+Ot6LoadoutExit:
+        stz     $4a                     ; re-arm self-init for the next entry
+        jsr     Ot6PainterTitleOff      ; the title gone again
+        jmp     ReloadSkillsMenu
+
+; ---- how many are learned.  in: A = the count, X = the tilemap cell ----
+Ot6LoadoutCount:
+        phx
+        jsr     HexToDec3
+        plx
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        jmp     DrawNum3
+
+; ---- the help window: the row under the cursor, and the button ----
+; LoadBigText takes the line's index from the list buffer's cell at $4b.  Called
+; every frame, as the other pages' loaders are.
+Ot6LoadoutHelp:
+        jsl     Ot6LoadoutHelpLine      ; F0: the line's index, into that cell
+        ldx     #near Ot6LoadPageDescPtrs
+        stx     $e7
+        ldx     #near Ot6LoadPageDescStr
+        stx     $eb
+        lda     #^Ot6LoadPageDescPtrs
+        sta     $e9
+        sta     $ed                     ; (one bank)
+        jmp     LoadBigText
+
+; ---- one tech's name and its icon.  in: $e5 = tech value, $e6 = row, X = col ----
+Ot6DrawTechName:
+        jsr     Ot6DrawBushName
+        lda     $e5
+        jsl     Ot6MenuTechIcon         ; F0: its element's or type's, after it
+        rts
 
 ; ---- draw the LEARNED pool as a 2 x 4 grid on the window's ODD rows ----
 ; Column-major: filled cells 0..3 go down the left column (col 3), 4..7 down the
@@ -271,7 +269,7 @@ Ot6LoadoutDrawPool:
         adc     #$09                    ; left column, row 9 + cell*2
         sta     $e6
         ldx     #$0003                  ; col 3 (the cursor gutter is 1-2)
-@draw:  jsr     Ot6DrawBushName
+@draw:  jsr     Ot6DrawTechName
         inc     $e2
 @skip:  ldx     $e3
         inx
@@ -281,12 +279,7 @@ Ot6LoadoutDrawPool:
 
 ; ---- draw one bushido tech name.  in: $e5 = tech value, $e6 = row, X = col ----
 Ot6DrawBushName:
-        lda     $e6
-        jsr     GetBG1TilemapPtr        ; A = row, X = col -> X = tilemap dest
-        longa
-        txa
-        sta     $7e9e89                 ; DrawPosTextBuf position header
-        shorta
+        jsr     Ot6LoadoutPos
         jsr     _c35328                 ; BushidoName array ptr ($eb/$ef/$f1)
         lda     $e5
         jsr     LoadArrayItem           ; write the 12-tile name into $7e9e8b
@@ -316,14 +309,7 @@ Ot6DrawBushName:
 ; btlgfx_main.asm:15045) can render (Ot6AbilityCostTbl, ot6_boost.asm).
 Ot6LoadoutDrawCost:
         pha                             ; save cost
-        lda     $e6
-        jsr     GetBG1TilemapPtr        ; X = tilemap dest
-        longa
-        txa
-        sta     $7e9e89
-        shorta
-        ldx     #$9e8b
-        stx     hWMADDL
+        jsr     Ot6LoadoutPos
         pla                             ; cost
         beq     @blank
         ldx     #$0000                  ; X = tens
@@ -366,32 +352,18 @@ Ot6LoadoutCostTiles:    raw_text OT6_LOADOUT_MP_SUFFIX  ; " MP" + $00,
                         ; encoded via menu_text_en.inc; a bare literal here
                         ; would pick up ending_anim.asm's credits charmap
 
-; ---- cursor: single column, three rows over the boost slots ----
-; y = 116 + n*12 is the EN field menu's text pitch for this window, copied from
-; vanilla's own magic/esper/rage cursor tables (skills.asm:125-126, :249-250,
-; :292-293).  Tilemap row = 2n + 1, so rows 3/5/7 are n = 1/2/3.
-;
-; x = 8 is vanilla's magic/esper left-column x, and it pairs with text at
-; column 3: the sprite is 16x16 with cursor_pos as its top-left, so it covers
-; columns 1-2.  The rule is cursor_x = 8*col - 16 and it holds for every list
-; vanilla draws in this window.
+; ---- cursor: single column, three rows over the slots ----
+; y = 116 + n*12 is the window's text pitch, n = (tilemap row - 1) / 2; x = 8
+; pairs with text at column 3 (cursor_x = 8*col - 16).
 Ot6LoadoutCursorProp:
         cursor_prop {0, 0}, {1, 3}, NO_XY_WRAP
 Ot6LoadoutCursorPos:
-        cursor_pos {8, 116 + 1 * 12}    ; row 3  (1x at col 3)
-        cursor_pos {8, 116 + 2 * 12}    ; row 5  (2x at col 3)
-        cursor_pos {8, 116 + 3 * 12}    ; row 7  (3x at col 3)
+        cursor_pos {8, 116 + 0 * 12}    ; row 1
+        cursor_pos {8, 116 + 1 * 12}    ; row 3
+        cursor_pos {8, 116 + 2 * 12}    ; row 5
 
-; ---- positioned labels: the strings live in menu_text_en.inc so the encode
-; pipeline maps them to menu-font tiles and null-terminates them; a bare
-; literal here would assemble under ending_anim.asm's credits charmap, and
-; without a terminator DrawPosText would stream the data/code that follows
-; into the tilemap ----
-Ot6LoadoutTitleText:    pos_text OT6_LOADOUT_TITLE
-Ot6LoadoutHintText:     pos_text OT6_LOADOUT_HINT
-Ot6LoadoutModeHintText: pos_text OT6_LOADOUT_MODE_HINT  ; "Y=AUTO" at {23,5}
+; ---- positioned labels (menu_text_en.inc) ----
 Ot6LoadoutPoolText:     pos_text OT6_LOADOUT_POOL
 Ot6LoadoutLbl1Text:     pos_text OT6_LOADOUT_LBL1
 Ot6LoadoutLbl2Text:     pos_text OT6_LOADOUT_LBL2
 Ot6LoadoutLbl3Text:     pos_text OT6_LOADOUT_LBL3
-

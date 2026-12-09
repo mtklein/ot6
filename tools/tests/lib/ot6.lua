@@ -6299,6 +6299,25 @@ function M.kitGil(mode, id, a, boost)
   local rate = mode == 4 and ({ [0x59] = 30, [0x5A] = 50 })[id]
   return rate and M.readByte(0x3B18 + a * 2) * rate * (1 + boost) or nil
 end
+-- #592: the Boost Points a kit row is grey for want of, or nil: a SwdTech row takes 1, 2 or 3 of the bank (a Portrait's
+-- free point counted), Bestow one of it, and an ultimate three raised with R (Bum Rush, Master's Mark, Jackpot,
+-- Masterpiece, Break Blade; Break Blade under Mute is grey for that).  Nil too when the MP is short as well: the window
+-- names the MP.  Computed here from the banks, not from the routine under test.
+M.RAISED3 = { [0x64] = true, [0xE4] = true, [0x5B] = true, [0xEF] = true, [0xD9] = true }
+function M.kitPoints(mode, e, id, a)
+  if id == 0xFF or mode == 0 or mode == 0xDA then return nil end
+  local bank = M.readByte(0x3E9C + a * 2) + ((M.readByte(M.sym("OT6_GIFT")) >> a) & 1)
+  local need, have
+  if mode == 2 then need, have = e + 1, bank
+  elseif id == 0x58 then need, have = 1, M.readByte(0x3E9C + a * 2)
+  elseif M.RAISED3[id] then
+    if mode == 7 and M.readByte(0x3EE5 + a * 2) & 0x08 ~= 0 then return nil end
+    need, have = 3, M.readByte(0x3E9D + a * 2)
+  else return nil end
+  if have >= need then return nil end
+  if M.readWord(0x3C08 + a * 2) < M.readByte(M.sym("OT6_LISTPRICE") + e) then return nil end
+  return need
+end
 function M.kitListCheck()
   local vr = emu.memType.snesVideoRam
   local bad, sum = {}, { lines = 0, named = 0 }
@@ -6418,12 +6437,15 @@ function M.kitListCheck()
   -- three frames after the cursor crosses between the two (the nmi's lag, below)
   local boost = M.readByte(0x3E9D + a * 2)
   local gil = not dance and M.kitGil(mode, id, a, boost) or nil
-  local unit = gil and "gil" or "mp"
+  local bp = not dance and not gil and M.kitPoints(mode, e, id, a) or nil      -- words 4-5 "BP" ($13 $1A)
+  sum.bp = bp
+  local unit = gil and "gil" or bp and "bp" or "mp"
   if M.kitUnit ~= unit then M.kitUnit, M.kitUnitAt = unit, M.frame end
-  local unitOk = gil and needWords:sub(26) == "021B 021A" or not gil and needWords:sub(21, 29) == "0219 021A"
+  local unitOk = gil and needWords:sub(26) == "021B 021A" or bp and needWords:sub(21, 29) == "0213 021A"
+    or not gil and not bp and needWords:sub(21, 29) == "0219 021A"
   if not unitOk and M.frame - M.kitUnitAt > 3 then
     bad[#bad + 1] = string.format("the side window's price line reads %s on the screen, without its \"%s\" "
-      .. "(entry $%02X)", needWords, gil and "GP" or "MP", id)
+      .. "(entry $%02X)", needWords, gil and "GP" or bp and "BP" or "MP", id)
   end
   -- the number is set in the menu update on the frame the cursor moves (as
   -- vanilla's Lore sets it), so a cursor move is judged on its own frame;
@@ -6441,6 +6463,12 @@ function M.kitListCheck()
     if need ~= want then
       bad[#bad + 1] = string.format("the side window says %d MP Needed for dance entry %d ($%02X), whose price is %d "
         .. "(base %d, boost %d)", need, e, id, want, base, boost)
+    end
+  elseif settled and bp then
+    sum.checkedNeed, sum.want = true, bp
+    if need ~= 0xFA + bp then
+      bad[#bad + 1] = string.format("entry %d ($%02X) is grey for want of %d BP, and w7e6178 is $%02X, not that mark", e,
+        id, bp, need)
     end
   elseif settled and (mode == 0 or mode == 1) and id ~= 0xFF then
     local base = M.abilityCost(id)
@@ -6475,14 +6503,14 @@ function M.kitListCheck()
   -- (until the boost has held its 8 frames no price is judged, and the number the window holds stands for it: a cursor
   -- moved on the frame the judging began was read against a price from an earlier list, battle_kitrefuse at shift 13,
   -- build/attempts/wt/v058-tests/kl_dbg/)
-  local stood = shown or gil or need    -- (a gil row's w7e6178 is its mark, not a price)
+  local stood = shown or gil or bp or need    -- (a gil row's w7e6178 is its mark, not a price)
   if stood ~= M.kitWantNow then
     M.kitWantPrior, M.kitWantNow, M.kitWantSince = M.kitWantNow, stood, M.frame
   end
   local lagOk = M.kitWantPrior ~= nil and needIs(M.kitWantPrior) and M.frame - (M.kitWantSince or 0) <= 3
   if settled and shown ~= nil and not (needIs(shown) or lagOk) then
     bad[#bad + 1] = string.format("the side window shows %s %s Needed on the screen (words %s); the highlighted "
-      .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", gil and "GP" or "MP",
+      .. "entry's price is %d", #needLine > 0 and table.concat(needLine, ",") or "nothing", gil and "GP" or bp and "BP" or "MP",
       needWords, shown)
   elseif settled and gil and needIs(gil) then
     -- the gil rows' prices seen right on the screen, by row and boost
@@ -6519,6 +6547,29 @@ function M.elem.item(id)
   if cast then return M.elem.attack(cast) end
   local prop = (M.sym("ItemProp") & 0x3FFFFF) + 30 * id
   return (M.readRomByte(prop) & 7) == 1 and M.readRomByte(prop + 15) or 0
+end
+-- a skill's weapon type glyph (Ot6SkillClassTbl: the break class its hits have), or nil
+function M.elem.typeGlyph(id)
+  local tbl = M.sym("Ot6SkillClassTbl") & 0x3FFFFF
+  for k = 0, 62, 2 do
+    local i = M.readRomByte(tbl + k)
+    if i == 0xFF then return nil end
+    if i == id then
+      local cls, b = M.readRomByte(tbl + k + 1), 0
+      if cls >= 0x80 then return nil end
+      while cls & (1 << b) == 0 do b = b + 1 end
+      return M.readRomByte((M.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + b)
+    end
+  end
+end
+-- a Blitz's or a SwdTech's name with its icon: its elements', else its weapon type's
+function M.elem.skill(t, id, glyphs)
+  local bits = M.elem.attack(id)
+  if bits ~= 0 then return M.elem.name(t, bits, "after", glyphs) end
+  local g, at = M.elem.typeGlyph(id), #t + 1
+  while at > 1 and t[at - 1] == 0xFF do at = at - 1 end
+  t[at] = g or t[at]
+  return t
 end
 function M.elem.glyphs(bits, glyphs)
   local out, tbl = {}, (glyphs == "icon" and M.sym("Ot6ElemGlyphTbl") or M.sym("Ot6SignGlyphTbl")) & 0x3FFFFF
@@ -6566,7 +6617,7 @@ function M.kitRows.names(mode, id)
       while out[1][at - 1] == 0xFF do at = at - 1 end
       out[1][at] = M.readRomByte((M.sym("Ot6ClassGlyphTbl") & 0x3FFFFF) + b)
     end
-  elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55)
+  elseif mode == 2 then add(M.sym("BushidoName"), 12, id - 0x55); M.elem.skill(out[1], id)
   elseif mode == 7 then
     local bits = id >= 0xD1 and id <= 0xD8 and 1 << (id - 0xD1) or nil
     add(M.sym("Ot6RuneName"), 12, id - 0xC8, bits, "after")
@@ -6581,7 +6632,10 @@ function M.kitRows.names(mode, id)
         add(M.sym("Ot6ThiefName"), 10, r)
       end
     end
-  else add(M.sym("AttackName"), 10, id - 0x51, mode == 1 and M.elem.attack(id) or nil, "after") end
+  else
+    add(M.sym("AttackName"), 10, id - 0x51)
+    if mode == 1 then M.elem.skill(out[1], id) end
+  end
   return out
 end
 -- the map lines in the window, top to bottom, by BG3's scroll
@@ -27965,6 +28019,50 @@ function M.nmiReturnWatch()
       end
     end, emu.callbackType.exec, site + 4, site + 4)
   end
+end
+
+-- #592: a page under Skills where the player picks a set (Cyan's, Gau's, Strago's), read whole from video memory: the
+-- title, the texts where they should stand and nothing else in the window, and the help window's line (the buffer at
+-- $7E9EC9 against tools/kit_pages.py's LOAD table; a settled page, its line typed).  texts = { { column, row, bytes or a
+-- string }, ... }, help = the line's index.
+function M.pickPage(title, texts, help, what)
+  local vr = emu.memType.snesVideoRam
+  local function code(c)
+    if c == 0x20 then return 0xFF end
+    if c >= 65 and c <= 90 then return 0x80 + c - 65 end
+    if c >= 97 then return 0x9A + c - 97 end
+    return 0xB4 + c - 48
+  end
+  local want = {}
+  local function lay(t, x, y, v)
+    if type(v) == "string" then v = { v:byte(1, -1) }; for i, c in ipairs(v) do v[i] = code(c) end end
+    for i, b in ipairs(v) do t[y * 32 + x + i - 1] = b end
+  end
+  for _, t in ipairs(texts) do lay(want, t[1], t[2], t[3]) end
+  local function row(base, y, x0, x1, w)
+    local a, b = {}, {}
+    for x = x0, x1 do
+      local g, e = emu.readWord((base + y * 32 + x) * 2, vr) & 0xFF, w[y * 32 + x] or 0xFF
+      a[#a + 1], b[#b + 1] = string.format("%02X", g == 0 and 0xFF or g), string.format("%02X", e)
+    end
+    return table.concat(a, " "), table.concat(b, " ")
+  end
+  local head = {}
+  lay(head, 23, 5, title .. string.rep(" ", 7 - #title))
+  local got, exp = row(0x4400, 5, 23, 29, head)
+  M.assertEq(got, exp, "RULE title: " .. what .. ": the title box reads " .. title)
+  for y = 0, 27 do
+    got, exp = row(0x0000, y, 0, 31, want)
+    M.assertEq(got, exp, string.format("RULE words: %s: row %d", what, y))
+  end
+  local ptrs, strs = M.sym("Ot6LoadPageDescPtrs") & 0x3FFFFF, M.sym("Ot6LoadPageDescStr") & 0x3FFFFF
+  local at, k = strs + (M.readRomByte(ptrs + help * 2) | M.readRomByte(ptrs + help * 2 + 1) << 8), 0
+  repeat
+    local b = M.readRomByte(at + k)
+    M.assertEq(M.readByte(0x9EC9 + k), b, string.format("RULE help: %s: the help window's line is line %d, byte %d", what, help, k))
+    k = k + 1
+  until b == 0
+  M.assertEq(k > 20, true, "control: line " .. help .. " is in the table")
 end
 
 -- compose.py wraps everything after the `local H = dofile(...)` line in a

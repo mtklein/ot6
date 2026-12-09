@@ -90,6 +90,7 @@ Ot6EsperRowName:
 ; [ a Lore, on the Lore list ($e5) and on the loadout page ]
 Ot6LoreRowName:
         jsr     DrawPosTextBuf
+Ot6LoreRowIcon:
         lda     $e5
         jsl     Ot6MenuLoreIcon
         rts
@@ -107,12 +108,21 @@ Ot6RuneRowName:
 ; entered.  Each page leaves it its own way: FF6's leave their title ("Blitz"
 ; after "Espers" read "Blitzs"), Locke's, Relm's and Celes's blank the title's
 ; cells and more (the next page's second line was cut: "Boost it like Fir"), and
-; the SwdTech, Rage and Lore pages clear it all (no help line on any page after).
+; the SwdTech, Rage and Lore pages cleared it all (no help line on any page
+; after), until they had help lines of their own (#592).
 ; Laid out again here, on every page's way back to the list; the next page's
 ; opening sends it with its title.
 Ot6PageLeft:
         jsr     _c3a662
         jmp     PlayCancelSfx
+
+; [ the Dance page's names ]
+; In white, as the other pages' are: FF6 set no colour here, so they had the last
+; one used, light blue when Dance is the first page opened (#592).
+Ot6DancePageList:
+        lda     #BG1_TEXT_COLOR::DEFAULT
+        sta     zTextColor
+        jmp     DrawDanceList
 
 ; what bank F0's half was written against (OT6_MENU_BG2, the colon)
 .assert (wBG2Tiles & $ffff) = $5849, error, "OT6_MENU_BG2 (ot6_elemicon.asm) is wBG2Tiles"

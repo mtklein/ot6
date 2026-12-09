@@ -167,7 +167,8 @@ Some characters have an ultimate: a skill you can use only with 3 BP on it.
 - For a status or protective spell, Debilitator and Filch, you pay the
   normal MP once per point used.
 - The Magic list shows the name and MP of the spell you will cast as you
-  press R. A skill you cannot pay for is greyed.
+  press R. A skill you cannot pay for is greyed, and the box beside the list
+  says what it needs: its MP, or its Boost Points when you have the MP.
 
 ## The characters
 
@@ -218,8 +219,8 @@ and Bestow.
 - Trickshot and Dismantle are Dagger hits. Mug hits with his weapon's type.
 - In the field menu, Skills > TresHnt shows all eight skills and where each
   is learned.
-- The Thief Glove turns Steal into Capture, as in FF6. While Locke wears it
-  he has no list.
+- The Thief Glove turns TresHnt into Capture, FF6's attack that also steals.
+  While Locke wears it he has no list.
 
 ### Edgar, Machinist (Spear)
 
@@ -276,7 +277,8 @@ best techs, weakest first.
 | **Cleave** (ultimate) | 99 | his farewell on the Phantom Train | kills every enemy that can die; a boss loses four shields and takes heavy damage |
 
 Once Cyan knows Cleave, it is the 3 BP tech. In the field menu, Skills >
-SwdTech lets you choose the three techs yourself.
+SwdTech says what each tech does and lets you choose the three yourself: L or
+R puts another tech in the row, and Y lets the game choose again.
 
 ### Celes, Rune Knight (Sword, Ice)
 
@@ -323,7 +325,7 @@ Details:
 ### Gau, Beast Tamer (Blunt)
 
 Gau learns rages on the Veldt, as in FF6. Under Skills > Rage you choose the
-eight he takes into battle.
+eight he takes into battle, with the same buttons as Cyan's techs.
 
 - Choosing a rage costs 8 MP, and Gau keeps it for the whole battle. Each
   turn he either attacks or uses the rage's special move, half the time
@@ -351,8 +353,8 @@ His cards, dice and darts are Ranged.
 ### Strago, Scholar (Blunt)
 
 Strago learns a Lore when an enemy casts it in a battle he is in, as in
-FF6. Under Skills > Lore you choose the five he takes into battle. Aqua
-Rake, once learned, is always in his list as a sixth.
+FF6. Under Skills > Lore you choose the five he takes into battle, with the
+same buttons as Cyan's techs. Aqua Rake, once learned, is always in his list as a sixth.
 
 - **Scan** is his from the start, for 3 MP. It shows all of an enemy's
   weaknesses. With a boost it shows every enemy's.

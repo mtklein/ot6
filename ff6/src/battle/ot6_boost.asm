@@ -89,6 +89,10 @@
         sta     f:$7e0000+OT6_PIPROWW+5
         sta     f:$7e0000+OT6_PIPROWW+6
         sta     f:$7e0000+OT6_PIPROWW+7
+        sta     f:$7e0000+OT6_SHORTROW  ; nor Short's points (#592), nor which
+        lda     #$01                    ;   maps the flush paints
+        sta     f:$7e0000+OT6_PIPMAP
+        lda     #$00
         sta     f:$7e0000+OT6_GIFT      ; nor Relm's paint (#538): a gift,
         sta     f:$7e0000+OT6_VARNISH   ;   a coat, a granted turn's mark,
         sta     f:$7e0000+OT6_VARNISHING ;  a Still Life or Underpainting

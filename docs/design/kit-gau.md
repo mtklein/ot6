@@ -486,17 +486,17 @@ window** (the rage browse is `cursor_prop {0,0}, {2,8}`, `skills.asm:281-299`):
 
 | tilemap row | content |
 |---|---|
-| 1 | `RAGE LOADOUT` + the flat price, stated once (`8 MP EACH`) |
-| 3 | `L/R SWAPS` — the control hint |
-| 5 / 7 / 9 / 11 | slots 0-1 / 2-3 / 4-5 / 6-7 — name at col 3 (left) or col 16 (right) |
-| 15 | `LEARNED nnn` |
+| 1 / 3 / 5 / 7 | slots 0-1 / 2-3 / 4-5 / 6-7 — name at col 3 (left) or col 16 (right) |
+| 9 | `Learned nnn`, and `Automatic` or `Your choice` |
+| 11 | the flat price, stated once (`8 MP each`) |
 
-**The control hint and the empty marker.** L/R swapping a slot's beast is not
-discoverable on its own, so row 3 carries the hint; the Bushido page carries
-the same string (`OT6_LOADOUT_HINT`, which is why its title shortens to
-`SWDTECH` to find room).
+**The buttons.** L/R swapping a slot's beast is not discoverable on its own, so
+the help window names it ("L or R: another rage"), and Y once the set is the
+player's own ("Y: automatic again"). Cyan's and Strago's pages have the same
+words in the same places (#592; `tools/kit_pages.py`'s LOAD table), a title in
+FF6's title box and the portrait.
 
-An unset slot draws `- EMPTY -`, in
+An unset slot draws `Empty`, in
 the page's BLUE chrome colour so it cannot be read as a beast. It does not draw
 `-default-`, because nothing defaults into an unset slot. A blank row has
 exactly two causes, and both mean the slot contributes nothing to the battle
@@ -509,13 +509,13 @@ walk at id 0.
 
 Slot order is the menu framework's own index, `$4b = cols*row + col`
 (`CalcShortListIndex`, `menu_common.asm:1205-1224`), so slot even = left,
-slot odd = right, and `row = 5 + (slot & ~1)`. `Ot6RageCurSlot`
+slot odd = right, and `row = 1 + (slot & ~1)`. `Ot6RageCurSlot`
 (`ot6_kits.asm`) computes the same number on the F0 side. The dpad's Left and
 Right move between the columns; the L/R shoulders cycle. `OT6_RAGECOLS`/`OT6_RAGEROWS` (`ot6_memory.inc`) carry the geometry with
 an assert that they cover every slot exactly once. There is no room for a
 per-row price column: two 10-cell names plus two cursor gutters plus two
 4-cell `n MP` fields is 30 columns, and the window's right border is column 30.
-The price is therefore one copy on the title row. It is flat by design (§5), so
+The price is therefore one copy under the count. It is flat by design (§5), so
 one copy states the same rule.
 
 ### 8.0c The cursor gutter

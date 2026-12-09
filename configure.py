@@ -950,6 +950,33 @@ MUTANTS = {
     "menustale": ("@elemclear=eaeaea", None, None),
     "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
     "menuprice": ("@elemprice=80", None, None),
+    # #592, what a grey row is short of (battle_needs): no row has a price in
+    # points; the points are named before the MP; the window font's H for its B;
+    # the kit window's "chosen" sound after the buzz.  a Blitz or a SwdTech
+    # without its weapon type (battle_elemicons)
+    "needpoints": ("Ot6KitRowPoints=a90060", None, None),
+    "needmp": ("@needmp=800a", None, None),
+    "needgift": ("@nogift=eaea", None, None),
+    "needfont": ("_c23fcb+11=87", None, None),
+    "needsound": ("@onesound=eaea", None, None),
+    "kittype": ("@kittype=80", None, None),
+    # Short's command window (battle_short): the name rows painted over it; the
+    # next character's points in it (Row's box taken for Window's is pipdef)
+    "shortmap": ("@shortmap+1=01", None, None),
+    "shortlive": ("@pboxcell+1=3179", None, None),          # Row's box without them
+    "shortbeam": ("@prtidle=8007", None, None),             # ... no turn under an attack
+    "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
+    # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
+    # line of the automatic set always; no icon; the help line not typed anew
+    # when L or R changes the tech under the cursor
+    "swdwords": ("Ot6LoadoutMode+3=80", None, None),
+    "swdhelp": ("@ownline+1=00", None, None),
+    "swdicon": ("Ot6MenuTechIcon=6b", None, None),
+    # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
+    "swdone": ("@one=80", None, None),
+    "loreprice": ("@unset=a901", None, None),
+    "lorehelp": ("@lorehelp=a90a", None, None),
+    "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
     # #589, the lists' words (battle_listwords): a gil row keeps its MP price,
     # 0; it names one toss's price whatever the boost; a fifth digit has no
     # cell; CELES's ultimate reads "Break" again
@@ -960,6 +987,8 @@ MUTANTS = {
     # the help window after another page under Skills (menu_pagehelp): its map
     # left as that page left it
     "pagehelp": ("Ot6PageLeft=eaeaea", None, None),
+    "dancehue": ("Ot6DancePageList=eaeaeaea", None, None),
+    "pageface": ("Ot6LoadoutHead+15=eaeaea", None, None),
     # #589, L+R runs (battle_runboost): both landing on one read act as a pair;
     # both held as a window opens count as a press; a pair is never a run; a run
     # after 5 frames; any first press is the pair's; target select keeps the
@@ -1194,7 +1223,7 @@ MUTANTS = {
     "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
     # the boost cells of the list an ally is chosen from: not painted by the flush
     # (its third map the second again); as old as the names in the map sent to it
-    "pipthird": ("@pipthird+1=0000", None, None),
+    "pipthird": ("@pipthird+1=fffd", None, None),
     "pipallies": ("Ot6PipAllies=60", None, None),
     # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
     "pipdef": ("@defshort=80", None, None),
@@ -1608,6 +1637,8 @@ for tag, t, mutant, want in (
         ("listwords_gilwide", "battle_listwords", "gilwide", "RULE wide:"),
         ("listwords_breakname", "battle_listwords", "breakname", "RULE name:"),
         ("pagehelp_pagehelp", "menu_pagehelp", "pagehelp", "RULE help:"),
+        ("pagehelp_dancehue", "menu_pagehelp", "dancehue", "RULE white:"),
+        ("pagehelp_pageface", "menu_pagehelp", "pageface", "RULE page:"),
         ("runboost_runraise", "battle_runboost", "runraise", "RULE run: command window, 0 pending, both at once"),
         ("runboost_runopen", "battle_runboost", "runopen", "RULE open:"),
         ("runboost_runkeep", "battle_runboost", "runkeep", "RULE run: command window, 0 pending, L first"),
@@ -1630,6 +1661,27 @@ for tag, t, mutant, want in (
         ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
         ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
         ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
+        # #592: what a grey row is short of, Short's window, the SwdTech page
+        ("needs_needpoints", "battle_needs", "needpoints", "RULE points:"),
+        ("needs_needmp", "battle_needs", "needmp", "RULE mp:"),
+        ("needs_needgift", "battle_needs", "needgift", "RULE gift:"),
+        ("needs_needfont", "battle_needs", "needfont", "RULE font:"),
+        ("needs_needsound", "battle_needs", "needsound", "RULE buzz:"),
+        ("elemicons_kittype", "battle_elemicons", "kittype", "RULE kit:"),
+        ("short_shortmap", "battle_short", "shortmap", "RULE whole:"),
+        ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
+        ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
+        ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
+        ("short_shortlive", "battle_short", "shortlive", "RULE box:"),
+        ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
+        ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
+        ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
+        ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
+        ("swdpage_swdone", "menu_swdtechpage", "swdone", "RULE help:"),
+        ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
+        ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
+        ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),
+        ("lorepage_lorehelp", "menu_lorepage", "lorehelp", "RULE help:"),
         ("padread_padwait", "battle_padread", "padwait", "RULE true:"),
         ("padread_padagain", "battle_padread", "padagain", "RULE true:"),
         ("padread_padbound", "battle_padread", "padbound", "RULE bound:"),

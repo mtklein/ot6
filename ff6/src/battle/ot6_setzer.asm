@@ -391,6 +391,7 @@ OT6_HIRE_RATE      = 50         ; Hired Help
 ; jsr from Ot6SetzerRowGrey.  in: the gil in the 16-bit accumulator (B:A),
 ; Y = the row's wItemList offset, a8/i16, db=$7e.  Preserves the accumulator,
 ; X and Y.
+OT6_NEED_BP    = $fa            ; $fb-$fd: 1 to 3 Boost Points (#592)
 OT6_NEED_COIN  = $fe            ; w7e6178 on a gil row: above every MP price (the
 OT6_NEED_HIRE  = $ff            ;   highest is Step Mine's, the play clock's, up to
                                 ;   199; an empty cell's is 0)
@@ -463,15 +464,16 @@ four:   ot6_gil_digit 1000
 ; nmi_player_mp_set's second half (btlgfx, C1; it was vanilla's digit loop):
 ; the highlighted entry's price into the line's seven cells (w7e5d15 + 14).
 ; w7e6178 is the MP price, or the mark of a gil row, whose cells Ot6GilLine
-; has made.  Every list that shows a price stores w7e6178 itself, so the mark
-; cannot outlive Setzer's table.
+; has made, or of a row grey for want of Boost Points (OT6_NEED_BP + 1 to 3,
+; Ot6KitNeedMark).  Every list that shows a price stores w7e6178 itself, so a
+; mark cannot outlive its list.
 ; jsl, in the nmi.  a8/i16, db=$7e, d=0.  Clobbers a, x and y; out a8, B = 0.
 .proc Ot6NeedLine
         .a8
         .i16
         lda     $6178
-        cmp     #OT6_NEED_COIN
-        bcs     @gil
+        cmp     #OT6_NEED_BP+1
+        bcs     @mark
         longa
         .a16
         and     #$00ff
@@ -504,6 +506,26 @@ four:   ot6_gil_digit 1000
         lda     #$0219          ; "MP"
         sta     $5d15+$16
         inc     a
+        sta     $5d15+$18
+        shorta0
+        rtl
+        .a8
+@mark:  cmp     #OT6_NEED_COIN
+        bcs     @gil
+        sbc     #OT6_NEED_BP-1  ; (carry clear) the points: "  n BP ", as a
+        longa                   ;   price of one digit stands (#592)
+        .a16
+        and     #$00ff
+        ora     #$0208
+        sta     $5d15+$12       ; ($0208 is 0: 1-3 points)
+        lda     #$00ff
+        sta     $5d15+$0e
+        sta     $5d15+$10
+        sta     $5d15+$14
+        sta     $5d15+$1a
+        lda     #$0213          ; "B" (_c23fcb)
+        sta     $5d15+$16
+        lda     #$021a
         sta     $5d15+$18
         shorta0
         rtl

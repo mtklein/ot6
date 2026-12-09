@@ -14,7 +14,8 @@
 -- white, $25 grey).  The boost is raised with R and taken back with L.
 --   RULE gil: each gil row's line at 0-3 points is its price in gil;
 --   RULE wide: at level 99 a four-hire crew's 19,800 fits the line whole;
---   RULE mp: Slot's line reads 0 MP and Jackpot's 99 MP, and after a list
+--   RULE mp: Slot's line reads 0 MP and Jackpot's 99 MP once its three points are
+--     raised, what it is short of until then (3 BP: #592, battle_needs), and after a list
 --     was closed on a gil row, CELES's list and the Magic list price in MP;
 --   RULE purse: with one gil short a gil row is grey, and with the price in
 --     the purse it is white;
@@ -93,7 +94,7 @@ local function priceLine()
     local w = emu.readWord((0x6AF7 + i) * 2, vr)
     if w == 0x00FF then t[#t + 1] = " "
     elseif w >= 0x0208 and w <= 0x0211 then t[#t + 1] = string.char(48 + w - 0x0208)
-    else t[#t + 1] = ({ [0x0219] = "M", [0x021A] = "P", [0x021B] = "G" })[w] or string.format("<%04X>", w) end
+    else t[#t + 1] = ({ [0x0213] = "B", [0x0219] = "M", [0x021A] = "P", [0x021B] = "G" })[w] or string.format("<%04X>", w) end
   end
   return table.concat(t)
 end
@@ -184,7 +185,7 @@ local function walk()
     boostTo(sz, b)
     local _, colour = rowShown(sz)
     rule("three", colour, b == 3 and "white" or "grey", string.format("Jackpot at %d point(s)", b))
-    rule("mp", priceLine(), " 99 MP ", string.format("Jackpot's price at %d point(s)", b))
+    rule("mp", priceLine(), b == 3 and " 99 MP " or "  3 BP ", string.format("Jackpot's price at %d point(s)", b))
   end
   boostTo(sz, 0)
   -- five digits: a level 99 SETZER
@@ -206,7 +207,7 @@ local function walk()
     local text, colour = rowShown(ce)
     rule("name", text, "(sword)Break Blade", string.format("CELES's last row at %d point(s)", b))
     rule("three", colour, b == 3 and "white" or "grey", string.format("Break Blade at %d point(s)", b))
-    rule("mp", priceLine(), " 99 MP ", string.format("Break Blade's price at %d point(s)", b))
+    rule("mp", priceLine(), b == 3 and " 99 MP " or "  3 BP ", string.format("Break Blade's price at %d point(s)", b))
     H.screenshot("listwords_break_" .. b)
   end
   boostTo(ce, 0)

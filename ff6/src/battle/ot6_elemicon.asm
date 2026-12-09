@@ -337,8 +337,9 @@ Ot6ListElemsFrom := Ot6ListElems::From
 
 ; [ a kit list's name, with its element ]
 ; ListTextCmd_0f jsl's here in Ot6KitListName's place, for every id at or past
-; $51.  A Blitz (mode 1) is drawn here: AttackName's ten letters, a column for
-; a full name's icon, and its element's after the last letter.  A blade row of Celes's list (mode 7) has its element after the name.
+; $51.  A Blitz (mode 1) is drawn here: AttackName's ten letters, and its
+; element's icon or its weapon type's after the last one.  A SwdTech (mode 2)
+; has its own after its name.  A blade row of Celes's list (mode 7) has its element after the name.
 ; in, out: Ot6KitListName's.
 .proc Ot6KitListElem
         .a8
@@ -347,10 +348,18 @@ Ot6ListElemsFrom := Ot6ListElems::From
         lda     $6168
         cmp     #$01
         beq     @blitz
+        cmp     #$02
+        beq     @tech
         cmp     #$07
         beq     @rune
 @plain: pla
         jml     Ot6KitListName
+@tech:  lda     $01,s           ; SwdTech: the attack's, after its own name
+        jsl     Ot6KitListName  ;   (#592)
+        bcc     @none
+        lda     $01,s
+        jsr     Ot6ListKitIcon
+        bra     @drawn
 @rune:  lda     $01,s
         jsl     Ot6KitListName
         bcc     @none
@@ -397,12 +406,8 @@ Ot6ListElemsFrom := Ot6ListElems::From
         inx
         dec     $40
         bne     :-
-        lda     #$ff
-        jsr     Ot6ListLetter   ; a full name's icon column, blank
         lda     $01,s
-        jsr     Ot6AbilityElem
-        beq     @drawn
-        jsr     Ot6ListNameElems
+        jsr     Ot6ListKitIcon
         bra     @drawn
 .endproc
 
@@ -421,7 +426,19 @@ Ot6ListElemsFrom := Ot6ListElems::From
         xba
         lda     #$ff
         jsr     Ot6ListLetter
-        lda     $01,s
+        pla
+        .assert * = Ot6ListKitIcon, error, "falls into Ot6ListKitIcon"
+.endproc
+
+; [ an attack's icon right after its name ]
+; Its elements', else its weapon type's, else none.  A full name's takes the
+; cell after its field from the row.  in: A = the attack, Y = the cell after the
+; name's field.  out: Y = the cell the row goes on from, B = the attribute.
+; a8/i16, db=$7e.  clobbers A and X.
+.proc Ot6ListKitIcon
+        .a8
+        .i16
+        pha                     ; [1,s] the attack
         jsr     Ot6AbilityElem
         beq     @type
         jsr     Ot6ListNameElems
@@ -430,6 +447,7 @@ Ot6ListElemsFrom := Ot6ListElems::From
 @type:  pla
         jsr     Ot6ElemGlyphFor ; no element: the type's glyph, or $ff
         cmp     #$ff
+@kittype:
         beq     @done
         jsr     Ot6ListGlyphAfter
 @done:  lda     $56
@@ -763,6 +781,29 @@ OT6_MENU_POS    = $9e89
 @no:    rtl
 .endproc
 
+; [ a SwdTech's icon on its page, right after the name (#592) ]
+; A slot's name is drawn over another's, so the cell after the twelve is
+; cleared first: Quadra Slice's icon stands there.  jsl, A = the tech (0-7),
+; with the name just drawn, a8/i16.  Preserves Y; clobbers A, B, X.
+.proc Ot6MenuTechIcon
+        .a8
+        .i16
+        ot6_menu_db
+        clc
+        adc     #$55
+        jsl     Ot6SkillIconGlyph
+        pha
+        ldx     a:OT6_MENU_POS
+        lda     #$ff
+        sta     a:2*BushidoName::ITEM_SIZE,x
+        lda     #BushidoName::ITEM_SIZE
+        xba
+        pla
+        jsl     Ot6MenuGlyphIcon
+        plb
+        rtl
+.endproc
+
 ; [ the Blitz page's icon, right after the name ]
 ; Ot6SkillIconGlyph's: an element's in its colour, else a weapon type's in
 ; white.  jsl, A = the glyph ($ff: none), with the name just drawn, a8/i16.
@@ -770,8 +811,21 @@ OT6_MENU_POS    = $9e89
 .proc Ot6MenuBlitzIcon
         .a8
         .i16
+        xba
+        lda     #AttackName::ITEM_SIZE
+        xba
+        .assert * = Ot6MenuGlyphIcon, error, "falls into Ot6MenuGlyphIcon"
+.endproc
+
+; in: A = the glyph ($ff: none), B = the letters in the name's field.
+.proc Ot6MenuGlyphIcon
+        .a8
+        .i16
         cmp     #$ff
         beq     @no
+        xba
+        pha                     ; the letters
+        xba
         ot6_menu_db
         pha                     ; [1,s] the glyph
         ldx     #$0007
@@ -782,8 +836,8 @@ OT6_MENU_POS    = $9e89
         lda     #$00            ; a weapon type: the text's white
         bra     @have
 @elem:  lda     f:Ot6MenuElemPalTbl,x
-@have:  pha                     ; [1,s] the colour, [2,s] the glyph
-        lda     #AttackName::ITEM_SIZE
+@have:  pha                     ; [1,s] the colour, [2,s] the glyph, [3,s] db,
+        lda     $04,s           ;   [4,s] the letters
         jsr     Ot6MenuNameEnd
         pla
         jsr     Ot6MenuElemAttr
@@ -791,5 +845,6 @@ OT6_MENU_POS    = $9e89
         pla
         sta     a:$0000,x
         plb
+        pla
 @no:    rtl
 .endproc

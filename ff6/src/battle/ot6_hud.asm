@@ -1651,10 +1651,10 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; while an attack plays with the lines' rows cut out of it (#590), only a
         ; row that changed: the rewrite in turn waits, for the time it takes
         lda     f:$7e0000+OT6_RT_ON
-        beq     :+
+        beq     @prt
         lda     f:$7e0000+OT6_PIPDIRTY
-        beq     @pdone
-:
+        jeq     @prtidle        ; (Short's own cell, below, still has a turn)
+@prt:
         ; late (v past 255, #571)?  then no row this nmi: the dirty bit and
         ; the turn stay, so the row is painted on the next one, and the
         ; vanilla tail after this flush (~2 lines) still ends inside vblank
@@ -1664,27 +1664,19 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         lda     hOPVCT          ; v bit 8 (in bit 0)
         lsr
         bcs     @pdone
-        ldx     #$0000
         lda     f:$7e0000+OT6_PIPDIRTY
         beq     @prr
+        ldx     #$0000          ; the row's word index
 @pbit:  lsr
-        bcs     @prow
+        bcs     :+
+        inx
         inx
         bra     @pbit
-@prr:   lda     f:$7e0000+OT6_PIPRR
-        inc     a
-        and     #$03
-        sta     f:$7e0000+OT6_PIPRR
-        tax
-@prow:  lda     f:Ot6HitBitTbl,x        ; the row's bit
-        eor     #$ff
-        and     f:$7e0000+OT6_PIPDIRTY
+:       lda     f:Ot6CharBitTbl,x       ; the row's bit, which is set: gone
+        eor     f:$7e0000+OT6_PIPDIRTY
         sta     f:$7e0000+OT6_PIPDIRTY
         longa
-        txa
-        asl
-        tax                     ; the row's word index
-        lda     f:$7e0000+OT6_PIPROWW,x
+@prow:  lda     f:$7e0000+OT6_PIPROWW,x
         beq     @pdone          ; no character on this row
         tay                     ; y = the pip word
         lda     f:Ot6PipRowAddr,x
@@ -1695,20 +1687,22 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         ; the sign, then the pip (the port steps on), in each of the maps
         dec     a
         sta     hVMADDL
-        pha                     ; the first map's sign cell
         lda     f:Ot6SignOffTbl,x
         tax
         lda     f:$7e0000+OT6_SIGN_CELL,x
         tax                     ; x = the sign word
         stx     hVMDATAL        ; the sign
         sty     hVMDATAL        ; the pip
-        pla
-        adc     #$0100          ; (carry 0 since the row's asl)
+        ; $7900's (the cell's low bits, $34 to $33, by PIPLIVE's value; the map
+        ; by PIPMAP: in Short it is the first again, #592, Ot6ShortStage)
+        lda     f:$7e0000+OT6_PIPPREV
+        eor     f:$7e0000+OT6_PIPLIVE
         sta     hVMADDL
         stx     hVMDATAL
         sty     hVMDATAL
-@pipthird:                      ; (mutant_rom.py's seam: +1 the step)
-        adc     #$0100
+        ora     #$0300          ; $7a00's, from either
+@pipthird:                      ; (mutant_rom.py's seam: +1 the map)
+        and     #$feff
         sta     hVMADDL
         stx     hVMDATAL
         sty     hVMDATAL
@@ -1729,6 +1723,56 @@ OT6_DP_VMDATA   = .lobyte(hVMDATAL)
         plx
         plp
         rtl
+        ; no row changed: the next in turn.  in Short, with a command window up,
+        ; every other time the points in that window instead (#592): one cell,
+        ; less than a row takes
+@prr:   lda     f:$7e0000+OT6_SHORTROW
+        beq     :+
+        lda     f:$7e0000+OT6_RT_ON
+        bne     @pshort         ; (an attack's raster: only that cell)
+        lda     f:$7e0000+OT6_PIPRR
+        eor     #$80
+        sta     f:$7e0000+OT6_PIPRR
+        bmi     @pshort
+:       lda     f:$7e0000+OT6_PIPRR
+        inc     a
+        and     #$03
+        sta     f:$7e0000+OT6_PIPRR
+        asl
+        tax                     ; (b is 0)
+        longa
+        jmp     @prow
+@prtidle:
+        lda     f:$7e0000+OT6_SHORTROW
+        jne     @prt
+@pdone1:
+        jmp     @pdone
+@pshort:
+        lda     f:$7e0000+OT6_SHORTROW
+        bmi     @pbox
+        tax                     ; the row's word index + 1
+        longa
+        lda     f:$7e0000+OT6_PIPROWW-1,x
+        beq     @pdone1         ; (its row is under Def.'s box)
+        tax
+        lda     #OT6_SHORT_CELL
+        sta     hVMADDL
+        stx     hVMDATAL
+        bra     @pdone1
+        .a8
+@pbox:  and     #$7f            ; Row's box: the face, in the ally list's map
+        clc
+        adc     #$60
+        longa
+        and     #$00ff
+        ora     #$2100
+        tax
+@pboxcell:                      ; (mutant_rom.py's seam: +1 the cell)
+        lda     #OT6_SHORT_CELL + $0100
+        sta     hVMADDL
+        stx     hVMDATAL
+        bra     @pdone1
+        .a8
 ; local: the trap's mark cell (#546), two before the anchor.  a16 in, a =
 ; the line's anchor (cur), x = the shadow line base, y = the slot offset.
 ; A slot whose OT6_MARKCELL holds a mark has the mark's word written at
@@ -2565,9 +2609,12 @@ OT6_LR_BARE     = $80
         jsr     Ot6NoFoeClear   ; one stands again
 @foes:  lda     OT6_PIPLIVE
         jeq     @out            ; the party window not drawn yet this battle
+        lda     $2f2e
+        beq     :+              ; (Window: neither of these, and no time)
+        jsr     Ot6ShortStage   ; Short's command window
         lda     OT6_DEFBOX
         beq     :+
-        jsr     Ot6PipDefGone   ; Short's Def. box closed?
+        jsr     Ot6PipDefGone   ; Short's Row or Def. box closed?
 :
         ; the pulsing character, + 1: the open window's, with a boost pending
         ldx     #$0000
@@ -2658,8 +2705,8 @@ OT6_LR_BARE     = $80
 :       txa
         asl
         tax
-        jsr     Ot6PipCovered
-        bcs     @synced
+        lda     OT6_DEFBOX
+        bne     @synced         ; (under a box in Short)
         lda     $01,s
         and     #$07
         dec     a
@@ -2686,8 +2733,8 @@ OT6_LR_BARE     = $80
         sta     OT6_PK+14
         shorta0
         ldx     #$0000                  ; menu row * 2
-:       jsr     Ot6PipCovered
-        bcs     :+
+:       lda     OT6_DEFBOX
+        bne     :+
         jsr     Ot6PipRow
 :       inx
         inx
@@ -2711,8 +2758,19 @@ OT6_LR_BARE     = $80
         ; staged faces go into the buffer as well, when one may have moved and
         ; on every tick while the buffer is being copied (w7e7bbb).  (A row with
         ; no character, never drawn or blanked, is left to the engine.)
-        ; And into the ally list's while it is on its way to vram.
+        ; And into the ally list's while it is on its way to vram.  Not while
+        ; the buffer holds Short's command window (#592: it is drawn there too,
+        ; and sent to $7900 a strip a frame)
+        lda     $2f2e
+        beq     @names
+        lda     OT6_PIPMAP
+        bne     @names
+        lda     $7bbf
+        cmp     #$78            ; the last map drawn there was the names'?
+        beq     @names
         longa
+        bra     @sent
+@names: longa
         .repeat 4, I
         lda     OT6_PIPROWW+2*I
         beq     :+
@@ -2721,6 +2779,7 @@ OT6_LR_BARE     = $80
         sta     $5855+2*($34+$40*I)     ; Ot6PipRowAddr's cell
 :
         .endrepeat
+@sent:
         lda     $7bc0
         cmp     #OT6_ALLYBUF
         bne     :+
@@ -2749,13 +2808,15 @@ OT6_ALLYBUF = $8d13 + 64
         rts
 .endproc
 
-; [ Short's Def. box ]
-; With Config's Cmd. Set on Short, Def. is drawn over the first two name rows of
-; the ally list's map, its right border where their boost cells are.  While it is
-; up those two rows' words are 0, which every painter takes for "no cell here":
-; the flush, the buffers' writers, and the stage, which leaves them alone
-; (Ot6PipCovered).  The maps under the box are not on the screen meanwhile, and
-; the rows are staged anew the tick after it has closed.
+; [ Short's Row and Def. boxes ]
+; With Config's Cmd. Set on Short, Row and Def. are boxes over the command
+; window, the two together in the ally list's map, with the window's right edge
+; (and Def.'s) where the name rows' boost cells are.  While one is up the rows'
+; words are 0, which every painter takes for "no cell here": the flush, the
+; buffers' writers, and the stage, which leaves them alone.  The maps under the
+; box are not on the screen meanwhile, and the rows are staged anew the tick
+; after it has closed.  The points of who is choosing stand in Row's box, at the
+; window's corner, and move as they do (#592: Ot6ShortStage, the flush's @pbox).
 
 ; jsl from Ot6DefTfr_c1 (btlgfx), as Ot6PipAllies_ext for the others: the box is
 ; drawn and about to be sent.  a8/i16; preserves a (b = 0), x and y.
@@ -2772,28 +2833,15 @@ OT6_ALLYBUF = $8d13 + 64
         lda     #$0000
         sta     f:$7e0000+OT6_PIPROWW
         sta     f:$7e0000+OT6_PIPROWW+2
+        sta     f:$7e0000+OT6_PIPROWW+4
+        sta     f:$7e0000+OT6_PIPROWW+6
         shorta0
 :       pla
         jml     Ot6PipAllies_ext
 .endproc
 
-; is this row under it?  x = menu row * 2 -> carry set = yes.  a8/i16, db = $7e.
-; clobbers a (b kept).
-.proc Ot6PipCovered
-        .a8
-        .i16
-        lda     OT6_DEFBOX
-        beq     @no
-        cpx     #$0004
-        bcs     @no
-        sec
-        rts
-@no:    clc
-        rts
-.endproc
-
-; each tick while the flag stands: the box is up, or opening or closing, in menu
-; states $25-$27 and in $01 (a window moving) between them.  a8/i16, db = $7e.
+; each tick while the flag stands: a box is up, or opening or closing, in menu
+; states $22-$27 and in $01 (a window moving) between them.  a8/i16, db = $7e.
 ; clobbers a (b = 0) and x.
 .proc Ot6PipDefGone
         .a8
@@ -2803,7 +2851,7 @@ OT6_ALLYBUF = $8d13 + 64
         lda     $7bc2
         cmp     #$01
         beq     @out
-        cmp     #$25
+        cmp     #$22
         bcc     @gone
         cmp     #$28
         bcc     @out
@@ -2824,9 +2872,69 @@ OT6_ALLYBUF = $8d13 + 64
         shorta0
         plx
 :       inx
-        cpx     #$0002
+        cpx     #$0004
         bcc     :--
 @out:   rts
+.endproc
+
+; [ Short's command window (#592) ]
+; With Config's Cmd. Set on Short the commands are drawn in a wide window in the
+; map at $7900, over the names: the cells a name row's sign and boost cell have
+; there are its third command's last letter and its right edge, and the flush
+; painted both ("Magi", a broken edge, SETZER's R).  In Short the flush leaves
+; that map alone (OT6_PIPMAP), and the points of the character who is choosing
+; stand in the window itself, at the top right, where no command is drawn
+; (OT6_SHORTROW: the row they are copied from, so they change and pulse as it
+; does; with Row's box over the window, $80 + the face's tile less $60, painted
+; in the box's map).  The main map and the ally list's go on as ever.  A character who
+; controls a monster has another window there, beside the names: as in Window.
+OT6_SHORT_CELL = $7900 + 1*32 + 17
+
+; each tick in Short (in Window OT6_PIPMAP is 1 and OT6_SHORTROW 0 from InitBP
+; on).  a8/i16, db = $7e, b = 0.  clobbers a and x.
+.proc Ot6ShortStage
+        .a8
+        .i16
+        lda     $62ca
+        and     #$03
+        tax
+        lda     $7bca
+        beq     @shut           ; none open
+        lda     $62cc,x
+        bne     @wide
+        txa                     ; who is choosing: which row is theirs?
+        ldx     #$0003
+:       cmp     $64d6,x
+        beq     :+
+        dex
+        bpl     :-
+        bra     @shut
+:       txa
+        sec
+        rol                     ; row * 2 + 1
+        sta     OT6_SHORTROW
+        lda     OT6_DEFBOX
+        beq     @shortmap
+        lda     $7bc2           ; Row's box (menu states $22-$24) over the
+        cmp     #$22            ;   window: its corner keeps the points as they
+        bcc     @shortmap       ;   move (#592), the face itself, $80 + its
+        cmp     #$25            ;   tile less $60 (Def.'s box has its word there)
+        bcs     @shortmap
+        lda     $62ca
+        jsr     Ot6PipFace      ; a = the tile (b, the attribute: the dots'
+        sec                     ;   or the arrows' own, $21, unpulsed)
+        sbc     #$60
+        ora     #$80
+        bra     @set
+@shut:  lda     #$00
+@set:   sta     OT6_SHORTROW
+@shortmap:                      ; (mutant_rom.py's seam: +1 the map)
+        lda     #$00
+        bra     @map
+@wide:  stz     OT6_SHORTROW
+        lda     #$01
+@map:   sta     OT6_PIPMAP
+        rts
 .endproc
 
 ; [ a window of $7a00's is about to be sent: its boost cells ]
@@ -3370,17 +3478,15 @@ Ot6RestageRing:                 ; (the mutant listring's seam)
         jsr     Ot6PipFace      ; a = tile, b = attribute
         pha
         lda     f:$7e0000+OT6_DEFBOX
-        beq     :+
-        cpx     #$0004
-        bcc     @held           ; under Short's Def. box
-:       lda     $01,s
+        bne     @held           ; under a box in Short
+        lda     $01,s
         longa
         sta     f:$7e0000+OT6_PIPROWW,x
         shorta
         lda     f:Ot6CharBitTbl,x
         ora     f:$7e0000+OT6_PIPDIRTY
         sta     f:$7e0000+OT6_PIPDIRTY
-@held:  lda     #$01
+@held:  lda     #OT6_PIPLIVE_ON
         sta     f:$7e0000+OT6_PIPLIVE
         tdc                     ; b = 0, as the text engine's 16-bit reads of
         pla                     ;   a expect (the old body left it so); a =

@@ -1,6 +1,6 @@
 -- @suite slow
--- menu_pagehelp.lua -- the help window on every page under Skills, whatever page was
--- open before it.
+-- menu_pagehelp.lua -- every page under Skills looks the same whatever page was open
+-- before it, its help window above all.
 --
 -- The window's two lines stand in the same map as the page titles, and the title's row
 -- is the lower half of the second line.  Pages that left blanks there cut the next
@@ -12,13 +12,20 @@
 -- Skills list just entered; then the pages are opened in an order that puts each of the
 -- ten after each other one and after itself, with B between.
 --   RULE help:  each time, the window and the title box show the same pixels as the
---               first time.
+--               first time;
+--   RULE page:  and so does the rest of the screen (the Dance page's names took the
+--               last colour used; and after the Rage or the Lore page, which had none,
+--               no page had its portrait);
+--   RULE white: the Dance page's names are white, as the other pages' are, also when
+--               it is the first page a character without the RuneKnt row opens.
 -- SYNTHETIC (declared writes): CELES's record and the switches are given every spell,
 -- Blitz, SwdTech, Lore, Rage, Dance and kit row, and the ten rows' colours are written
 -- white on the Skills list, which A reads (a real party needs GOGO for two kits' pages).
--- Mutant (configure.py): pagehelp (the map left as the page left it).
+-- Mutants (configure.py): pagehelp (the map left as the page left it) at RULE help,
+-- pageface (the SwdTech, Rage and Lore pages without their portrait, as Rage and Lore were) at RULE page, dancehue (no colour
+-- set for the Dance page) at RULE white.
 local H = dofile("tools/tests/lib/ot6.lua")
-local CELES = 6
+local SABIN, CELES = 5, 6
 local COLOURS = 0x79
 local ST_MAIN, ST_CHAR, ST_LIST = 0x05, 0x06, 0x0A
 local PAGES = { [0] = "Espers", "Magic", "SwdTech", "Blitz", "Lore", "Rage", "Dance", "TresHnt", "Painter", "RuneKnt" }
@@ -49,10 +56,15 @@ local function pixels()
       end
     end
   end
-  return string.format("%08X", h), left, right
+  local rest = 5381
+  for y = 57, 215 do
+    for x = 0, 255 do rest = (rest * 33 + (scr[y * k * size.width + x * k + 1] & 0xFFFFFF)) & 0xFFFFFFFF end
+  end
+  return string.format("%08X", h), left, right, string.format("%08X", rest)
 end
 
 local first, bad, seen, lit = {}, {}, 0, 0
+local page, badPage, hues, names = {}, {}, {}, 0
 local function look(p, after)
   to(function() return cur() == p end, "down", PAGES[p] .. "'s row")
   for i = 0, 9 do H.writeByte(COLOURS + i, 0x20) end       -- DECLARED: every row open
@@ -60,9 +72,24 @@ local function look(p, after)
   H.assertEq(st() ~= ST_LIST, true, PAGES[p] .. " opened")
   H.requestRender()
   idle(1)
-  local h, one, two = pixels()
+  local h, one, two, rest = pixels()
   local tag = after and string.format("%s after %s", PAGES[p], after) or PAGES[p] .. " first"
   seen = seen + 1
+  if PAGES[p] == "Dance" then                              -- Wind Song's first letters, by their palette
+    for c = 3, 6 do
+      for y = 0, 15 do
+        local w = H.readWord(0x3849 + c * 2 + y * 64)
+        if w & 0xFF >= 0x80 and w & 0xFF < 0xC0 and w >> 8 ~= 0x20 then hues[w >> 8] = true end
+        if w & 0xFF >= 0x80 and w & 0xFF < 0xC0 then names = names + 1 end
+      end
+    end
+  end
+  if page[p] and rest ~= page[p] then
+    badPage[#badPage + 1] = tag
+    H.log(string.format("[pagehelp] WRONG RULE page: %s: %s, not %s", tag, rest, page[p]))
+    H.screenshot("pagehelp_" .. PAGES[p] .. "_page_after_" .. after) idle(2)
+  end
+  page[p] = page[p] or rest
   if not first[p] then
     first[p] = h
     if two > 20 then lit = lit + 1 end
@@ -78,6 +105,7 @@ local function look(p, after)
     if st() == ST_LIST then break end
   end
   H.assertEq(st(), ST_LIST, "B: the Skills list, from " .. PAGES[p])
+  H.progress(tag)
 end
 
 -- each page after each, itself too: ten pages' cyclic order of pairs (de Bruijn)
@@ -97,16 +125,17 @@ local function order()
   return out
 end
 
-local function enter()
+local function enter(who)
+  who = who or CELES
   to(function() return st() == ST_MAIN end, "x", "the menu")
   idle(20)
   local at
-  for s = 0, 3 do if H.readByte(0x69 + s) == CELES then at = s end end
-  H.assertEq(at ~= nil, true, "CELES is seated (gen_wor_tomb_b1_hunt)")
+  for s = 0, 3 do if H.readByte(0x69 + s) == who then at = s end end
+  H.assertEq(at ~= nil, true, "CELES and SABIN are seated (gen_wor_tomb_b1_hunt)")
   to(function() return cur() == 1 end, "down", "Skills")
   press("a", 40)
   H.assertEq(st(), ST_CHAR, "character select")
-  to(function() return cur() == at end, "down", "CELES")
+  to(function() return cur() == at end, "down", "the character")
   press("a", 60)
   H.assertEq(st(), ST_LIST, "the Skills list")
 end
@@ -120,6 +149,11 @@ end
 
 local function walk()
   for p = 0, 9 do enter(); look(p); leave() end
+  -- and Dance first for SABIN: the last colour used is the Skills list's last row's, RuneKnt, white for CELES
+  local f, p = first[6], page[6]
+  first[6], page[6] = nil, nil
+  enter(SABIN); look(6); leave()
+  first[6], page[6], seen = f, p, seen - 1
   local o = order()
   H.assertEq(#o, 101, "control: a hundred pairs")
   enter()
@@ -152,6 +186,9 @@ H.run({ maxFrames = 120000 }, {
   H.call(function()
     H.log(string.format("[pagehelp] %d openings read, %d of the ten pages with a second line; %d wrong", seen, lit, #bad))
     H.assertEq(#bad > 0 and table.concat(bad, ", ") or "none", "none", "RULE help: each page shows its help line whole")
+    H.assertEq(#badPage > 0 and table.concat(badPage, ", ") or "none", "none", "RULE page: the rest of each page is the same")
+    H.assertEq(next(hues), nil, "RULE white: the Dance page's names are white")
+    H.assertEq(names > 100, true, "control: the dances' letters were read")
     H.assertEq(seen == 111 and lit >= 3, true, "control: every page after every page, three or more with a second line")
   end),
 })

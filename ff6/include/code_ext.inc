@@ -18,6 +18,8 @@ CODE_EXT_INC = 1
                                  ;   (ot6_elemicon.asm): the battle's lists
 .global Ot6MenuItemIcon, Ot6MenuShopIcon, Ot6MenuSpellIcon ;   ... and the menus
 .global Ot6MenuEsperIcon, Ot6MenuLoreIcon, Ot6MenuRuneIcon, Ot6MenuBlitzIcon
+.global Ot6MenuTechIcon, Ot6LoadoutHelpLine, Ot6LoadPageDescPtrs, Ot6LoadPageDescStr ; #592: the
+                                 ;   SwdTech page's icons and help (ot6_needs.asm)
 .global Ot6ToolListIcon_ext
 .global Ot6BgHud_ext, Ot6BgHudFlush_ext, Ot6PipGlyph_ext, Ot6PipAllies_ext, Ot6PipDef_ext
 .global Ot6NumSingle_ext, Ot6NumMulti_ext  ; #550 five-digit numerals
