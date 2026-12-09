@@ -35,6 +35,10 @@
 --     the lines' rows' bit (staged, DECLARED: as a mid-frame SetColorMathHDMA
 --     would, on every eighth frame of Fire Beam) tints the lines on that frame
 --     and on no other;
+--   RULE line39 and RULE give: line 39, which the message window's lines end on
+--     and the first row begins on, keeps the window's $81 when the nmi gives the
+--     rows line 0's $85 back, and the row's other lines get it (staged once at
+--     rest after the opening's beams, DECLARED);
 --   RULE width: a line is copied to the second map at the width it stands with on
 --     the field, whatever the builder is about to ask for (DECLARED: the width
 --     asked for, OT6_LINEW, raised by three cells for the length of each copy, and
@@ -44,7 +48,7 @@
 -- out of the effect on some frame of each case; the twin has no line then.
 -- Mutants (configure.py): rasteroff red at RULE shown, rastercut and rasterblack
 -- at RULE same, rasterblink at RULE steady, rasterslow at RULE length, rasterwide
--- at RULE width, rastertint at RULE tint.
+-- at RULE width, rastertint at RULE tint, nogive at RULE same, line39 at RULE line39.
 local H = dofile("tools/tests/lib/ot6.lua")
 local VR = emu.memType.snesVideoRam
 local LINEW, WIDE, RT2, RT3, RT6, W34 = 0xEF88, 0xEFBE, 0xF066, 0xF091, 0xF0BC, 0xEF43
@@ -128,6 +132,26 @@ at(H.sym("Ot6RasterDone"), function()
   end
   trial.staged = trial.staged or {}
   trial.staged[#trial.fr + 1] = true
+end)
+
+-- RULE line39, staged (DECLARED), once, at rest: the effect's $2131 made $85
+-- on line 0, and the message window's $81 on lines 8-39 as InitMsgWindowHDMA
+-- writes it, with lines 40-46 (the first row's others) $81 too, as rows the
+-- nmi had cleared; once the nmi has given the rows back, line 39 is still the
+-- window's and lines 40-46 are line 0's.  Every byte is put back at once.
+local l39 = nil
+at(H.sym("Ot6ScreenOn"), function()
+  if not l39 or l39.saved then return end
+  l39.saved = {}
+  for i = 0, 46 do l39.saved[i] = H.readByte(0x8995 + 4 * i) end
+  H.writeByte(0x8995, 0x85)
+  for i = 1, 46 do H.writeByte(0x8995 + 4 * i, i >= 8 and 0x81 or 0x85) end
+end)
+at(H.sym("Ot6RasterMathOff"), function()
+  if not l39 or not l39.saved or l39.got then return end
+  l39.got = { H.readByte(0x8995 + 4 * 39) }
+  for i = 40, 46 do l39.got[#l39.got + 1] = H.readByte(0x8995 + 4 * i) end
+  for i = 0, 46 do H.writeByte(0x8995 + 4 * i, l39.saved[i]) end
 end)
 
 -- RULE width: while the copy runs, the builder wants three cells more
@@ -435,6 +459,20 @@ for _, s in ipairs(STAGES) do
         collectgarbage()
       end))
     end
+  end
+  if s.npc then
+    add(H.waitUntil(function() return H.readByte(H.HUD_RT_ON) == 0 and H.readByte(0x8995) & 4 == 0 end, 600, "at rest", 1))
+    add(H.call(function() l39 = {} end))
+    add(H.waitUntil(function() return l39.got ~= nil end, 30, "the staged message window, given back by the nmi", 1))
+    add(H.call(function()
+      local g = l39.got
+      local rest = {}
+      for i = 2, #g do rest[#rest + 1] = string.format("%02X", g[i]) end
+      H.log(string.format("[effectlines] RULE line39: line 0 $85, lines 8-46 $81: after the nmi line 39 is $%02X, lines 40-46 %s", g[1], table.concat(rest, " ")))
+      for i = 2, #g do H.assertEq(g[i], 0x85, "RULE give: the nmi gives the first row's lines 40-46 line 0's value back") end
+      H.assertEq(g[1], 0x81, "RULE line39: line 39 keeps the message window's $81")
+      l39 = nil
+    end))
   end
 end
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)

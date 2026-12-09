@@ -414,6 +414,18 @@ H.run({ maxFrames = 250000 }, {
     -- back out of the list, then restore the real pool read at battle start;
     -- the arm's second write
     H.writeWord(0x3C08 + mogSlot * 2, mp0)
+    -- and the copies the arm's pool reached while it stood: an action that
+    -- resolved then (UpdateCharGfxBuf at its end) took 7 into the graphics'
+    -- copy ($2E88) and the party text's ($2EB9), which the side window's MP line
+    -- is drawn from, and only the next action takes the pool again -- none
+    -- comes while MOG's list is open, so the line kept 7 by the draw
+    -- (review-v058-hud/v59/dm.txt: shifts 0-5 on two ROMs; wt/v059-shadow)
+    for _, a in ipairs({ 0x2E88 + mogSlot * 2, 0x2EB9 + mogSlot * 0x20 }) do
+      if H.readWord(a) == DANCE_COST - 1 then
+        H.log(string.format("[isolation arm] the arm's pool had reached $%04X: %d made the real %d", a, DANCE_COST - 1, mp0))
+        H.writeWord(a, mp0)
+      end
+    end
     H.kitList.mpWaive = "settle" -- until the screen's MP line shows the pool again
     H.log("[isolation arm] MOG's pool restored to the real " .. mp0)
   end),

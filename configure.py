@@ -1218,6 +1218,11 @@ MUTANTS = {
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
+    # and rows the effect has never get line 0's value back (@give's eight
+    # stores made loads)
+    "nogive": ("Ot6RasterMath..Ot6RasterRows/d0039d=d003bd", None, None),
+    # line 39 given line 0's value like any other (the guard's bne a bra)
+    "line39": ("Ot6RasterMath..Ot6RasterRows/e0318ad0=e0318a80", None, None),
     # a row given back to its line on every picture that leaves it clear (and the
     # battlefield kept divided for it); and some sixty scanlines of main loop
     # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
@@ -1586,6 +1591,8 @@ for tag, t, mutant, want in (
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
+        ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
+        ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),
         ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
         ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
         ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),

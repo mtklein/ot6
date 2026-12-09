@@ -558,6 +558,7 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
 @back:  longa
         jsr     Ot6RasterMath
         shorta0
+Ot6RasterMathOff:               ; (the suites' mark: the rows given back, the division off)
         rtl
 :
         longa
@@ -615,8 +616,8 @@ Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
 ; and nothing else changes.  A row the effect has, and every row once the
 ; division is off, gets the bit back from line 0 (the battlefield's colour math
 ; is one value on all of its lines: SetColorMathHDMA writes lines 0-150 alike),
-; on a line that holds line 0's value but for the bit (line 39 can be the
-; message window's, $81, and is left so).
+; on a line that holds line 0's value but for the bit; line 39, which the
+; message window's lines (8-39, $81) end on, takes line 38's instead.
 ; THIS WRITES VANILLA'S DATA, w7e8993's $2131 bytes on the lines' rows, after
 ; the screen is on (by about scanline 20; the first row is line 39).  Nothing
 ; reads those bytes but hdma (OT6 reads line 0's, $8994, which is never a row's).
@@ -625,12 +626,15 @@ Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
 ; frame; the next nmi clears the bit again (battle_effectlines' RULE redo stages
 ; it).  The 242 bytes a copy of the rows would take have no place free in battle
 ; RAM (wt/v059-shadow-a: the watched writes of the suites' battles).
-; Nothing at all while the effect adds no bg3 (line 0 without the bit); else
-; eight bytes a laid-out row (about 650 cycles for six), and every field row
-; once on the division's going off.
+; Nothing at all while the effect adds no bg3 (line 0 without the bit); else a
+; look at each laid-out row's eight lines (about 40 cycles a row) and a write
+; only where the bit is back, and a look at every field row while the division
+; is off.
 ; a16/i16, db = $7e.  Clobbers a/x/y, RR_BIT and RR_Y (the rows' scratch, done
 ; with).  Returns a16.
 OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
+OT6_RT4_ROW0    = $8995 + 4 * (OT6_FIELD_TOP * 8 - 1)   ; line 39's $2131
+.assert OT6_FIELD_TOP * 8 - 1 = 39, error, "the message window's lines end on the first row's first (InitMsgWindowHDMA: 8-39)"
 .assert OT6_FIELD_ROWS * 8 - 1 = OT6_RT_FIELD, error, "the field's last row ends where the battlefield does"
 .assert OT6_FIELD_TOP * 8 - 1 > 0, error, "line 0 is no row's"
 .proc Ot6RasterMath
@@ -648,7 +652,7 @@ OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
         .a8
 @adds:  lda     OT6_RT_ON
         bne     @on
-        ldx     #$8995 + 4 * (OT6_FIELD_TOP * 8 - 1)
+        ldx     #OT6_RT4_ROW0
         ldy     #OT6_RT4_ROWS   ; the division off: every field row the effect's
 :       jsr     @give
         rep     #$20
@@ -675,7 +679,7 @@ OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
         lda     OT6_RT_ROW,x    ; the field row, from the first, * 16
         and     #$00f0
         asl
-        adc     #$8995 + 4 * (OT6_FIELD_TOP * 8 - 1)
+        adc     #OT6_RT4_ROW0
         tax                     ; its first line's $2131
         sep     #$20
         .a8
@@ -686,8 +690,19 @@ OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
 :       jsr     @give
 :       iny
         bra     @row
-; local: the row's eight lines at x, the line's: bg3 takes no colour math
+; local: the row's eight lines at x, the line's: bg3 takes no colour math.
+; Most frames the bit is clear already (SetColorMathHDMA writes only when the
+; effect's colour math changes), so all eight are looked at first: its loop
+; writes them in a stride, and an nmi can come between two of them.
 @clear:
+        lda     a:0,x
+        .repeat 7, i
+        ora     a:4 * (i + 1),x
+        .endrepeat
+        and     #$04
+        bne     :+
+        rts
+:
         .repeat 8, i
         lda     a:4 * i,x
         and     #$fb            ; (the mutant rastertint makes each #$ff)
@@ -700,7 +715,19 @@ OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
         lda     a:4,x           ; (its second line as line 0: nothing of it
         cmp     RR_BIT          ;   cleared, or written again since, by a
         beq     @gone           ;   SetColorMathHDMA whose loop goes on)
+        cpx     #OT6_RT4_ROW0
+        bne     @g0
+        lda     a:0,x           ; line 39, the first row's first: the message
+        ora     #$04            ;   window's lines are 8-39 ($81), so its own is
+        cmp     OT6_RT4_ROW0 - 4 ;   the value line 38 has, not line 0's
+        bne     @g1
+        sta     a:0,x
+        bra     @g1
+@g0:
         .repeat 8, i
+        .if i = 1
+@g1:
+        .endif
         lda     a:4 * i,x
         ora     #$04
         cmp     RR_BIT
