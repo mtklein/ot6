@@ -423,19 +423,21 @@ for _, s in ipairs(STAGES) do
         #A.fr, #B.fr, on, pt, pa, back, off, first and " (first " .. first .. ")" or ""))
       H.assertEq(len >= 40, true, c[2] .. ": control: the attack played, 40 frames or more")
       H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
+      -- (the rules in this order, each before what its mutant also breaks: a slower nmi puts the twins a frame apart, and with
+      -- the rows never cut out no line is judged for its tint; v0.59, build/attempts/wt/v059-rc/effectlines/)
+      if c.length then
+        H.assertEq(len <= c.length + 8, true, string.format("RULE length: %s: %d frames, v0.57's %d", c[2], len, c.length))
+      end
       H.assertEq(off, 0, "RULE same: " .. c[2] .. ": outside the lines it is the picture it has without them")
-      H.log(string.format("[effectlines] %02X %s: RULE tint judged %d frames of a line (%d of the target's), %d differ from the rest frame%s",
-        c[1], c[2], A.tj or 0, A.tjt or 0, A.tbad or 0, A.tfirst and " (first " .. A.tfirst .. ")" or ""))
-      H.assertEq(A.tbad or 0, 0, "RULE tint: " .. c[2] .. ": a line drawn while it plays is drawn as at rest")
-      if c.tint then H.assertEq((A.tj or 0) >= c.tint, true, string.format("%s: control: RULE tint judged %d frames of a line or more (%d)", c[2], c.tint, A.tj or 0)) end
       if c.shown then
         H.assertEq(pt >= c.shown, true, string.format("RULE shown: %s: the target's line is up on %d%% of it or more (%.0f%%)", c[2], c.shown, pt))
         H.assertEq(pa >= c.all, true, string.format("RULE shown: %s: every line is, on %d%% (%.0f%%)", c[2], c.all, pa))
       end
+      H.log(string.format("[effectlines] %02X %s: RULE tint judged %d frames of a line (%d of the target's), %d differ from the rest frame%s",
+        c[1], c[2], A.tj or 0, A.tjt or 0, A.tbad or 0, A.tfirst and " (first " .. A.tfirst .. ")" or ""))
+      H.assertEq(A.tbad or 0, 0, "RULE tint: " .. c[2] .. ": a line drawn while it plays is drawn as at rest")
+      if c.tint then H.assertEq((A.tj or 0) >= c.tint, true, string.format("%s: control: RULE tint judged %d frames of a line or more (%d)", c[2], c.tint, A.tj or 0)) end
       if c.steady then H.assertEq(back <= 1, true, string.format("RULE steady: %s: a hidden line does not come and go (back %d times)", c[2], back)) end
-      if c.length then
-        H.assertEq(len <= c.length + 8, true, string.format("RULE length: %s: %d frames, v0.57's %d", c[2], len, c.length))
-      end
       H.assertEq(on > 0, true, c[2] .. ": control: the lines' rows were cut out of it on some frame")
       A = nil
       collectgarbage()
