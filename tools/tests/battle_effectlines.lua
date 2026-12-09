@@ -69,7 +69,11 @@ local STAGES = {
       { 0x4D, "Unicorn", steady = true }, { 0x42, "Raiden", steady = true },
       { 0xB6, "Diffuser", steady = true, length = 165 },
       { 0x67, "Rage (a dance step)", length = 236 },
-      { 0x89, "X-fer", length = 331 },
+      -- (X-fer adds bg3: v0.59's shadow fix (Ot6RasterMath, in the nmi) makes it longer, by 3 frames from v0.58's cave state
+      -- (331 on v0.58, 334 on v0.59) and by 9 from v0.59's (332 and 341): build/attempts/wt/v059-rc/xfer/.  Accepted as
+      -- that fix's price (owner, 2026-12-09), so 9 more here; Crusader, the other that grew (693 -> 698, 681 -> 686), has no
+      -- length of v0.57's to hold to, and Diffuser's one frame is inside its margin)
+      { 0x89, "X-fer", length = 331, shadow = 9 },
     } },
   { name = "an enemy's turn", state = "build/states/kolts_cave.mss.lua", enemy = true, cmd = 0x02, plan = nil,
     cases = { { 0xD5, "Engulf", steady = true, tint = 100 } } },
@@ -422,12 +426,13 @@ for _, s in ipairs(STAGES) do
         .. "%.0f%%, all lines %.0f%%; a line came back %d times at most; frames that differ outside the lines: %d%s", c[1], c[2], len,
         #A.fr, #B.fr, on, pt, pa, back, off, first and " (first " .. first .. ")" or ""))
       H.assertEq(len >= 40, true, c[2] .. ": control: the attack played, 40 frames or more")
-      H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
-      -- (the rules in this order, each before what its mutant also breaks: a slower nmi puts the twins a frame apart, and with
-      -- the rows never cut out no line is judged for its tint; v0.59, build/attempts/wt/v059-rc/effectlines/)
+      -- (the rules in this order, each before what its mutant also breaks: a slower nmi makes the twins of different lengths, or
+      -- a frame apart, and with the rows never cut out no line is judged for its tint; v0.59, build/attempts/wt/v059-rc/effectlines/)
       if c.length then
-        H.assertEq(len <= c.length + 8, true, string.format("RULE length: %s: %d frames, v0.57's %d", c[2], len, c.length))
+        H.assertEq(len <= c.length + 8 + (c.shadow or 0), true, string.format("RULE length: %s: %d frames, v0.57's %d%s", c[2], len,
+          c.length, c.shadow and string.format(" (and %d for the shadow fix)", c.shadow) or ""))
       end
+      H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
       H.assertEq(off, 0, "RULE same: " .. c[2] .. ": outside the lines it is the picture it has without them")
       if c.shown then
         H.assertEq(pt >= c.shown, true, string.format("RULE shown: %s: the target's line is up on %d%% of it or more (%.0f%%)", c[2], c.shown, pt))

@@ -729,6 +729,7 @@ end
 -- ---- the battle loop -------------------------------------------------------------
 local battles, roundBattles = 0, 0
 local plan, entryArm = {}, {}
+local skipped = 0                  -- this battle's Mimics skipped for another (m.skip)
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local function armDone(arm) return got[arm.tag] ~= nil end
 local function roundDone(r)
@@ -774,6 +775,7 @@ local function decide()
   findSeats()
   handed, plan, entryArm, inflight, awaiting = nil, {}, {}, nil, nil
   got.battleActs = #acts + 1
+  skipped = 0
   got.battleF0 = H.frame
   H.assertEq(gseat() ~= nil, true, "GOGO is seated")
   local s = gseat()
@@ -859,6 +861,7 @@ local function decide()
           or (arm.atk ~= nil and H.readByte(0x3F21) ~= arm.atk)
         if gone then
           awaiting = nil
+          skipped = skipped + 1
           H.log(string.format("[gogomimic] f%d %s: the owner's action is no longer the last one ($3F20 $%02X $%02X): "
             .. "played again next battle", H.frame, arm.tag, H.readByte(0x3F20), H.readByte(0x3F21)))
         end
@@ -873,10 +876,14 @@ local function decide()
   H.log(string.format("[gogomimic] battle %d plan: %s", battles, table.concat(tags, ", ")))
 end
 -- the plan has resolved: as many of GOGO's copies have run this battle as
--- it planned Mimics (a copy that did not count is played again next battle)
+-- it planned Mimics, less those skipped for another battle (m.skip: the
+-- owner's action no longer the last one; v0.59's replay skipped one, and the
+-- battle went on with everyone Defending to the cap,
+-- build/attempts/wt/v059-rc/repairs/gogomimic_skip.log).  (A copy that did not
+-- count is played again next battle.)
 local function planDone()
   if cur ~= nil then return false end
-  local want, ran = 0, 0
+  local want, ran = -skipped, 0
   for _, p in ipairs(plan) do if p.who == GOGO then want = want + 1 end end
   for i = got.battleActs, #acts do if acts[i].copy ~= nil then ran = ran + 1 end end
   return ran >= want

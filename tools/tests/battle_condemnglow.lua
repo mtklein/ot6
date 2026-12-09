@@ -11,7 +11,11 @@
 -- From wob_esper_mtn_hunt into whatever the mountain deals; the first window
 -- that opens is the subject's.  DECLARED (tools/state_write_waivers.txt): the
 -- subject Condemned (status 2 bit 0 and its count, $3B05, as StartCondemn
--- writes it, held at 47) and its bank at 3; the party's HP topped up; and the
+-- writes it, held at 47) and its bank at 3; none of the statuses whose colour vanilla
+-- draws in the outline (UpdateStatusOutlineColor: Reflect, Safe, Shell, Stop, Haste,
+-- Slow), so with nothing raised the outline is the plain one (v0.59's replay Hasted
+-- STRAGO, and vanilla's Haste outline was there: build/attempts/wt/v059-rc/xfer/);
+-- the party's HP topped up; and the
 -- subject's Fight, once chosen, held waiting.  From a snapshot at the window,
 -- for one, two, three and no points: R by the pad, then Fight by the menu.
 -- Read in the pixels on 48 drawn frames after the command is chosen, when the
@@ -72,6 +76,7 @@ emu.addEventCallback(function()
   -- declared staging: Condemned, its count held; the party lasts; the Fight waits
   H.writeByte(0x3EE5 + seat * 2, H.readByte(0x3EE5 + seat * 2) | 0x01)
   H.writeByte(0x3B05 + seat * 2, COUNT)
+  if H.readByte(0x3EF8 + seat * 2) & 0xFC ~= 0 then H.writeByte(0x3EF8 + seat * 2, H.readByte(0x3EF8 + seat * 2) & 0x03) end
   for s = 0, 3 do
     if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2)) end
   end
