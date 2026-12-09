@@ -14,6 +14,9 @@
 --   RULE mp:     short of the points and of the MP, the line is the MP: points come
 --                back by themselves; a row short of the MP alone, and a row that takes
 --                no points, is its MP at any bank; Break Blade under Mute is its MP;
+--   RULE gift:   LOCKE and GOGO with Makeup's free point and an empty bank: Bestow is grey
+--                and short of 1 BP (the free point is not handed on); with one of their
+--                own it is white; the first SwdTech is white either way;
 --   RULE moves:  it follows the cursor, R and L: the line is the row's, whole, six
 --                frames after the cursor or the boost moved, and never part of two;
 --   RULE font:   the B the line is made of is the menu font's;
@@ -24,7 +27,7 @@
 -- party is given each kit's command in turn, the techs and Blitzes are learned and the
 -- switches that teach the last rows set; the bank, MP and statuses are the cases'.
 -- Mutants (configure.py): needpoints (the points never named) red at RULE points,
--- needmp (the points named first) at RULE mp, needfont (H in B's place) at RULE font,
+-- needgift (the free point counted for Bestow) at RULE gift, needmp (the points named first) at RULE mp, needfont (H in B's place) at RULE font,
 -- needsound (the "chosen" sound after the buzz) at RULE buzz.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
@@ -272,6 +275,54 @@ local function walk()
   close()
 end
 
+-- Makeup's free point (DECLARED: the gift and its raise, as Ot6GiftRaise leaves them).  It is a point and never a pip
+-- (kit-relm.md): it pays a SwdTech, and Bestow does not hand it on, so with an empty bank Bestow is grey and short of 1
+local function gifts(char, name)
+  return function()
+    me, bank, mp, mute, cannot = nil, 3, 500, false, false
+    for s = 0, 3 do if H.readByte(0x3ED8 + s * 2) == char then me = s end end
+    H.assertEq(me ~= nil, true, name .. " is seated")
+    local gift = H.sym("OT6_GIFT") & 0xFFFF
+    local own
+    for r = 0, 3 do if H.readByte(0x202E + me * 12 + r * 3) == 0x05 then own = r end end
+    for _, c in ipairs({ { 0x05, 0x58, 5 }, { 0x07, nil, nil } }) do
+      for _ = 1, 3000 do if H.readByte(MENU) ~= 0 and st() == ST_CMD then break end frame() end
+      H.writeByte(0x202E + me * 12 + (own or 1) * 3, c[1]); H.writeByte(0x202F + me * 12 + (own or 1) * 3, 0)
+      for b = 0, 1 do
+        bank = b
+        close()
+        for _ = 1, 400 do if H.readByte(ACTOR) & 3 == me and st() == ST_CMD then break end press(st() == ST_CMD and "x" or "b") end
+        H.writeByte(gift, H.readByte(gift) | 1 << me); H.writeByte(0x3E9D + 2 * me, 1)
+        open(c[1], ST_KIT)
+        local e = 0
+        for i = 0, 7 do if c[2] and H.readByte(0x4005 + i * 3) == c[2] then e = i end end
+        cursorTo(e); idle(10)
+        H.assertEq(H.readByte(gift) >> me & 1, 1, "control: the free point is held")
+        local tag = string.format("%s, the free point and %d of the bank: %s", name, b, c[2] and "Bestow" or "the first SwdTech")
+        if c[2] then
+          rule("gift", colour() .. " " .. line(), b == 0 and "grey " .. bpLine(1) or "white " .. mpLine(5), tag)
+          H.screenshot(string.format("needs_gift_%s_%d", name, b)) idle(2)
+        else
+          rule("gift", colour() .. " " .. line():sub(5, 6), "white MP", tag)
+        end
+        H.progress(tag)
+      end
+    end
+    close()
+  end
+end
+local function drive(body, what)
+  local co
+  return H.driveUntil(function() return co ~= nil and coroutine.status(co) == "dead" end, 60000, {
+    H.call(function()
+      co = co or coroutine.create(body)
+      local ok, pad = coroutine.resume(co)
+      if not ok then error(pad, 0) end
+      H.setPad(pad or {})
+    end),
+  }, what)
+end
+
 local co
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
 H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
@@ -295,11 +346,18 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
     end),
   }, "the lists read"),
   H.release(),
+  H.call(function() me = nil end),
+  H.loadState("build/states/wob_esper_mtn_hunt.mss.lua"),
+  H.waitFrames(30), H.call(function() H.writeByte(0x1CF7, 0xFF) end),
+  H.paceToEncounter("mountain", 0), drive(gifts(1, "LOCKE"), "LOCKE with the free point"), H.release(),
+  H.loadState("build/states/wor_ebot_hunt.mss.lua"),
+  H.waitFrames(30), H.call(function() H.writeByte(0x1CF7, 0xFF) end),
+  H.paceToEncounter("ebot", 0), drive(gifts(12, "GOGO"), "GOGO with the free point"), H.release(),
   H.call(function()
     local t = {}
-    for _, r in ipairs({ "font", "points", "mp", "moves", "buzz" }) do t[#t + 1] = r .. " " .. (seen[r] or 0) end
+    for _, r in ipairs({ "font", "points", "mp", "gift", "moves", "buzz" }) do t[#t + 1] = r .. " " .. (seen[r] or 0) end
     H.log("[needs] read: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "font", "points", "mp", "moves", "buzz" }) do
+    for _, r in ipairs({ "font", "points", "mp", "gift", "moves", "buzz" }) do
       H.assertEq(bad[r] and bad[r][1] or "none", "none", string.format("RULE %s: (%d wrong)", r, bad[r] and #bad[r] or 0))
     end
     H.assertEq((seen.points or 0) >= 36 and (seen.buzz or 0) >= 18, true, "control: nine rows with a price in points")

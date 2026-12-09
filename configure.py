@@ -956,12 +956,14 @@ MUTANTS = {
     # without its weapon type (battle_elemicons)
     "needpoints": ("Ot6KitRowPoints=a90060", None, None),
     "needmp": ("@needmp=800a", None, None),
+    "needgift": ("@nogift=eaea", None, None),
     "needfont": ("_c23fcb+11=87", None, None),
     "needsound": ("@onesound=eaea", None, None),
     "kittype": ("@kittype=80", None, None),
     # Short's command window (battle_short): the name rows painted over it; the
     # next character's points in it (Row's box taken for Window's is pipdef)
     "shortmap": ("@shortmap+1=01", None, None),
+    "shortface": ("@put+4=eaeaea", None, None),             # Row's box without them
     "shortbeam": ("@prtidle=8007", None, None),             # ... no turn under an attack
     "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
@@ -971,6 +973,7 @@ MUTANTS = {
     "swdhelp": ("@ownline+1=00", None, None),
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
+    "swdone": ("@one=80", None, None),
     "loreprice": ("@unset=a901", None, None),
     "lorehelp": ("@lorehelp=a90a", None, None),
     "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
@@ -1661,6 +1664,7 @@ for tag, t, mutant, want in (
         # #592: what a grey row is short of, Short's window, the SwdTech page
         ("needs_needpoints", "battle_needs", "needpoints", "RULE points:"),
         ("needs_needmp", "battle_needs", "needmp", "RULE mp:"),
+        ("needs_needgift", "battle_needs", "needgift", "RULE gift:"),
         ("needs_needfont", "battle_needs", "needfont", "RULE font:"),
         ("needs_needsound", "battle_needs", "needsound", "RULE buzz:"),
         ("elemicons_kittype", "battle_elemicons", "kittype", "RULE kit:"),
@@ -1668,10 +1672,12 @@ for tag, t, mutant, want in (
         ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
         ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
+        ("short_shortface", "battle_short", "shortface", "RULE box:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
         ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
         ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
+        ("swdpage_swdone", "menu_swdtechpage", "swdone", "RULE help:"),
         ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
         ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
         ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),

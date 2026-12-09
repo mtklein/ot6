@@ -128,7 +128,9 @@ Ot6LoreCursorPos:
 
 Ot6LoreLearnedText:     pos_text OT6_LORE_LEARNED
 
-; the three pages' room as it was, so that nothing after them in the bank moves
+; the three pages' room as it was, so that nothing after them in the bank moves.
+; What is left of it (452 bytes) is the bank's spare room: a new menu routine goes
+; before this line.  The spare segments at the bank's end have five bytes.
 OT6_PAGES_ROOM = $05c6
 .assert * - MenuState_7b <= OT6_PAGES_ROOM, error, "the three pages outgrew their room"
         .res    OT6_PAGES_ROOM - (* - MenuState_7b), $ff

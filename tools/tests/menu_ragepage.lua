@@ -80,7 +80,7 @@ local function page(what)
     { 3, 11, "8 MP each" } }
   for i = 0, 7 do texts[#texts + 1] = { i % 2 == 0 and 3 or 16, 1 + (i & ~1), ids[i] and nameBytes(ids[i]) or "Empty" } end
   local cur = 2 * H.readByte(0x4E) + H.readByte(0x4D)
-  H.pickPage("Rage", texts, 8 + (ids[cur] and 0 or 1) + (own and 35 or 0), what)
+  H.pickPage("Rage", texts, 8 + (ids[cur] and 0 or 1) + (own and 36 or 0), what)
   for n = 0, 7 do                                          -- the cursor: two columns clear, then the name
     H.assertEq(H.readRomByte(CURSOR_POS + n * 2), n % 2 == 0 and 8 or 112, "the cursor's column at slot " .. n)
     H.assertEq(H.readRomByte(CURSOR_POS + n * 2 + 1), 116 + 12 * (n // 2), "the cursor's row at slot " .. n)

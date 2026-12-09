@@ -9,7 +9,8 @@
 ;
 ;   SwdTech               a tech's row takes 1, 2 or 3 points of the bank (a
 ;                         Portrait's free one counted, as R and the grey do)
-;   Bestow                1, to hand over
+;   Bestow                1 of his own, to hand over: the free point Makeup gives is
+;                         a point, never a pip, and is not handed on (kit-relm.md)
 ;   the ultimates         3, raised with R: Bum Rush, Master's Mark, Jackpot,
 ;                         Masterpiece, Break Blade
 ;
@@ -52,9 +53,15 @@
         shorta
         lda     $01,s
         bpl     @raised
-        and     #$7f            ; points of the bank
+        cmp     #$c0            ; carry set: the gift not counted
+        and     #$3f            ; points of the bank
         sta     $01,s
+@nogift:                        ; (mutant_rom.py's seam)
+        bcs     @ownpip
         jsl     Ot6BankGift
+        bra     @have
+@ownpip:
+        lda     OT6_BP_CLASS,x
         bra     @have
 @raised:
         lda     $6168
@@ -86,7 +93,7 @@
 
 ; [ the Boost Points a kit row takes ]
 ; in: Y = the entry.  out: A = the points, 0 for a row that takes none, with
-; the flags; bit 7 = of the bank, else raised with R.  a8/i16, db=$7e.
+; the flags; bit 7 = of the bank (bit 6: the gift not counted), else raised with R.  a8/i16, db=$7e.
 ; clobbers X and B; preserves Y.
 .proc Ot6KitRowPoints
         .a8
@@ -121,14 +128,14 @@
 .endproc
 
 ; the rows with a price in points: the row's id (no two kits share one), the
-; points (bit 7: of the bank)
+; points (bit 7: of the bank; bit 6: and no gift with them)
 Ot6PointRowTbl:
         .byte   OT6_BUMRUSH,        3
         .byte   OT6_THIEF_MARK,     OT6_MARK_BOOST
         .byte   OT6_SETZER_JACKPOT, 3
         .byte   OT6_PAINT_MASTER,   OT6_MASTER_BOOST
         .byte   OT6_RUNE_BREAK,     OT6_BREAK_BOOST
-        .byte   OT6_THIEF_BESTOW,   1 | $80
+        .byte   OT6_THIEF_BESTOW,   1 | $80 | $40
 Ot6PointRowEnd:
 
 ; ------------------------------------------------------------------------------
@@ -136,13 +143,15 @@ Ot6PointRowEnd:
 ; [ the SwdTech, Rage and Lore pages' help line ]
 ; The table (tools/kit_pages.py, LOAD) has a line for each tech, one for a rage
 ; and one for no rage, one for each Lore and one for none, and then the same lines
-; again for a set that is the player's own, with the button that leads back.  By
+; again for a set that is the player's own, with the button that leads back.  (And
+; one for a Cyan who knows Dispatch alone, with no button: nothing to change to.)  By
 ; the menu's state ($26), the row in the slot under the cursor.  jsl from
 ; Ot6LoadoutHelp, after the cursor's update ($4b the cell LoadBigText reads).
 ; a8/i16, d = 0.  clobbers A, X and Y.
 OT6_HELP_RAGE  = 8
 OT6_HELP_LORE  = 10
-OT6_HELP_LINES = 35
+OT6_HELP_ONE   = 35                     ; Dispatch, the only tech known
+OT6_HELP_LINES = 36
 .proc Ot6LoadoutHelpLine
         .a8
         .i16
@@ -156,6 +165,13 @@ OT6_HELP_LINES = 35
         jsl     Ot6LoadoutSlotTech
         pha
         jsl     Ot6LoadoutIsAuto
+        bcc     @own
+        lda     f:$7e1cf7               ; the techs known
+        dec     a
+@one:   bne     @own                    ; (carry still set; mutant_rom.py's seam)
+        pla
+        lda     #OT6_HELP_ONE
+        pha
         bra     @own
 @rage:  jsl     Ot6RageCurSlot
         jsl     Ot6RageShow

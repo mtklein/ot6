@@ -22,7 +22,8 @@
 --   RULE pool:   every tech learned, in two columns of four, and no other;
 --   RULE help:   the help window's line is the table's for the tech under the
 --                cursor (tools/kit_pages.py, LOAD), with the second line that goes
---                with who picked the set, at each slot, after R, L and Y;
+--                with who picked the set, at each slot, after R, L and Y; no button
+--                for a Cyan who knows one tech;
 --   RULE drawn:  the same line shows the same pixels whether the cursor came to
 --                it or L and R changed it under a still cursor;
 --   RULE rows:   nothing on an even tilemap row, which this window shows four
@@ -30,11 +31,11 @@
 --                two columns under the cursor empty.
 --
 -- Fixture: cyan_defence, a real Cyan, alone at Doma, with the two or three techs his
--- level gives him (with two, 3 BP shows the second again).  One declared write: the
--- last phase has all eight learned ($1cf7 = $ff; tech 8 is level 68), for the full
+-- level gives him (with two, 3 BP shows the second again).  Declared writes: the
+-- last phases have all eight learned ($1cf7 = $ff; tech 8 is level 68), and one, for the full
 -- pool and the longest name beside a two-digit price.
 -- Mutants (configure.py): swdwords at RULE words, swdhelp at RULE help, swdicon
--- at RULE slot, swddrawn at RULE drawn.
+-- at RULE slot, swddrawn at RULE drawn, swdone (the button for one tech too) at RULE help.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local ZMENUSTATE, ZCURSOR, ZCHARID = 0x26, 0x4b, 0x69
@@ -141,7 +142,8 @@ end
 -- the help window's text ($7e9ec9) against the table's line
 local function help(tag)
   local cur, own = H.readByte(0x4E), word() ~= 0
-  local idx = slots()[cur + 1] + (own and 35 or 0)
+  local idx = slots()[cur + 1] + (own and 36 or 0)
+  if not own and #learned() == 1 then idx = 35 end         -- Dispatch alone: no other tech to offer
   local off = H.readRomByte(PTRS + idx * 2) | H.readRomByte(PTRS + idx * 2 + 1) << 8
   local want, got, k, b = {}, {}, 0, nil
   repeat
@@ -149,7 +151,7 @@ local function help(tag)
     want[#want + 1], got[#got + 1] = string.format("%02X", b), string.format("%02X", H.readByte(0x9EC9 + k))
     k = k + 1
   until b == 0 or k > 120
-  H.assertEq(k > 20 and b == 0, true, "control: line " .. idx .. " is in the table")
+  H.assertEq(k > 15 and b == 0, true, "control: line " .. idx .. " is in the table")
   rule("help", table.concat(got, " "), table.concat(want, " "), string.format("%s: the help window at slot %d (line %d)",
     tag, cur + 1, idx))
   return idx
@@ -231,6 +233,13 @@ local function walk()
   H.writeByte(LEARNED, 0xFF)                               -- DECLARED: all eight learned
   press("a", 30)
   look("all eight", "swdtech_page_full_pool")
+  press("b", 60)
+  H.writeByte(LEARNED, 0x01)                               -- DECLARED: one tech
+  press("a", 30)
+  look("Dispatch alone", "swdtech_page_one")
+  press("b", 60)
+  H.writeByte(LEARNED, 0xFF)
+  press("a", 30)
   for i = 1, 8 do press("r") look("all eight, R " .. i, i == 1 and "swdtech_page_full_own" or nil) end
 end
 

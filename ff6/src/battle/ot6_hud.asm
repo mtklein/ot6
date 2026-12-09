@@ -2815,26 +2815,22 @@ OT6_ALLYBUF = $8d13 + 64
         beq     :+              ; Window: the box is beside the names
         lda     #$01
         sta     f:$7e0000+OT6_DEFBOX
-        phx
-        lda     f:$7e0000+OT6_SHORTROW
-        longa
-        and     #$00ff
-        beq     @rows
-        tax
         lda     f:$7e0000+OT6_ALLYBUF+2*(OT6_SHORT_CELL-$7900)
-        and     #$00ff
-        cmp     #$00ff
-        bne     @rows           ; Def.'s own letters
-        lda     f:$7e0000+OT6_PIPROWW-1,x
-        beq     @rows
+        cmp     #$ff
+        beq     @put
+        cmp     #$80            ; (points a Row left there are below the letters)
+        bcs     @rows           ; Def.'s own letters
+@put:   lda     f:$7e62ca       ; (their face made here: a box opened before the
+        jsr     Ot6PipFace      ;   next tick finds the rows' words 0 still)
+        longa
         sta     f:$7e0000+OT6_ALLYBUF+2*(OT6_SHORT_CELL-$7900)
-@rows:  lda     #$0000
+@rows:  longa
+        lda     #$0000
         sta     f:$7e0000+OT6_PIPROWW
         sta     f:$7e0000+OT6_PIPROWW+2
         sta     f:$7e0000+OT6_PIPROWW+4
         sta     f:$7e0000+OT6_PIPROWW+6
         shorta0
-        plx
 :       pla
         jml     Ot6PipAllies_ext
 .endproc

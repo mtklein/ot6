@@ -28,7 +28,7 @@
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
 -- whole, shortrow (the points of the next row) and shortbeam (no turn for
 -- them while an attack has the lines' layer) at RULE points, pipdef (Row's and
--- Def.'s boxes taken for Window's) at RULE box.
+-- Def.'s boxes taken for Window's) and shortface (no points made for Row's box) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local CMD, ROW, DEF, PICK = 0x05, 0x24, 0x27, 0x38
@@ -86,7 +86,7 @@ local function window(map, a, skip0, skip1)
 end
 -- every frame it is up
 local lag, worst, pulses, last = 0, 0, {}, nil
-local boxes, since, under = {}, 0, 0
+local boxes, since, under, quick = {}, 0, 0, 0
 local function watch()
   local a, s = H.readByte(ACTOR) & 3, st()
   since = s == last and since + 1 or 0
@@ -94,8 +94,11 @@ local function watch()
     local r = window(0x7A00, a, s == ROW and 2 or 13, s == ROW and 8 or 19)
     if r then wrong("box", (s == ROW and "Row: " or "Def.: ") .. r) end
     local pip = cell(0x7A00, PX, PY) & 0xFF
-    if s == ROW and pip ~= boxes.pip then
-      wrong("box", string.format("frame %d: Row's window has $%02X for the points, not $%02X", H.frame, pip, boxes.pip))
+    local n, b = H.readByte(0x3E9D + 2 * a), H.readByte(0x3E9C + 2 * a)     -- the arrows of a boost, else the bank's dots
+    local want = n > 0 and H.readRomByte((H.sym("Ot6ArrowCellTbl") & 0x3FFFFF) + math.min(3, n) - 1)
+      or H.readRomByte((H.sym("Ot6PipCellTbl") & 0x3FFFFF) + math.min(5, b))
+    if s == ROW and pip ~= want then
+      wrong("box", string.format("frame %d: Row's window has $%02X for the points, not $%02X", H.frame, pip, want))
     end
     boxes[s] = (boxes[s] or 0) + 1
     seen.box = seen.box + 1
@@ -107,7 +110,7 @@ local function watch()
   local row
   for r = 0, 3 do if H.readByte(0x64D6 + r) == a then row = r end end
   local main, got = cell(0x7800, 20, 1 + 2 * row), cell(0x7900, PX, PY)
-  pulses[main], boxes.pip = true, main & 0xFF
+  pulses[main] = true
   lag = got == main and 0 or lag + 1
   if last ~= s then last, lag = s, math.min(lag, 1) end
   worst = math.max(worst, lag)
@@ -119,6 +122,12 @@ local function watch()
   if H.readByte(H.HUD_RT_ON) ~= 0 then under = under + 1 end
 end
 
+local early = false
+emu.addMemoryCallback(function()
+  if not early then return end
+  H.writeByte(H.sym("OT6_SHORTROW") & 0xFFFF, 0)
+  for i = 0, 7 do H.writeByte((H.sym("OT6_PIPROWW") & 0xFFFF) + i, 0) end
+end, emu.callbackType.exec, H.sym("Ot6PipDef_ext"), H.sym("Ot6PipDef_ext"))
 local function frame(pad) keep(); coroutine.yield(pad or {}); watch() end
 local function idle(n) for _ = 1, n do frame() end end
 local function press(b, n) for _ = 1, 4 do frame({ [b] = true }) end idle(n or 16) end
@@ -204,7 +213,35 @@ local function walk()
     H.screenshot("short_held_" .. b) idle(2)
     commands(who, "back from Row or Def.")
   end
-  for _ = 1, 3 do if pend(who) > 0 then press("l") end end
+  -- Row as soon as it can be opened: k frames after Def. has closed, and after X has brought a window up.  In a busy
+  -- fight the HUD's tick that finds whose window it is can come after the box (a random player met it once): DECLARED,
+  -- what that tick leaves is taken away as the box is sent
+  for _, first in ipairs({ "def", "x" }) do
+    for k = 0, 9 do
+      commands(who, "before Row at once")
+      if first == "def" then
+        for _ = 1, 80 do if st() == DEF then break end frame({ r = true }) end
+        H.assertEq(st(), DEF, "control: Def.'s box is up")
+      else
+        for _ = 1, 4 do frame({ x = true }) end
+      end
+      for _ = 1, 80 do if st() ~= CMD and (first == "x" or st() ~= DEF) then break end frame() end
+      for _ = 1, 120 do if st() == CMD then break end frame() end
+      for _ = 1, k do frame() end
+      early = true
+      for _ = 1, 60 do if st() == ROW then break end frame({ l = true }) end
+      if st() == ROW then
+        quick = quick + 1
+        for _ = 1, 8 do frame({ l = true }) end
+      end
+      early = false
+      H.progress(string.format("Row %d frames after %s", k, first))
+    end
+  end
+  H.log(string.format("[short] Row's box opened at once: %d times", quick))
+  H.assertEq(quick, 20, "control: Row's box opened each time")
+  commands(who, "after the boxes")
+  for _ = 1, 6 do if pend(who) > 0 then press("l") end end
   -- a boosted Fight confirmed: the window goes, the list is there
   hold = {}
   press("r", 16)

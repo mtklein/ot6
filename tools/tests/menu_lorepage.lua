@@ -109,7 +109,7 @@ local function page(what)
     if ids[i] then texts[#texts + 1] = { 22, 1 + 2 * i, string.format("%2d MP", loreCost(ids[i])) } end
   end
   local at = ids[H.readByte(0x4E)]
-  H.pickPage("Lore", texts, 10 + (at or 24) + (own and 35 or 0), what)
+  H.pickPage("Lore", texts, 10 + (at or 24) + (own and 36 or 0), what)
   for n = 0, NSLOTS - 1 do
     H.assertEq(H.readRomByte(CURSOR_POS + n * 2), 8, "the cursor's column at slot " .. n)
     H.assertEq(H.readRomByte(CURSOR_POS + n * 2 + 1), 116 + 12 * n, "the cursor's row at slot " .. n)
