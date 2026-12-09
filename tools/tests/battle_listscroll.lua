@@ -173,6 +173,7 @@ local function walkList(list, slot, n)
       press(dir)
       press("r"); press("l")
     end
+    H.progress(list .. ": every row, " .. dir)
   end
   -- R k frames before or after the Down (Up) that scrolls
   for _, dir in ipairs({ "down", "up" }) do
@@ -190,6 +191,7 @@ local function walkList(list, slot, n)
         end
         idle(10)
         unboost(slot)
+        H.progress(string.format("%s: %s, %s at %d", list, dir, btn, k))     -- (a case done, of 44 a list)
       end
     end
     -- the direction held through the list, R and L pulsed under it
@@ -205,6 +207,7 @@ local function walkList(list, slot, n)
       end
       idle(10)
       unboost(slot)
+      H.progress(string.format("%s: %s held, %d", list, dir, gap))
     end
   end
   toEnd("up", n); toEnd("down", 4); press("r")

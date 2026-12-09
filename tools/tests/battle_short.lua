@@ -180,6 +180,7 @@ local function walk()
         local to = choose(s, c)
         H.log(string.format("[short] character %d's command $%02X: state $%02X", s, c, to))
         commands(s, "back from a list")
+        H.progress(string.format("character %d, command %02X", s, c))
       end
     end
   end

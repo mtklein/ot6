@@ -105,6 +105,7 @@ local function look(p, after)
     if st() == ST_LIST then break end
   end
   H.assertEq(st(), ST_LIST, "B: the Skills list, from " .. PAGES[p])
+  H.progress(tag)
 end
 
 -- each page after each, itself too: ten pages' cyclic order of pairs (de Bruijn)

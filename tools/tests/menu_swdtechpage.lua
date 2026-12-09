@@ -183,6 +183,7 @@ local function look(tag, shot)
   local idx = help(tag)
   if shown[idx] then rule("drawn", px, shown[idx], string.format("%s: the pixels of line %d", tag, idx)) end
   shown[idx] = shown[idx] or px
+  H.progress(tag)
   if shot then H.screenshot(shot) idle(2) end
 end
 local function to(want, btn, what)

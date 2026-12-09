@@ -209,6 +209,7 @@ local function walk()
             rule("buzz", buzz(tag), own, tag .. ": the sound A makes")
             H.assertEq(entry(), e, "control: the cursor is where it was")
           end
+          H.progress(string.format("%s at %d", tag, b))
         end
       end
       if not r[3] then boostTo(0) end
@@ -257,6 +258,7 @@ local function walk()
         or l:match("^[%d ]+%d ?GP$") ~= nil), "true", k[1] .. ": a frame's line \"" .. l .. "\" is one whole line")
     end
     close()
+    H.progress(k[1] .. " read")
     me = home
   end
   -- Break Blade under Mute: grey for that, and its price stands
