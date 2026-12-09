@@ -5,9 +5,13 @@ tools/tests/lib/ot6_field.lua M.gearDressPlan).
 Two steps, so that no draw is in the table:
 
   the ground    leg_ground.txt, beside this file: for each generator, where its legs can be attacked -- the field maps it
-                walks that have random battles, the world map's battle cells it walks (a WorldBattleGroup index: the
-                sector, 32 x 32 tiles, and the terrain), and the event battles it fights (an EventBattleGroup index).  That
-                is the route's geography: it changes when a route does.
+                walks, the world map's battle cells it walks (a WorldBattleGroup index: the sector, 32 x 32 tiles, and the
+                terrain), and the event battles it fought where no map's script starts them (an EventBattleGroup index).
+                That is the route's geography: it changes when a route does.  A field map deals its random battles and
+                every event battle its own scripts can start (map_battles.py: its objects' events, its floor triggers and
+                its entry event, through every label they reach): a boss that stands on a map is the map's, met or not
+                (v0.59: the Ice Dragon of the Narshe cliffs, map 34, was fought in gen_wor_tritoch's leg when it had
+                wandered off the walk up of gen_wor_narshe's, and no play had met it there before).
   the species   M.LEG_SPECIES, written into ot6_field.lua between the "-- BEGIN leg_species" and "-- END leg_species"
                 markers: every formation the built ROM's pools hold for that ground (each group's four words, variants
                 included; both formations of an event battle; the battles a boss's script changes to), and their
@@ -40,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
+import map_battles  # noqa: E402
 import route_data  # noqa: E402
 import stages  # noqa: E402
 
@@ -64,6 +69,7 @@ class Pools:
             for f in self.d.event_battle(g):
                 self.events.setdefault(f, set()).add(g)
         self.to = self.changes()
+        self.map_events = map_battles.battles_by_map()
 
     def group(self, g):
         out = set()
@@ -75,6 +81,14 @@ class Pools:
     def field(self, m):
         """a field map's pool, or nothing where it has no random battles (MapProp +5 bit 7)"""
         return self.group(self.d.field_group(m)) if self.d.b(self.d.at("MapProp", m * 33 + 5)) & 0x80 else set()
+
+    def scripted(self, m):
+        """the formations of every event battle a field map's scripts can start, with what their scripts change them to"""
+        out = set()
+        for e in self.map_events.get(m, ()):
+            for f in self.d.event_battle(e):
+                out |= self.change(f)
+        return out
 
     def cell(self, i):
         g = self.d.b(self.d.at("WorldBattleGroup", i))
@@ -131,7 +145,7 @@ class Pools:
         out, veldt = set(), False
         for kind, i in ground:
             if kind == "map":
-                out |= self.field(i)
+                out |= self.field(i) | self.scripted(i)
             elif kind == "world":
                 g, fs = self.cell(i)
                 out |= fs
@@ -172,7 +186,7 @@ def survey(p, path):
             mp = int(m.group(1))
             if mp in (0, 1):
                 world[mp] |= {tuple(int(v) for v in xy.split(":")) for xy in m.group(2).split(",") if ":" in xy}
-            elif mp < 415 and mp != TENT_MAP and p.field(mp):
+            elif mp < 415 and mp != TENT_MAP and (p.field(mp) or p.map_events.get(mp)):
                 ground.add(("map", mp))
             continue
         m = KEYS.match(line)

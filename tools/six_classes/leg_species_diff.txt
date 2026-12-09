@@ -1,0 +1,124 @@
+gen_arvis                  +Guard, Lobo 
+gen_banon                  +Pterodon, Nautiloid, Exocite 
+gen_banquet_done           +Mega Armor, Guardian 
+gen_celes                  +Pterodon, Nautiloid, Exocite, HeavyArmor, B.Day Suit, Officer 
+gen_edgar                  +HeavyArmor, Merchant, B.Day Suit, Officer 
+gen_fc_alcove              +AtmaWeapon,  
+gen_fc_escape              +Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_fc_landing             +AtmaWeapon,  
+gen_gate_cave_save         +Ninja, Sky Armor, Commando, Spit Fire, Mega Armor, ProtoArmor 
+gen_ifrit_magicite         +Number 024 
+gen_kefka_won              +Fidor, Rider, M-TekArmor, Trooper, Bounty Man, HeavyArmor, Soldier 
+gen_kolts                  +HeavyArmor, Merchant, B.Day Suit, Officer 
+gen_massacre               +Guardian, AtmaWeapon 
+gen_minecart_entry         +Crane, Crane 
+gen_mines_chase            +Commando, Whelk, Head 
+gen_moogle                 +Commando, Whelk, Head 
+gen_mrf_263                +Shiva, Ifrit 
+gen_mrf_chute              +Shiva, Ifrit 
+gen_mrf_entry              +Guardian 
+gen_mrf_kefka              +Shiva, Ifrit 
+gen_n024_entry             +Shiva, Ifrit 
+gen_n128                   +Crane, Crane 
+gen_narshe_battle          +Soldier 
+gen_narshe_escape          +Guard, Lobo, Soldier 
+gen_opera1_entry           +Dahling, Nightshade, Dadaluma, Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_opera2_open            +Dahling, Nightshade, Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_opera5_dance           +Ultros, Dirt Drgn 
+gen_opera6_rafter          +Sky Armor, Spit Fire, Dirt Drgn 
+gen_opera7_blackjack       +Pipsqueak, Sky Armor, Sewer Rat, Commando, Garm, Vermin, Spit Fire, Guardian, ProtoArmor 
+gen_returner               +Vargas, Ipooh 
+gen_sabin_camp             +Templar, M-TekArmor 
+gen_sabin_doma             +Soldier, M-TekArmor 
+gen_sabin_escape           +Pterodon, Nautiloid, Exocite 
+gen_sabin_gau              +Pterodon, Nautiloid, Exocite 
+gen_sabin_kefka            +Doberman, M-TekArmor, Grunt, Cadet 
+gen_sabin_magitek          +Pterodon, Nautiloid, Exocite, Grunt, Cadet 
+gen_sabin_train            +Siegfried 
+gen_sabin_world            +Soldier, Templar, Pterodon, Nautiloid, Exocite, M-TekArmor 
+gen_scenario               +HeavyArmor, B.Day Suit, Officer 
+gen_scenario_locke         +Pterodon, Nautiloid, Exocite, HeavyArmor, Officer 
+gen_sfigaro                +HeavyArmor, Officer 
+gen_terra_caves            +Pterodon, Nautiloid, Exocite, Dark Side, Spectre, Rinn, Whelk, Head, Soldier 
+gen_terra_clifftop         +Guard, Lobo, Fidor, Pterodon, Nautiloid, Exocite, Rider, Dark Side, Trooper, Bounty Man, HeavyArmor, Spectre, Rinn, Whelk, Tritoch, Head, Kefka, Soldier 
+gen_terra_done             +Guard, Lobo, Pterodon, Nautiloid, Exocite, Tritoch 
+gen_terra_narshe           +Whelk, Head 
+gen_thamasa_fire           +Ultros 
+gen_tomb_zombie            +Dullahan 
+gen_tunnelarmr             +Soldier, Templar, Doberman, Pterodon, Nautiloid, Exocite, M-TekArmor, HeavyArmor, B.Day Suit, Officer 
+gen_vector_crash           +Ninja, Sky Armor, Spit Fire, Mega Armor, Guardian, ProtoArmor 
+gen_vector_entry           +Pipsqueak, Commando, Garm, Guardian, ProtoArmor 
+gen_vector_sneak           +Guardian 
+gen_voyage                 +Commando, Mega Armor, ProtoArmor,  
+gen_water_rondo            +Fidor, Rider, Sky Armor, Trooper, Bounty Man, HeavyArmor, Spit Fire, Whelk, Tritoch, Head, Kefka, Piranha, Rizopas 
+gen_wob_airship_hunt       +Fidor, Rider, Sky Armor, Trooper, Bounty Man, HeavyArmor, Spit Fire, Whelk, Tritoch, Head, Kefka, Piranha, Rizopas 
+gen_wob_auction            +Ninja, Sky Armor, Commando, Spit Fire, Mega Armor, ProtoArmor,  
+gen_wob_base_guards        +Pipsqueak, Garm, Guardian,  
+gen_wob_base_treasure      +Commando, Mega Armor, ProtoArmor,  
+gen_wob_camp_telstar       +Doberman, M-TekArmor 
+gen_wob_esper_mtn_hunt     +Guardian 
+gen_wob_fc_gigantos        +Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_wob_forest_hunt        +Siegfried 
+gen_wob_kohlingen          +M-TekArmor, Dadaluma 
+gen_wob_south_hunt         + 
+gen_wob_train_hunt         +Ghost, GhostTrain, Siegfried 
+gen_wob_train_specter      +Ghost, GhostTrain, Siegfried 
+gen_wor_ancient            +M-TekArmor 
+gen_wor_ancient_boxes      +Sky Armor, Spit Fire 
+gen_wor_belly              +Sky Armor, Spit Fire 
+gen_wor_colosseum          +Sky Armor, Spit Fire 
+gen_wor_cyan               +Sky Armor, Iron Fist, Spit Fire, Dadaluma, Storm Drgn 
+gen_wor_desert             +Sky Armor, Spit Fire, Inferno, Poltrgeist, Rough, Striker 
+gen_wor_dino               +Sky Armor, Spit Fire 
+gen_wor_doma               +M-TekArmor 
+gen_wor_dream              +Sky Armor, Spit Fire, Wrexsoul, SoulSaver 
+gen_wor_dream_cave_hunt    +Wrexsoul, SoulSaver 
+gen_wor_dream_hunt         +Curley, Larry, Moe 
+gen_wor_ebot_hunt          +Hidon, Hidonite, Hidonite, Hidonite, Hidonite 
+gen_wor_edgar              +M-TekArmor 
+gen_wor_falcon             +Sky Armor, Spit Fire, Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_wor_figaro_desert      +M-TekArmor 
+gen_wor_gau                +Sky Armor, Spit Fire 
+gen_wor_gogo               +Sky Armor, Spit Fire 
+gen_wor_icedragon          +Sky Armor, Spit Fire 
+gen_wor_kefka              +M-TekArmor, Inferno, Rough, Striker, Piranha, Rizopas 
+gen_wor_kohlingen          +M-TekArmor, Dullahan 
+gen_wor_kt_atma            +Inferno, Poltrgeist, Rough, Striker 
+gen_wor_kt_doom            +Guardian 
+gen_wor_kt_factory         +Poltrgeist 
+gen_wor_kt_gauntlet        +Inferno, Doom, Goddess, Poltrgeist, Rough, Striker, Atma 
+gen_wor_kt_goddess         +Guardian, Doom, Skull Drgn 
+gen_wor_kt_guardian        +Inferno, Goddess, Poltrgeist, Rough, Striker, Atma 
+gen_wor_kt_inferno         +Poltrgeist 
+gen_wor_kt_plates          +M-TekArmor, Inferno, Doom, Goddess, Rough, Striker, Skull Drgn, Piranha, Rizopas 
+gen_wor_kt_poltergeist     +Guardian, Doom, Skull Drgn 
+gen_wor_leo                +Sky Armor, Spit Fire 
+gen_wor_locke              +Sky Armor, Spit Fire 
+gen_wor_mtzozo_hunt        +Sky Armor, Spit Fire, Storm Drgn 
+gen_wor_narshe             +Sky Armor, Spit Fire 
+gen_wor_nikeah             +Merchant, B.Day Suit 
+gen_wor_nikeah_plain       +M-TekArmor 
+gen_wor_opera              +Sky Armor, Spit Fire, Wrexsoul, SoulSaver 
+gen_wor_owzer              +Sky Armor, Spit Fire 
+gen_wor_phoenix            +Sky Armor, Spit Fire 
+gen_wor_ragnarok           +Sky Armor, SrBehemoth, Spit Fire, SrBehemoth 
+gen_wor_relm               +Sky Armor, Still Life, Spit Fire 
+gen_wor_south_figaro       +Merchant, B.Day Suit 
+gen_wor_storm              +Iron Fist, Dadaluma 
+gen_wor_terra              +Sky Armor, Iron Fist, Spit Fire, Dadaluma, Storm Drgn 
+gen_wor_thamasa_plain      +Sky Armor, Spit Fire 
+gen_wor_tomb               +Dullahan 
+gen_wor_tomb_b1_hunt       +Dullahan 
+gen_wor_tomb_hunt          +Sky Armor, Spit Fire, Air Force, Chupon, Laser Gun, Speck, MissileBay, Ultros 
+gen_wor_tower              +Red Dragon 
+gen_wor_tritoch            +Sky Armor, Spit Fire, Ice Dragon 
+gen_wor_umaro_box          +Sky Armor, Spit Fire 
+gen_wor_veldt              +Sky Armor, Spit Fire 
+gen_wor_zozo_hunt          +Iron Fist, Dadaluma 
+gen_wor_zozo_north         +Iron Fist, Dadaluma 
+gen_worldmap               +M-TekArmor 
+gen_zozo1_submerge         +M-TekArmor 
+gen_zozo2_arrival          +M-TekArmor, Dadaluma 
+gen_zozo4_dadaluma         + 
+gen_zozo5_ramuh            +Dahling, Nightshade, Dadaluma,  
+added 425 removed 0 legs 156
