@@ -149,7 +149,7 @@ MENU_TEXT_INC = 1
 ; A NOT-YET-LEARNED row says so rather than going blank.  Vanilla drew ten pad
 ; cells for an unlearned blitz, which reads as a rendering fault.  Ten cells
 ; wide -- exactly AttackName::ITEM_SIZE -- so it overwrites a name completely,
-; the property OT6_RAGE_EMPTY is sized for.  "- LOCKED -" and not "- EMPTY -":
+; the property OT6_RAGE_EMPTY is sized for.  "- LOCKED -" and not "Empty":
 ; nothing is empty here, the ladder is fixed and this tier is simply not
 ; reached yet, and the two words must not be used for two different facts.
 .define OT6_BLITZ_LOCKED                {"- LOCKED -"}

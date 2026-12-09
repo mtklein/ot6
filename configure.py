@@ -971,7 +971,7 @@ MUTANTS = {
     "swdhelp": ("@ownline+1=00", None, None),
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
-    "loreprice": ("@unset=eaea", None, None),
+    "loreprice": ("@unset=a901", None, None),
     "lorehelp": ("@lorehelp=a90a", None, None),
     "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
     # #589, the lists' words (battle_listwords): a gil row keeps its MP price,

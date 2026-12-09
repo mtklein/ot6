@@ -2000,7 +2000,7 @@ DrawBlitzMenu:
 ;
 ; What an unlearned Blitz says.  Vanilla blanked the row ($ff pads).  An
 ; unlearned tier spells "- LOCKED -" in the page's chrome colour, ten cells
-; wide, with its class and price fields blanked.  It is not "- EMPTY -": a
+; wide, with its class and price fields blanked.  It is not "Empty": a
 ; Rage slot with nothing in it contributes nothing to the battle list, whereas
 ; this tier exists and is simply not reached yet, and one word must not carry
 ; both facts.
