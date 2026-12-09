@@ -1215,6 +1215,9 @@ MUTANTS = {
     # (and only shown from row 18 on, the hands' names: they stand on the field)
     "rasternames": ("@maprow1+1=8f", None, None),
     "rasterwide": ("@copywide=b988ef", None, None),
+    # the lines' rows read copies of hdma #4's lines that keep the effect's bg3
+    # colour math (each `and #$fffb` of Ot6RasterMath an `and #$ffff`)
+    "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fbff=29ffff", None, None),
     # a row given back to its line on every picture that leaves it clear (and the
     # battlefield kept divided for it); and some sixty scanlines of main loop
     # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
@@ -1582,6 +1585,7 @@ for tag, t, mutant, want in (
         ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("handwindow_rasterhand", "battle_handwindow", "rasterhand", "RULE window:"),
         ("handwindow_rasternames", "battle_handwindow", "rasternames", "RULE field: none of the window's text"),
         ("pipcopy_pipthird", "battle_pipcopy", "pipthird", "RULE sent:"),

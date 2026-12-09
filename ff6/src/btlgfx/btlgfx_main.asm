@@ -43643,8 +43643,10 @@ _c2d368:
         .faraddr _c2d12e
 
 ; 4: hdma #4 ($c2d138 -> +++$212f)
+; ot6: a table of the same lines in ram, whose line rows can read copies with
+; bg3 out of the colour math (Ot6RasterMath, ot6_raster.asm)
 @d37c:  .byte $44,<hTSW
-        .faraddr _c2d138
+        .faraddr $7e0000+OT6_RT4
 
 ; 5: ($c2d149 -> +$2131)
 @d381:  .byte $41,<hCGADSUB

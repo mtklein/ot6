@@ -15,8 +15,8 @@
 -- battle_fontrestore's), twice:
 --   as it is;
 --   and its twin, the same to the cycle but for the lines: each frame, once the
---   nmi has chosen the rows (Ot6RasterDone), every row's span of the hdma tables
---   is pointed back at the effect, and bg3's window is the effect's.
+--   nmi has chosen the rows (Ot6RasterDone), every row's span of the hdma tables,
+--   hdma #4's too, is pointed back at the effect, and bg3's window is the effect's.
 -- Both are read in the pixels, frame N against frame N:
 --   RULE same: outside the lines' own cells no pixel differs, on any frame;
 --   RULE shown: the lines are there (the two differ in a line's cells) on so much
@@ -26,6 +26,11 @@
 --     longer than v0.57's, which hid the lines and did nothing else (LENGTH:
 --     measured on v0.57's code from this same stage; a few frames to spare, for
 --     it varies by that with the frame the command comes on);
+--   RULE tint: a line drawn while the attack plays is drawn as at rest: its glyph
+--     pixels, decoded from VRAM on the last frame drawn before InitAnimType, are
+--     those of that frame on every frame of the animation that shows it with the
+--     same cells, bg3 on the main screen and the screen at full brightness (an effect that adds bg3 to the screen behind it, the beams and
+--     Engulf, added the lines too: the font's shadow went; Ot6RasterMath);
 --   RULE width: a line is copied to the second map at the width it stands with on
 --     the field, whatever the builder is about to ask for (DECLARED: the width
 --     asked for, OT6_LINEW, raised by three cells for the length of each copy, and
@@ -35,17 +40,18 @@
 -- out of the effect on some frame of each case; the twin has no line then.
 -- Mutants (configure.py): rasteroff red at RULE shown, rastercut and rasterblack
 -- at RULE same, rasterblink at RULE steady, rasterslow at RULE length, rasterwide
--- at RULE width.
+-- at RULE width, rastertint at RULE tint.
 local H = dofile("tools/tests/lib/ot6.lua")
 local VR = emu.memType.snesVideoRam
 local LINEW, WIDE, RT2, RT3, RT6, W34 = 0xEF88, 0xEFBE, 0xF066, 0xF091, 0xF0BC, 0xEF43
+local RT4 = 0xF7A0                                         -- hdma #4's table (OT6_RT4)
 local FORM = 0x01D                                         -- three of the cave's
 local STAGES = {
   { name = "the opening", state = "build/states/battle_entry.mss.lua", npc = true, cmd = 0x1D, plan = { who = 0x00, cmd = 0x1D, mtek = 0, boost = 0 },
     cases = {
-      { 0x83, "Fire Beam", shown = 85, all = 80 },
-      { 0x84, "Bolt Beam", shown = 80, all = 75 },
-      { 0x85, "Ice Beam", shown = 85, all = 80 },
+      { 0x83, "Fire Beam", shown = 85, all = 80, tint = 100 },
+      { 0x84, "Bolt Beam", shown = 80, all = 75, tint = 100 },
+      { 0x85, "Ice Beam", shown = 85, all = 80, tint = 100 },
     } },
   { name = "the cave", state = "build/states/kolts_cave.mss.lua", cmd = 0x02, plan = { who = 0x00, cmd = 0x02, spell = 0x00, boost = 0 }, width = true,
     cases = {
@@ -59,10 +65,11 @@ local STAGES = {
       { 0x89, "X-fer", length = 331 },
     } },
   { name = "an enemy's turn", state = "build/states/kolts_cave.mss.lua", enemy = true, cmd = 0x02, plan = nil,
-    cases = { { 0xD5, "Engulf", steady = true } } },
+    cases = { { 0xD5, "Engulf", steady = true, tint = 100 } } },
 }
 
 local st, want, blob, trial, hold, form
+local tgt                                                   -- the stage's target, for RULE tint's count
 emu.addMemoryCallback(function()
   if form then H.writeWord(0x11E0, form); form = nil end
 end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
@@ -89,12 +96,14 @@ end)
 at(H.sym("InitAnimType"), function() if trial and trial.live then trial.f0 = trial.f0 or #trial.fr end end)
 at(H.sym("_c1b085"), function() if trial and trial.live then trial.f1 = #trial.fr end end)
 
--- the twin: no row is its line's
+-- the twin: no row is its line's (and its colour math the effect's)
 at(H.sym("Ot6RasterDone"), function()
   if not trial or not trial.live or trial.pass ~= 2 then return end
   for r = 0, H.readByte(H.HUD_RT_ROWS) - 1 do
     local x = (H.readByte(H.HUD_RT_ROW + r) & 15) * 3
     H.writeWord(RT2 + 1 + x, 0x4AF5); H.writeWord(RT3 + 1 + x, 0xEF82); H.writeWord(RT6 + 1 + x, 0x897B)
+    local n = H.readByte(H.HUD_RT_ROW + r) >> 4             -- and hdma #4's: the effect's own lines
+    H.writeWord(RT4 + 4 + 3 * n, 0x8993 + 4 * ((H.HUD_FIELD_TOP + n) * 8 - 1))
   end
   H.writeByte(0x2124, H.readByte(W34))
 end)
@@ -158,8 +167,92 @@ local function differ(a, before, r)
   end
   return out, seen
 end
+-- RULE tint: a line drawn while the effect plays is drawn as it was at rest.
+-- Its glyph pixels (decoded from VRAM and CGRAM on the rest frame, the last
+-- drawn before InitAnimType) on the rest frame and on each drawn frame of the
+-- animation that shows the line, from the field's map or the lines' own, with
+-- the same cells as at rest; a frame whose cells changed is not judged.
+local CG = emu.memType.snesCgRam
+local function rgb(bgr)
+  local r5, g5, b5 = bgr & 31, (bgr >> 5) & 31, (bgr >> 10) & 31
+  return (((r5 << 3) | (r5 >> 2)) << 16) | (((g5 << 3) | (g5 >> 2)) << 8) | ((b5 << 3) | (b5 >> 2))
+end
+local function cells(at, last) local t = {} for i = -2, last do t[#t + 1] = emu.readWord((at + i) * 2, VR) end return table.concat(t, ",") end
+local function glyphs(k, dx, dy)
+  local at, last, t = H.hudAt(k), math.max(H.hudLast(k), H.readWord(LINEW + 2 * k) // 2 - 2), {}
+  local row, col = ((at - 0x5400) >> 5) & 31, at & 31
+  for i = -2, last do
+    local w = emu.readWord((at + i) * 2, VR)
+    local ch, pal = w & 0x3FF, (w >> 10) & 7
+    for r = 0, 7 do
+      local p0, p1 = emu.read(0xA000 + ch * 16 + 2 * r, VR), emu.read(0xA000 + ch * 16 + 2 * r + 1, VR)
+      for c = 0, 7 do
+        local v = ((p0 >> (7 - c)) & 1) | (((p1 >> (7 - c)) & 1) << 1)
+        if v ~= 0 then t[#t + 1] = { (col + i) * 8 + c + dx, row * 8 + r + dy, rgb(emu.readWord((pal * 4 + v) * 2, CG) & 0x7FFF) } end
+      end
+    end
+  end
+  return t, last
+end
+local function px(buf, x, y) return (buf[y * 256 + x + 1] or 0) & 0xFFFFFF end
+-- on each drawn frame before the animation: the lines as they stand (the last
+-- of these is the rest frame's); placed on its pixels once the animation starts
+local function tintTake(buf)
+  local t = { buf = buf, ln = {} }
+  for k = 0, 5 do
+    if H.hudAt(k) ~= 0 and (H.readByte(0x201E) >> k) & 1 == 1 and not H.hudVeiled() and H.readByte(H.HUD_RT_ON) == 0 then
+      local g, last = glyphs(k, 0, 0)
+      t.ln[k] = { g = g, last = last, at = H.hudAt(k), cells = cells(H.hudAt(k), last) }
+    end
+  end
+  return t
+end
+local function tintRest(r)
+  local t = {}
+  for k, l in pairs(r.ln) do
+    for dy = 0, 15 do
+      local ok = #l.g > 0
+      for _, p in ipairs(l.g) do if px(r.buf, p[1], p[2] + dy) ~= p[3] then ok = false; break end end
+      if ok then
+        local g = {}
+        for _, p in ipairs(l.g) do g[#g + 1] = { p[1], p[2] + dy, p[3] } end
+        t[k] = { g = g, last = l.last, at = l.at, cells = l.cells, buf = r.buf }
+        break
+      end
+    end
+    if not t[k] then H.log(string.format("[effectlines] %s: line %d not found on the rest frame", trial.name, k)) end
+  end
+  return t
+end
+local function tintCheck(buf)
+  -- (only while bg3 is on the battlefield's main screen, $212c as hdma #7 has it,
+  -- and the screen at full brightness: a dance's new ground takes bg3 off it)
+  if H.readByte(0x898D) & 4 == 0 or (emu.getState()["ppu.screenBrightness"] or 15) < 15 then return end
+  for k, l in pairs(trial.tint) do
+    local at = H.hudAt(k) == l.at and (H.hudEffectRow(k) or (H.readByte(H.HUD_RT_ON) == 0 and not H.hudVeiled() and l.at)) or nil
+    if at and cells(at, l.last) == l.cells then
+      local d, first = 0, nil
+      for _, p in ipairs(l.g) do
+        local a, b = px(l.buf, p[1], p[2]), px(buf, p[1], p[2])
+        if a ~= b then d = d + 1; first = first or string.format("%06X>%06X at %d,%d", a, b, p[1], p[2]) end
+      end
+      trial.tj = (trial.tj or 0) + 1
+      if k == trial.target then trial.tjt = (trial.tjt or 0) + 1 end
+      if d > 0 then
+        trial.tbad = (trial.tbad or 0) + 1
+        trial.tfirst = trial.tfirst or string.format("frame %d, line %d: %d of its %d pixels (%s)", #trial.fr, k, d, #l.g, first)
+      end
+    end
+  end
+end
+
 emu.addEventCallback(function()
   if not trial or not trial.live then return end
+  if trial.pass == 1 and H.frameDrawn() then
+    if not trial.f0 then trial.rest = tintTake(emu.getScreenBuffer())
+    elseif trial.rest and not trial.tint then trial.tint = tintRest(trial.rest); trial.rest = nil end
+    if trial.tint and trial.f0 and not trial.f1 then tintCheck(emu.getScreenBuffer()) end
+  end
   local n = #trial.fr + 1
   local f = { on = H.readByte(H.HUD_RT_ON) ~= 0, veil = H.hudVeiled(), ln = places(), live = {} }
   for k = 0, 5 do f.live[k] = H.readWord(0x3BFC + 2 * k) > 0 end        -- (a killed enemy's line is empty)
@@ -184,7 +277,7 @@ local function play(c, pass, twin)
   return H.seqStep({
     H.call(function()
       H.setPad({})
-      trial = { pass = pass, twin = twin and twin(), fr = {}, name = c[2] }
+      trial = { pass = pass, twin = twin and twin(), fr = {}, name = c[2], target = tgt }
       local me, ref, done = trial, nil, false
       local req = H.requestLoadState(blob)
       ref = emu.addMemoryCallback(function()
@@ -211,6 +304,7 @@ for _, s in ipairs(STAGES) do
   add(H.lazy(function()
     hold, want = true, true
     for m = 5, 0, -1 do if H.readWord(0x3BFC + 2 * m) > 0 and (H.readByte(0x3AA8 + 2 * m) & 1) == 1 then target = m end end
+    tgt = target
     local p = {}
     for k, v in pairs(s.plan or STAGES[2].plan) do p[k] = v end
     p.slot = target
@@ -282,6 +376,10 @@ for _, s in ipairs(STAGES) do
       H.assertEq(len >= 40, true, c[2] .. ": control: the attack played, 40 frames or more")
       H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
       H.assertEq(off, 0, "RULE same: " .. c[2] .. ": outside the lines it is the picture it has without them")
+      H.log(string.format("[effectlines] %02X %s: RULE tint judged %d frames of a line (%d of the target's), %d differ from the rest frame%s",
+        c[1], c[2], A.tj or 0, A.tjt or 0, A.tbad or 0, A.tfirst and " (first " .. A.tfirst .. ")" or ""))
+      H.assertEq(A.tbad or 0, 0, "RULE tint: " .. c[2] .. ": a line drawn while it plays is drawn as at rest")
+      if c.tint then H.assertEq((A.tj or 0) >= c.tint, true, string.format("%s: control: RULE tint judged %d frames of a line or more (%d)", c[2], c.tint, A.tj or 0)) end
       if c.shown then
         H.assertEq(pt >= c.shown, true, string.format("RULE shown: %s: the target's line is up on %d%% of it or more (%.0f%%)", c[2], c.shown, pt))
         H.assertEq(pa >= c.all, true, string.format("RULE shown: %s: every line is, on %d%% (%.0f%%)", c[2], c.all, pa))

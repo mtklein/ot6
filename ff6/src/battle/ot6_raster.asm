@@ -551,6 +551,12 @@ Ot6Mode7Out:
 Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         lda     OT6_RT_ON
         bne     :+
+        lda     OT6_RT4BACK     ; the lines' rows still read their copies?
+        bne     @back
+        rtl
+@back:  longa
+        jsr     Ot6RasterMath   ; (the division is off: back to the effect's)
+        shorta0
         rtl
 :
         longa
@@ -589,9 +595,152 @@ Ot6ScreenOn:                    ; (the suites' mark: the screen is on from here)
         lda     OT6_RT_NEW
         sta     OT6_RT_PIC
 :       jsr     Ot6RasterRows
+        jsr     Ot6RasterMath
         shorta0
 Ot6RasterDone:                  ; (the suites' mark: the rows are chosen)
         rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+; The lines' colour math (#590 follow-up, wt/v059-shadow).
+;
+; hdma #4 writes $212f-$2132 (the sub screen's window, CGWSEL, CGADSUB, the
+; fixed colour) on every scanline, from w7e8993, four bytes a line.  An effect
+; that adds bg3 to the screen behind it (the beams, Engulf: CGADSUB bit 2) added
+; the lines too while they stood on its scanlines: black plus what is behind is
+; what is behind, so the font's shadow went, and the "?" cells' blue and grey
+; went lighter (build/attempts/wt/v059-shadow/: every shown frame of the three
+; Magitek beams and Engulf, on Mesen, bsnes and snes9x).
+;
+; So hdma #4 reads a table of ours (OT6_RT4) for the whole battle, laid out once
+; (Ot6Rt4Init, from Ot6InitBP, before InitHDMA points the channel at it): a span
+; for the lines above the battlefield's first row, one of eight lines for each
+; field row a line may use, and one for the rest of the screen, each pointing at
+; the effect's own lines in w7e8993 -- at rest the very bytes vanilla's two spans
+; read.  While the division is on, a shown line row's span points instead at a
+; copy of its eight lines (OT6_RT4BLK) with CGADSUB's bg3 bit clear: on those
+; scanlines bg3 is the lines alone (the effect's bg3 is cut out of them), so the
+; lines are drawn as at rest and the rest of the effect as before.
+; Done once the screen is on (nothing new in vblank): the rows begin at scanline
+; 39, the copies are done by about 20.  vanilla's data is never written.
+OT6_RT4_ROWS    = OT6_FIELD_ROWS - OT6_FIELD_TOP        ; fourteen
+.assert OT6_FIELD_ROWS * 8 - 1 = OT6_RT_FIELD, error, "the field's last row ends where the battlefield does"
+
+; the table at rest: three bytes a span, the end byte, and OT6_RT4BACK
+Ot6Rt4Template:
+        .byte   (OT6_FIELD_TOP * 8 - 1) | $80
+        .word   $8993
+        .repeat OT6_RT4_ROWS, i
+        .byte   8 | $80
+        .word   $8993 + 4 * ((OT6_FIELD_TOP + i) * 8 - 1)
+        .endrepeat
+        .byte   (224 - OT6_RT_FIELD) | $80
+        .word   $8993 + 4 * OT6_RT_FIELD
+        .byte   0
+        .byte   0
+Ot6Rt4TemplateEnd:
+.assert Ot6Rt4TemplateEnd - Ot6Rt4Template = OT6_RT4_LEN, error, "hdma #4's table is OT6_RT4_LEN bytes"
+.assert (OT6_FIELD_TOP * 8 - 1) + 8 * OT6_RT4_ROWS + (224 - OT6_RT_FIELD) = 224, error, "hdma #4's table covers the screen"
+
+; the row copies, by the row's number among OT6_RT_ROW's
+Ot6Rt4Blocks:
+        .word   OT6_RT4BLK0, OT6_RT4BLK1, OT6_RT4BLK2
+        .word   OT6_RT4BLK3, OT6_RT4BLK4, OT6_RT4BLK5
+
+; [ battle init: hdma #4's table at rest ]  a16/i16, any db.  Clobbers a/x.
+.proc Ot6Rt4Init
+        .a16
+        .i16
+        ldx     #$0000
+:       lda     f:Ot6Rt4Template,x
+        sta     f:$7e0000+OT6_RT4,x
+        inx
+        inx
+        cpx     #OT6_RT4_LEN
+        bcc     :-
+        rts
+.endproc
+.assert OT6_RT4_LEN .mod 2 = 0, error, "Ot6Rt4Init copies words"
+
+; [ nmi, the screen on: hdma #4's line rows ]  a16/i16, db = $7e.  Clobbers
+; a/x/y and RR_BIT, RR_Y (the rows' scratch, done with).
+.proc Ot6RasterMath
+        .a16
+        .i16
+        ldx     #$0000          ; every row on the effect's own lines
+:       lda     f:Ot6Rt4Template+4,x
+        sta     OT6_RT4+4,x
+        inx
+        inx
+        inx
+        cpx     #3 * OT6_RT4_ROWS
+        bcc     :-
+        lda     OT6_RT_ON
+        and     #$00ff
+        bne     @on
+        sep     #$20
+        .a8
+        stz     OT6_RT4BACK
+        rep     #$20
+        .a16
+        rts
+@on:    sep     #$20
+        .a8
+        lda     #$01
+        sta     OT6_RT4BACK
+        rep     #$20
+        .a16
+        stz     RR_Y            ; the row's number, first to last
+        lda     OT6_RT_ROWS
+        and     #$00ff
+        bne     @row
+        rts
+@row:   ldx     RR_Y
+        lda     f:Ot6RasterBitTbl8,x
+        and     OT6_RT_SHOWN
+        and     #$003f
+        bne     :+
+        jmp     @next           ; the effect's: its own lines
+:       lda     OT6_RT_ROW,x    ; the field row, from the first, * 16
+        and     #$00f0
+        lsr
+        lsr
+        lsr
+        lsr
+        sta     RR_BIT
+        asl
+        adc     RR_BIT
+        tay                     ; y = its span's offset, less 1
+        txa
+        asl
+        tax
+        lda     f:Ot6Rt4Blocks,x
+        sta     OT6_RT4+4,y     ; the span reads the copy
+        tay
+        lda     RR_BIT          ; x = the row's first line in w7e8993
+        asl
+        asl
+        asl
+        asl
+        asl
+        adc     #$8993 + 4 * (OT6_FIELD_TOP * 8 - 1)
+        tax
+@copy:                          ; (the mutant rastertint makes each `and` #$ffff)
+        .repeat 8, i
+        lda     a:4 * i,x       ; $212f, $2130
+        sta     a:4 * i,y
+        lda     a:4 * i + 2,x   ; $2131, $2132
+        and     #$fffb          ; bg3 takes no colour math
+        sta     a:4 * i + 2,y
+        .endrepeat
+@next:  inc     RR_Y
+        lda     OT6_RT_ROWS
+        and     #$00ff
+        cmp     RR_Y
+        beq     @none
+        bcc     @none
+        jmp     @row            ; rows to go
+@none:  rts
 .endproc
 
 ; [ nmi: which rows are their lines' ]  a16/i16, db = $7e.  Clobbers a/x/y.

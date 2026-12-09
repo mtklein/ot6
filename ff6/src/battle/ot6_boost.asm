@@ -227,6 +227,8 @@
         lda     #$33                    ; bg3's window as InitHardware leaves it
         sta     f:$7e0000+OT6_RT_W34
         longa
+        jsr     Ot6Rt4Init              ; hdma #4's table, before InitHDMA
+                                        ;   points the channel at it
         lda     #$0000
         plx                             ; (OT6_ATKCLASS and OT6_FONTDIRTY sit
                                         ;   in the shadow strip: the @clr

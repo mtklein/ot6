@@ -1056,4 +1056,17 @@ OT6_LRQ              := OT6_RHELD+2     ; 8 bytes
 .assert OT6_GILLINE >= OT6_NOFOE + 1, error, "the raster's tables run into the gil lines"
 .assert OT6_LRQ + 8 <= $f120, error, "the gil lines exceed the free range ($f120+ is PushMode7Vars')"
 .assert OT6_STILLHELD = OT6_STILLMARK + 1 && OT6_UNDERPAINT = OT6_STILLHELD + 1, error, "the HUD compares the painter's three masks as two words"
+
+; hdma #4's table and the line rows' copies (ot6_raster.asm, Ot6RasterMath).
+; TEMPORARY PLACES (wt/v059-shadow, the mechanism's first build): the proof of
+; a free range is still running.
+OT6_RT4_LEN          = 3 + 3 * 14 + 3 + 1 + 1      ; spans, end, OT6_RT4BACK
+OT6_RT4              := $f7a0
+OT6_RT4BACK          := OT6_RT4 + OT6_RT4_LEN - 1   ; nonzero: rows may read copies
+OT6_RT4BLK0          := $ea40
+OT6_RT4BLK1          := OT6_RT4BLK0 + 32
+OT6_RT4BLK2          := OT6_RT4BLK0 + 64
+OT6_RT4BLK3          := OT6_RT4BLK0 + 96
+OT6_RT4BLK4          := OT6_RT4BLK0 + 128
+OT6_RT4BLK5          := OT6_RT4BLK0 + 160
 .endif
