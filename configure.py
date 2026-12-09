@@ -962,6 +962,7 @@ MUTANTS = {
     # Short's command window (battle_short): the name rows painted over it; the
     # next character's points in it (Row's box taken for Window's is pipdef)
     "shortmap": ("@shortmap+1=01", None, None),
+    "shortbeam": ("@prtidle=8007", None, None),             # ... no turn under an attack
     "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
     # line of the automatic set always; no icon; the help line not typed anew
@@ -1665,6 +1666,7 @@ for tag, t, mutant, want in (
         ("elemicons_kittype", "battle_elemicons", "kittype", "RULE kit:"),
         ("short_shortmap", "battle_short", "shortmap", "RULE whole:"),
         ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
+        ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
         ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),

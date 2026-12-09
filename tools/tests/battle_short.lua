@@ -1,4 +1,4 @@
--- @suite
+-- @suite savestate=battle_entry
 -- battle_short.lua -- Config's Cmd. Set on Short: the command window whole, and the
 -- choosing character's Boost Points in it (#592).
 --
@@ -11,7 +11,7 @@
 -- Read from the map on every frame the command window is up (state $05), in a walk
 -- through all four characters of the Tomb's party: a boost raised to three and taken
 -- back, X to the next, Magic, Item and a kit's list and back, an ally chosen, Row,
--- Def., and a boosted Fight confirmed.
+-- Def., and a boosted Fight confirmed; then in the first battle with beams playing.
 --   RULE whole:  every cell of the window is what FF6 draws there: the four commands'
 --                letters where Short has them, blanks everywhere else;
 --   RULE points: but one: at the top right the cell of the character who is choosing,
@@ -26,7 +26,8 @@
 -- DECLARED: Config's setting is written in the field; the banks, MP, the party's HP
 -- and the monsters' are held, the monsters stopped.
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
--- whole, shortrow (the points of the next row) at RULE points, pipdef (Row's and
+-- whole, shortrow (the points of the next row) and shortbeam (no turn for
+-- them while an attack has the lines' layer) at RULE points, pipdef (Row's and
 -- Def.'s boxes taken for Window's) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
@@ -85,7 +86,7 @@ local function window(map, a, skip0, skip1)
 end
 -- every frame it is up
 local lag, worst, pulses, last = 0, 0, {}, nil
-local boxes, since = {}, 0
+local boxes, since, under = {}, 0, 0
 local function watch()
   local a, s = H.readByte(ACTOR) & 3, st()
   since = s == last and since + 1 or 0
@@ -115,6 +116,7 @@ local function watch()
       a, got, main, lag))
   end
   seen.points = seen.points + 1
+  if H.readByte(H.HUD_RT_ON) ~= 0 then under = under + 1 end
 end
 
 local function frame(pad) keep(); coroutine.yield(pad or {}); watch() end
@@ -228,6 +230,28 @@ local function walk()
   if H.readByte(MENU) == 0 then list("no window open"); H.screenshot("short_closed"); idle(2) end
 end
 
+-- the first battle: WEDGE's and VICKS's beams while TERRA's window stands open.  An attack that has the shield lines'
+-- layer to itself leaves the flush one job, this window's points
+local function beams()
+  hold = {}
+  H.assertEq(H.readByte(0x2F2E) ~= 0, true, "control: the opening's fight is in Short")
+  under = 0
+  for _ = 1, 6000 do
+    local s = st()
+    if under >= 90 then break end
+    if H.readByte(MENU) == 0 or s == 0x01 then frame()
+    elseif H.readByte(ACTOR) & 3 == 0 then
+      if s ~= CMD then press("b", 8)
+      elseif under % 40 < 20 then frame({ r = H.frame % 24 < 4 }) else frame({ l = H.frame % 24 < 4 }) end
+      if s == CMD and H.readByte(H.HUD_RT_ON) == 0 and H.frame % 240 == 0 then press("x", 20) end
+    elseif s == CMD then choose(H.readByte(ACTOR) & 3, 0x1D)
+    else press("a", 8) end
+  end
+  H.log(string.format("[short] TERRA's window up with a beam playing: %d frames", under))
+  H.screenshot("short_beam") idle(2)
+  H.assertEq(under >= 90, true, "control: the window was up under a beam, 90 frames or more")
+end
+
 local co
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
 H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
@@ -244,6 +268,20 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
       H.setPad(pad or {})
     end),
   }, "Short's windows read"),
+  H.release(),
+  H.loadState("build/states/battle_entry.mss.lua"),
+  H.waitFrames(10),
+  H.call(function() H.writeByte(0x1D4D, H.readByte(0x1D4D) | 0x80); co = nil end),
+  H.enterEncounter(),
+  H.waitUntil(function() return H.battleActive() and H.readByte(0xEEFC) ~= 0 end, 3000, "the Guards", 5),
+  H.driveUntil(function() return co ~= nil and coroutine.status(co) == "dead" end, 20000, {
+    H.call(function()
+      co = co or coroutine.create(beams)
+      local ok, pad = coroutine.resume(co)
+      if not ok then error(pad, 0) end
+      H.setPad(pad or {})
+    end),
+  }, "Short's window under a beam"),
   H.release(),
   H.call(function()
     local n = 0
