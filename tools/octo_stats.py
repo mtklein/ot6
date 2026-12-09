@@ -14,6 +14,22 @@ A battle is a boss fight when it pays an event reward (not "random reward") and 
 or 2000+ max HP at some board.  Per leg and in total: battles, wins, losses, deaths, breaks a battle, party
 actions and ticks a battle, the share of won battles with no break seen; --bosses lists each boss fight:
 the party action that first saw a break, actions in all, ticks, breaks, deaths, result.
+
+How far two plays differ by luck (LUCK below, printed with the totals).  v0.58's line had 127 deaths against
+v0.57's 74: luck and our own saves, not the game.  Measured then: the 88 legs that boot a save, six
+seeds each, one ROM, one driver and one set of saves at a time, 528 runs an arm; a play of the line drawn from them
+10,000 times, a wiped leg tried again as a replay does (build/attempts/wt/v058-rc/octo/broad/: DESIGN.txt,
+RESULT-ABC.txt, RESULT-D.txt, SPREAD.txt).
+  Deaths on those legs, the middle 95% of plays: v0.58 under its own driver 65 to 104, mean 84; v0.57 57 to 98,
+    mean 76.  The legs that boot no save had a quarter more on top in both lines (16 on 58, 27 on 100), so about 80
+    to 130 for a whole play of v0.58 (scaled, not measured).
+  Two plays from the same saves: up to 1.5 times apart in deaths, in 95% of pairs.
+  Wipes, each one a leg retried: 0 to 4.  The arm with v0.58's driver gave 0 to 1, but its line had 3 in these legs:
+    six seeds a leg miss a leg's rare disasters, so the widest arm is the one to read against.
+What it leaves out: in a real play levels, gear and supplies carry over from leg to leg; here every leg starts from
+the same save.  The two releases' saves, on one ROM and driver, were 1.24 times apart.  That is one look only, but
+with it two real plays can be about 1.75 times apart.  It holds for the line and the driver of v0.58; a leg added or a
+driver that plays otherwise moves it.
 """
 import glob
 import os
@@ -114,6 +130,11 @@ def fmt(s):
                 s["nobreak_gauged"], s["gauged_won"], 100.0 * s["nobreak_gauged"] / max(1, s["gauged_won"])))
 
 
+LUCK = ("== luck alone (v0.58's measurement, see this file's head): two plays of one game are up to 1.5 times apart in "
+        "deaths from the same saves,\n   about 1.75 times with gear and levels carried over; 0 to 4 legs wiped and "
+        "retried. Only a number well outside asks for a closer look.")
+
+
 def main():
     a, b = read(sys.argv[1]), read(sys.argv[2])
     both = sorted(k for k in a if k in b and a[k]["passed"] and b[k]["passed"])
@@ -125,6 +146,10 @@ def main():
                      ("boss", lambda x: x["boss"])):
         print("== A (before) %-6s: %s" % (lbl, fmt(summary(a, both, sel))))
         print("== B (after)  %-6s: %s" % (lbl, fmt(summary(b, both, sel))))
+    da, db = (summary(t, both)["deaths"] for t in (a, b))
+    print(LUCK)
+    print("   here: deaths %d and %d%s" % (
+        da, db, ", %.2f times apart" % (max(da, db) / min(da, db)) if min(da, db) else ""))
     if "--legs" in sys.argv:
         for k in both:
             sa, sb = summary(a, [k]), summary(b, [k])
