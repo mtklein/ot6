@@ -10,10 +10,13 @@
 ; and at {key:n} ($16: n/4 seconds or a press, whichever comes first).  B
 ; takes the same release-then-press, by its own edge: Ot6DlgBEdge runs first
 ; thing in UpdateDlgText, every field frame, and keeps B's state of the frame
-; before in $c6 (vanilla's InitDlgText stores an unused $0700 to $c6/$c7 and
-; nothing reads them; the menu's and the battle's own uses of that direct-page
-; pair end before the field's loop runs again).  $c7 bit 7 is B gone down
-; since the last frame, outside a choice; the wait at $d3 = 1 takes it as A.
+; before in $c6.  Vanilla's InitDlgText stores an unused $0700 to $c6/$c7 and
+; no field code reads them.  The menu and the ending write that direct-page
+; pair too, but the field comes back from them through a map load, whose
+; InitDlgText clears $c6 and $d3: a B held then is seen as gone down on the
+; first frame, while no box waits ($d3 = 0), and is a held B from the next.
+; $c7 bit 7 is B gone down since the last frame, outside a choice; the wait at
+; $d3 = 1 takes it as A.
 ; The edge is the main loop's, read from the held buttons as A's is, so a press
 ; is not lost to a frame the field loop runs late (the nmi's new-press byte,
 ; $08, is overwritten each nmi).  B held as a box opens is no press until it is
