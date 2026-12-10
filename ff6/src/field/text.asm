@@ -421,6 +421,7 @@ _821f:  lda     $d3                     ; keypress state
         bra     _8241
 _822d:  lda     $06                     ; return if A button not pressed
         bmi     :+
+Ot6DlgBTake:                            ; (the harness's B watch: M.dialogBWatch)
         lda     $c7                     ; ot6: or B gone down, outside a choice
         bpl     _8241                   ;   (Ot6DlgBEdge)
 :       dec     $d3                     ; decrement keypress state

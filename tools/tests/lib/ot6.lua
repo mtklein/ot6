@@ -27792,6 +27792,7 @@ local function watchReport()
   -- log as anything but a turn that did nothing.
   M.log("[watch] " .. M.fizzleReport())
   M.log("[watch] " .. M.refusalReport())
+  M.log("[watch] " .. M.dialogBReport())
   M.log("[race] " .. M.raceReport())
 end
 
@@ -27975,6 +27976,60 @@ end
 -- the game may hang before its end.
 -- Its price is emu.getState, once a judged return: battle_framerate 11.7 s without the watch, 16.2 s with it, 12.5 s with it and
 -- no register read.
+-- v0.59: a new press of B goes on with a text box as A does (ot6_dlgkey.asm).  The driver pages with A, so B never should:
+-- in every run, a [dialogb] line names each box B went on with (the field's wait taking $c7, Ot6DlgBTake; the battle's
+-- {key} taking $09 with A up, Ot6DlgKey_ext) and each box that opened (field $ba 0 -> 1) or began to wait (battle) with B
+-- down ($07 bit 7, the mapped buttons held), and the run's [watch] lines count both.  Said, not judged: a suite that presses
+-- B on purpose (battle_dialogb, field_dialogb) is counted too.  A ROM without the symbols (an older build) has no watch:
+-- they are read from OT6_SYMS, which compose.py fills from each sym("...") it finds, these two among them:
+-- sym("Ot6DlgBTake"), sym("Ot6DlgKey_ext").
+function M.dialogBWatch()
+  local W = { took = 0, held = 0, said = 0 }
+  M.dialogB = W
+  local syms = type(OT6_SYMS) == "table" and OT6_SYMS or {}
+  local take, key = syms["Ot6DlgBTake"], syms["Ot6DlgKey_ext"]
+  if not take or not key then W.off = true; return end
+  local function say(fmt, ...)
+    W.said = W.said + 1
+    if W.said <= 40 then M.log(string.format("[dialogb] f%d " .. fmt, M.frame, ...)) end
+  end
+  local function bDown() return M.readByte(0x0007) >= 0x80 end
+  emu.addMemoryCallback(function()
+    if M.readByte(0x00c7) >= 0x80 then
+      W.took = W.took + 1
+      say("B went on with a field box (dialog $%04X)", M.readWord(0x00d0) & 0x1fff)
+    end
+  end, emu.callbackType.exec, take, take)
+  local lastPass = -10
+  emu.addMemoryCallback(function()
+    if M.readByte(0x0004) < 0x80 and M.readByte(0x0009) >= 0x80 then
+      W.took = W.took + 1
+      say("B went on with a battle text box")
+    end
+    if M.frame - lastPass > 1 and bDown() then
+      W.held = W.held + 1
+      say("B was down as a battle text box began to wait")
+    end
+    lastPass = M.frame
+  end, emu.callbackType.exec, key, key)
+  local open = false
+  emu.addEventCallback(function()
+    local now = M.readByte(0x00ba) ~= 0 and not M.battleLoadStarted()
+    if now and not open and bDown() then
+      W.held = W.held + 1
+      say("B was down as a field box opened (dialog $%04X)", M.readWord(0x00d0) & 0x1fff)
+    end
+    open = now
+  end, emu.eventType.endFrame)
+end
+
+function M.dialogBReport()
+  local W = M.dialogB
+  if W == nil or W.off then return "dialog B: no watch (the ROM has no Ot6DlgBTake)" end
+  return string.format("dialog B: %d box(es) gone on with B, %d opened with B down%s", W.took, W.held,
+    (W.took + W.held == 0) and " (the driver paged with A alone)" or "; the [dialogb] lines name each")
+end
+
 function M.nmiReturnWatch()
   local lists, always = {}, {}
   for _, a in ipairs({ M.sym("Ot6MagitekIcon_ext"), M.sym("Ot6ToolListIcon_ext"), M.sym("Ot6PreviewList_ext"),
@@ -28398,6 +28453,7 @@ function M.run(opts, steps)
   if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
   -- v0.58: on for every run, suites and legs (OT6_NMIRETURN = false is a lab's, to see the game itself)
   if OT6_NMIRETURN ~= false then M.nmiReturnWatch() end
+  M.dialogBWatch()
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.
