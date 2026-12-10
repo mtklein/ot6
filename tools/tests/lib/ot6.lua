@@ -5155,6 +5155,7 @@ function M.hudAt(k)
 end
 -- M.hudOff(k): the builder has switched line k off: it has no anchor, or (v0.60) a
 -- script runs and it is blank where it stands, its lead cell empty
+M.HUD_LK_GR = 0xEF20
 function M.hudOff(k) return M.hudAt(k) == 0 or M.readByte(M.HUD_LEADS + 2 * k) == 0xFF end
 -- #572: a line with more than four weaknesses is drawn wider than six cells:
 -- OT6_WPREV, the width in bytes of map the flush last drew it at (14-26), or 0
@@ -5856,6 +5857,13 @@ function M.hudScreenCheck(buf, width)
       local k = b[1]
       local sp = M.readWord(0x57c0 + 2 * k)
       local lead = M.readWord(M.HUD_LEADS + 2 * k)
+      -- (v0.60: a line the builder has blanked where it stands, OT6_LK_GR = 2, for a body
+      -- off the screen.  One on its place, drawn as a sprite, w7e60ab, is none: an attack
+      -- may fade a body out on bg1)
+      if M.readByte(M.HUD_LK_GR + 2 * k) == 2 and (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and sp ~= 0xFFFF
+          and M.readByte(0x60ab) >> k & 1 == 1 and not M.hudYoung(k) and not M.hudExcused(k) then
+        bad[#bad + 1] = string.format("monster %d, species $%03X, stands on its place and its line is blanked", k, sp)
+      end
       if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
         sum.gauged = (sum.gauged or 0) + 1
         local sk = spans[k]
