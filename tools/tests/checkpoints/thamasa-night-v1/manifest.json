@@ -20,7 +20,7 @@
     "ancestors": [
       {
         "path": "build/states/crescent_landing.stamp",
-        "sha256": "89cc6bab566092800f29f007f492f776dbb1875a055c050b3b1e092de4d63e8e"
+        "sha256": "eaa23579fd3adcaa35744fdbadddad8559d3bfc77be044824d2000a2acb8af67"
       }
     ]
   }

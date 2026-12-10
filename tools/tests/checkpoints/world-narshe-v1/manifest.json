@@ -20,7 +20,7 @@
     "ancestors": [
       {
         "path": "build/states/moogle_cleared.stamp",
-        "sha256": "71d9421a47392db98ca06f31d5937de364b5446e30f2c2d3b77685a5360e4caa"
+        "sha256": "991b7bcbd0ce08b8a260104dc84f549dc893858efa75ae6397316f90c21ab664"
       }
     ]
   }

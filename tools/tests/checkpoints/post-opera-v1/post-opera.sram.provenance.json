@@ -5,7 +5,7 @@
   "ancestors": [
     {
       "path": "build/states/blackjack.stamp",
-      "sha256": "54e629506bb492ffa981b7faf828822218faab0e1ab55795c00253d4af90e244"
+      "sha256": "22f8182a74fc21ae7dcd32e1a5e1506c6b87a0b7a130921a660e5f924097e235"
     }
   ]
 }

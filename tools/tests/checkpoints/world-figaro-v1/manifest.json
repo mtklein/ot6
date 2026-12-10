@@ -20,7 +20,7 @@
     "ancestors": [
       {
         "path": "build/states/figaro_entry.stamp",
-        "sha256": "32c6b29bd037809ae8fd235756f4eee78c7cbdc84fc8016bf3848a0273d4cd31"
+        "sha256": "91ed52a8ff6c5ec3c78755650f958638ec1ffc404452fcd196e8e932274beba5"
       }
     ]
   }

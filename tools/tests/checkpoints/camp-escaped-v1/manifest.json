@@ -20,7 +20,7 @@
     "ancestors": [
       {
         "path": "build/states/doma_defended.stamp",
-        "sha256": "02de951eb0d32a81506fa4412aa64a346116517fe64b15c021480f5d943cd7f7"
+        "sha256": "0c7273f82da4244fb4c97f82f4a0aaec2544f3bc568bf7beead4904b3cf436de"
       }
     ]
   }

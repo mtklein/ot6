@@ -5,7 +5,7 @@
   "ancestors": [
     {
       "path": "build/states/wor_landing.stamp",
-      "sha256": "577b0c8821f6a2dc564f46e6b412e74fa1070c05032084221190f6e7616d20fb"
+      "sha256": "f92e0ab260f7645ced00ef264013ce46e067ff274e0059f9874b6f269bfd97dc"
     }
   ]
 }

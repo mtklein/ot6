@@ -17,11 +17,11 @@
   "provenance": {
     "format": "ot6-provenance/v2",
     "payload_sha256": "6e2ad3d66bcfb6460a21501c6e3cdcd5d1f5ba920e284a1e6fd29cd805924219",
-    "generator_sig": "16b1f4a35583ffff684c4b512ece6e844c5799f78db36facf04f64202374aa50 gen_wor_owzer build/checkpoints/wor-narshe-v1/manifest.json build/checkpoints/wor-narshe-v1/wor-narshe.sram",
+    "generator_sig": "ec198802530340279824707e8a628fe1817bf12dbd81fb6b1c4c903e98f46921 gen_wor_owzer build/checkpoints/wor-narshe-v1/manifest.json build/checkpoints/wor-narshe-v1/wor-narshe.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-narshe-v1/manifest.json",
-        "sha256": "40cad8ec62a3d5a6efce844092d57f5847ac2c6e32b06b4d23dd59bde14d7af6"
+        "sha256": "d19f4c9117a4b2c7d0b8bb84ca07de2fefb4445e3a0b954c12cb3c84e6563d6e"
       }
     ]
   }

@@ -5,7 +5,7 @@
   "ancestors": [
     {
       "path": "build/states/ifrit_entry.stamp",
-      "sha256": "1144661700ff196f33e9e50d2a8e71906e9bbd2b83547a45897c7bbba23c214b"
+      "sha256": "f7d709b38e02b91f1af045495a66268d94702a16f85bda04cbac1f2aeecee750"
     }
   ]
 }

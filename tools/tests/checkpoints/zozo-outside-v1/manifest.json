@@ -20,7 +20,7 @@
     "ancestors": [
       {
         "path": "build/states/figaro_submerged.stamp",
-        "sha256": "cf3de652a0796f04e8523bbdcfab689073372388a6eab44dbccf43553bafee6f"
+        "sha256": "a4f003767c633af724a60ee5a2c44ae2b7e55f59eb225d260f82e16fee5433d4"
       }
     ]
   }
