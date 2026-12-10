@@ -137,7 +137,7 @@ gen_wor_tzen_door: world=428 world=430 world=431 world=432 world=434 world=435 w
 gen_wor_tzen_plain: world=431 world=435
 gen_wor_umaro_box: map=281 map=282 event=152
 gen_wor_umaro_hunt: map=281 map=282
-gen_wor_veldt: map=353 event=111 event=139 event=153
+gen_wor_veldt: map=353 world=344 world=347 event=111 event=139 event=153
 gen_wor_zozo_hunt: map=221 map=225
 gen_wor_zozo_north: map=221 map=225
 gen_zozo1_submerge: world=40 world=41 world=70 world=72 world=73 world=74

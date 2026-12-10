@@ -665,9 +665,16 @@ local function watch()
         end
       end
     end
+    -- (the monhit case waits for its staged hit to reach the cap: staged at CalcMaxDmg, it is capped later, and once a
+    -- frame later; v0.59's replay ended the case between the two, and the claim found no total,
+    -- build/attempts/wt/v059-rc/repairs/lbp2.log)
+    local function capped(at)
+      for _, p in ipairs(cur.allcaps) do if p.x == at.x and p.y == at.y and p.pre >= 20000 then return true end end
+      return false
+    end
     if cur.endF and H.frame > cur.endF + 90 and not cur.ended and (not cur.shot or cur.shotDone
         or H.frame > cur.endF + 600)               -- (a shot whose numerals never came: the claims say so)
-        and (not cur.monhit or inj.monhitAt or H.frame > cur.endF + 3000) then
+        and (not cur.monhit or (inj.monhitAt and capped(inj.monhitAt)) or H.frame > cur.endF + 3000) then
       cur.ended = H.frame
     end
   end, emu.eventType.endFrame)

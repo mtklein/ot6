@@ -201,9 +201,13 @@ local function installObservers()
   end, emu.callbackType.write, 0x7E3E9D, 0x7E3E9D + 6)
 
   -- Ot6ActionEnd, at its entry: the bank and pending it FINDS.  What it
-  -- leaves is read on the next frame start (SaveForMimic runs before it on
-  -- the action-end path, battle_main.asm:324/344, so the window's close
-  -- cannot be where the after-bank is read).
+  -- leaves is read where it returns to its one caller (battle_main.asm, the
+  -- action's end), however many frames it takes: read on the next frame's
+  -- start, a charge made after an NMI had ended that frame was not yet there
+  -- (v0.59's replay: the bank written to 0 at f8310, read as 3 at f8310's
+  -- start, build/attempts/wt/v059-rc/repairs/ret_*.log).  (SaveForMimic runs
+  -- before it on the action-end path, battle_main.asm:324/344, so the
+  -- window's close cannot be where the after-bank is read.)
   emu.addMemoryCallback(function()
     if not xIsSubj() then return end
     local b, p = bp(SUBJ), pend(SUBJ)
@@ -217,6 +221,22 @@ local function installObservers()
     H.log(string.format("[bank] f%d e%d Ot6ActionEnd bank=%d pending=%d -> %s "
       .. "(hp %d)", H.frame, SUBJ, b, p, p > 0 and "CHARGE" or "gain", hp(SUBJ)))
   end, emu.callbackType.exec, sAE, sAE)
+
+  do
+    local ret
+    for at = 0x020000, 0x02FFFC do
+      if H.readRomByte(at) == 0x22 and H.readRomByte(at + 1) | H.readRomByte(at + 2) << 8 | H.readRomByte(at + 3) << 16
+         == sAE then ret = 0xC00000 | (at + 4) end
+    end
+    H.assertEq(ret ~= nil, true, "control: Ot6ActionEnd's caller is found in bank C2")
+    emu.addMemoryCallback(function()
+      if W.ended and W.bankAfter == nil then
+        W.bankAfter = bp(SUBJ)
+        H.log(string.format("[bank] f%d e%d after the action: bank=%d (found %d, "
+          .. "charged %d)", H.frame, SUBJ, W.bankAfter, W.bankAtEnd, W.chargeP))
+      end
+    end, emu.callbackType.exec, ret, ret)
+  end
 
   emu.addMemoryCallback(function()
     if not W.open or W.closed or not xIsSubjHand() then return end
@@ -258,11 +278,6 @@ local function installObservers()
     end
     if L.scriptActs >= 1 and L.flagAtFirstAct == nil then
       L.flagAtFirstAct = (flag & H.readByte(0x3018 + SUBJ * 2)) ~= 0
-    end
-    if W.ended and W.bankAfter == nil and H.frame ~= W.endF then
-      W.bankAfter = bp(SUBJ)
-      H.log(string.format("[bank] f%d e%d after the action: bank=%d (found %d, "
-        .. "charged %d)", H.frame, SUBJ, W.bankAfter, W.bankAtEnd, W.chargeP))
     end
   end, emu.eventType.startFrame)
   local seedAt = H.seedStoreAddr()

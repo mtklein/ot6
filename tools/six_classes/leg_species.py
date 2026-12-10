@@ -281,7 +281,7 @@ def main():
                 print("leg_species: %s (%s): %s" % (g, s, "no [tiles] line in its log" if os.path.exists(path) else "no log"))
                 continue
             walked, met = survey(p, path)
-            forms, veldt = p.forms(walked)
+            forms, veldt = p.forms(walked | ground.get(g, set()))   # (the ground it is declared to walk, too: a walk on the Veldt of runs under three tiles leaves no cell in the log)
             if veldt:         # (the Veldt's battles: formations 0-511, whatever was met before, GetVeldtBattle)
                 met = {f for f in met if f >= 512}
             dealt = p.species(forms | met) - old.get(g, set())

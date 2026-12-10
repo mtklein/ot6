@@ -1189,6 +1189,9 @@ MUTANTS = {
     # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
     "highzero": ("@highzero=ea", None, None),
     "needhigh": ("Ot6NeedLine..Ot6SetzerConfirm/7be2206b=eae2206b", None, None),
+    # Ot6ActionEnd's charge computed and not stored: the bank stays as it was (battle_retaliate_script's "bank" rule;
+    # v0.59, a charge written after a frame's start was read as this)
+    "nocharge": ("Ot6ActionEnd..Ot6BpBegin/b002a9009d9c3e=b002a900eaeaea", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1587,6 +1590,7 @@ for tag, t, mutant, want in (
         ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
         ("nmireturn_highzero", "battle_nmireturn", "highzero", "RULE nmi-return:"),
         ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
+        ("retaliate_nocharge", "battle_retaliate_script", "nocharge", "the bank fell from"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
