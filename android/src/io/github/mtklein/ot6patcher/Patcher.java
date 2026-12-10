@@ -202,8 +202,49 @@ final class Patcher {
      * the old one is deleted and the new one renamed into place: there is
      * never a partial OT6.sfc, though for a moment there may be none.
      * Synchronized: the update receiver and "write again" never interleave.
+     * Whatever goes wrong, even an Error, ends as a recorded failure.
      */
     static synchronized Result write(Context c) {
+        try {
+            return writeOnce(c);
+        } catch (Throwable t) {
+            Log.e(TAG, "write failed", t);
+            return failed(c, "OT6 v" + version(c) + " could not be written: " + t + ".");
+        }
+    }
+
+    /** Is OT6.sfc known to be this version (what the screen tests)? */
+    static boolean current(Context c) {
+        SharedPreferences p = prefs(c);
+        return Freshness.current(p.getString("lastMessage", null),
+                p.getString("lastVersion", null), p.getBoolean("lastOk", false), version(c));
+    }
+
+    /**
+     * The write MainActivity starts on opening, unless OT6.sfc became
+     * current meanwhile (the update receiver, running in the same process,
+     * may have just written it).  Returns null when there was nothing to do.
+     */
+    static synchronized Result writeIfStale(Context c) {
+        if (current(c)) {
+            Log.i(TAG, "on opening: OT6.sfc is already v" + version(c));
+            return null;
+        }
+        Log.i(TAG, "on opening: OT6.sfc is not known to be v" + version(c) + "; writing it");
+        return write(c);
+    }
+
+    /** The last resort where write itself failed: records t, or at least logs it. */
+    static void recordFailure(Context c, Throwable t) {
+        Log.e(TAG, "update write failed", t);
+        try {
+            failed(c, "OT6 v" + version(c) + " could not be written: " + t + ".");
+        } catch (Throwable again) {
+            Log.e(TAG, "could not record the failure", again);
+        }
+    }
+
+    private static Result writeOnce(Context c) {
         final ContentResolver cr = c.getContentResolver();
         SharedPreferences p = prefs(c);
         String v = "OT6 v" + version(c);
