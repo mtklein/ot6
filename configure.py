@@ -1215,6 +1215,9 @@ MUTANTS = {
     # (and only shown from row 18 on, the hands' names: they stand on the field)
     "rasternames": ("@maprow1+1=8f", None, None),
     "rasterwide": ("@copywide=b988ef", None, None),
+    # v0.59: a drawn line placed again while a damage numeral is up (the
+    # numerals' test in Ot6BgHudTick @quiet masked to nothing)
+    "numhold": ("@numhold+1=00", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1590,6 +1593,7 @@ for tag, t, mutant, want in (
         ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
         ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),

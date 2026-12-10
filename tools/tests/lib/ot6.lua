@@ -5930,6 +5930,59 @@ function M.hudScreenWatch()
   if M.hudScreen.on then return end
   M.hudScreen.on = true
   local shots = OT6_HUDSCREEN_SHOTS == true
+  -- v0.59 (wt/v059-numeral): no drawn line moves while a damage numeral is
+  -- up, unless its body moved (OT6_LK_POS, the place it is placed from), it
+  -- grew or shrank, or its place is no longer clear of another line's cells
+  -- (the builder's rule: on one row, more than the left line's cells apart).
+  -- A numeral's lift reaches the screen a frame after the flush moves a line,
+  -- and a line moved under a resting numeral covered it for that frame
+  -- (gen_kolts, South Figaro's $00B).  Read on every frame, drawn or not: the
+  -- shadow's drawn anchor ($ECF3 + 14k), OT6_LK_POS ($EF50 + 2k), the width
+  -- (M.hudLast).  Also: how long the builder holds a line's place for a
+  -- numeral (OT6_LK_PLACE bit 2, $EF5F), the longest and the count.
+  do
+    local S = M.hudScreen
+    local mv = {}
+    S.moves, S.movesHeld, S.holdMax, S.holds = 0, 0, 0, 0
+    local holdAt
+    emu.addEventCallback(function()
+      if not M.battleActive() then mv = {}; holdAt = nil; return end
+      if M.readByte(0xEF5F) & 4 ~= 0 then
+        holdAt = holdAt or M.frame
+        S.holdMax = math.max(S.holdMax, M.frame - holdAt + 1)
+      elseif holdAt then
+        S.holds = S.holds + 1; holdAt = nil
+      end
+      local live = (M.readByte(0x631a) | M.readByte(0x631b) | M.readByte(0x631c) | M.readByte(0x631d)) & 0x7F ~= 0
+      for k = 0, 5 do
+        local a = M.readWord(M.HUD_SHADOW + 14 * k + 2)
+        local pos, w = M.readWord(0xEF50 + 2 * k), M.hudLast(k)
+        local m = mv[k]
+        if m and m.a ~= 0 and a ~= 0 and a ~= m.a then
+          S.moves = S.moves + 1
+          if live and pos == m.pos and w == m.w then
+            -- was its old place still clear of every other drawn line?
+            local clear = true
+            for j = 0, 5 do
+              local b = j ~= k and M.readWord(M.HUD_SHADOW + 14 * j + 2) or 0
+              if b ~= 0 and ((b - 0x5400) >> 5) == ((m.a - 0x5400) >> 5) then       -- on its row
+                local left = b < m.a and j or k
+                if math.abs(b - m.a) <= M.hudLast(left) + 2 then clear = false end  -- its cells or fewer apart
+              end
+            end
+            if clear then
+              S.movesHeld = S.movesHeld + 1
+              S.bad = S.bad + 1
+              if not S.first then S.first, S.firstWhy = M.frame, "a line moved under a numeral" end
+              print(string.format("[hudscreen] f%d $%03X line %d moved from $%04X to $%04X while a damage numeral was up "
+                .. "(its body still, its width the same, its place clear)", M.frame, S.form or 0, k, m.a, a))
+            end
+          end
+        end
+        if not m or a ~= m.a then mv[k] = { a = a, pos = pos, w = w } end   -- (as it was drawn there)
+      end
+    end, emu.eventType.endFrame)
+  end
   -- v0.56 review: no write inside the battle NMI touches the hud builder's
   -- stage (OT6_HUDSTAGE, 26 bytes): the main loop's Ot6BgHudLine stages a
   -- line's cells there and then searches its anchor with the same words, so
@@ -29046,6 +29099,9 @@ function M.run(opts, steps)
       end
       if M.hudScreen.on then
         local S = M.hudScreen
+        M.log(string.format("[hudscreen] run total: %d drawn lines moved, %d while a numeral was up and nothing "
+          .. "asked it; a line's place held for a numeral %d times, %d frames at the longest", S.moves or 0,
+          S.movesHeld or 0, S.holds or 0, S.holdMax or 0))
         M.log(string.format("[hudscreen] run total: %d battle frames checked, %d with a violation%s, "
           .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
           .. "(%d with its digits drawn by a shown line)",
