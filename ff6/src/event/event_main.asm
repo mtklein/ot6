@@ -15017,9 +15017,18 @@ _ca6458:
         dlg $00A1, ASYNC
                 ; TERRA: Was that a bad person?
                 ; I… I’m scared…
-        loop 255
-                wait 1
-                loop_until $01B4
+; ot6 (v0.59, B moves a message on): vanilla waited here with `loop 255 /
+; wait 1 / loop_until $01B4` (7 bytes) for A to be down -- switch $01B4 is the
+; A button -- then `wait_dlg`.  A is what closes the ASYNC box above, so the
+; scene went on when the box closed; closed with B, the loop waited for an A
+; press that nothing asks for.  The box closing is the condition, for A as for
+; B: seven `wait_dlg` in the loop's bytes, so no event address moves, and each
+; after the first goes on in the same frame (EventCmd_49).  Paged with A, the
+; scene resumes on the frame it did.  Ot6RideWait2 and 3, later in the ride, are the same.
+Ot6RideWait1:
+        .repeat 7
+                wait_dlg
+        .endrepeat
         wait_dlg
         wait_30f
         obj_script EDGAR, ASYNC
@@ -15035,9 +15044,11 @@ _ca6474:
         dlg $00A2, ASYNC
                 ; EDGAR: TERRA,
                 ; there’s someone I’d like you to meet…!
-        loop 255
-                wait 1
-                loop_until $01B4
+; ot6: the loop on the A button made seven `wait_dlg` (see Ot6RideWait1)
+Ot6RideWait2:
+        .repeat 7
+                wait_dlg
+        .endrepeat
         wait_dlg
         wait_15f
         obj_script LOCKE, ASYNC
@@ -15063,9 +15074,11 @@ _ca648b:
         wait_15f
         dlg $00A6, ASYNC
                 ; EDGAR: But no HUMAN is born with the powers you seem to have, and…
-        loop 255
-                wait 1
-                loop_until $01B4
+; ot6: the loop on the A button made seven `wait_dlg` (see Ot6RideWait1)
+Ot6RideWait3:
+        .repeat 7
+                wait_dlg
+        .endrepeat
         wait_dlg
         fade_out_song $80
         obj_script CAMERA, ASYNC
