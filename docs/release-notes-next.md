@@ -6,8 +6,6 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- B also moves dialogue on.
-
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44
