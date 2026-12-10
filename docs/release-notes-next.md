@@ -6,6 +6,8 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- An enemy's shields leave the screen as it runs away.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

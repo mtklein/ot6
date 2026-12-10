@@ -7,6 +7,9 @@
 -- animation; with the lines up (#590) a Doberman's stood on the bare ground after it
 -- had gone.  The sprites are drawn by both masks, and so is a line now.  The screen
 -- check (M.hudScreenCheck) took $201e for the body too, and never saw it.
+-- An Escape fades its enemy out first, and clears that bit a dozen frames after the
+-- last of the body can be seen: the line stood there through v0.59, and no check that
+-- asks the masks could see it.  So this suite asks the picture where the body is.
 --
 -- Three enemies of the cave.  The fight is kept as one of them acts, and as TERRA
 -- does, and each way out is played from there (DECLARED, tools/state_write_waivers.txt:
@@ -17,18 +20,52 @@
 -- Read in the pixels of every frame, from the command to the end of its script:
 --   RULE line:  no line's lead stands where a body was, past M.HUD_FOLLOW frames after
 --     the frame it was last drawn (both masks);
+--   RULE bare:  no line's lead stands M.HUD_FOLLOW frames after the last frame with a
+--     twentieth of the body's pixels left;
+--   RULE fade:  (the Escape) the line is there while a quarter of them are;
 --   RULE check: the screen check is clean, and it saw the body go;
 --   RULE rest:  the other enemies' lines are back within 30 frames.
 -- Controls: the body went; its line was up while it stood.
--- Mutant fledline (configure.py: $201e alone) red at RULE line on the Escape.
+-- Mutants (configure.py): fledline ($201e alone) red at RULE line on the Escape,
+-- fadeline (a faded body keeps its line) at RULE bare, fadesoon (a line gone as the
+-- fade starts) at RULE fade.
 local H = dofile("tools/tests/lib/ot6.lua")
 local CASES = {
-  { name = "Escape", side = "enemy", id = 0xC2 },
+  { name = "Escape", side = "enemy", id = 0xC2, fades = true },
   { name = "Sneeze", side = "party", id = 0xCB, sure = true },
   { name = "X-Zone", side = "party", id = 0x12, sure = true },
   { name = "a kill", side = "party", id = 0x00, kill = true },
 }
 local hold, want, blobs, C = false, nil, {}, nil
+-- The body itself, in the pixels of its own box (its line's cells left out): what is
+-- there on each frame, against the same box at the case's end, when it has gone.  A
+-- pixel shows the body when one of its channels is 48 of 255 or more off the field's.
+local SEEN = 48
+local function boxOf(k)
+  local x, y = H.readByte(0x80C3 + 2 * k), H.readByte(0x80CF + 2 * k)
+  return { x, y, H.readByte(0x812F + 2 * k) * 8, H.readByte(0x8130 + 2 * k) * 8 }
+end
+local function boxPixels(b, buf, w)
+  local t = {}
+  for y = b[2], math.min(b[2] + b[4], 150) - 1 do
+    for x = b[1], math.min(b[1] + b[3], 248) - 1 do t[#t + 1] = buf[y * w + x + 1] or 0 end
+  end
+  return t
+end
+local function bodySeen(c, pic, last, at)
+  local b, i, n = c.box[c.gone], 0, 0
+  for y = b[2], math.min(b[2] + b[4], 150) - 1 do
+    for x = b[1], math.min(b[1] + b[3], 248) - 1 do
+      i = i + 1
+      if not (at and y >= at[2] - 8 and y < at[2] + 10 and x >= at[1] - 16) then
+        local p, q = pic[i], last[i]
+        if math.abs((p >> 16 & 255) - (q >> 16 & 255)) >= SEEN or math.abs((p >> 8 & 255) - (q >> 8 & 255)) >= SEEN
+            or math.abs((p & 255) - (q & 255)) >= SEEN then n = n + 1 end
+      end
+    end
+  end
+  return n
+end
 emu.addEventCallback(function()
   if C then H.requestRender() end
   if not hold or not H.battleActive() then return end
@@ -56,12 +93,16 @@ emu.addEventCallback(function()
   local mask = H.battleActive() and drawn() or 0
   if not C.mask then
     C.mask = mask
-    C.at = {}
+    C.at, C.box, C.pics = {}, {}, {}
+    for k = 0, 5 do if mask >> k & 1 == 1 then C.box[k] = boxOf(k) end end
   end
   if not H.frameDrawn() or not H.battleActive() then return end
   local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
+  local pic = { n = C.n, up = {} }
+  C.pics[#C.pics + 1] = pic
   for k = 0, 5 do
     if C.mask >> k & 1 == 1 then
+      pic[k] = boxPixels(C.box[k], buf, w)
       local here = mask >> k & 1 == 1
       if not here and not C.gone then C.gone, C.goneF = k, C.n end
       -- the line's lead at the place it last had, light on dark (an effect tints it)
@@ -78,6 +119,7 @@ emu.addEventCallback(function()
         end
       end
       local up = n > 0 and on == n
+      pic.up[k] = up
       if k == C.gone then
         if up and C.n > C.goneF + H.HUD_FOLLOW then C.left = C.left + 1; C.leftF = C.leftF or C.n - C.goneF end
       elseif here then
@@ -137,9 +179,29 @@ for _, c in ipairs(CASES) do
       .. "the screen check: %d", c.name, tostring(c.gone), tostring(c.goneF), c.n, c.left, c.leftF and " (from " .. c.leftF .. " after)" or "", c.worst,
       H.hudScreen.bad - bad0))
     H.assertEq(c.gone ~= nil, true, "control: " .. c.name .. ": a body went")
+    -- the body as the player sees it
+    local last, full, unseen, bare, short = c.pics[#c.pics][c.gone], nil, 0, 0, 0
+    for _, p in ipairs(c.pics) do
+      p.seen = bodySeen(c, p[c.gone], last, c.at[c.gone])
+      if p.up[c.gone] then full = full or p.seen end
+      if full and p.seen * 20 > full then unseen = p.n end        -- the last frame with a twentieth of it
+    end
+    local trail = {}
+    for _, p in ipairs(c.pics) do
+      if p.n > unseen + H.HUD_FOLLOW and p.up[c.gone] then bare = bare + 1 end
+      if c.fades and full and p.n < unseen and p.seen * 4 > full and not p.up[c.gone] then short = short + 1 end
+      if p.n >= unseen - 30 and p.n <= unseen + 20 then trail[#trail + 1] = p.seen .. (p.up[c.gone] and "+" or "-") end
+    end
+    H.log(string.format("[fled] %s: %d pixels of the body at first, the last twentieth of them seen at frame %d; its line on the "
+      .. "bare field on %d frames past %d; down with a quarter of the body still there on %d; seen by frame (+ the line up) from %d: %s",
+      c.name, full or 0, unseen, bare, H.HUD_FOLLOW, short, unseen - 30, table.concat(trail, " ")))
+    c.pics = nil
     H.assertEq(c.left, 0, "RULE line: " .. c.name .. ": no line is left where the body was")
     H.assertEq(H.hudScreen.bad - bad0, 0, "RULE check: " .. c.name .. ": the screen check is clean")
     H.assertEq(c.worst <= 30, true, string.format("RULE rest: %s: the others' lines are back within 30 frames (%d)", c.name, c.worst))
+    H.assertEq((full or 0) >= 100, true, "control: " .. c.name .. ": the body was seen, its line up")
+    H.assertEq(bare, 0, "RULE bare: " .. c.name .. ": no line stands where the body is no longer seen")
+    H.assertEq(short, 0, "RULE fade: " .. c.name .. ": the line is there while a quarter of the body is")
   end))
 end
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)

@@ -1185,6 +1185,10 @@ MUTANTS = {
     "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
+    # a body an Escape has faded out keeps its line until its bit goes
+    # (@faded's beq a bra); and loses it as the fade starts (no colour lit)
+    "fadeline": ("@faded=80", None, None),
+    "fadesoon": ("@fadegate+1=01 @fadehalf+1=0000", None, None),
     # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
     # that is not the count's
     "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
@@ -1265,7 +1269,8 @@ MUTANTS = {
     "nofoe": ("@nofoe=80", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
-    "fledline": ("@bodies=eaeaea", None, None),
+    # (the fade's own test, v0.60, off too: @faded's beq a bra)
+    "fledline": ("@bodies=eaeaea @faded=80", None, None),
     # a line stays while its body is thrown off its place (the beq a bra)
     "awayline": ("@away=80", None, None),
     # a standing enemy's line is gone for the length of every script
@@ -1645,6 +1650,8 @@ for tag, t, mutant, want in (
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
+        ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
+        ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case

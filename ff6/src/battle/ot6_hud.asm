@@ -294,6 +294,15 @@
 @bodies:                        ;   sprites' drawers have it (mutant_rom.py's
         and     a:$61ab         ;   seam: the and)
         sta     OT6_LK_SHOWN
+        lda     OT6_SCRIPTBUSY
+@faded:                         ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+
+        lda     $88c5           ; w7e88bf+6: what an effect has taken off the
+@fadegate:                      ; (and the cmp, +1)
+        cmp     #$10            ;   colours of a body on bg1
+        bcc     :+
+        jsr     Ot6BodiesFaded  ; less those it has faded out
+:
         ; #589: a battle over clouds (the airship's deck, the sky the Air
         ; Force is met in) draws the white icons edged in black
         lda     $ecb8           ; w7eecb8, the battle background
@@ -575,6 +584,70 @@
         plx
         plp
         rtl
+.endproc
+
+; [ a body faded out ]
+; An Escape draws its enemy on bg1 (the sprite off, its bit of w7e60ab clear),
+; adds bg1 to the field behind it and takes one a tick off every colour of the
+; body's palette, thirty times; only then does it clear the body's bit of
+; w7e61ab.  Nothing of the body is seen for the last dozen ticks of that, and its
+; line stood there on the bare ground.  So while a script runs, a body that is
+; being faded so, every colour of it under half brightness and darker than its
+; own, is not on the screen: its bit of OT6_LK_SHOWN goes.  (Darker than its own:
+; a body of dark colours put on bg1 by a Haste keeps its line.)
+; What an effect leaves of the palette is in w7e7e00, what it began with in
+; w7e7c00 (DecPal); a lit palette, nearly every one, costs its first colour or
+; two.  Called with sixteen or more taken off (w7e88bf+6).  a8 (b = 0)/i16,
+; db = $7e.  clobbers a/x/y.
+.proc Ot6BodiesFaded
+        .a8
+        .i16
+        longa
+        lda     $8994           ; the field's $2130 and $2131 (hdma #4's line 0):
+        and     #$c102          ;   the subscreen added, whole, to bg1
+        eor     #$0102
+        bne     @no
+        shorta
+        lda     $60ab           ; w7e60ab: the bodies drawn as sprites
+        eor     #$ff
+        ldy     #$0000          ; the slot's offset
+@slot:  lsr                     ; carry = it is on bg1
+        bcc     @next
+        pha
+        lda     $80ff,y         ; w7e80ff: its palette there, from the fourth
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax                     ; (b is 0)
+        longa
+:       inx                     ; (colour 0 is clear)
+        inx
+        lda     $7e60,x         ; w7e7e00::_3
+        beq     @dark
+@fadehalf:                      ; (mutant_rom.py's seam: +1 the mask)
+        bit     #$4210          ; (16 or more of 31, red, green or blue)
+        bne     @lit
+        cmp     $7c60,x
+        beq     @lit
+@dark:  txa
+        eor     #$001e
+        and     #$001f
+        bne     :-
+        tyx
+        lda     f:Ot6RasterBitTbl,x
+        shorta
+        trb     OT6_LK_SHOWN
+@lit:   shorta0
+        pla
+@next:  iny
+        iny
+        cpy     #$000c
+        bcc     @slot
+        rts
+@no:    shorta0
+        rts
 .endproc
 
 ; [ the lines' rows are to be searched again ]  a16; preserves everything.
