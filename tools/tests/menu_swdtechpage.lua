@@ -24,6 +24,9 @@
 --                cursor (tools/kit_pages.py, LOAD), with the second line that goes
 --                with who picked the set, at each slot, after R, L and Y; no button
 --                for a Cyan who knows one tech;
+--   RULE once:   R and L give the row the next tech no other row shows, or, every one
+--                shown, swap the next with the row showing it (H.pickNext; Cleave only
+--                in the 3 BP row);
 --   RULE drawn:  the same line shows the same pixels whether the cursor came to
 --                it or L and R changed it under a still cursor;
 --   RULE rows:   nothing on an even tilemap row, which this window shows four
@@ -35,7 +38,7 @@
 -- last phases have all eight learned ($1cf7 = $ff; tech 8 is level 68), and one, for the full
 -- pool and the longest name beside a two-digit price.
 -- Mutants (configure.py): swdwords at RULE words, swdhelp at RULE help, swdicon
--- at RULE slot, swddrawn at RULE drawn, swdone (the button for one tech too) at RULE help.
+-- at RULE slot, swddrawn at RULE drawn, pickswd (a tech in two rows) at RULE once, swdone (the button for one tech too) at RULE help.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local ZMENUSTATE, ZCURSOR, ZCHARID = 0x26, 0x4b, 0x69
@@ -196,6 +199,20 @@ local function to(want, btn, what)
   error("not reached: " .. what, 0)
 end
 
+-- R or L: the row's next tech, as H.pickNext says (Cleave only in the 3 BP row)
+local function pick(b)
+  local own, set, cur = word() ~= 0, slots(), H.readByte(0x4E) + 1
+  local function ok(t, r) if t == nil then return false end
+    return H.readByte(LEARNED) >> t & 1 == 1 and (t ~= 7 or (r or cur) == 3) end
+  local stored = own and (word() >> (3 * cur) & 7) or set[cur]
+  local want = H.pickNext(set, cur, b == "r" and 1 or 7, 8, ok, stored)
+  press(b)
+  local got = slots()
+  for i = 1, 3 do
+    rule("once", tostring(got[i]), tostring(want[i]), string.format("%s on row %d: row %d", b, cur, i))
+  end
+end
+
 local function walk()
   H.assertEq(#learned() >= 2 and H.readByte(LEARNED) == (1 << #learned()) - 1, true,
     "his techs, at least two, from the first on")
@@ -217,12 +234,12 @@ local function walk()
   press("down") look("the second slot")
   press("down") look("the third slot", "swdtech_page_cursor_bottom")
   press("up") press("up")
-  press("r")
+  pick("r")
   H.assertEq(word() ~= 0, true, "R made the set his own")
   look("after R", "swdtech_page_manual")
   press("down") look("his own, the second slot")
   press("up") look("his own, back on the first")           -- the line R drew, by the cursor
-  press("l") look("after L")
+  pick("l") look("after L")
   press("down") press("up") look("after L, by the cursor")
   press("y")
   H.assertEq(word(), 0, "Y made the set automatic")
@@ -240,7 +257,7 @@ local function walk()
   press("b", 60)
   H.writeByte(LEARNED, 0xFF)
   press("a", 30)
-  for i = 1, 8 do press("r") look("all eight, R " .. i, i == 1 and "swdtech_page_full_own" or nil) end
+  for i = 1, 8 do pick("r") look("all eight, R " .. i, i == 1 and "swdtech_page_full_own" or nil) end
 end
 
 local co
@@ -260,6 +277,7 @@ H.run({ maxFrames = 40000 }, {
   H.release(),
   H.call(function()
     H.assertEq(#bad > 0 and bad[1] or "none", "none", string.format("the page as it should read (%d wrong)", #bad))
+    H.assertEq((seen.once or 0) >= 30, true, "control: R and L read")
     H.log(string.format("[swdpage] read: title %d, words %d, slot %d, pool %d, help %d, drawn %d, rows %d", seen.title,
       seen.words, seen.slot, seen.pool, seen.help, seen.drawn, seen.rows))
     H.assertEq(seen.drawn >= 4, true, "control: lines seen again")

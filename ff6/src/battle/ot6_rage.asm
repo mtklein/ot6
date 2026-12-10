@@ -373,7 +373,11 @@
         jsl     Ot6RageIsAuto
         bcc     :+
         jsl     Ot6RageSeed         ; first edit: store the window into bytes
-:       jsl     Ot6RageCurSlot      ; cursored slot (0..7), from column+row
+:       lda     #$00
+        pha                         ; [$01,s] the pass, [$02,s] delta
+        ; the next one no other row holds; if every one is held, the next, swapped
+        ; with the row holding it (#592: one in two rows wasted a row of the list)
+@pass:  jsl     Ot6RageCurSlot      ; cursored slot (0..7), from column+row
         jsl     Ot6RageShow         ; carry set + A = the id it is showing
         bcs     :+
         lda     #$00                ; blank row: start the walk at id 0
@@ -381,20 +385,51 @@
         ldy     #$00ff              ; try every id once (0..254)
 @hop:   lda     $e0
         clc
-        adc     $01,s               ; += delta
+        adc     $02,s               ; += delta
         cmp     #$ff                ; $ff is off both ends of 0..$fe
         bcc     @have
-        lda     $01,s
+        lda     $02,s
         bmi     @low                ; delta $ff (down): 0 - 1 wraps to $fe
         lda     #$00                ; delta $01 (up):  $fe + 1 wraps to 0
         bra     @have
 @low:   lda     #$fe
 @have:  sta     $e0
         jsl     Ot6RageLearned      ; carry = learned (A preserved)
-        bcs     @found
-        dey
+        bcc     @skip
+        phx
+        jsl     Ot6RageCurSlot
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     f:OT6_RAGELOAD,x          ; its own: R and L always change the row
+        plx
+        dec     a
+        cmp     $e0
+        beq     @skip
+@rageheld: jsl   Ot6RageHeld          ; another row holds it?  (mutant_rom.py's seam)
+        bcc     @found
+        lda     $01,s
+        beq     @skip               ; the first pass: not yet
+        phx                         ; the other row takes this one's
+        jsl     Ot6RageCurSlot
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     f:OT6_RAGELOAD,x
+        plx
+        sta     f:OT6_RAGELOAD,x
+        bra     @found
+@skip:  dey
         bne     @hop
-        pla                         ; nothing learned at all: leave it alone
+        lda     $01,s
+        bne     @none               ; both passes done: nothing at all
+        inc     a
+        sta     $01,s
+        jmp     @pass
+@none:  pla
+        pla
         rtl
 @found: jsl     Ot6RageCurSlot      ; A = the cursored slot
         longa
@@ -404,7 +439,40 @@
         lda     $e0
         inc     a                   ; stored byte = id + 1
         sta     f:OT6_RAGELOAD,x
+        pla                         ; (the pass)
         pla                         ; drop delta
+        rtl
+.endproc
+
+; [ does another row hold this one?  in: $e0 = the id.  out: carry set and X = ]
+; that row.  A, Y and $e0 preserved.
+.proc Ot6RageHeld
+        .a8
+        .i16
+        phy
+        pha
+        jsl     Ot6RageCurSlot
+        pha                         ; [$01,s] the cursor's row
+        ldx     #$0000
+@lp:    txa
+        cmp     $01,s
+        beq     @next
+        lda     f:OT6_RAGELOAD,x          ; stored: the id + 1, 0 unset
+        dec     a
+        cmp     $e0
+        beq     @hit
+@next:  inx
+        cpx     #$0008
+        bcc     @lp
+        pla
+        pla
+        ply
+        clc
+        rtl
+@hit:   pla
+        pla
+        ply
+        sec
         rtl
 .endproc
 

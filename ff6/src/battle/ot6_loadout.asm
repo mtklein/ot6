@@ -302,25 +302,87 @@
         shorta                      ; plain SEP #$20, keeps Z (shorta0's tdc wipes it)
         bne     :+
         jsl     Ot6LoadoutSeedWord  ; first edit: store the auto window in the word
-:       lda     $4e                 ; cursored row (0..2)
+:       lda     #$00
+        pha                         ; [$01,s] the pass, [$02,s] delta
+        ; the next tech learned that may stand here and no other row shows; if
+        ; every one is shown, the next that may, swapped with the row showing it
+        ; (#592: one tech in two rows wasted a row of the battle list)
+@pass:  lda     $4e                 ; cursored row (0..2)
         inc     a                   ; row i -> word slot i+1 (slot 0 retired)
         jsl     Ot6LoadoutUnpack    ; A = the slot's current stored tech
+        pha                         ; [$01,s] it, [$02,s] the pass, [$03,s] delta
         ldy     #$0008              ; try every residue once
 @hop:   clc
-        adc     $01,s               ; delta
+        adc     $03,s               ; delta
         and     #$07                ; wrap 0..7
         jsl     Ot6TechLearned      ; carry = learned (A preserved)
         bcc     @skip
         ldx     $4e                 ; the cursored row -> its boost slot
         inx
         jsl     Ot6CleaveSlot       ; Cleave only in the 3-BP slot
-        bcs     @found
+        bcc     @skip
+        cmp     $01,s
+        beq     @skip               ; its own: R and L always change the row
+@swdheld: jsl    Ot6LoadoutHeld      ; another row shows it?  (mutant_rom.py's seam)
+        bcc     @found
+        pha                         ; [$01,s] it, [$02,s] the row's own
+        lda     $03,s
+        beq     @nope               ; the first pass: not yet
+        lda     $02,s               ; may the row's own stand there?
+        jsl     Ot6CleaveSlot
+        bcc     @nope
+        jsl     Ot6LoadoutAssign    ; the other row takes this one's tech
+        pla
+        bra     @found
+@nope:  pla
 @skip:  dey
         bne     @hop
+        pla                         ; (the row's own)
+        lda     $01,s
+        bne     @none               ; both passes done: nothing may come here
+        inc     a
+        sta     $01,s
+        bra     @pass
+@none:  pla
+        pla
+        rtl
 @found: ldx     $4e                 ; X = cursored row ($4f = 0, set by Open)
         inx                         ; -> the same row->slot mapping
         jsl     Ot6LoadoutAssign    ; pack the new tech (A) into slot X
+        pla                         ; (the row's own)
+        pla                         ; (the pass)
         pla                         ; drop delta
+        rtl
+.endproc
+
+; [ does another row show this tech?  in: A = the tech.  out: carry set and X = ]
+; that row's slot (1..3).  Rows as the page shows them (Ot6LoadoutSlotTech).
+; A and Y preserved.
+.proc Ot6LoadoutHeld
+        .a8
+        .i16
+        phy
+        pha                         ; [$01,s] the tech
+        ldy     #$0001
+@lp:    tya
+        dec     a
+        cmp     $4e
+        beq     @next               ; the cursor's own row
+        tya
+        jsl     Ot6LoadoutSlotTech  ; A = what slot Y shows (clobbers X)
+        cmp     $01,s
+        beq     @hit
+@next:  iny
+        cpy     #$0004
+        bcc     @lp
+        pla
+        ply
+        clc
+        rtl
+@hit:   tyx
+        pla
+        ply
+        sec
         rtl
 .endproc
 

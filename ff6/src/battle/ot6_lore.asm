@@ -348,7 +348,11 @@ OT6_LORE_FREE = 3                       ; Aqua Rake: lore id 3, ability $8e
         jsl     Ot6LoreIsAuto
         bcc     :+
         jsl     Ot6LoreSeed         ; first edit: store the window into bytes
-:       jsl     Ot6LoreCurSlot      ; cursored slot (0..4)
+:       lda     #$00
+        pha                         ; [$01,s] the pass, [$02,s] delta
+        ; the next one no other row holds; if every one is held, the next, swapped
+        ; with the row holding it (#592: one in two rows wasted a row of the list)
+@pass:  jsl     Ot6LoreCurSlot      ; cursored slot (0..4)
         jsl     Ot6LoreShow         ; carry set + A = the id it is showing
         bcs     :+
         lda     #$00                ; blank row: start the walk at id 0
@@ -356,20 +360,51 @@ OT6_LORE_FREE = 3                       ; Aqua Rake: lore id 3, ability $8e
         ldy     #$0018              ; try every id once (0..23)
 @hop:   lda     $e0
         clc
-        adc     $01,s               ; += delta
+        adc     $02,s               ; += delta
         cmp     #$18                ; off either end of 0..$17?
         bcc     @have
-        lda     $01,s
+        lda     $02,s
         bmi     @low                ; delta $ff (down): 0 - 1 wraps to $17
         lda     #$00                ; delta $01 (up):  $17 + 1 wraps to 0
         bra     @have
 @low:   lda     #$17
 @have:  sta     $e0
         jsl     Ot6LoreSlottable    ; carry = slottable (A preserved)
-        bcs     @found
-        dey
+        bcc     @skip
+        phx
+        lda     $4e
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     f:OT6_LORELOAD,x          ; its own: R and L always change the row
+        plx
+        dec     a
+        cmp     $e0
+        beq     @skip
+@loreheld: jsl   Ot6LoreHeld          ; another row holds it?  (mutant_rom.py's seam)
+        bcc     @found
+        lda     $01,s
+        beq     @skip               ; the first pass: not yet
+        phx                         ; the other row takes this one's
+        lda     $4e
+        longa
+        and     #$00ff
+        tax
+        shorta0
+        lda     f:OT6_LORELOAD,x
+        plx
+        sta     f:OT6_LORELOAD,x
+        bra     @found
+@skip:  dey
         bne     @hop
-        pla                         ; nothing slottable: leave it alone
+        lda     $01,s
+        bne     @none               ; both passes done: nothing at all
+        inc     a
+        sta     $01,s
+        jmp     @pass
+@none:  pla
+        pla
         rtl
 @found: jsl     Ot6LoreCurSlot      ; A = the cursored slot
         longa
@@ -379,7 +414,40 @@ OT6_LORE_FREE = 3                       ; Aqua Rake: lore id 3, ability $8e
         lda     $e0
         inc     a                   ; stored byte = id + 1
         sta     f:OT6_LORELOAD,x
+        pla                         ; (the pass)
         pla                         ; drop delta
+        rtl
+.endproc
+
+; [ does another row hold this one?  in: $e0 = the id.  out: carry set and X = ]
+; that row.  A, Y and $e0 preserved.
+.proc Ot6LoreHeld
+        .a8
+        .i16
+        phy
+        pha
+        lda     $4e
+        pha                         ; [$01,s] the cursor's row
+        ldx     #$0000
+@lp:    txa
+        cmp     $01,s
+        beq     @next
+        lda     f:OT6_LORELOAD,x          ; stored: the id + 1, 0 unset
+        dec     a
+        cmp     $e0
+        beq     @hit
+@next:  inx
+        cpx     #$0005
+        bcc     @lp
+        pla
+        pla
+        ply
+        clc
+        rtl
+@hit:   pla
+        pla
+        ply
+        sec
         rtl
 .endproc
 
@@ -474,7 +542,11 @@ Ot6LorePrev:                        ; L shoulder -> previous learned lore
 @next:  inx
         cpx     #$0003              ; 3 bytes
         bcc     @byte
-        tya                         ; a8: the count's low byte
+        lda     f:$7e1d29           ; Aqua Rake, the free row, is no slot's: the
+        and     #1 << OT6_LORE_FREE ;   page counts what L and R offer (#592)
+@countfree: beq   :+                  ; (mutant_rom.py's seam)
+        dey
+:       tya                         ; a8: the count's low byte
         rtl
 .endproc
 

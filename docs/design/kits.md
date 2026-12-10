@@ -490,7 +490,9 @@ from a **field-menu configurator**: X-menu → Skills → SwdTech opens it (bank
 showing the three boost slots ("1 BP" to "3 BP", name, icon, MP cost) over the learned
 pool, with the tech's line and the button that changes it in the help window (#592,
 `tools/kit_pages.py`'s SWD table); Up/Down pick
-a slot, L/R cycle its tech, Y reverts to auto, B exits. The mechanic is the same
+a slot, L/R cycle its tech (to the next learned one no other row shows; with
+every one shown, the next, swapped with its row: #592, the same on the Rage and
+Lore pages), Y reverts to auto, B exits. The mechanic is the same
 either way, but the player picks the three instead of the scheme picking three
 and retiring the rest. The config UI is a **thin C3 shim over bank F0**: every
 decision (seed-from-auto, per-slot validated tech, assign, revert, write-back) is a

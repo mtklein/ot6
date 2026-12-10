@@ -7,6 +7,8 @@
 --   RULE words:  the eight slots' names in two columns of four, "Learned" and the
 --                count, "Automatic" or "Your choice", "8 MP each", an unset slot
 --                "Empty", and nothing else in the window;
+--   RULE once:   R and L give the row the next rage no other row holds, or, every one
+--                held, swap the next with the row holding it (H.pickNext);
 --   RULE help:   what the row is and the button that changes it, or, once the set is
 --                the player's own, the one that leads back (the words Cyan's and
 --                Strago's pages use).
@@ -18,7 +20,7 @@
 -- save's: InitRage's nine, or more, so an automatic set fills the page.  One declared
 -- write: the last part has five rages known, for the unset slots no play reaches.
 -- Mutants (configure.py): swdwords (no word for a set of the player's own) at RULE
--- words, swdhelp (the automatic set's line always) at RULE help.
+-- words, pickrage (a rage in two rows) at RULE once, swdhelp (the automatic set's line always) at RULE help.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/gau_joined.mss.lua"
 
@@ -69,6 +71,31 @@ end
 
 -- the whole page, as the save says it must read: the stored set, or the first eight known
 local CURSOR_POS = H.sym("Ot6RageCursorPos") & 0x3FFFFF
+-- the eight rows as the page shows them, and what R makes of them (H.pickNext)
+local predicted
+local function rows()
+  local own, known, t = false, {}, {}
+  for id = 0, 254 do if (H.readByte(RAGES + (id >> 3)) >> (id & 7)) & 1 == 1 then known[#known + 1] = id end end
+  for i = 0, 7 do own = own or H.readByte(RAGELOAD + i) ~= 0 end
+  for i = 0, 7 do
+    if own then t[i + 1] = H.readByte(RAGELOAD + i) > 0 and H.readByte(RAGELOAD + i) - 1 or nil else t[i + 1] = known[i + 1] end
+  end
+  return t
+end
+local function predict(delta)
+  return H.call(function()
+    local t, r = rows(), 2 * H.readByte(0x4E) + H.readByte(0x4D) + 1
+    predicted = H.pickNext(t, r, delta, 255, function(id) return (H.readByte(RAGES + (id >> 3)) >> (id & 7)) & 1 == 1 end, t[r] or 0)
+  end)
+end
+local function unique(what)
+  return H.call(function()
+    for i = 0, 7 do
+      H.assertEq(H.readByte(RAGELOAD + i), predicted[i + 1] and predicted[i + 1] + 1 or 0,
+        string.format("RULE once: %s: row %d holds the rage H.pickNext says", what, i))
+    end
+  end)
+end
 local function page(what)
   local own, known, ids = false, {}, {}
   for id = 0, 254 do
@@ -169,11 +196,13 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
       .. "nothing in the border column, nothing in either cursor's gutter")
   end),
 
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
-    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[2] + 1,
-      "R cycled slot 0 to the next learned rage (stored byte = id + 1)")
+    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[9] + 1,
+      "R put slot 0 on the one rage known that no row holds (stored byte = id + 1)")
     for i = 2, 8 do
       H.assertEq(H.readByte(RAGELOAD + i - 1), KNOWN[i] + 1,
         string.format("the first edit froze AUTO's window into slot %d", i - 1))
@@ -181,7 +210,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
     page("after the first edit")
     H.assertEq(H.readByte(ZMENUSTATE), ST_RAGELOAD, "still on the rage page")
     H.screenshot("rage_page_after_cycle")
-    H.log("LIVE: R redrew slot 0 as '" .. nameText(KNOWN[2])
+    H.log("LIVE: R redrew slot 0 as '" .. nameText(KNOWN[9])
       .. "' , the first edit froze the AUTO window into the save bytes, and the "
       .. "page says Your choice in the same frame")
   end),
@@ -199,24 +228,28 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
       .. "window is recomputed")
   end),
 
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
-    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[2] + 1,
-      "the player's own set again with slot 0 on the second known species, as before Y")
+    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[9] + 1,
+      "the player's own set again with slot 0 on the ninth known species, as before Y")
     page("re-edited after the revert")
   end),
 
   H.pressButtons({ "right" }, 3),
   H.waitFrames(20),
   H.call(function() _G.__before = H.readByte(RAGELOAD + 1) end),
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
-    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[2] + 1,
+    H.assertEq(H.readByte(RAGELOAD + 0), KNOWN[9] + 1,
       "dpad-Right moved off slot 0: its byte is untouched by the second cycle")
-    H.assertEq(H.readByte(RAGELOAD + 1), KNOWN[3] + 1,
-      "and slot 1 -- the row-5 RIGHT cell -- cycled instead (was rage "
+    H.assertEq(H.readByte(RAGELOAD + 1), KNOWN[1] + 1,
+      "and slot 1 -- the row-5 RIGHT cell -- cycled instead, to the one rage no row holds (was rage "
       .. tostring(_G.__before - 1) .. ")")
     H.screenshot("rage_page_second_column")
     H.log("TWO COLUMNS: the cursor reaches slot 1 with dpad-Right and the "
@@ -270,12 +303,12 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
       .. "Empty, the count reads 005, and the page still wrote nothing")
   end),
 
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
-    H.assertEq(H.readByte(RAGELOAD + 0), ARM_KNOWN[2] + 1,
-      "R cycled slot 0 to the next learned rage (stored byte = id + 1)")
-    for i = 2, #ARM_KNOWN do
+    for i = 3, #ARM_KNOWN do
       H.assertEq(H.readByte(RAGELOAD + i - 1), ARM_KNOWN[i] + 1,
         string.format("the first edit froze AUTO's window into slot %d", i - 1))
     end
@@ -284,6 +317,9 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 40000 }, {
         string.format("slot %d had no window entry to freeze, stays unset", i))
     end
     page("isolation arm, after the first edit")
+    H.assertEq(H.readByte(RAGELOAD + 0), ARM_KNOWN[2] + 1,
+      "every rage known is on the page: R gives slot 0 the next, and its row takes slot 0's (a swap)")
+    H.assertEq(H.readByte(RAGELOAD + 1), ARM_KNOWN[1] + 1, "... so each is held once")
     H.screenshot("rage_page_manual_empty")
     H.log("ISOLATION ARM (MANUAL cause): the freeze stopped at the window's "
       .. "end, the $00 tails still read Empty, and the page says Your choice")

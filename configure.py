@@ -977,6 +977,11 @@ MUTANTS = {
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
     "swdone": ("@one=80", None, None),
+    # one skill in two rows: the held test gone
+    "pickswd": ("@swdheld=eaeaea18", None, None),
+    "pickrage": ("@rageheld=eaeaea18", None, None),
+    "picklore": ("@loreheld=eaeaea18", None, None),
+    "lorecount": ("@countfree=8001", None, None),
     "loreprice": ("@unset=a901", None, None),
     "lorehelp": ("@lorehelp=a90a", None, None),
     "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
@@ -1703,6 +1708,10 @@ for tag, t, mutant, want in (
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
         ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
         ("swdpage_swdone", "menu_swdtechpage", "swdone", "RULE help:"),
+        ("swdpage_pickswd", "menu_swdtechpage", "pickswd", "RULE once"),
+        ("ragepage_pickrage", "menu_ragepage", "pickrage", "RULE once"),
+        ("lorepage_picklore", "menu_lorepage", "picklore", "RULE once"),
+        ("lorepage_lorecount", "menu_lorepage", "lorecount", "RULE words:"),
         ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
         ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
         ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),
