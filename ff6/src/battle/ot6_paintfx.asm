@@ -35,12 +35,14 @@ OT6_PAINT_THREADS = 4           ; threads on each ally
 OT6_PAINTCLOCK    = $74ce+$0530+12      ; two bytes of the clock thread's own
                                 ;   (wAnimThread, the second esper thread): the
                                 ;   effect's frame, and $98 at its first
+OT6_PAINTHOLD     = OT6_PAINTCLOCK+2    ; and a third: the frame the clock waits
+                                ;   at, or 0
 
 ; The scripts its threads run, in vanilla's animation script language.  Frames
 ; $00-$03 are the X-Potion's star, small to large, $08-$0d Sketch's brush
 ; (Ot6PaintLoad), and $1f the blank one.  The commands used: $83: move; $c9 n: a
 ; sound; $81: the attacker's pose; $fa: jump; $80 $3b and $80 $3c: the target
-; into the animation's palette and back into its own.  $c7 $12-$16 are ours
+; into the animation's palette and back into its own.  $c7 $12-$17 are ours
 ; (Ot6EventAnimCmd).
 ;
 ; Their time is the screen's.  Vanilla's scripts count passes of the battle
@@ -75,12 +77,14 @@ again:  .byte   $c7, $16, t, f, $fa
 .endmacro
 .macro paint_gleam t, p                 ; the ally's own colours from t, the
         .byte   $80, $3c                ;   skill landing with the star two
-                                        ;   frames on.  And two passes of the
-        .byte   $1f, $1f                ;   loop at least: the ally is drawn in
-        paint_show t+2, $1f             ;   them by the second, and only then is
+        .byte   $c7, $17, t+1           ;   passes on: the ally is drawn in
+        .byte   $1f, $1f                ;   them by the second, and only then is
         paint_glint p                   ;   the palette free for the star's (a
                                         ;   pass can take three frames, and the
-                                        ;   ally wore the star's for two)
+                                        ;   ally wore the star's for two).  The
+                                        ;   clock waits for it: the stars went
+                                        ;   by the frame, and came out of a slow
+                                        ;   pass in the wash's colours
         .byte   $c9, $7d
         paint_lands
         paint_show t+4, $1f
@@ -401,6 +405,7 @@ Ot6WashPal:
         ldy     #$0072
         jsr     @make
         stz     OT6_PAINTCLOCK
+        stz     OT6_PAINTHOLD
         lda     $98             ; the battle's count of frames
         sta     OT6_PAINTCLOCK+1
         ldy     #.loword(Ot6PaintClock)
@@ -547,6 +552,8 @@ Ot6WashPal:
 ;          after it
 ;   $16 t  the frame after it is shown and the jump after that taken until the
 ;          clock reads t, then both are stepped over (paint_show)
+;   $17 t  the clock goes no further than t until the next $13, and reads t + 1
+;          there
 ; a8/i16, db=$7e.  out: x = the thread.
 .proc Ot6EventAnimCmd
         .a8
@@ -555,33 +562,45 @@ Ot6WashPal:
         cmp     #$12
         bcs     :+
         jml     f:ExecEventAnimCmd
-:       beq     @wash
+:       jeq     @wash
         cmp     #$14
         bcc     @glint
         beq     @lands
         cmp     #$15
         beq     @clock
+        cmp     #$17
+        beq     @hold
         jsr     @param
         cmp     OT6_PAINTCLOCK
         beq     @skip4
-        bcs     @out
+        bcs     @near
 @skip4: longa
         lda     $5b
         clc
         adc     #$0004
         sta     $5b
         shorta0
-        bra     @out
+        bra     @near
 @clock: lda     $98
         sec
         sbc     OT6_PAINTCLOCK+1
         sta     OT6_PAINTCLOCK
-        lda     $7b14           ; w7e7b14: the threads run this pass, and it
+        lda     OT6_PAINTHOLD
+@held:                          ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+
+        cmp     OT6_PAINTCLOCK
+        bcs     :+
+        sta     OT6_PAINTCLOCK
+:       lda     $7b14           ; w7e7b14: the threads run this pass, and it
         cmp     #$02            ;   is the last
         bcc     @skip4
-        bra     @out
+        bra     @near
 @lands: jsr     Ot6PaintLands
-        bra     @out
+        bra     @near
+@hold:  jsr     @param
+        sta     OT6_PAINTHOLD
+@near:  ldx     $7af6           ; the thread
+        rtl
 
 @glint: jsr     @param
         cmp     #$ff
@@ -590,6 +609,21 @@ Ot6WashPal:
         tax
         lda     f:Ot6TintGlintTbl,x
 :       jsr_c1  LoadSpriteAnimPal
+        lda     OT6_PAINTHOLD
+        beq     @out
+        stz     OT6_PAINTHOLD   ; the clock goes on, the frames it waited left
+        inc     a               ;   out
+        sta     OT6_PAINTCLOCK
+        lda     $98
+        sec
+        sbc     OT6_PAINTCLOCK+1
+        sec
+        sbc     OT6_PAINTCLOCK  ; how far on the screen is: 1 or less, and it
+        dec     a               ;   did not wait
+        bmi     @out
+        clc
+        adc     OT6_PAINTCLOCK+1
+        sta     OT6_PAINTCLOCK+1
         bra     @out
 
 @wash:  jsr     @param

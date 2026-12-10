@@ -2818,9 +2818,13 @@ OT6_LR_BARE     = $80
         tax
         lda     OT6_BOOST_REVEALED,x
         beq     :+
-        txa
-        lsr
-        inc     a
+        txa                     ; until it has chosen: the window stands for
+        lsr                     ;   some ten frames after (v0.60; arrows
+        jsr     Ot6CommittedSlot ;  caught yellow stayed so until the colour's
+        inc     a               ;   next turn, up to eight frames)
+@calmed:                        ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     :+
+        lda     #$00
 :       tax
 @pulse: txa                     ; [$01,s] the pulse, + 1, and in bit 3 its
         beq     @none           ;   colour (Ot6PipRowFace: eight frames each)

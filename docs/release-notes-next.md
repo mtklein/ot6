@@ -8,6 +8,7 @@ has never seen an earlier version (see the audience rule in
 
 - An enemy's shields leave the screen as it runs away.
 - When an attack throws one enemy about, the others keep their shields on the screen.
+- The stars of Relm's skills on an ally keep their own colours.
 
 ## Saves
 

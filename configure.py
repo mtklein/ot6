@@ -1192,6 +1192,11 @@ MUTANTS = {
     # a line's place given up as its body goes, in mid-attack: every line's rows are
     # laid out again (@goneblank's beq a bra)
     "lineclose": ("@goneblank=80", None, None),
+    # the painter's stars go by the frame, whether their palette is loaded or not
+    # (@held's beq a bra)
+    "starclock": ("@held=80", None, None),
+    # a chosen command's arrows pulse until its window closes (the bcc a bra)
+    "arrowcalm": ("@calmed=80", None, None),
     # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
     # that is not the count's
     "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
@@ -1655,6 +1660,8 @@ for tag, t, mutant, want in (
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
         # an enemy thrown about takes only its own line with it
         ("thrownline_lineclose", "battle_thrownline", "lineclose", "RULE steady:"),
+        # the arrows stop pulsing when the command is chosen
+        ("arrowcalm_arrowcalm", "battle_arrowcalm", "arrowcalm", "RULE calm:"),
         ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
         ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
@@ -1771,6 +1778,7 @@ for tag, t, mutant, want in (
         ("paintally_paintlong", "battle_paintally", "paintlong", "RULE length"),
         ("paintally_painttiles", "battle_paintally", "painttiles", "RULE tiles"),
         ("paintally_canvas", "battle_paintally", "canvas", "RULE stray"),
+        ("paintally_starclock", "battle_paintally", "starclock", "RULE glint"),
         # Tritoch, who answers a Sketch, and a Painter row on an ally
         ("allytarget_repick", "battle_allytarget", "repick", "RULE counter: Makeup: Tritoch does not run"),
         ("allytarget_bestowpick", "battle_allytarget", "bestowpick", "RULE counter: Bestow on an ally in Retort"),
