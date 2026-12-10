@@ -162,16 +162,15 @@ H.run({ maxFrames = 20000 }, {
   H.waitFrames(20),
   H.call(function()
     H.assertEq(word() ~= 0, true, "the first edit flipped the loadout to MANUAL (word nonzero)")
-    H.assertEq(word(), wantWord, string.format(
-      "packed word = {%d,%d,%d,%d} = $%04x, derived from the learned set as read",
-      t1, t1 + 1, t2, t3, wantWord))
+    -- #592: the next learned tech no other row shows; if every one is shown, the next, swapped with its row
+    local want = H.pickNext({ t1, t2, t3 }, 1, 1, 8, function(t) return t and H.readByte(LEARNED) >> t & 1 == 1 and t ~= 7 end, t1)
     H.assertEq(slot(0), t1,
       "the RETIRED slot 0 holds the seed's mirror of slot 1 (" .. t1 .. ")")
-    H.assertEq(slot(1), t1 + 1, string.format(
-      "R cycled row 0 = slot 1x from auto tech %d to the next learned %d",
-      t1, t1 + 1))
-    H.assertEq(slot(2), t2, "un-edited slot 2x kept its auto tech " .. t2)
-    H.assertEq(slot(3), t3, "un-edited slot 3x kept its auto tech " .. t3)
+    H.assertEq(slot(1), want[1], string.format(
+      "R cycled row 0 = slot 1x from auto tech %d to %d (H.pickNext)", t1, want[1]))
+    H.assertEq(slot(2), want[2], "slot 2x: " .. want[2])
+    H.assertEq(slot(3), want[3], "slot 3x: " .. want[3])
+    H.assertEq(want[1] ~= t1, true, "control: R changed the row")
     H.screenshot("bushido_loadout_edited")
     H.log(string.format(
       "ASSIGN: first edit froze the auto window then cycled slot 1x (word $%04x, MANUAL)",

@@ -28021,6 +28021,30 @@ function M.nmiReturnWatch()
   end
 end
 
+-- #592: what R or L on a row of the SwdTech, Rage or Lore page makes the set: the next one the row may hold (ok) that
+-- no other row holds, walking from `from` by delta over ids 0..n-1; if every one is held, the next it may hold, and the
+-- row holding that one takes this row's (a swap), so each stays changeable.  values: the rows (nil = unset), 1-based.
+-- Returns the new rows.  (The pages: Ot6LoadoutCycleCore, Ot6RageCycleCore, Ot6LoreCycleCore.)
+function M.pickNext(values, row, delta, n, ok, from)
+  local out = {}
+  for i, v in pairs(values) do out[i] = v end
+  local function heldBy(id)
+    for i = 1, #values + 8 do if i ~= row and values[i] == id then return i end end
+  end
+  for pass = 0, 1 do
+    local id = from
+    for _ = 1, n do
+      id = (id + delta) % n
+      if ok(id) and id ~= values[row] then
+        local k = heldBy(id)
+        if not k then out[row] = id; return out end
+        if pass == 1 and ok(values[row], k) ~= false then out[k] = values[row]; out[row] = id; return out end
+      end
+    end
+  end
+  return out
+end
+
 -- #592: a page under Skills where the player picks a set (Cyan's, Gau's, Strago's), read whole from video memory: the
 -- title, the texts where they should stand and nothing else in the window, and the help window's line (the buffer at
 -- $7E9EC9 against tools/kit_pages.py's LOAD table; a settled page, its line typed).  texts = { { column, row, bytes or a
