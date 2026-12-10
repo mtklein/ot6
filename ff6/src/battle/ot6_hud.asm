@@ -262,6 +262,8 @@
         ldy     #$000a
 :       lda     OT6_LK_GR,y
         beq     @pnext          ; no line
+        cmp     #OT6_LK_BLANK
+        beq     @pnext          ; blanked where it stands
         lda     #$01            ; no gauge reads $fe: every line is rebuilt
         sta     OT6_LK_GR,y
 @pnext: dey
@@ -341,10 +343,28 @@
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
         ; (the flush blanks the old cells once)
+        ; v0.60: while a script runs the line only goes blank, where it stands,
+        ; as a dead body's does, and is closed on the first quiet tick (with the
+        ; effect's bg3 gone too).  With its place given up at once the lines'
+        ; spans and their map were laid out again (Ot6RasterStale), and for
+        ; those nine frames of an attack no other enemy had a line either.  The
+        ; line is back when its body is seen on its place again (@moved)
 @gone1: lsr     OT6_LK_HELD
 @gone:  lda     OT6_LK_GR,y
-        beq     @off            ; off already
-        lda     #$00
+        beq     @off            ; off already (most slots, every tick)
+        lda     OT6_SCRIPTBUSY
+        ora     OT6_RT_ON
+@goneblank:                     ; (mutant_rom.py's seam: +0 the beq)
+        beq     @close
+        lda     OT6_LK_GR,y
+        cmp     #OT6_LK_BLANK
+        beq     @off            ; blank already
+        lda     #OT6_LK_BLANK
+        sta     OT6_LK_GR,y
+        jsr     Ot6HudLineBase
+        jsr     Ot6BgHudLine
+        bra     @off
+@close: lda     #$00
         sta     OT6_LK_GR,y
         jsr     Ot6HudLineBase
         longa
@@ -380,7 +400,7 @@
         ; while a script runs the line stays where the body last stood quiet
         ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
         ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
-        ; moves one past 8 or 15) has no line there until the script is over.
+        ; moves one past 8 or 15) has no line there until it is back on it.
         ; Nearly always it has not moved at all, which two compares settle: this
         ; runs for every body on every tick of an attack
         lda     OT6_SCRIPTBUSY
@@ -396,11 +416,14 @@
 @unmoved:                       ; (and the beq, +0)
         beq     @home
 @moved: jsr     @offplace
-        bcs     @gone1
+        jcs     @gone1
+        lda     OT6_LK_GR,y     ; near its place, but it was away: it has a line
+        cmp     #OT6_LK_BLANK   ;   again when it stands there
+        jeq     @gone1
 @home:  lsr     OT6_LK_HELD     ; carry = its held bit
         lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
-        bcc     @gone
+        jcc     @gone
         bmi     @held
         ; the gauge to draw, as Ot6ShownGauge has it
         lda     $3eec,y
@@ -710,7 +733,13 @@ Ot6LineBaseTbl:
         ; palette 7, and cell 0 empty.  shieldless: both empty.
         ; dead monsters: cells stay blank, line stays live (erases old art).
         ; all of it as of the last hit shown (#539, Ot6ShownGauge)
-        jsr     Ot6ShownGauge
+        lda     OT6_LK_GR,y
+        cmp     #OT6_LK_BLANK   ; a body off the screen, in a script: blank, as
+        bne     @shown          ;   a dead one's
+        lda     #$40
+        bra     :+
+@shown: jsr     Ot6ShownGauge
+:
         jsr     Ot6MarkStage    ; the trap's mark before the emblem (#546)
         bit     #$40
         jne     @done           ; dead or petrified

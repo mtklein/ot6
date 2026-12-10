@@ -7,6 +7,7 @@ has never seen an earlier version (see the audience rule in
 ## What's changed
 
 - An enemy's shields leave the screen as it runs away.
+- When an attack throws one enemy about, the others keep their shields on the screen.
 
 ## Saves
 

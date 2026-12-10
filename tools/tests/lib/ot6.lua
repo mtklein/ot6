@@ -5153,6 +5153,9 @@ function M.hudAt(k)
   local cur, drawn = M.readWord(M.HUD_SHADOW + 14 * k), M.readWord(M.HUD_SHADOW + 14 * k + 2)
   return (cur ~= 0 and drawn ~= 0) and drawn or cur
 end
+-- M.hudOff(k): the builder has switched line k off: it has no anchor, or (v0.60) a
+-- script runs and it is blank where it stands, its lead cell empty
+function M.hudOff(k) return M.hudAt(k) == 0 or M.readByte(M.HUD_LEADS + 2 * k) == 0xFF end
 -- #572: a line with more than four weaknesses is drawn wider than six cells:
 -- OT6_WPREV, the width in bytes of map the flush last drew it at (14-26), or 0
 -- for six cells, a word a slot.  M.hudLast(k): line k's last cell, counted
@@ -5372,8 +5375,7 @@ function M.hudFollow()
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
       | ((M.readByte(0x3eec + o) & 0xC2) ~= 0 and 4 or 0) | M.readWord(0x57c0 + o) << 3
     if sig ~= M.hudSig[k] then M.hudSig[k], M.hudSince[k] = sig, M.frame end
-    local at = M.hudAt(k)
-    if at ~= 0 then M.hudWas[k] = { at, M.frame } end
+    if not M.hudOff(k) then M.hudWas[k] = { M.hudAt(k), M.frame } end
   end
 end
 function M.hudScreenCheck(buf, width)
@@ -5598,7 +5600,7 @@ function M.hudScreenCheck(buf, width)
         local was = M.hudWas[k]
         -- (or whose line was switched off this frame or the last, its body
         -- thrown off its place: the nmi wipes it next)
-        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudAt(k) == 0 and M.frame - was[2] <= 2)
+        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudOff(k) and M.frame - was[2] <= 2)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - (((was[1] - 1 - base) >> 5) & 31) * 8) <= 8 then left = true end
       end

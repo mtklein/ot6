@@ -1189,6 +1189,9 @@ MUTANTS = {
     # (@faded's beq a bra); and loses it as the fade starts (no colour lit)
     "fadeline": ("@faded=80", None, None),
     "fadesoon": ("@fadegate+1=01 @fadehalf+1=0000", None, None),
+    # a line's place given up as its body goes, in mid-attack: every line's rows are
+    # laid out again (@goneblank's beq a bra)
+    "lineclose": ("@goneblank=80", None, None),
     # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
     # that is not the count's
     "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
@@ -1650,6 +1653,8 @@ for tag, t, mutant, want in (
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
+        # an enemy thrown about takes only its own line with it
+        ("thrownline_lineclose", "battle_thrownline", "lineclose", "RULE steady:"),
         ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
         ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
