@@ -1185,6 +1185,9 @@ MUTANTS = {
     "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
+    # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
+    # that is not the count's
+    "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
     # v0.58: what the battle NMI's hooks hand back (M.nmiReturnWatch): the HUD
     # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
     "highzero": ("@highzero=ea", None, None),
@@ -1657,6 +1660,7 @@ for tag, t, mutant, want in (
         ("boxopen_boxhide", "battle_boxopen", "boxhide", "RULE early: five Slurms"),
         # a Condemned count in the boost glow
         ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
+        ("condemnglow_condemnhigh", "battle_condemnglow", "condemnhigh", "RULE shape:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
