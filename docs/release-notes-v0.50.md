@@ -14,29 +14,8 @@ such as Flips or beat.
 
 ## Changes
 
-Pummel, Bum Rush and Drill play their animation once per use (an
-Overclocked Drill, once per firing). Each hit still lands on its own, with
-its own damage number, one after another once the animation ends; before,
-the whole animation played again for every hit, which looked like the move
-being used twice.
-
-The boost pips beside a character's name no longer flicker back to the old
-count for a moment when that character's command window opens.
-
-Each command you give Gogo now brings its owner's whole kit. Slot opens
-Setzer's list (Coin Toss, Hired Help and Jackpot) instead of the bare reels.
-With 3 BP his Tools fire twice (Overclock), his Runic sends spells back
-(RunicBlade), his Throw kills a broken enemy, or one it breaks, unless it is
-a boss (Assassinate), and his Fire becomes Ultima once Terra has rejoined.
-With Lore and Magic both he also has Strago's Scan, and Bserk once Strago has
-learned it; Scan with 3 BP studies the enemies' lores. His TresHnt, Painter,
-Blitz, SwdTech, Rage and Dance lists were already their owners'. Morph and
-Leap stay Terra's and Gau's. His Mimic follows the same rules: a copy of a
-3 BP Tool, Runic, Throw or Fire gets the same extra, and a copy of Strago's
-Scan studies if Gogo has Lore (no test covers the copies yet).
-
-Relm's battle command is now called Painter, like her page in Skills. Sketch
-is the first move in its list. The Fake Mustache turns Painter into Control.
+- Gogo's commands bring their owner's whole list.
+- Relm's command is called Painter.
 
 ## Saves
 

@@ -14,15 +14,7 @@ such as Flips or beat.
 
 ## Changes
 
-The Whelk, Vargas and Chupon no longer announce a move, and fight as they
-did before v0.51 (Chupon before v0.52): no line, no **!**. The Whelk's head
-hides as it used to, Vargas's Gale Cut and Chupon's Fire Ball come
-unannounced in their old turns, and Chupon can again be Berserked and
-Muted. The first announced move is now the Marshal's.
-
-The soldiers in Terra's flashback no longer show the knife mark of a stopped
-enemy. An enemy with no shield line (the Whelk's shell, for one) now shows no
-dagger or knife mark when it is slowed or stopped.
+- The Whelk, Vargas and Chupon fight as in FF6 again.
 
 ## Saves
 

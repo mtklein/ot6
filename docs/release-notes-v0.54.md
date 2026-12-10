@@ -14,8 +14,7 @@ such as Flips or beat.
 
 ## Changes
 
-The shield line under an enemy no longer slides sideways while an attack's
-name is shown at the top of the screen.
+- Shield lines stay put while an attack's name shows.
 
 ## Saves
 
