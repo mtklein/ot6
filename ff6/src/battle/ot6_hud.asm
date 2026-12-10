@@ -497,10 +497,35 @@
         ; message) is placed now, from where the sprites last stood quiet
         ; (OT6_LK_POS)
         lda     OT6_LK_PLACE
+        and     #$03
         cmp     #$02
 @grow:                          ; (mutant_rom.py's seam: +0 the bne)
         bne     @placed
-@quiet: stz     OT6_LK_PLACE
+@quiet: ; v0.59: a damage numeral up (any of the four threads, _c12cc2's)?
+        ; Then a line that stands drawn keeps its place if that is still one
+        ; of its rows and clear (Ot6HudPlace, OT6_LK_PLACE bit 7), and the
+        ; rows are searched again once the numerals are gone (bit 2).  The
+        ; numeral's lift (Ot6NumLift_ext) holds it above the line where the
+        ; line stands, but its sprite reaches the screen a frame after the
+        ; flush has moved a line: a line moved under a resting numeral covered
+        ; it for that frame (gen_kolts' South Figaro fight, formation $00B,
+        ; build/attempts/wt/v059-numeral/).  A line coming up, one that grew,
+        ; and one whose body moved are placed at once, as before.
+        lda     $631a           ; (w7e631a)
+        ora     $631b
+        ora     $631c
+        ora     $631d
+@numhold:                       ; (mutant_rom.py's seam: +1 the mask)
+        and     #$7f            ; (bit 7 is the green flag)
+        beq     @free
+        lda     OT6_LK_PLACE
+        and     #$03
+        beq     @placed         ; only a held place waits: for the numerals
+        lda     #$80
+        tsb     OT6_LK_PLACE
+@free:  lda     OT6_LK_PLACE
+        and     #$80
+        sta     OT6_LK_PLACE    ; (bit 7 kept for the pass)
         ldy     #$0000
 @place: lda     OT6_LK_GR,y
         beq     :+              ; no line
@@ -510,6 +535,9 @@
         iny
         cpy     #$000c
         bcc     @place
+        lda     OT6_LK_PLACE
+        and     #$04
+        sta     OT6_LK_PLACE    ; a line held: placed again without numerals
 @placed:
         lda     OT6_RT_STATE    ; #590: the lines while an attack plays, their
         bne     :+              ;   places changed
@@ -1015,7 +1043,57 @@ Ot6LineBaseTbl:
         ; If no try is clear, the line keeps its own row (no formation comes
         ; to that, whatever Debilitators add: tools/check_hud_rows.py).
         longa
-        stz     OT6_HUDSTAGE+4
+        stz     OT6_HUDSTAGE+4          ; (the try; $fffe: its own place)
+        ; v0.59: with a damage numeral up (the caller's bit 7), a line that
+        ; stands drawn tries its own place first, if it is still in its column
+        ; and on one of its rows and the line has not grown or shrunk
+        shorta
+        lda     OT6_LK_PLACE
+        longa
+        bpl     @try
+        lda     OT6_SHADOW,x
+        beq     @try                    ; a line coming up
+        txa
+        asl
+        tax
+        lda     OT6_WIDE,x
+        sta     OT6_HUDSTAGE+10
+        txa
+        lsr
+        tax
+        lda     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN+1
+        bcs     :+
+        lda     #$0000                  ; (six cells: OT6_WIDE has 0)
+:       cmp     OT6_HUDSTAGE+10
+        bne     @try                    ; it grew or shrank
+        lda     OT6_SHADOW,x
+        sec
+        sbc     OT6_MAPBASE
+        pha
+        and     #$001f
+        cmp     OT6_HUDSTAGE+2
+        bne     @own0                   ; its body moved: another column
+        pla
+        lsr
+        lsr                             ; its row * 8 (row * 32 / 4)
+        and     #$00f8
+        sec
+        sbc     OT6_HUDSTAGE+0          ; less its own row * 8: the low byte
+        and     #$00ff                  ;   wraps for a row up
+        cmp     #24+1
+        bcc     @own                    ; 0 to 3 rows down
+        cmp     #$0100-24
+        bcc     @try                    ; not one of its rows
+@own:   lda     OT6_SHADOW,x
+        sta     OT6_HUDSTAGE+6
+        lda     #$fffe
+        sta     OT6_HUDSTAGE+4
+        phy
+        ldx     #$0000
+        ldy     #$0000
+        jmp     @low
+@own0:  pla
 @try:   ldx     OT6_HUDSTAGE+4
         lda     OT6_HUDSTAGE+0
         and     #$00ff
@@ -1063,6 +1141,12 @@ Ot6LineBaseTbl:
         tax
         bra     @low
 @close: ply
+        lda     OT6_HUDSTAGE+4
+        bpl     @next
+        stz     OT6_HUDSTAGE+4          ; its own place is not clear: the search
+        lda     $01,s                   ;   (x the shadow base again)
+        tax
+        bra     @try
 @next:  lda     OT6_HUDSTAGE+4
         inc
         inc
@@ -1079,7 +1163,13 @@ Ot6LineBaseTbl:
         adc     OT6_MAPBASE
         bra     @have
 @take:  ply
-        lda     OT6_HUDSTAGE+6
+        lda     OT6_HUDSTAGE+4
+        bpl     :+
+        shorta                          ; held: the rows are searched again
+        lda     #$04                    ;   once no numeral is up
+        tsb     OT6_LK_PLACE
+        longa
+:       lda     OT6_HUDSTAGE+6
 @have:  plx                     ; the shadow line base
         ; v0.56 review: an anchor off the field map is never committed.
         ; Every anchor the search above makes is in rows 5-18, columns
