@@ -1369,6 +1369,11 @@ MUTANTS = {
     "dlgbheld": ("@dlgbedge=a9ff", None, None),
     "dlgbchoice": ("@dlgbchoice=80", None, None),
     "dlgbbheld": ("@dlgbnew+1=0b", None, None),
+    # the chocobo ride out of Figaro: one of its three waits back to vanilla's
+    # `loop 255 / wait 1 / loop_until $01B4` (A down) from `wait_dlg`
+    "ridewait1": ("Ot6RideWait1=b0ffb401bcb401", None, None),
+    "ridewait2": ("Ot6RideWait2=b0ffb401bcb401", None, None),
+    "ridewait3": ("Ot6RideWait3=b0ffb401bcb401", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1525,7 +1530,10 @@ for tag, t, mutant, want in (
         # v0.59: B on a text box, each mutant red at its own rule
         ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
         ("fielddialogb_dlgbchoice", "field_dialogb", "dlgbchoice", "RULE choice:"),
-        ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:")):
+        ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:"),
+        ("rideb_ridewait1", "field_rideb", "ridewait1", "RULE ride: paged with b, the ride stands still at wait 1"),
+        ("rideb_ridewait2", "field_rideb", "ridewait2", "RULE ride: paged with b, the ride stands still at wait 2"),
+        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
