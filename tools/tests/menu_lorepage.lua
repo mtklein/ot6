@@ -6,12 +6,15 @@
 --   RULE title:  the title box reads "Lore";
 --   RULE words:  the five slots, each its name, its element's icon and its own MP,
 --                "Learned" and the count, "Automatic" or "Your choice", an unset slot
---                "Empty" with no price, and nothing else in the window;
+--                "Empty" with no price, and nothing else in the window; the count is
+--                what L and R offer, so not Aqua Rake (always in the battle list);
+--   RULE once:   R and L give the row the next Lore no other row holds, or, every one
+--                held, swap the next with the row holding it (H.pickNext);
 --   RULE help:   what the Lore does and the button that changes it, or, once the set
 --                is the player's own, the one that leads back; with the cursor on an
 --                unset slot, that it is.
 -- And what L, R and Y store.  Mutants (configure.py): loreprice (an unset slot's price
--- left) at RULE words, lorehelp (the first Lore's line always) at RULE help.
+-- left) and lorecount (Aqua Rake counted) at RULE words, picklore (a Lore in two rows) at RULE once, lorehelp (the first Lore's line always) at RULE help.
 --
 -- No savestate in the fixture chain contains Strago, so this test boots
 -- arvis_wake (Terra, alone, moments after the Whelk/esper scene) and pokes
@@ -91,6 +94,29 @@ local BATTLE_CMD_LORE = 0x0c            -- const.inc BATTLE_CMD::LORE
 local NSLOTS = 5
 local CURSOR_POS = H.sym("Ot6LoreCursorPos") & 0x3FFFFF
 -- the whole page, as the save says it must read: the stored set, or the first five known less Aqua Rake
+-- the five rows as the page shows them, and what R makes of them (H.pickNext)
+local predicted
+local function slottable(id) return id ~= 3 and (H.readByte(0x1d29 + (id >> 3)) >> (id & 7)) & 1 == 1 end
+local function predict(delta)
+  return H.call(function()
+    local own, known, t = false, {}, {}
+    for id = 0, 23 do if slottable(id) then known[#known + 1] = id end end
+    for i = 0, NSLOTS - 1 do own = own or H.readByte(0x1e27 + i) ~= 0 end
+    for i = 0, NSLOTS - 1 do
+      if own then t[i + 1] = H.readByte(0x1e27 + i) > 0 and H.readByte(0x1e27 + i) - 1 or nil else t[i + 1] = known[i + 1] end
+    end
+    local r = H.readByte(0x4E) + 1
+    predicted = H.pickNext(t, r, delta, 24, slottable, t[r] or 0)
+  end)
+end
+local function unique(what)
+  return H.call(function()
+    for i = 0, NSLOTS - 1 do
+      H.assertEq(H.readByte(0x1e27 + i), predicted[i + 1] and predicted[i + 1] + 1 or 0,
+        string.format("RULE once: %s: row %d holds the Lore H.pickNext says", what, i))
+    end
+  end)
+end
 local function page(what)
   local own, known, ids, count = false, {}, {}, 0
   for id = 0, 23 do
@@ -100,7 +126,7 @@ local function page(what)
     end
   end
   for i = 0, NSLOTS - 1 do own = own or H.readByte(0x1e27 + i) ~= 0 end
-  local texts = { { 3, 11, string.format("Learned%3d", count) }, { 17, 11, own and "Your choice" or "Automatic" } }
+  local texts = { { 3, 11, string.format("Learned%3d", #known) }, { 17, 11, own and "Your choice" or "Automatic" } }
   for i = 0, NSLOTS - 1 do
     local b = H.readByte(0x1e27 + i)
     if own then ids[i] = b > 0 and b - 1 or nil else ids[i] = known[i + 1] end
@@ -269,15 +295,14 @@ H.run({ maxFrames = 40000 }, {
   H.pressButtons({ "down" }, 3),                            -- (wraps to the first)
   H.waitFrames(20),
 
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
     H.assertEq(H.readByte(0x1e27 + 0), SLOTTABLE[2] + 1,
-      "R cycled slot 0 to the next slottable lore (stored byte = id + 1)")
-    for i = 2, #SLOTTABLE do
-      H.assertEq(H.readByte(0x1e27 + i - 1), SLOTTABLE[i] + 1,
-        string.format("the first edit froze AUTO's window into slot %d", i - 1))
-    end
+      "every Lore is on the page: R gave slot 0 the next, and its row took slot 0's (a swap)")
+    H.assertEq(H.readByte(0x1e27 + 1), SLOTTABLE[1] + 1, "... so each is held once")
     for i = #SLOTTABLE, NSLOTS - 1 do
       H.assertEq(H.readByte(0x1e27 + i), 0,
         string.format("slot %d had no AUTO window entry to freeze, stays unset", i))
@@ -292,13 +317,14 @@ H.run({ maxFrames = 40000 }, {
 
   -- R walks slot 0 on through the slottable lores and wraps: Aqua Rake,
   -- learned and lower than the first, is never a stop
+  predict(1),
   H.pressButtons({ "r" }, 3),
   H.waitFrames(40),
+  unique("R"),
   H.call(function()
-    local want = SLOTTABLE[3] or SLOTTABLE[1]
-    H.assertEq(H.readByte(0x1e27 + 0), want + 1,
-      string.format("R from '%s' went to '%s', past Aqua Rake (the free row is never a slot's)",
-        nameText(SLOTTABLE[2]), nameText(want)))
+    H.assertEq(H.readByte(0x1e27 + 0), SLOTTABLE[1] + 1,
+      string.format("R from '%s' went to '%s', past Aqua Rake (the free row is never a slot's), and swapped back",
+        nameText(SLOTTABLE[2]), nameText(SLOTTABLE[1])))
   end),
 
   H.pressButtons({ "y" }, 3),

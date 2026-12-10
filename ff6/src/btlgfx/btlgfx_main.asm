@@ -14089,11 +14089,19 @@ DlgTextCmdTbl:
 ; [ dialog special string $07: wait for keypress ]
 
 DlgTextCmd_07:
+.if LANG_EN
+@5e94:  jsr     WaitDlgTfr
+        jsl     Ot6DlgKey_ext   ; ot6: same size, was `inc w7ee9f5` before the
+        bcc     @5e94           ;   wait and `lda $04 / bpl` after it: that, and
+        rts                     ;   a new press of B goes on as A does
+        nop                     ;   (ot6_dlgkey.asm)
+.else
 @5e94:  inc     w7ee9f5
         jsr     WaitDlgTfr
         lda     $04
         bpl     @5e94
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

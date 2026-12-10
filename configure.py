@@ -562,6 +562,9 @@ TEST_ENV = {
     # walks from the Narshe exit spawn into the Beginner's House
     "school":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
+    # the door advisor's box and the ghost's choice, from the same spawn
+    "field_dialogb":
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
     # grinds honest world-map fights until the 1/16 Shadow-leave roll passes:
     # an 80-win cap at ~4000 frames a win is ~320k frames, ~1600 s at the
     # ~200 frames/s a loaded machine emulates; the 600 s default cap is far short
@@ -974,6 +977,11 @@ MUTANTS = {
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
     "swdone": ("@one=80", None, None),
+    # one skill in two rows: the held test gone
+    "pickswd": ("@swdheld=eaeaea18", None, None),
+    "pickrage": ("@rageheld=eaeaea18", None, None),
+    "picklore": ("@loreheld=eaeaea18", None, None),
+    "lorecount": ("@countfree=8001", None, None),
     "loreprice": ("@unset=a901", None, None),
     "lorehelp": ("@lorehelp=a90a", None, None),
     "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
@@ -1181,6 +1189,9 @@ MUTANTS = {
     # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
     "highzero": ("@highzero=ea", None, None),
     "needhigh": ("Ot6NeedLine..Ot6SetzerConfirm/7be2206b=eae2206b", None, None),
+    # Ot6ActionEnd's charge computed and not stored: the bank stays as it was (battle_retaliate_script's "bank" rule;
+    # v0.59, a charge written after a frame's start was read as this)
+    "nocharge": ("Ot6ActionEnd..Ot6BpBegin/b002a9009d9c3e=b002a900eaeaea", None, None),
     # #583: every shield line rebuilt and placed on every tick again (the
     # key's first test, @linekey's bne, a bra; @placekey's beq two nops)
     "linerebuild": ("@linekey=80 @placekey=eaea", None, None),
@@ -1215,6 +1226,9 @@ MUTANTS = {
     # (and only shown from row 18 on, the hands' names: they stand on the field)
     "rasternames": ("@maprow1+1=8f", None, None),
     "rasterwide": ("@copywide=b988ef", None, None),
+    # v0.59: a drawn line placed again while a damage numeral is up (the
+    # numerals' test in Ot6BgHudTick @quiet masked to nothing)
+    "numhold": ("@numhold+1=00", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1348,6 +1362,18 @@ MUTANTS = {
     # $09) of their seats, not `if_status_set` ($08)
     "icearm": ("Ot6FuseIceDragon+11=09 Ot6FuseIceDragon+28=09 Ot6FuseIceDragon+45=09 Ot6FuseIceDragon+62=09",
                None, None),
+    # v0.59, B goes on with a text box (ot6_dlgkey.asm): the field's edge is
+    # B held (`eor #$ff` made `lda #$ff`); a page with a choice takes B (the
+    # branch over the clear made `bra`); the battle's B is the raw pad's held
+    # B ($0b) for the new presses ($09)
+    "dlgbheld": ("@dlgbedge=a9ff", None, None),
+    "dlgbchoice": ("@dlgbchoice=80", None, None),
+    "dlgbbheld": ("@dlgbnew+1=0b", None, None),
+    # the chocobo ride out of Figaro: one of its three waits back to vanilla's
+    # `loop 255 / wait 1 / loop_until $01B4` (A down) from `wait_dlg`
+    "ridewait1": ("Ot6RideWait1=b0ffb401bcb401", None, None),
+    "ridewait2": ("Ot6RideWait2=b0ffb401bcb401", None, None),
+    "ridewait3": ("Ot6RideWait3=b0ffb401bcb401", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1500,7 +1526,14 @@ for tag, t, mutant, want in (
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
         ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
-        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close")):
+        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close"),
+        # v0.59: B on a text box, each mutant red at its own rule
+        ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
+        ("fielddialogb_dlgbchoice", "field_dialogb", "dlgbchoice", "RULE choice:"),
+        ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:"),
+        ("rideb_ridewait1", "field_rideb", "ridewait1", "RULE ride: paged with b, the ride stands still at wait 1"),
+        ("rideb_ridewait2", "field_rideb", "ridewait2", "RULE ride: paged with b, the ride stands still at wait 2"),
+        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1565,6 +1598,7 @@ for tag, t, mutant, want in (
         ("framerate_linerebuild", "battle_framerate", "linerebuild", "list: at most 1% of the frames dropped"),
         ("nmireturn_highzero", "battle_nmireturn", "highzero", "RULE nmi-return:"),
         ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
+        ("retaliate_nocharge", "battle_retaliate_script", "nocharge", "the bank fell from"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
@@ -1590,6 +1624,7 @@ for tag, t, mutant, want in (
         ("effectlines_rasterblink", "battle_effectlines", "rasterblink", "RULE steady:"),
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
+        ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
         ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),
@@ -1689,6 +1724,10 @@ for tag, t, mutant, want in (
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),
         ("swdpage_swddrawn", "menu_swdtechpage", "swddrawn", "RULE drawn:"),
         ("swdpage_swdone", "menu_swdtechpage", "swdone", "RULE help:"),
+        ("swdpage_pickswd", "menu_swdtechpage", "pickswd", "RULE once"),
+        ("ragepage_pickrage", "menu_ragepage", "pickrage", "RULE once"),
+        ("lorepage_picklore", "menu_lorepage", "picklore", "RULE once"),
+        ("lorepage_lorecount", "menu_lorepage", "lorecount", "RULE words:"),
         ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
         ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
         ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),
@@ -2436,6 +2475,7 @@ w.edge(["build/checks/android_bps.ok"], "sh", [BASE, android_bps, "build/ot6.sfc
        implicit=["tools/android/bps_check.sh", "tools/android/env.sh",
                  "android/src/io/github/mtklein/ot6patcher/Bps.java",
                  "android/src/io/github/mtklein/ot6patcher/RomScan.java",
+                 "android/src/io/github/mtklein/ot6patcher/Freshness.java",
                  "android/test/BpsTest.java"],
        cmd=f'tools/android/bps_check.sh "{BASE}" {android_bps} build/ot6.sfc'
            f' && mkdir -p build/checks && touch build/checks/android_bps.ok',

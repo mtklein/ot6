@@ -5930,6 +5930,59 @@ function M.hudScreenWatch()
   if M.hudScreen.on then return end
   M.hudScreen.on = true
   local shots = OT6_HUDSCREEN_SHOTS == true
+  -- v0.59 (wt/v059-numeral): no drawn line moves while a damage numeral is
+  -- up, unless its body moved (OT6_LK_POS, the place it is placed from), it
+  -- grew or shrank, or its place is no longer clear of another line's cells
+  -- (the builder's rule: on one row, more than the left line's cells apart).
+  -- A numeral's lift reaches the screen a frame after the flush moves a line,
+  -- and a line moved under a resting numeral covered it for that frame
+  -- (gen_kolts, South Figaro's $00B).  Read on every frame, drawn or not: the
+  -- shadow's drawn anchor ($ECF3 + 14k), OT6_LK_POS ($EF50 + 2k), the width
+  -- (M.hudLast).  Also: how long the builder holds a line's place for a
+  -- numeral (OT6_LK_PLACE bit 2, $EF5F), the longest and the count.
+  do
+    local S = M.hudScreen
+    local mv = {}
+    S.moves, S.movesHeld, S.holdMax, S.holds = 0, 0, 0, 0
+    local holdAt
+    emu.addEventCallback(function()
+      if not M.battleActive() then mv = {}; holdAt = nil; return end
+      if M.readByte(0xEF5F) & 4 ~= 0 then
+        holdAt = holdAt or M.frame
+        S.holdMax = math.max(S.holdMax, M.frame - holdAt + 1)
+      elseif holdAt then
+        S.holds = S.holds + 1; holdAt = nil
+      end
+      local live = (M.readByte(0x631a) | M.readByte(0x631b) | M.readByte(0x631c) | M.readByte(0x631d)) & 0x7F ~= 0
+      for k = 0, 5 do
+        local a = M.readWord(M.HUD_SHADOW + 14 * k + 2)
+        local pos, w = M.readWord(0xEF50 + 2 * k), M.hudLast(k)
+        local m = mv[k]
+        if m and m.a ~= 0 and a ~= 0 and a ~= m.a then
+          S.moves = S.moves + 1
+          if live and pos == m.pos and w == m.w then
+            -- was its old place still clear of every other drawn line?
+            local clear = true
+            for j = 0, 5 do
+              local b = j ~= k and M.readWord(M.HUD_SHADOW + 14 * j + 2) or 0
+              if b ~= 0 and ((b - 0x5400) >> 5) == ((m.a - 0x5400) >> 5) then       -- on its row
+                local left = b < m.a and j or k
+                if math.abs(b - m.a) <= M.hudLast(left) + 2 then clear = false end  -- its cells or fewer apart
+              end
+            end
+            if clear then
+              S.movesHeld = S.movesHeld + 1
+              S.bad = S.bad + 1
+              if not S.first then S.first, S.firstWhy = M.frame, "a line moved under a numeral" end
+              print(string.format("[hudscreen] f%d $%03X line %d moved from $%04X to $%04X while a damage numeral was up "
+                .. "(its body still, its width the same, its place clear)", M.frame, S.form or 0, k, m.a, a))
+            end
+          end
+        end
+        if not m or a ~= m.a then mv[k] = { a = a, pos = pos, w = w } end   -- (as it was drawn there)
+      end
+    end, emu.eventType.endFrame)
+  end
   -- v0.56 review: no write inside the battle NMI touches the hud builder's
   -- stage (OT6_HUDSTAGE, 26 bytes): the main loop's Ot6BgHudLine stages a
   -- line's cells there and then searches its anchor with the same words, so
@@ -27792,6 +27845,7 @@ local function watchReport()
   -- log as anything but a turn that did nothing.
   M.log("[watch] " .. M.fizzleReport())
   M.log("[watch] " .. M.refusalReport())
+  M.log("[watch] " .. M.dialogBReport())
   M.log("[race] " .. M.raceReport())
 end
 
@@ -27975,6 +28029,60 @@ end
 -- the game may hang before its end.
 -- Its price is emu.getState, once a judged return: battle_framerate 11.7 s without the watch, 16.2 s with it, 12.5 s with it and
 -- no register read.
+-- v0.59: a new press of B goes on with a text box as A does (ot6_dlgkey.asm).  The driver pages with A, so B never should:
+-- in every run, a [dialogb] line names each box B went on with (the field's wait taking $c7, Ot6DlgBTake; the battle's
+-- {key} taking $09 with A up, Ot6DlgKey_ext) and each box that opened (field $ba 0 -> 1) or began to wait (battle) with B
+-- down ($07 bit 7, the mapped buttons held), and the run's [watch] lines count both.  Said, not judged: a suite that presses
+-- B on purpose (battle_dialogb, field_dialogb) is counted too.  A ROM without the symbols (an older build) has no watch:
+-- they are read from OT6_SYMS, which compose.py fills from each sym("...") it finds, these two among them:
+-- sym("Ot6DlgBTake"), sym("Ot6DlgKey_ext").
+function M.dialogBWatch()
+  local W = { took = 0, held = 0, said = 0 }
+  M.dialogB = W
+  local syms = type(OT6_SYMS) == "table" and OT6_SYMS or {}
+  local take, key = syms["Ot6DlgBTake"], syms["Ot6DlgKey_ext"]
+  if not take or not key then W.off = true; return end
+  local function say(fmt, ...)
+    W.said = W.said + 1
+    if W.said <= 40 then M.log(string.format("[dialogb] f%d " .. fmt, M.frame, ...)) end
+  end
+  local function bDown() return M.readByte(0x0007) >= 0x80 end
+  emu.addMemoryCallback(function()
+    if M.readByte(0x00c7) >= 0x80 then
+      W.took = W.took + 1
+      say("B went on with a field box (dialog $%04X)", M.readWord(0x00d0) & 0x1fff)
+    end
+  end, emu.callbackType.exec, take, take)
+  local lastPass = -10
+  emu.addMemoryCallback(function()
+    if M.readByte(0x0004) < 0x80 and M.readByte(0x0009) >= 0x80 then
+      W.took = W.took + 1
+      say("B went on with a battle text box")
+    end
+    if M.frame - lastPass > 1 and bDown() then
+      W.held = W.held + 1
+      say("B was down as a battle text box began to wait")
+    end
+    lastPass = M.frame
+  end, emu.callbackType.exec, key, key)
+  local open = false
+  emu.addEventCallback(function()
+    local now = M.readByte(0x00ba) ~= 0 and not M.battleLoadStarted()
+    if now and not open and bDown() then
+      W.held = W.held + 1
+      say("B was down as a field box opened (dialog $%04X)", M.readWord(0x00d0) & 0x1fff)
+    end
+    open = now
+  end, emu.eventType.endFrame)
+end
+
+function M.dialogBReport()
+  local W = M.dialogB
+  if W == nil or W.off then return "dialog B: no watch (the ROM has no Ot6DlgBTake)" end
+  return string.format("dialog B: %d box(es) gone on with B, %d opened with B down%s", W.took, W.held,
+    (W.took + W.held == 0) and " (the driver paged with A alone)" or "; the [dialogb] lines name each")
+end
+
 function M.nmiReturnWatch()
   local lists, always = {}, {}
   for _, a in ipairs({ M.sym("Ot6MagitekIcon_ext"), M.sym("Ot6ToolListIcon_ext"), M.sym("Ot6PreviewList_ext"),
@@ -28019,6 +28127,30 @@ function M.nmiReturnWatch()
       end
     end, emu.callbackType.exec, site + 4, site + 4)
   end
+end
+
+-- #592: what R or L on a row of the SwdTech, Rage or Lore page makes the set: the next one the row may hold (ok) that
+-- no other row holds, walking from `from` by delta over ids 0..n-1; if every one is held, the next it may hold, and the
+-- row holding that one takes this row's (a swap), so each stays changeable.  values: the rows (nil = unset), 1-based.
+-- Returns the new rows.  (The pages: Ot6LoadoutCycleCore, Ot6RageCycleCore, Ot6LoreCycleCore.)
+function M.pickNext(values, row, delta, n, ok, from)
+  local out = {}
+  for i, v in pairs(values) do out[i] = v end
+  local function heldBy(id)
+    for i = 1, #values + 8 do if i ~= row and values[i] == id then return i end end
+  end
+  for pass = 0, 1 do
+    local id = from
+    for _ = 1, n do
+      id = (id + delta) % n
+      if ok(id) and id ~= values[row] then
+        local k = heldBy(id)
+        if not k then out[row] = id; return out end
+        if pass == 1 and ok(values[row], k) ~= false then out[k] = values[row]; out[row] = id; return out end
+      end
+    end
+  end
+  return out
 end
 
 -- #592: a page under Skills where the player picks a set (Cyan's, Gau's, Strago's), read whole from video memory: the
@@ -28398,6 +28530,7 @@ function M.run(opts, steps)
   if OT6_HUDSCREEN or (isSegment and OT6_HUDSCREEN ~= false) then M.hudScreenWatch() end
   -- v0.58: on for every run, suites and legs (OT6_NMIRETURN = false is a lab's, to see the game itself)
   if OT6_NMIRETURN ~= false then M.nmiReturnWatch() end
+  M.dialogBWatch()
 
   -- A run's stop, after any screenshot M.screenshot put off for a drawn
   -- frame (render on demand): the stop waits a frame or two for it.
@@ -29046,6 +29179,9 @@ function M.run(opts, steps)
       end
       if M.hudScreen.on then
         local S = M.hudScreen
+        M.log(string.format("[hudscreen] run total: %d drawn lines moved, %d while a numeral was up and nothing "
+          .. "asked it; a line's place held for a numeral %d times, %d frames at the longest", S.moves or 0,
+          S.movesHeld or 0, S.holds or 0, S.holdMax or 0))
         M.log(string.format("[hudscreen] run total: %d battle frames checked, %d with a violation%s, "
           .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
           .. "(%d with its digits drawn by a shown line)",

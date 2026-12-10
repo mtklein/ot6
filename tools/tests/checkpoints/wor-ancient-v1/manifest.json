@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "6408fb50c6062f1d5d0dae6032d8c3f38a71f56bda7744f11a101e3fad7002ee",
+  "sha256": "a6f10b6bbe9f10f41e24024f60c645304e4bd952fae38c26c548b8fa9c8529a8",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "6408fb50c6062f1d5d0dae6032d8c3f38a71f56bda7744f11a101e3fad7002ee",
-    "generator_sig": "d0e305a46e242a531aa18b3b3e625cee9a66f1a9c0c520cfcfa9f6a9607c9031 gen_wor_ancient build/checkpoints/wor-doma-v1/manifest.json build/checkpoints/wor-doma-v1/wor-doma.sram",
+    "payload_sha256": "a6f10b6bbe9f10f41e24024f60c645304e4bd952fae38c26c548b8fa9c8529a8",
+    "generator_sig": "547660effb2339fb82f5a2af908b7e5f345eef13461b822b733f0637f1ece56a gen_wor_ancient build/checkpoints/wor-doma-v1/manifest.json build/checkpoints/wor-doma-v1/wor-doma.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-doma-v1/manifest.json",
-        "sha256": "e07bed0cf033652c5042966eef270175cbc6b09193ea4b3a04a10c79024757e5"
+        "sha256": "679872f99c2d790c1a1329fa14549be45803d8305a6cda7dc18bef9305bea872"
       }
     ]
   }

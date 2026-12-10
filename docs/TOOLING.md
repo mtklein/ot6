@@ -321,9 +321,20 @@ by size and CRC32 (`RomScan.java`; a 512-byte copier header is stripped),
 applies the patch, checks the target CRC32 and writes `OT6.sfc` beside it.
 Picking the ROM file is the fallback. After every update a
 `MY_PACKAGE_REPLACED` receiver does it again, silently: the remembered ROM
-if it still matches, else a fresh scan. Results go to the app's settings
-and logcat (tag `OT6Patcher`), never a notification; the app asks for no
-permissions. Installs set up by the first v0.23 build (a picked ROM plus an
+if it still matches, else a fresh scan. That broadcast can't be relied on:
+Android does not deliver it to an app that has been force-stopped, put to
+sleep by battery management, or hibernated as unused (a v0.49 → v0.58
+update three weeks after the last use, 2026-12, recorded no write at all).
+So opening the app writes OT6.sfc too, once per opening, when it isn't
+known to be this version (no write recorded, another version's, or a
+failed one) and the folder is still granted: the same background write as
+"Write OT6.sfc again", re-checked under the write lock so a receiver that
+just finished isn't repeated (`Freshness.java`, `MainActivity.writeOnOpen`).
+A failure is shown with the button and not retried until the next opening;
+with no folder, or access lost, nothing happens by itself. Every way a
+write can end, an Error included, is recorded as its result. Results go to
+the app's settings and logcat (tag `OT6Patcher`), never a notification; the
+app asks for no permissions. Installs set up by the first v0.23 build (a picked ROM plus an
 output folder) keep working unchanged.
 
 Built with the plain SDK tools by `tools/android/build_apk.sh` (aapt2,
@@ -355,7 +366,10 @@ piece stops the build with the line above. The ninja edges:
   a wrong ROM and a short ROM must be refused (`android/test/BpsTest.java`).
   It also runs the folder scan: the ROM found by CRC32 among other files,
   a copier-headered copy matched, OT6.sfc never a candidate, wrong-size
-  files never read, and nothing chosen when nothing matches.
+  files never read, and nothing chosen when nothing matches. And the
+  write-on-open decision (`Freshness.java`): stale means no write, another
+  version's, or a failed one; it writes only with the folder granted, at
+  most once per opening, never while other work runs.
   It needs a JDK only, and no qualification.
 - `build/release/ot6-vX.Y.apk` carries `build/android/ot6.bps`, made by the
   release patch's own flips command from the same two ROMs, so it builds

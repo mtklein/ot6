@@ -166,6 +166,9 @@
 ; what a grey kit row is short of (#592), appended for the same reason.
         .include "ot6_needs.asm"
 
+; B goes on with a text box as A does (v0.59), appended for the same reason.
+        .include "ot6_dlgkey.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.

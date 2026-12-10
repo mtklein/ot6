@@ -324,6 +324,7 @@ Loop3:  txy
 ; [ update dialog text ]
 
 .proc UpdateDlgText
+        jsl     Ot6DlgBEdge             ; ot6: B's press this frame (ot6_dlgkey.asm)
         longa
         lda     $00                   ; set font shadow color to black
         sta     $7e7204
@@ -419,8 +420,11 @@ _821f:  lda     $d3                     ; keypress state
         dec     $d3
         bra     _8241
 _822d:  lda     $06                     ; return if A button not pressed
-        bpl     _8241
-        dec     $d3                     ; decrement keypress state
+        bmi     :+
+Ot6DlgBTake:                            ; (the harness's B watch: M.dialogBWatch)
+        lda     $c7                     ; ot6: or B gone down, outside a choice
+        bpl     _8241                   ;   (Ot6DlgBEdge)
+:       dec     $d3                     ; decrement keypress state
         stz     $056f                   ; disable multiple choice
         stz     $056c                   ; disable keypress timer
         bra     _8241                   ; return

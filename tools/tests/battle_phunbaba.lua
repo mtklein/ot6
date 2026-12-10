@@ -87,6 +87,17 @@ local function breaths(from)
   return t
 end
 local function lit() return (H.readByte(0x3EB0) & 0x02) ~= 0 end
+-- whom a BabaBreath takes: its effect, TargetEffect_33, with its target's entity offset in y.  (Not the targets at its
+-- dispatch: its random target is chosen again as it runs, and may be a member already down; v0.59's replay: dispatched
+-- at EDGAR, it took SABIN, KO'd, build/attempts/wt/v059-rc/repairs/baba.log)
+local took = {}
+do
+  local te = H.sym("TargetEffect_33")
+  emu.addMemoryCallback(function()
+    local y = emu.getState()["cpu.y"] & 0xFF
+    if y < 8 then took[#took + 1] = { f = H.frame, id = H.readByte(0x3ED8 + y) } end
+  end, emu.callbackType.exec, te, te)
+end
 local function denied() return (H.readByte(0x3EB0) & 0x01) ~= 0 end
 local function markOn() return W.vramMark() == W.FUSE_WORD end
 local function sw(id) return (H.readByte(0x1E80 + (id >> 3)) >> (id & 7)) & 1 end
@@ -270,15 +281,13 @@ local function breathNext(what)
       H.assertEq(up(), false, what .. ": the battle ended after them (end_battle)")
       -- the breath's effect: whom it took (absent from the party's seats after the battle; read in TERRA's fight)
       C.blown = {}
-      for _, c in ipairs(b) do
-        local t = c.tchars
-        for i = 0, 3 do
-          if t & (1 << i) ~= 0 and C.preSeats[i].id ~= 0xFF then C.blown[#C.blown + 1] = C.preSeats[i].id end
-        end
+      for _, t in ipairs(took) do
+        if t.f >= b[1].f then C.blown[#C.blown + 1] = t.id end
       end
-      say(string.format("[effect] the breaths took chars %s (each BabaBreath one member: targets $%02X, $%02X)",
+      say(string.format("[effect] the breaths took chars %s (each BabaBreath one member; dispatched at targets $%02X, $%02X)",
         (function() local t = {}; for _, x in ipairs(C.blown) do t[#t + 1] = string.format("$%02X", x) end
           return table.concat(t, " ") end)(), b[1].tchars, b[2].tchars))
+      H.assertEq(#C.blown, 2, what .. ": control: each BabaBreath took one member (TargetEffect_33)")
     end),
   })
 end
