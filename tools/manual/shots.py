@@ -44,7 +44,7 @@ SUITES = {
     "shields_whelk": ("battle_break", "break_gauge"),
     "break": ("battle_break", "break_broken_look"),
     "boost": ("battle_boost", "boost_selected"),
-    "aura": ("battle_auraband", "auraband_all_four"),
+    "aura": ("@screen_shots", "screen_1"),
     "esper_rank": ("menu_esperdetail", "esperdetail_staged_rank4_rung5"),
     "esper_page": ("menu_esperdetail", "esperdetail_e0"),
     "school": ("school", "school_0264_p1"),
