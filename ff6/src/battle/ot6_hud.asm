@@ -1043,8 +1043,7 @@ Ot6LineBaseTbl:
         ; If no try is clear, the line keeps its own row (no formation comes
         ; to that, whatever Debilitators add: tools/check_hud_rows.py).
         longa
-        stz     OT6_HUDSTAGE+4
-        stz     OT6_HUDSTAGE+12         ; 1: its own place is being tried
+        stz     OT6_HUDSTAGE+4          ; (the try; $fffe: its own place)
         ; v0.59: with a damage numeral up (the caller's bit 7), a line that
         ; stands drawn tries its own place first, if it is still in its column
         ; and on one of its rows and the line has not grown or shrunk
@@ -1088,7 +1087,8 @@ Ot6LineBaseTbl:
         bcc     @try                    ; not one of its rows
 @own:   lda     OT6_SHADOW,x
         sta     OT6_HUDSTAGE+6
-        inc     OT6_HUDSTAGE+12
+        lda     #$fffe
+        sta     OT6_HUDSTAGE+4
         phy
         ldx     #$0000
         ldy     #$0000
@@ -1141,9 +1141,9 @@ Ot6LineBaseTbl:
         tax
         bra     @low
 @close: ply
-        lda     OT6_HUDSTAGE+12
-        beq     @next
-        stz     OT6_HUDSTAGE+12         ; its own place is not clear: the search
+        lda     OT6_HUDSTAGE+4
+        bpl     @next
+        stz     OT6_HUDSTAGE+4          ; its own place is not clear: the search
         lda     $01,s                   ;   (x the shadow base again)
         tax
         bra     @try
@@ -1163,8 +1163,8 @@ Ot6LineBaseTbl:
         adc     OT6_MAPBASE
         bra     @have
 @take:  ply
-        lda     OT6_HUDSTAGE+12
-        beq     :+
+        lda     OT6_HUDSTAGE+4
+        bpl     :+
         shorta                          ; held: the rows are searched again
         lda     #$04                    ;   once no numeral is up
         tsb     OT6_LK_PLACE
