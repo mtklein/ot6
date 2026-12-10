@@ -562,6 +562,9 @@ TEST_ENV = {
     # walks from the Narshe exit spawn into the Beginner's House
     "school":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
+    # the door advisor's box and the ghost's choice, from the same spawn
+    "field_dialogb":
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
     # grinds honest world-map fights until the 1/16 Shadow-leave roll passes:
     # an 80-win cap at ~4000 frames a win is ~320k frames, ~1600 s at the
     # ~200 frames/s a loaded machine emulates; the 600 s default cap is far short
@@ -1348,6 +1351,13 @@ MUTANTS = {
     # $09) of their seats, not `if_status_set` ($08)
     "icearm": ("Ot6FuseIceDragon+11=09 Ot6FuseIceDragon+28=09 Ot6FuseIceDragon+45=09 Ot6FuseIceDragon+62=09",
                None, None),
+    # v0.59, B goes on with a text box (ot6_dlgkey.asm): the field's edge is
+    # B held (`eor #$ff` made `lda #$ff`); a page with a choice takes B (the
+    # branch over the clear made `bra`); the battle's B is the raw pad's held
+    # B ($0b) for the new presses ($09)
+    "dlgbheld": ("@dlgbedge=a9ff", None, None),
+    "dlgbchoice": ("@dlgbchoice=80", None, None),
+    "dlgbbheld": ("@dlgbnew+1=0b", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1500,7 +1510,11 @@ for tag, t, mutant, want in (
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
         ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
-        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close")):
+        ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close"),
+        # v0.59: B on a text box, each mutant red at its own rule
+        ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
+        ("fielddialogb_dlgbchoice", "field_dialogb", "dlgbchoice", "RULE choice:"),
+        ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
