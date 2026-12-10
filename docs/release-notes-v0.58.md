@@ -14,10 +14,8 @@ such as Flips or beat.
 
 ## Changes
 
-- Shields and weaknesses stay in view during most attacks.
-- Every weakness an enemy has gets its own cell under it.
-- Spells and weapons show their element with the same icon you see under enemies.
-- A skill keeps the boost its list showed when you picked it.
+- Shields and weaknesses stay in view during attacks.
+- Spells and weapons show their element's icon.
 
 ## Saves
 
