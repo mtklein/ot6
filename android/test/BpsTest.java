@@ -125,6 +125,39 @@ public final class BpsTest {
             fail("scan accepted a file whose bytes don't match its listed size");
     }
 
+    static void check(boolean ok, String what) {
+        if (ok) pass(what);
+        else fail(what);
+    }
+
+    /** Whether OT6.sfc is current, and whether opening the app writes it (Freshness). */
+    static void freshness() {
+        String msg = "OT6 v0.58 written to snes/OT6.sfc";
+        check(Freshness.current(msg, "0.58", true, "0.58"),
+                "current: this version's successful write");
+        check(!Freshness.current(null, null, false, "0.58"), "not current: no write recorded");
+        check(!Freshness.current(null, "0.58", true, "0.58"),
+                "not current: no message recorded, whatever the other settings say");
+        // the player's report: v0.49 written, then updated to v0.58 with no write
+        check(!Freshness.current("OT6 v0.49 written to snes/OT6.sfc", "0.49", true, "0.58"),
+                "not current: the last write was another version's");
+        check(!Freshness.current("OT6 v0.58 could not be written", "0.58", false, "0.58"),
+                "not current: this version's write failed");
+
+        check(Freshness.writeOnOpen(false, false, true, true, false),
+                "on opening: folder granted, OT6.sfc stale: write");
+        check(!Freshness.writeOnOpen(false, false, true, true, true),
+                "on opening: OT6.sfc current: no write");
+        check(!Freshness.writeOnOpen(true, false, true, true, false),
+                "on opening: already tried this opening (after a failure): no second write");
+        check(!Freshness.writeOnOpen(false, true, true, true, false),
+                "on opening: work already running: no write");
+        check(!Freshness.writeOnOpen(false, false, false, false, false),
+                "on opening: no folder chosen: no write");
+        check(!Freshness.writeOnOpen(false, false, true, false, false),
+                "on opening: folder access lost: no write");
+    }
+
     static void putLe32(byte[] b, int at, int v) {
         for (int i = 0; i < 4; i++) b[at + i] = (byte) (v >>> (8 * i));
     }
@@ -184,6 +217,7 @@ public final class BpsTest {
         refuses("the patched ROM offered as the source", "wrong ROM", () -> Bps.source(want, info));
 
         scans(base, headered, wrong, shortRom, want, info);
+        freshness();
 
         System.out.println("android_bps: " + passes + " passed, " + failures + " failed");
         System.exit(failures == 0 ? 0 : 1);

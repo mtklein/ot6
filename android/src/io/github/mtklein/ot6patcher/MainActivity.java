@@ -21,7 +21,9 @@ import java.util.Date;
  * Setup is one step: the player chooses the folder their FF3 (USA) ROM is
  * in; the app finds the ROM there by CRC32 and writes OT6.sfc beside it.
  * Picking the ROM file itself is the fallback.  Later: shows what was
- * written and offers to write it again.
+ * written and offers to write it again.  Opening it writes OT6.sfc once when
+ * it isn't known to be this version, as the update broadcast would have
+ * (Android skips that broadcast for an app it has stopped or put to sleep).
  */
 public final class MainActivity extends Activity {
     private static final int PICK_ROM = 1, PICK_FOLDER = 2;
@@ -32,10 +34,15 @@ public final class MainActivity extends Activity {
     private static volatile boolean busy;
     private static volatile String note;   // a picked file's check, shown above the state
     private static MainActivity shown;
+    // This opening has had its one automatic write (kept across a rotation).
+    private boolean autoTried;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // a rotation keeps this opening; state restored after an update does not
+        autoTried = saved != null && saved.getBoolean("autoTried", false)
+                && Patcher.version(this).equals(saved.getString("autoTriedVersion"));
         ScrollView scroll = new ScrollView(this);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -58,6 +65,28 @@ public final class MainActivity extends Activity {
         super.onResume();
         shown = this;
         render();
+        writeOnOpen();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("autoTried", autoTried);
+        out.putString("autoTriedVersion", Patcher.version(this));
+    }
+
+    /**
+     * Once per opening, writes OT6.sfc if it isn't known to be this version
+     * and the folder is still granted: the same write as the button.  A
+     * failure is shown with the button; it is not retried until next time.
+     */
+    private void writeOnOpen() {
+        String tree = Patcher.prefs(this).getString("tree", null);
+        boolean go = Freshness.writeOnOpen(autoTried, busy, tree != null,
+                tree != null && Patcher.hasTreeAccess(this, Uri.parse(tree)),
+                Patcher.current(this));
+        autoTried = true;
+        if (go) write(true);
     }
 
     @Override
@@ -108,7 +137,7 @@ public final class MainActivity extends Activity {
     };
 
     private final View.OnClickListener writeAgain = new View.OnClickListener() {
-        @Override public void onClick(View v) { write(); }
+        @Override public void onClick(View v) { write(false); }
     };
 
     private void render() {
@@ -140,8 +169,7 @@ public final class MainActivity extends Activity {
             s.append("\n\nLast write (")
              .append(DateFormat.getDateTimeInstance().format(new Date(p.getLong("lastTime", 0))))
              .append("):\n").append(last);
-        if (last == null || !v.equals(p.getString("lastVersion", null))
-                || !p.getBoolean("lastOk", false))
+        if (!Patcher.current(this))
             s.append("\n\nOT6.sfc is not known to be v").append(v).append(" yet.");
         text(s.toString(), 16);
         button("Write OT6.sfc again", writeAgain);
@@ -158,6 +186,9 @@ public final class MainActivity extends Activity {
             @Override public void run() {
                 try {
                     work.run();
+                } catch (Throwable t) {   // never a crash, and never silent
+                    android.util.Log.e(Patcher.TAG, "work failed", t);
+                    note = "OT6 Patcher could not finish that: " + t + ". Try again.";
                 } finally {
                     ui.post(new Runnable() {
                         @Override public void run() {
@@ -170,11 +201,15 @@ public final class MainActivity extends Activity {
         }, "ot6-work").start();
     }
 
-    private void write() {
+    /** The write, in the background; on opening, only if still needed then. */
+    private void write(final boolean onOpening) {
         note = null;
         final android.content.Context app = getApplicationContext();
         background(new Runnable() {
-            @Override public void run() { Patcher.write(app); }
+            @Override public void run() {
+                if (onOpening) Patcher.writeIfStale(app);
+                else Patcher.write(app);
+            }
         });
     }
 
@@ -202,7 +237,7 @@ public final class MainActivity extends Activity {
             Patcher.prefs(this).edit().putString("tree", uri.toString())
                     .remove("source").remove("sourceName").apply();
             Patcher.keepOnlyCurrentGrants(this);
-            write();
+            write(false);
         } else if (request == PICK_ROM) {
             if (!keep(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)) return;
             final String name = Patcher.nameOf(this, uri, false);
