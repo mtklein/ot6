@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "6372a48cba591ca3e706aedf7bc5ef91342754082c68fcd27286038cc168be8b",
-  "generator_sig": "31608bf0ecaaa1d28968379805c1e0fb2a0555059c80517c650b5f4420b41a7d gen_post_opera_checkpoint",
+  "payload_sha256": "572a7eb9e16a6fc004299d4978751b9117b7abb7eb65cf3ee926d6886a02cb45",
+  "generator_sig": "be0d64e70ace555762fe1fabfb3d268dc353d9a2e929d46c42a7b0bd066f494e gen_post_opera_checkpoint",
   "ancestors": [
     {
       "path": "build/states/blackjack.stamp",
-      "sha256": "6ff5194c435e34cd36e94508cdd778b664e4ba41b987df2fd8b58c8dd8f043f4"
+      "sha256": "f6405ff6f65ab6dd63da6156c05f245e3c07fbbefb6eafc29fc6a23d7e04a176"
     }
   ]
 }

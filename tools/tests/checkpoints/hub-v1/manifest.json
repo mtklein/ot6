@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "f38367851f7fb559a7e95d2f09f3744e63260ac1197582a91dda2a49acbe93f1",
+  "sha256": "b16bbe27311b38ac3221ad2d85ecb23ee033431411e0a393e152e25f0c704e3f",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "f38367851f7fb559a7e95d2f09f3744e63260ac1197582a91dda2a49acbe93f1",
-    "generator_sig": "a4286e0682638b6be63610cbe61dbd44e7abd303f5ec6159d5e5750148493123 gen_scenario",
+    "payload_sha256": "b16bbe27311b38ac3221ad2d85ecb23ee033431411e0a393e152e25f0c704e3f",
+    "generator_sig": "f7372bf69311dc2833517d3ee4eada33c7745b40406a2bce3fd4ff2ec2010b93 gen_scenario",
     "ancestors": [
       {
         "path": "build/states/lete_river.stamp",
-        "sha256": "4b9917755a90f58177c5770b22b43d0a2e471e3952f5adebd64c9620a6737c30"
+        "sha256": "cbb058aad1a3746ed995777ff8d3ddf7c376c6218c46d941251a9bd9186124b8"
       }
     ]
   }

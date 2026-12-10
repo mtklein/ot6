@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "7622291e9339cb74ae09ab2e1b189d7c173a11e92a7935a464c32aba2759ec67",
+  "sha256": "34d6e69c2ab15bd7bcf3d96899c3e2f4e90cd1f85edb166bab149614b9044994",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "7622291e9339cb74ae09ab2e1b189d7c173a11e92a7935a464c32aba2759ec67",
-    "generator_sig": "9b0242c3a4706290f03247f2fa6bce309b6b889f85344dd629a9fb8347d246c7 gen_wor_owzer build/checkpoints/wor-narshe-v1/manifest.json build/checkpoints/wor-narshe-v1/wor-narshe.sram",
+    "payload_sha256": "34d6e69c2ab15bd7bcf3d96899c3e2f4e90cd1f85edb166bab149614b9044994",
+    "generator_sig": "b1701f389fb05bb9b4114619062877b1b126db67714c52d5552db035abc5190c gen_wor_owzer build/checkpoints/wor-narshe-v1/manifest.json build/checkpoints/wor-narshe-v1/wor-narshe.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-narshe-v1/manifest.json",
-        "sha256": "09f7beffd2c655997aca1c5d0a09446f23a21d3c6d6d05b3a2a0e2167af45f37"
+        "sha256": "1a770b74bbfe2378b264075d5b199fe4da1465c8e4848bc71b1c4d896a8e92cb"
       }
     ]
   }

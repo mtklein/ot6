@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "9fc12532fed83283765dadc6f51b9482e7f437b5828fb14daeba28f76fe724cd",
-  "generator_sig": "cf263d2a3f204ca407d6aca69c9c9af367946c45fc2dea6f07b521748d11e4f8 gen_kefka_won",
+  "payload_sha256": "dea364024dff3e923cb9121c5a8217accaa4cb9f7712be49703718166fcacaa1",
+  "generator_sig": "d4f1bc51bbf6a977ba43be0f7a8fb04f7275be657288f4c01c785f536554296f gen_kefka_won",
   "ancestors": [
     {
       "path": "build/states/kefka_entry.stamp",
-      "sha256": "99516478aa6ecf96229b04d8925f0ee43422d5d079da2a2bd2ce375f438983e8"
+      "sha256": "612574b2263471f4f585b76191dae83da50ce26a013e940674a09254ef45f0d2"
     }
   ]
 }

@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "7a92c2f756d67ca60c42d9402f22b6431274deca5cff71666ab8b1a77ed57216",
+  "sha256": "fec32d0884e797c452182c4f25c12c645a5098df3032dd492a6cf57f26fb61d3",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "7a92c2f756d67ca60c42d9402f22b6431274deca5cff71666ab8b1a77ed57216",
-    "generator_sig": "bfdb7a99aba1cdf44f128a5f786d740dd5cd393202994d460c3e8ab71db583a5 gen_wor_sabin build/checkpoints/wor-tzen-door-v1/manifest.json build/checkpoints/wor-tzen-door-v1/wor-tzen-door.sram",
+    "payload_sha256": "fec32d0884e797c452182c4f25c12c645a5098df3032dd492a6cf57f26fb61d3",
+    "generator_sig": "0238c22dc3b35165529dd0a6ed7465241d0f31454008f1b8279011dcc7c35585 gen_wor_sabin build/checkpoints/wor-tzen-door-v1/manifest.json build/checkpoints/wor-tzen-door-v1/wor-tzen-door.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-tzen-door-v1/manifest.json",
-        "sha256": "bef6d30460a60497a7d0ed5e5a6e2b2604fb41db742f6ebfd03672ca43a12cd7"
+        "sha256": "0fc00a7462fea81d748a9f1cc1cb1e837c28ab2eb5aef9d38d2d8288c588d25d"
       }
     ]
   }

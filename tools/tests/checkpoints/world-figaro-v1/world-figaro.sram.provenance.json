@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "fd80b90ea1c581e6fe20850b82cc007da8b10a6ce596ba02937419826faa7503",
-  "generator_sig": "a6149591a3081cdf5158cdf11a6999004415fc63e380d02fd39b9276d1a0bf91 gen_edgar",
+  "payload_sha256": "5af667b79df854d8bd65da270c8217c586596e19cd66dc89e84957b01ea3f167",
+  "generator_sig": "2ff2061a0f866d5a08544ea5de833b89713ceb3d2f0156f76a5593be58d5f871 gen_edgar",
   "ancestors": [
     {
       "path": "build/states/figaro_entry.stamp",
-      "sha256": "607cd64b41c0d91b481c568c9964272e9c548f2cc84f7ac306d103460fa85363"
+      "sha256": "103ea562f00b9e9118c8d631decdcf66987faf015f2c1679b8d22e88229329d8"
     }
   ]
 }
