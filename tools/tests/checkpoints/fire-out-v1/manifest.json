@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "b87e7ae10e366fa95681a495c9bd7114fca9c19d9748d4b1884567c446c5900c",
+  "sha256": "90808ddfc142f13ccbf050766d7dee42b6ca61f39a9fe28fd49e495c2183276c",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "b87e7ae10e366fa95681a495c9bd7114fca9c19d9748d4b1884567c446c5900c",
-    "generator_sig": "d1f489b8a25b55128f28cc99147ecef328c4f12b6d14355485a3fba820e09a8d gen_thamasa_fire build/checkpoints/thamasa-night-v1/manifest.json build/checkpoints/thamasa-night-v1/thamasa-night.sram",
+    "payload_sha256": "90808ddfc142f13ccbf050766d7dee42b6ca61f39a9fe28fd49e495c2183276c",
+    "generator_sig": "4406b857b40038c6481e37927f2f5422f96e70ee1461ea705848d5760fa4d089 gen_thamasa_fire build/checkpoints/thamasa-night-v1/manifest.json build/checkpoints/thamasa-night-v1/thamasa-night.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/thamasa-night-v1/manifest.json",
-        "sha256": "09dc9723e7c0102afd7f148d0b59119d213595db54cfd202762dd789f04b37d2"
+        "sha256": "1d5bf38290902ba8a9aefdea7b7dfffce71979315f5d9a217a46050182688f88"
       }
     ]
   }
