@@ -321,7 +321,7 @@ local function walkItems(slot, want)
   H.log(string.format("[elemicons] Up held through the Item list: %d frames, %d lines read", frames, lines))
   H.assertEq(frames > 300, true, "control: the list scrolled")
   for id in pairs(want) do
-    H.assertEq((seen[ruleOfItem(id)] or seen.row or {})[id] ~= nil, true,
+    H.assertEq(((seen[ruleOfItem(id)] or {})[id] or (seen.row or {})[id]) ~= nil, true,
       string.format("control: item $%02X was in view in the list", id))
   end
 end
