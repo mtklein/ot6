@@ -31,8 +31,8 @@
 -- DECLARED (tools/state_write_waivers.txt): the formations, written at
 -- LoadBattleProp, and the battle types; the party's HP and the enemies' held;
 -- the Brainpan's new place, held; Bolt put in the caster's list if the play had
--- not taught it and what is known of AtmaWeapon cleared; in "busy" the
--- Vectaurs' weaknesses.
+-- not taught it, what is known of AtmaWeapon cleared, and no Black Belt at
+-- work in his fight; in "busy" the Vectaurs' weaknesses.
 -- Mutants (configure.py), each red at its own rule: fourcells (RULE atma),
 -- widetail (RULE tail), wideclamp (RULE edge), absorbcell (RULE absorb),
 -- veilonce (the hidden lines' fill written on every NMI, as until v0.57, when
@@ -139,6 +139,9 @@ add(screenFrom())
 add(H.call(function()
   local e = 8 + 2 * slotOf(ATMA)
   H.writeByte(0x3E89 + e, 0); H.writeByte(0x3E9D + e, 0)        -- nothing known of it yet
+  -- no one counters (the Black Belt's bit, $3C58 bit 1): the party only Defends while the Bolt is on its way, and a
+  -- Black Belt's answer to AtmaWeapon opens a weapon's cell, rightly, on the draws where he hits its wearer first
+  for s = 0, 3 do H.writeByte(0x3C58 + 2 * s, H.readByte(0x3C58 + 2 * s) & 0xFD) end
   for s = 0, 3 do
     local id = H.readByte(0x3ED8 + 2 * s)
     if not who and id ~= 0xFF and H.readWord(0x3BF4 + 2 * s) > 0 then
