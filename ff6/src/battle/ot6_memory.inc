@@ -675,6 +675,18 @@ OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears O
 OT6_NUMLIFT          := OT6_AURAWORK + 36   ; 8 bytes
 .assert OT6_NUMLIFT + 8 <= OT6_AURAWORK + 44, error, "the numeral lift's scratch must end before the aura's band history (AW_HIST)"
 
+; The rows this frame's damage numerals come to rest on, for the halo to keep
+; off the lines they bounce over (#593): noted by Ot6NumLift_ext as each is
+; drawn (four threads, or ten targets hit at once), read by Ot6AuraHalo later
+; in the same NMI, and the count zeroed at its end (Ot6FramePost_ext).  In the
+; halo's temporaries AW_LO to AW_B1, which it writes only after that; the last
+; word is clear of the raster's scratch as well (RR_*, +20 to +29), written
+; before the numerals are drawn.
+OT6_NUMMAX           = 14
+OT6_NUMROWS          := OT6_AURAWORK + 20   ; a byte each
+OT6_NUMN             := OT6_NUMROWS + OT6_NUMMAX        ; word (InitBP: 0)
+.assert OT6_NUMN + 2 <= OT6_NUMLIFT, error, "the numerals' rows must end before the lift's scratch"
+
 ; X-Magic's first spell refused for MP with its second still to come
 ; (ot6_boost.asm, Ot6FizzleDropBoost): a per-character bitmask (----1234,
 ; the OT6_COVERPAID shape).  Read when the second spell is refused too, so

@@ -276,7 +276,9 @@ finds a change on the tick that used to redraw it. The flush still writes
 every line on every NMI. The boost halo's sprite budget is counted twelve
 sprites a frame (whole while its character moves up or down) and stands until
 the next count; sprites gained since, and two more while an attack plays, take
-its room at once. `battle_framerate` bounds
+its room at once. A damage numeral, which bounces, is left out of the count, and
+the halo gives way on every line its bounce can reach for as long as it is up
+(`battle_halonum`). `battle_framerate` bounds
 the dropped frames with six enemies up: 15-17% in a fight (vanilla 13-14%,
 v0.56 39-41%), none with a list open (v0.56 up to half).
 

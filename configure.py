@@ -1300,6 +1300,15 @@ MUTANTS = {
     # #583: the halo's budget counted whole on every frame again (the step's
     # three groups of sprites made 33, past the last)
     "halowhole": ("h_haloStep+1=21", None, None),
+    # the halo and the damage numerals: no numeral noted, so each is counted like
+    # any sprite where the count happens to see it (v0.59's; the stx, nops); one
+    # taken to rest at the row it is on this frame (OT6_NUMROWS is $ede5 + 20; in
+    # mode 7's place); a count gone on with past a sprite that has gone (the bcc,
+    # nops); and no copies of the head at all
+    "halonum": ("@numnote=eaeaea", None, None),
+    "halobob": ("@numrest=20{Ot6Mode7Body}eaea Ot6Mode7Body=a53838e53c9df9ed60", None, None),
+    "halorun": ("h_haloRun=eaea", None, None),
+    "halogone": ("h_haloGone=a900ea", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
     "hudclampmin": ("@clampmin=80 @anchorfit=8014", None, None),
@@ -1632,6 +1641,11 @@ for tag, t, mutant, want in (
         ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
         ("retaliate_nocharge", "battle_retaliate_script", "nocharge", "the bank fell from"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
+        # the halo clear of the numerals' bounce, each mutant at its own rule
+        ("halonum_halonum", "battle_halonum", "halonum", "RULE strip:"),
+        ("halonum_halorun", "battle_halonum", "halorun", "RULE strip:"),
+        ("halonum_halobob", "battle_halonum", "halobob", "RULE steady:"),
+        ("halonum_halogone", "battle_halonum", "halogone", "RULE whole:"),
         ("hudedge_hudclamp", "battle_hudedge", "hudclamp", "INVARIANT: in the back attack"),
         ("hudedge_hudclampmin", "battle_hudedge", "hudclampmin", "INVARIANT: in the front attack"),
         # v0.56 Gold Bear: battle_hudrows (kolts_cave, formation $178 and
