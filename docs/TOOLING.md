@@ -700,9 +700,12 @@ why, are in build/attempts/wt/v060-tests/HANDOVER.md (2026-12-11).
 
 Three margins it measured, all on v0.60's first ROM:
 
-- **The Config page** turns its windows' HDMA on 2 scanlines before the frame
-  starts (the main menu 15, a save screen 21). A menu NMI 2 lines longer breaks
-  the page's picture.
+- **The menu** turns its windows' HDMA on as its main loop wakes from the NMI.
+  The latest it does so is the Equip pages' ($35, $36, $55-$57), 0.6 of a
+  scanline before the frame starts; Config's is 1.2, the spell list's 1.4. That
+  is FF6's own margin: the unmodified ROM measures the same on every page but
+  Config, where it has 1.6 (build/attempts/review-v060-tests/config/menuw.txt).
+  A menu NMI longer than the margin breaks the page's picture.
 - **The harness's walking on a field map** stops on some tiles at 4 to 8 lines
   more in the field's NMI, and works again at 12 and 20: `H.hasControl` samples
   the event interpreter as the frame starts, and on a tile whose trigger runs

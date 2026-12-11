@@ -19,9 +19,9 @@ elsewhere:
     e30, ej30:1   in the battle's NMI right after the screen, before it moves
                   the menus, the sprites and the pad's presses
     m1            at the field menu's NMI's end.  Its main loop turns the
-                  windows' HDMA on as it wakes, and the Config page does so 2
-                  lines before the frame starts, so the picture itself breaks
-                  at 2 (the main menu's at 15)
+                  windows' HDMA on as it wakes, at the latest 0.6 of a line
+                  before the frame starts (the Equip pages), as the unmodified
+                  game does, so the pictures themselves break: Config's at 2
     w8, wj8:1     on the field, at its NMI's end, and on the world map as its
                   main loop wakes.  This one tries the library's walking,
                   which reads the game at the frame's start: at 4 to 8 lines
