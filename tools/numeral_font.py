@@ -103,6 +103,8 @@ def inc_text():
              "; tiles Ot6NumCondFirst[position] and the next, holding the digit at x = %s." % ", ".join(map(str, X)),
              "Ot6NumCondFirst:",
              "        .byte   " + ", ".join("$%02x" % (t * 32) for t in FIRST) + "   ; as byte offsets into the buffer",
+             "; (3,200 bytes, in bank $f1: its one reader, Ot6NumDraw, is long-addressed)",
+             ".segment \"ot6_numeral_font\"",
              "Ot6NumCondensed:"]
     for p in range(5):
         for d in range(10):
@@ -112,6 +114,7 @@ def inc_text():
                              + ("   ; position %d, digit %d" % (p, d) if i == 0 else ""))
     lines.append("        calc_size Ot6NumCondensed")
     lines.append(".assert sizeof_Ot6NumCondensed = 5 * 10 * 64, error, \"Ot6NumCondensed size\"")
+    lines.append(".segment \"ot6_code\"")
     return "\n".join(lines) + "\n"
 
 

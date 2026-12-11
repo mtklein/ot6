@@ -3,6 +3,8 @@
 ; tiles Ot6NumCondFirst[position] and the next, holding the digit at x = 1, 7, 13, 19, 25.
 Ot6NumCondFirst:
         .byte   $00, $00, $20, $40, $40   ; as byte offsets into the buffer
+; (3,200 bytes, in bank $f1: its one reader, Ot6NumDraw, is long-addressed)
+.segment "ot6_numeral_font"
 Ot6NumCondensed:
         .byte   $00,$00,$3c,$00,$24,$00,$24,$00,$24,$00,$24,$00,$3c,$00,$00,$00   ; position 0, digit 0
         .byte   $3c,$3c,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$3c,$3c
@@ -206,3 +208,4 @@ Ot6NumCondensed:
         .byte   $3c,$3c,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$7e,$3e,$3e,$7e,$7e,$3c,$3c
         calc_size Ot6NumCondensed
 .assert sizeof_Ot6NumCondensed = 5 * 10 * 64, error, "Ot6NumCondensed size"
+.segment "ot6_code"
