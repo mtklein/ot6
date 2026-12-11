@@ -5154,9 +5154,10 @@ function M.hudAt(k)
   return (cur ~= 0 and drawn ~= 0) and drawn or cur
 end
 -- M.hudOff(k): the builder has switched line k off: it has no anchor, or (v0.60) a
--- script runs and it is blank where it stands, its lead cell empty
+-- script runs and it is blanked where it stands (OT6_LK_GR = 2).  Not any line whose
+-- cells are empty: the check must still find one of those
 M.HUD_LK_GR = 0xEF20
-function M.hudOff(k) return M.hudAt(k) == 0 or M.readByte(M.HUD_LEADS + 2 * k) == 0xFF end
+function M.hudOff(k) return M.hudAt(k) == 0 or M.readByte(M.HUD_LK_GR + 2 * k) == 2 end
 -- #572: a line with more than four weaknesses is drawn wider than six cells:
 -- OT6_WPREV, the width in bytes of map the flush last drew it at (14-26), or 0
 -- for six cells, a word a slot.  M.hudLast(k): line k's last cell, counted
@@ -5765,7 +5766,9 @@ function M.hudScreenCheck(buf, width)
       -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
       -- gets its line as the script ends; the survey's Sewer Rats ($070),
       -- 14 frames)
-      local r = why or (cur == 0 and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
+      -- (nor is one blanked where it stands, v0.60, for a body thrown about or not
+      -- seen: the test of OT6_LK_GR below is a violation when its body stands there)
+      local r = why or (M.hudOff(k) and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
       if not r then
         -- the map's six cells as VRAM has them: all vanilla's fill or blank
         -- is a line the flush (or vanilla) took out of the map for a reason
@@ -5860,7 +5863,7 @@ function M.hudScreenCheck(buf, width)
       -- (v0.60: a line the builder has blanked where it stands, OT6_LK_GR = 2, for a body
       -- off the screen.  One on its place, drawn as a sprite, w7e60ab, is none: an attack
       -- may fade a body out on bg1)
-      if M.readByte(M.HUD_LK_GR + 2 * k) == 2 and (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and sp ~= 0xFFFF
+      if M.hudOff(k) and M.hudAt(k) ~= 0 and (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and sp ~= 0xFFFF
           and M.readByte(0x60ab) >> k & 1 == 1 and not M.hudYoung(k) and not M.hudExcused(k) then
         bad[#bad + 1] = string.format("monster %d, species $%03X, stands on its place and its line is blanked", k, sp)
       end
