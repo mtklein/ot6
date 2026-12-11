@@ -1197,6 +1197,8 @@ MUTANTS = {
     "starclock": ("@held=80", None, None),
     # a chosen command's arrows pulse until its window closes (the bcc a bra)
     "arrowcalm": ("@calmed=80", None, None),
+    # the names' buffer keeps the boost cells of its last staging (the jsr, nops)
+    "pipnames": ("@pipnames=eaeaea", None, None),
     # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
     # that is not the count's
     "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
@@ -1662,6 +1664,7 @@ for tag, t, mutant, want in (
         ("thrownline_lineclose", "battle_thrownline", "lineclose", "RULE steady:"),
         # the arrows stop pulsing when the command is chosen
         ("arrowcalm_arrowcalm", "battle_arrowcalm", "arrowcalm", "RULE calm:"),
+        ("arrowcalm_pipnames", "battle_arrowcalm", "pipnames", "RULE names:"),
         ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
         ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),

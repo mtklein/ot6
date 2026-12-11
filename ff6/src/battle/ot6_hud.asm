@@ -2886,7 +2886,7 @@ OT6_LR_BARE     = $80
         ; nothing moved, and no colour turns: nearly every tick
         pla
         lda     $7bbb                   ; the buffer on its way to vram?
-        bne     @sync
+        bne     @pipnames
         jmp     @out
 :       sta     OT6_PK_PULSE
         and     #$07
@@ -2938,6 +2938,9 @@ OT6_LR_BARE     = $80
         bcc     :--
 @synced:
         pla
+        ; the names' own buffer first (Ot6PipNames)
+@pipnames:                              ; (mutant_rom.py's seam: the jsr)
+        jsr     Ot6PipNames
 @sync:
         ; the party window's buffered copy of each row's boost cell.
         ; The battle menu's tile map for $7800-$78ff is drawn in WRAM at
@@ -2986,6 +2989,34 @@ OT6_LR_BARE     = $80
 :       shorta0
 @out:   ply
         plx
+        rts
+.endproc
+
+; [ the staged faces into the names' buffer ]
+; w7e5b95 (two lines of seven cells a row), where the text engine stages the
+; names.  As a command window closes, opens or is drawn again the engine fills the
+; window's buffer, w7e5855, from it (_c14704), and the nmi can send that strip to
+; vram before this tick's @sync has put the faces back: the cell was the face of
+; the last staging, so some fourteen frames after a boosted command was chosen its
+; arrows turned into the old points for two or three frames (9 of 128 choices on
+; v0.59).  Kept up to date here, a copy of it is right whenever it is made.
+; a8/i16, db = $7e.  clobbers a (b = 0), x and y.
+.proc Ot6PipNames
+        .a8
+        .i16
+        longa
+        ldx     #$0006                  ; menu row * 2
+@row:   lda     f:Ot6SignOffTbl,x
+        tay                             ; the row's offset there
+        lda     OT6_PIPROWW,x
+        beq     @next                   ; (as the buffers below)
+        cmp     #$21ff
+        beq     @next
+        sta     a:OT6_SIGN_CELL+2,y     ; the cell after the name's sixth
+@next:  dex
+        dex
+        bpl     @row
+        shorta0
         rts
 .endproc
 

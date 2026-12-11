@@ -6,30 +6,41 @@
 -- The HUD's key for the pulse was "the open window's character has a boost up",
 -- and the window stands for some ten frames after the choice: arrows caught
 -- yellow stayed yellow until the colour's next turn, up to eight frames, or into
--- the window's closing (v0.59, #593).
+-- the window's closing (v0.59, #593).  And as that window closes the engine draws
+-- the names again from its own buffer (w7e5b95), which still had the cell as it was
+-- when the window opened: when the nmi sent that before the HUD's tick had put it
+-- right, the arrow was the old points for two or three frames (9 of 128 choices,
+-- v0.59 too).
 --
 -- From the cave's first command window, one kept moment: R once by the pad, then
 -- Fight and its target by the menu, the second A on each of sixteen frames running,
 -- the whole of the pulse.  DECLARED (tools/state_write_waivers.txt): the banks at 3
 -- while the fight is reached, the party's HP held, and everyone's
 -- gauge but the chooser's emptied, so no other action stops the battle's loop under
--- the measure.
+-- the measure; and the action chosen held waiting for forty frames (its advance-wait
+-- counter, as battle_condemnglow's), so the window closes before it begins.
 -- Read from the screen (H.pipCopyWatch, lib/ot6.lua: the name rows' boost cells in
 -- whichever of the list's maps is shown, shape and colour in the pixels) on every
 -- frame from the choice (the command is in the ring, $2bae, or $32cc) until the
 -- action begins:
 --   RULE calm: the arrows are yellow on no more than two frames of it, all of them
 --     the first;
+--   RULE kept: every cell read is the arrows;
+--   RULE names: the names' buffer itself has them, from three frames after the choice
+--     (whether the nmi falls between the copy and the tick is the draw's: read on the
+--     screen, the fault is one choice in fourteen);
 --   controls: at the choice they were yellow in some of the sixteen and white in
 --     others; white arrows stood there afterwards; every cell read was the one the
---     list holds.
--- Mutant arrowcalm (configure.py: the key back) red at RULE calm.
+--     list holds; the window closed and the names were drawn again.
+-- Mutants (configure.py): arrowcalm (the key back) red at RULE calm, pipnames (the
+-- names' buffer left as it was staged) at RULE names.
 local H = dofile("tools/tests/lib/ot6.lua")
 local BOUND = 2
 local seat, HOLD, C = nil, false, nil
 local W = H.pipCopyWatch()
 emu.addEventCallback(function()
   if C then H.requestRender() end
+  if C and C.at and H.frame < C.at + 40 then H.writeByte(0x3AB5 + 2 * seat, 0) end   -- the action waits
   if not HOLD or not H.battleActive() then return end
   for s = 0, 3 do
     if H.readWord(0x3BF4 + 2 * s) > 0 then H.writeWord(0x3BF4 + 2 * s, H.readWord(0x3C1C + 2 * s)) end
@@ -58,6 +69,18 @@ W.seen = function(_, row, word)
   if t ~= 0x68 and t ~= 0x6C and t ~= 0x6D then C.other = (C.other or 0) + 1; return end
   if word >> 10 & 7 == 2 then C.yellow, C.last = C.yellow + 1, H.frame - C.at else C.white = C.white + 1 end
 end
+
+-- the names' buffer: the boost cell of menu row r is its row's second line's last word
+emu.addEventCallback(function()
+  if not C or not C.at or C.begun or H.frame < C.at + 3 then return end
+  for r = 0, 3 do
+    if H.readByte(0x64D6 + r) == seat then
+      local t = H.readByte(0x5B95 + 28 * r + 26)
+      if t ~= 0x68 then C.stale = C.stale or string.format("$%02X at +%d", t, H.frame - C.at) end
+    end
+  end
+  if H.readByte(0x7BCA) == 0 or (H.readByte(0x62CA) & 3) ~= seat then C.closed = true end   -- (or another's opened at once)
+end, emu.eventType.endFrame)
 
 local snap
 local steps = { H.waitFrames(20), H.loadState("build/states/kolts_cave.mss.lua"), H.waitFrames(10),
@@ -90,9 +113,11 @@ for d = 0, 15 do
     if (c.before or 0) >> 10 & 7 == 2 then yellow = yellow + 1 else white = white + 1 end
     worst = math.max(worst, c.yellow)
     H.assertEq((c.before or 0) & 0xFF, 0x68, "control: one point was up, its arrow on the screen")
-    H.assertEq(c.white >= 10 and not c.other, true, "control: the arrow stood white until the action began")
+    H.assertEq(c.white >= 10 and c.closed, true, "control: the arrow stood white, and the window closed, before the action began")
     H.assertEq(c.yellow <= BOUND and (c.last or 0) <= BOUND, true, string.format("RULE calm: the command chosen %d frames on, its "
       .. "arrow is yellow on %d frames after (the last +%s; at most %d)", d, c.yellow, c.last or "-", BOUND))
+    H.assertEq(c.other or 0, 0, string.format("RULE kept: the command chosen %d frames on, the cell is its arrow until the action begins", d))
+    H.assertEq(c.stale, nil, string.format("RULE names: the command chosen %d frames on, the names' buffer has the arrow ($68)", d))
   end))
 end
 add(H.call(function()
