@@ -16,6 +16,9 @@ sets it again), and one that comes with the World of Ruin is not in the World of
 load clears can hold only what the map's own scripts, or one that loads the map and plays on, set them to.  Within a
 world it is an upper bound: every battle of the world that a map's scripts hold is listed, fought already or not, so it does not
 matter which leg's play happened to meet it.
+
+The last battle is not listed: the game does not come back from it, so it is the last leg's alone, whatever other leg
+stops on its map (Kefka's, on map 411, where the leg before saves).
 """
 import re
 import sys
@@ -90,7 +93,7 @@ class Script:
         while todo:
             i = todo.pop()
             op, rest = self.ops[i]
-            if op == "battle":
+            if op == "battle" and "FINAL_BATTLE" not in rest:
                 out.setdefault(number(rest), i)
             if op in ("if_any", "if_all"):              # its tests, then `goto LABEL`
                 j, tests = i + 1, []
@@ -277,9 +280,10 @@ def selftest():
     wob, wor = battles_by_map(0), battles_by_map(1)
     for m, b, what, want in ((209, 147, "the Nightshade in Owzer's house", (False, True)),
                              (221, 69, "Dadaluma in Zozo", (True, False)),
-                             (22, 57, "Kefka at the Narshe battle", (True, False))):
+                             (22, 57, "Kefka at the Narshe battle", (True, False)),
+                             (411, 101, "the last battle", (False, False))):
         check("%s (map %d, battle %d): %s" % (what, m, b, "the World of Ruin's alone" if want[1] else
-                                              "the World of Balance's alone"), (b in wob[m], b in wor[m]), want)
+                                              "the World of Balance's alone" if want[0] else "no map's"), (b in wob[m], b in wor[m]), want)
     return 1 if bad else 0
 
 

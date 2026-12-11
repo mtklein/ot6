@@ -99,7 +99,7 @@ gen_wor_gau: map=353 world=275 world=308 world=311 world=511 event=82 sky=1
 gen_wor_gogo: map=277 map=278 world=511 sky=1
 gen_wor_icedragon: map=34 event=132
 gen_wor_island_plain: world=491
-gen_wor_kefka: map=130 map=268 map=410 map=411 event=101
+gen_wor_kefka: map=130 map=268 map=410 event=101
 gen_wor_kohlingen: map=62 map=63 world=292 world=294 world=295
 gen_wor_kohlingen_plain: world=292 world=293 world=295
 gen_wor_kt_atma: map=331 map=334 map=338 map=410 event=112
@@ -109,7 +109,7 @@ gen_wor_kt_gauntlet: map=296 map=334 map=339 map=410
 gen_wor_kt_goddess: map=291 map=354 map=355 event=99
 gen_wor_kt_guardian: map=291 map=292 map=293 map=294 map=295 map=303 map=304 map=329 map=331 map=334 map=335 map=352 map=354 map=355 map=409 map=410 event=76 event=135 event=136 event=140
 gen_wor_kt_inferno: map=410 event=114
-gen_wor_kt_plates: map=354 map=355 map=411
+gen_wor_kt_plates: map=354 map=355
 gen_wor_kt_poltergeist: map=287 map=291 map=334 map=355 event=100
 gen_wor_leo: world=511 sky=1
 gen_wor_locke: map=313 map=315 world=292 world=295 event=138 sky=1
