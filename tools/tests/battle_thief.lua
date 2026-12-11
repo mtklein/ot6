@@ -408,7 +408,8 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   -- item turns the whole test's spend is fixed at PLAN_MP (27), whatever
   -- the gauges do.
   H.call(function() modeOf[locke] = "item"; modeOf[ally] = "item" end),
-  driveTo(function() return bp(locke) == 5 and bp(ally) == 5 end, 60000,
+  -- (5 or more: a bank past the cap is the next check's to find, not this drive's to walk on from)
+  driveTo(function() return bp(locke) >= 5 and bp(ally) >= 5 end, 60000,
     "interleaved item turns walk both banks to the cap"),
   H.call(function() modeOf[ally] = "defer" end),
   (function()

@@ -1219,6 +1219,10 @@ MUTANTS = {
     # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
     "highzero": ("@highzero=ea", None, None),
     "needhigh": ("Ot6NeedLine..Ot6SetzerConfirm/7be2206b=eae2206b", None, None),
+    # battle_thief: a Filch's chip pays its point no one; a Filch banks past the cap; and so does a turn's regen
+    "filch0": ("Ot6Filch..Ot6BestowAnyAlly/1a9d9c3ea901=ea9d9c3ea901", None, None),
+    "filchcap": ("Ot6Filch..Ot6BestowAnyAlly/c905b0=c906b0", None, None),
+    "regencap": ("Ot6ActionEnd..Ot6BpBegin/c905b0171a9d9c3e=c90ab0171a9d9c3e", None, None),
     # Ot6ActionEnd's charge computed and not stored: the bank stays as it was (battle_retaliate_script's "bank" rule;
     # v0.59, a charge written after a frame's start was read as this)
     "nocharge": ("Ot6ActionEnd..Ot6BpBegin/b002a9009d9c3e=b002a900eaeaea", None, None),
@@ -1652,6 +1656,9 @@ for tag, t, mutant, want in (
         ("nmireturn_highzero", "battle_nmireturn", "highzero", "RULE nmi-return:"),
         ("nmireturn_needhigh", "battle_nmireturn", "needhigh", "RULE nmi-return:"),
         ("retaliate_nocharge", "battle_retaliate_script", "nocharge", "the bank fell from"),
+        ("thief_filch0", "battle_thief", "filch0", "Locke banked 2"),
+        ("thief_filchcap", "battle_thief", "filchcap", "a Filch at 5 BP still takes the shield"),
+        ("thief_regencap", "battle_thief", "regencap", "the cap: a regen at 5 banks nothing"),
         ("framerate_halowhole", "battle_framerate", "halowhole", "boost: at most"),
         # the halo clear of the numerals' bounce, each mutant at its own rule
         ("halonum_halonum", "battle_halonum", "halonum", "RULE strip:"),
