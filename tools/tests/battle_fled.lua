@@ -27,7 +27,9 @@
 --   RULE rest:  the other enemies' lines are back within 30 frames.
 --   A fade adds the body to the field behind it, so against the cave's bright sky it
 --   cannot be seen from the fade's first frame, whatever the line does: there RULE bare
---   asks that the line goes as far into the fade as it does over ordinary ground.  Two
+--   asks that the line goes as far into the fade as it does over ordinary ground (the
+--   fade's first frame is the game's own: the body on bg1, w7e60ab, added to the field,
+--   $8994; where the body is, and whether a line stands there, is read in the pixels).  Two
 --   of the enemies escape, so one of them at least has ordinary ground behind it
 --   (half its pixels or more on a field no brighter than 159 of 255).
 -- Controls: the body went; its line was up while it stood; an escape over ordinary
@@ -109,11 +111,13 @@ emu.addEventCallback(function()
   end
   if not H.frameDrawn() or not H.battleActive() then return end
   local buf, w = emu.getScreenBuffer(), emu.getScreenSize().width
-  local pic = { n = C.n, up = {} }
+  local pic = { n = C.n, up = {}, fading = {} }
   C.pics[#C.pics + 1] = pic
   for k = 0, 5 do
     if C.mask >> k & 1 == 1 then
       pic[k] = boxPixels(C.box[k], buf, w)
+      -- its sprite off and bg1, where it is now, added to the field (w7e60ab; $2131's copy, $8994)
+      pic.fading[k] = H.readByte(0x60AB) >> k & 1 == 0 and H.readWord(0x8994) & 0xC102 == 0x0102
       local here = mask >> k & 1 == 1
       if not here and not C.gone then C.gone, C.goneF = k, C.n end
       -- the line's lead at the place it last had, light on dark (an effect tints it)
@@ -207,8 +211,8 @@ for _, c in ipairs(CASES) do
       end
     end
     local open = c.fades and lit > dark
-    local start, went
-    for _, p in ipairs(c.pics) do if full and p.seen * 20 >= full * 19 then start = p.n + 1 end end    -- (the enemy blinks before it)
+    local start, went                                           -- (the fade's first frame, as the game has it)
+    for _, p in ipairs(c.pics) do if not start and p.fading[c.gone] then start = p.n end end
     for _, p in ipairs(c.pics) do if start and p.n >= start and not went and not p.up[c.gone] then went = p.n - start end end
     local trail = {}
     for _, p in ipairs(c.pics) do
@@ -219,6 +223,7 @@ for _, c in ipairs(CASES) do
     H.log(string.format("[fled] %s: %d pixels of the body at first, the last twentieth of them seen at frame %d; its line on the "
       .. "bare field on %d frames past %d; down with a quarter of the body still there on %d; seen by frame (+ the line up) from %d: %s",
       c.name, full or 0, unseen, bare, H.HUD_FOLLOW, short, unseen - 30, table.concat(trail, " ")))
+    if c.fades then H.assertEq(start ~= nil, true, "control: " .. c.name .. ": the body was put on bg1 and added to the field") end
     if c.fades then H.log(string.format("[fled] %s: %d of its pixels on ordinary ground, %d on a bright field; the fade begins at frame %s, its line is "
       .. "gone %s frames on", c.name, dark, lit, tostring(start), tostring(went))) end
     c.pics = nil
