@@ -925,9 +925,12 @@ stands at 57-63 through the tower instead of 60-66.
 two random battles in place of 18, and CYAN L56, SHADOW L57, GOGO L46-47 and
 SABIN L41 at his save (59, 60, 51 and 46 with the lap).  At seed shifts 0,
 13, 31 and 45 from `wor-kt-guardian-v1` the five legs to the ending each
-passed on the first attempt, with 3 or 4 deaths to Doom's save (8 with the lap) and 2 to 9 at
-Kefka (2 with it), none of them party 3's; Kefka took a third longer
-(`build/attempts/wt/v060-tests/round2/doom_*`).
+passed on the first attempt.  Doom cost 3 or 4 deaths.  Kefka's leg is the
+longer for it: 208,000 to 244,000 frames and 2 to 9 deaths, where the same
+four shifts with the lap take 160,000 to 171,000 and 2 to 4 (LOCKE's weapon
+changed as well; with the lap and that weapon, 172,000 to 190,000 and 1 to
+3).  (`build/attempts/wt/v060-tests/round2/`: `doom_*`, `kefka_lap_*`,
+`lapdress_*`.)
 
 **#521** (the tower's Fenix Downs): moves 1 and 2 are its leveling half.
 Move 1 is the lab its own write-up left open (formation 329); move 2
