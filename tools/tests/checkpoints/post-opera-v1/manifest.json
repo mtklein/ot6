@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "20ee1c29dde99905bde3a4d431f3a318f1b43e5e7b6dc6484080991fd62079d5",
+  "sha256": "5712ec3de58af57163904e740f6c232b8765780ce3bb1a4a3ad2d4716eb3da86",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "20ee1c29dde99905bde3a4d431f3a318f1b43e5e7b6dc6484080991fd62079d5",
-    "generator_sig": "34d0e59ee337302d3e12166791d230fc67a67ca4ad2a117df96e5a2f5901e3f4 gen_post_opera_checkpoint",
+    "payload_sha256": "5712ec3de58af57163904e740f6c232b8765780ce3bb1a4a3ad2d4716eb3da86",
+    "generator_sig": "54d4d4b514d8ffdbc9df40c29d553b550288791f9fc8c1922f7a1fd6f9bb4955 gen_post_opera_checkpoint",
     "ancestors": [
       {
         "path": "build/states/blackjack.stamp",
-        "sha256": "22f8182a74fc21ae7dcd32e1a5e1506c6b87a0b7a130921a660e5f924097e235"
+        "sha256": "798f19f3caacdd2fba33070b3116c475d900ec43cd3a1f127a55c334c0b3a621"
       }
     ]
   }

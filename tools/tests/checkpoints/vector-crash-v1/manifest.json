@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "58db8ef6dd12a5597b63c19cb00070e7d066d3aa30fd3003d9067d69ceb6785e",
+  "sha256": "a04a5b63f1ed7d16c089260f3e666d1c646b852b6014366904757221c25ac684",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "58db8ef6dd12a5597b63c19cb00070e7d066d3aa30fd3003d9067d69ceb6785e",
-    "generator_sig": "8c4118a8f5844cb328e4fb8c02433d28dca93c2e90e1ecc3be1b6b7f59c6c0ce gen_vector_crash build/checkpoints/gate-cave-save-v1/manifest.json build/checkpoints/gate-cave-save-v1/gate-cave-save.sram",
+    "payload_sha256": "a04a5b63f1ed7d16c089260f3e666d1c646b852b6014366904757221c25ac684",
+    "generator_sig": "0a6210f23d6f688fbf61a5faf3aee1996fb7250b92eb8a8a16c58f17b18d9c4e gen_vector_crash build/checkpoints/gate-cave-save-v1/manifest.json build/checkpoints/gate-cave-save-v1/gate-cave-save.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/gate-cave-save-v1/manifest.json",
-        "sha256": "4496ca6ec37c967f6b2d19cbae3144adb717fcf23d10b3868c44188df1316df2"
+        "sha256": "9cba2aafbb209c89f5310f8e69e5153f221959210b0f2473fc15cb98c52da943"
       }
     ]
   }

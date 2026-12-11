@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "b3f479c7721649be5379143260fdf6ff63d59ab1e35403e9439764a4757e1348",
+  "sha256": "2ddc17408f98c03efcb23186884d107ca7939fa29a340142d0447bf491f15429",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "b3f479c7721649be5379143260fdf6ff63d59ab1e35403e9439764a4757e1348",
-    "generator_sig": "33b40b8bbcc163e1e1d98c40512c9571a5ad07110e127218ac552003ffc7a2ab gen_sabin_trench",
+    "payload_sha256": "2ddc17408f98c03efcb23186884d107ca7939fa29a340142d0447bf491f15429",
+    "generator_sig": "5bf464a7806a2d0dddd8ef70b4146117193536cd40ac3111890cc4d36daaa732 gen_sabin_trench",
     "ancestors": [
       {
         "path": "build/states/gau_joined.stamp",
-        "sha256": "430a1867e4f7734aaafb55b4519dfe08571291f67ac595713287b98fffadaba0"
+        "sha256": "b1167e25920c068f4c01586f75c1239474859cec4a6b617b49ad37e6d513f926"
       }
     ]
   }

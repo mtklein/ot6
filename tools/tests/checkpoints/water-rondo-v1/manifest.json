@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "80f2bdf7b3d4e379546e7ae1e6f2379271275431768d7b6c3965d3f5889a37a9",
+  "sha256": "35d9bd1c67c664ab9dabcc6d079a27c220ae89df62af3cdeea8285e1b6d530df",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "80f2bdf7b3d4e379546e7ae1e6f2379271275431768d7b6c3965d3f5889a37a9",
-    "generator_sig": "54b86cf561e94f1c2e49052814ec7ae290ae833c23626f44b55a0e883f5f6461 gen_water_rondo build/checkpoints/narshe-mission-v1/manifest.json build/checkpoints/narshe-mission-v1/narshe-mission.sram",
+    "payload_sha256": "35d9bd1c67c664ab9dabcc6d079a27c220ae89df62af3cdeea8285e1b6d530df",
+    "generator_sig": "eaa9f75c373304c6232e3d6728fc37132efcf1ab2e67ef9c9a9bc7d59238613b gen_water_rondo build/checkpoints/narshe-mission-v1/manifest.json build/checkpoints/narshe-mission-v1/narshe-mission.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/narshe-mission-v1/manifest.json",
-        "sha256": "7b52285269e6316a90b280fc372434b9a26043fbf6ed442005eb902ccf893164"
+        "sha256": "ea7b9d3cc61624b99ce165b0cd39070e3350617d6e8db69843b3dc66ecd248b8"
       }
     ]
   }

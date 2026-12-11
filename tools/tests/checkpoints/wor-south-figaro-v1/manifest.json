@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "19f387d7d7a7b26746bab85e5f38b35700e3aaa970a1cb7f06c2af78a318f16f",
+  "sha256": "ce6de7ea4097ce3d5a77cc9a4898a732b7214c2537c7bd9f645810be2adfd107",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "19f387d7d7a7b26746bab85e5f38b35700e3aaa970a1cb7f06c2af78a318f16f",
-    "generator_sig": "cfe699ca7dc6783ea68081a9db75f5824105bfd19dc0b49ba867483610f8dd5b gen_wor_south_figaro build/checkpoints/wor-nikeah-v1/manifest.json build/checkpoints/wor-nikeah-v1/wor-nikeah.sram",
+    "payload_sha256": "ce6de7ea4097ce3d5a77cc9a4898a732b7214c2537c7bd9f645810be2adfd107",
+    "generator_sig": "894144a7c8807150e9871c20d2fff51bfefec74ed58b75177a95c29b813edfa9 gen_wor_south_figaro build/checkpoints/wor-nikeah-v1/manifest.json build/checkpoints/wor-nikeah-v1/wor-nikeah.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-nikeah-v1/manifest.json",
-        "sha256": "14de2f006bdc10ea98e1eb9fe47ec69480f4f9c52071a02c65d3c9b1ff70a9c3"
+        "sha256": "8688ba0d9dae8d657eb0e88ab366946a10b5caaeff45607895be7bc921ce880d"
       }
     ]
   }

@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "3ce9a999455cdc57ba123150a6ae55645e58d93a9508df93263217a31a87b86e",
-  "generator_sig": "6cc88b4371f6d5b122032166337ec7e385bcbf0b0f457a9b3d455bf61781c5c8 gen_wor_gau build/checkpoints/wor-veldt-cave-v1/manifest.json build/checkpoints/wor-veldt-cave-v1/wor-veldt-cave.sram",
+  "payload_sha256": "c245130b8b5fededcd266682086a29fd92a268101804faebc5a2acefa26b96fc",
+  "generator_sig": "28a00847d09809007f8a9f641876a36da497cb25bb2f48ac10b7a25114533030 gen_wor_gau build/checkpoints/wor-veldt-cave-v1/manifest.json build/checkpoints/wor-veldt-cave-v1/wor-veldt-cave.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-veldt-cave-v1/manifest.json",
-      "sha256": "919b8e8d796f9bb1bff6b08b2e66ed68e71e0aa6dfb160be8069c368c2d438be"
+      "sha256": "1571d8b3e5187b85f1203f1d61d93e011f779442048ad91c1659607e109c5b1b"
     }
   ]
 }

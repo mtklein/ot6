@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "a6f10b6bbe9f10f41e24024f60c645304e4bd952fae38c26c548b8fa9c8529a8",
-  "generator_sig": "547660effb2339fb82f5a2af908b7e5f345eef13461b822b733f0637f1ece56a gen_wor_ancient build/checkpoints/wor-doma-v1/manifest.json build/checkpoints/wor-doma-v1/wor-doma.sram",
+  "payload_sha256": "51ef6a5d273dcb75ddd710d136ee7b68df4bb861be380fd0c6a62099afc87b18",
+  "generator_sig": "9ed1ad5658b0a79e471865b282673e863c43dbcf41bdf4f07608b612323a5887 gen_wor_ancient build/checkpoints/wor-doma-v1/manifest.json build/checkpoints/wor-doma-v1/wor-doma.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-doma-v1/manifest.json",
-      "sha256": "679872f99c2d790c1a1329fa14549be45803d8305a6cda7dc18bef9305bea872"
+      "sha256": "0d1146fe0794b15d2cc50462d9c5df10b26784712d8b4758c2bb34e77cf99035"
     }
   ]
 }
