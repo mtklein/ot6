@@ -25,18 +25,26 @@
 --   RULE fade:  (the Escape) the line is there while a quarter of them are;
 --   RULE check: the screen check is clean, and it saw the body go;
 --   RULE rest:  the other enemies' lines are back within 30 frames.
--- Controls: the body went; its line was up while it stood.
+--   A fade adds the body to the field behind it, so against the cave's bright sky it
+--   cannot be seen from the fade's first frame, whatever the line does: there RULE bare
+--   asks that the line goes as far into the fade as it does over ordinary ground.  Two
+--   of the enemies escape, so one of them at least has ordinary ground behind it
+--   (half its pixels or more on a field no brighter than 159 of 255).
+-- Controls: the body went; its line was up while it stood; an escape over ordinary
+--   ground was judged.
 -- Mutants (configure.py): fledline ($201e alone) red at RULE line on the Escape,
 -- fadeline (a faded body keeps its line) at RULE bare, fadesoon (a line gone as the
 -- fade starts) at RULE fade.
 local H = dofile("tools/tests/lib/ot6.lua")
 local CASES = {
   { name = "Escape", side = "enemy", id = 0xC2, fades = true },
+  { name = "Escape, another's", side = "other", id = 0xC2, fades = true },
   { name = "Sneeze", side = "party", id = 0xCB, sure = true },
   { name = "X-Zone", side = "party", id = 0x12, sure = true },
   { name = "a kill", side = "party", id = 0x00, kill = true },
 }
 local hold, want, blobs, C = false, nil, {}, nil
+local actor, ground, sky = nil, nil, {}       -- whose moment was kept first; the escapes' frames into the fade
 -- The body itself, in the pixels of its own box (its line's cells left out): what is
 -- there on each frame, against the same box at the case's end, when it has gone.  A
 -- pixel shows the body when one of its channels is 48 of 255 or more off the field's.
@@ -75,7 +83,10 @@ local ec = H.sym("ExecCmd@battle_code")
 emu.addMemoryCallback(function()
   if not want or blobs[want] then return end
   local x, c = emu.getState()["cpu.x"] & 0xFF, H.readByte(0xB5)
-  if want == "enemy" and x >= 8 and x < 20 and c == 0 or want == "party" and x < 8 and c == 2 then blobs[want] = emu.createSavestate() end
+  if (want == "enemy" or want == "other" and x ~= actor) and x >= 8 and x < 20 and c == 0 or want == "party" and x < 8 and c == 2 then
+    blobs[want] = emu.createSavestate()
+    actor = actor or x
+  end
 end, emu.callbackType.exec, ec, ec)
 -- (DECLARED: the spells of the cases marked sure cannot miss, the record's own bits for that: X-Zone's stamina roll off
 -- ($11A4 bit 4) and "can't dodge" on (bit 5).  On v0.58's replay it missed: build/attempts/wt/v058-rc/repairs/fled_red.log)
@@ -146,7 +157,7 @@ end
 local steps = { H.call(H.renderAlways), H.waitFrames(20), H.loadState("build/states/kolts_cave.mss.lua"), H.waitFrames(10),
   H.call(function() H.hudScreenWatch() end), H.paceToEncounter("fled", 0),
   H.waitUntil(function() return H.battleActive() and H.fieldHudPresent() end, 3000, "the cave's enemies", 5),
-  H.call(function() hold = true end), keep("enemy", {}), keep("party", { { who = 0x00, cmd = 0x02, spell = 0x00, boost = 0 } }) }
+  H.call(function() hold = true end), keep("enemy", {}), keep("other", {}), keep("party", { { who = 0x00, cmd = 0x02, spell = 0x00, boost = 0 } }) }
 local function add(s) steps[#steps + 1] = s end
 for _, c in ipairs(CASES) do
   local bad0
@@ -186,6 +197,19 @@ for _, c in ipairs(CASES) do
       if p.up[c.gone] then full = full or p.seen end
       if full and p.seen * 20 > full then unseen = p.n end        -- the last frame with a twentieth of it
     end
+    -- over ordinary ground, or the sky?  and the line, from the fade's first frame
+    local lit, dark = 0, 0
+    for i, v in ipairs(c.pics[1][c.gone]) do
+      local q = last[i]
+      local r, g, b = q >> 16 & 255, q >> 8 & 255, q & 255
+      if math.max(math.abs((v >> 16 & 255) - r), math.abs((v >> 8 & 255) - g), math.abs((v & 255) - b)) >= SEEN then
+        if math.max(r, g, b) <= 159 then dark = dark + 1 else lit = lit + 1 end
+      end
+    end
+    local open = c.fades and lit > dark
+    local start, went
+    for _, p in ipairs(c.pics) do if full and p.seen * 20 >= full * 19 then start = p.n + 1 end end    -- (the enemy blinks before it)
+    for _, p in ipairs(c.pics) do if start and p.n >= start and not went and not p.up[c.gone] then went = p.n - start end end
     local trail = {}
     for _, p in ipairs(c.pics) do
       if p.n > unseen + H.HUD_FOLLOW and p.up[c.gone] then bare = bare + 1 end
@@ -195,14 +219,25 @@ for _, c in ipairs(CASES) do
     H.log(string.format("[fled] %s: %d pixels of the body at first, the last twentieth of them seen at frame %d; its line on the "
       .. "bare field on %d frames past %d; down with a quarter of the body still there on %d; seen by frame (+ the line up) from %d: %s",
       c.name, full or 0, unseen, bare, H.HUD_FOLLOW, short, unseen - 30, table.concat(trail, " ")))
+    if c.fades then H.log(string.format("[fled] %s: %d of its pixels on ordinary ground, %d on a bright field; the fade begins at frame %s, its line is "
+      .. "gone %s frames on", c.name, dark, lit, tostring(start), tostring(went))) end
     c.pics = nil
     H.assertEq(c.left, 0, "RULE line: " .. c.name .. ": no line is left where the body was")
     H.assertEq(H.hudScreen.bad - bad0, 0, "RULE check: " .. c.name .. ": the screen check is clean")
     H.assertEq(c.worst <= 30, true, string.format("RULE rest: %s: the others' lines are back within 30 frames (%d)", c.name, c.worst))
     H.assertEq((full or 0) >= 100, true, "control: " .. c.name .. ": the body was seen, its line up")
-    H.assertEq(bare, 0, "RULE bare: " .. c.name .. ": no line stands where the body is no longer seen")
+    if open then sky[#sky + 1] = { c.name, went }
+    else H.assertEq(bare, 0, "RULE bare: " .. c.name .. ": no line stands where the body is no longer seen") end
+    if c.fades and not open then ground = went end
     H.assertEq(short, 0, "RULE fade: " .. c.name .. ": the line is there while a quarter of the body is")
   end))
 end
+add(H.call(function()
+  H.assertEq(ground ~= nil, true, "control: an enemy over ordinary ground escaped")
+  for _, e in ipairs(sky) do
+    H.assertEq(e[2] ~= nil and math.abs(e[2] - ground) <= H.HUD_FOLLOW, true, string.format("RULE bare: %s, before a bright field: its line goes %s "
+      .. "frames into the fade, over ground %d", e[1], tostring(e[2]), ground))
+  end
+end))
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
 H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, steps)
