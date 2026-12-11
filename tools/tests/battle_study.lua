@@ -268,7 +268,9 @@ H.run({ maxFrames = 900000 }, {
           H.assertEq(rec.mp0 - rec.mp1, H.battleSpellPrice(seat, SCAN, 2), "at 2 BP Scan pays its boosted price")
         else
           H.assertEq(rec.pend, 3, "the cast ran at the 3 BP planned")
-          H.assertEq(rec.studied & ~rec.pend0 & 0xFFFFFF, rec.want & ~rec.pend0 & 0xFFFFFF,
+          -- what Ot6StudyOne itself stored ($3A84's bytes, so what was pending before is in them too), whether or
+          -- not a Chimera's own Aqua Rake, met before the cast, had the lore pending already
+          H.assertEq(rec.studied & ~(rec.pend0 & ~rec.want) & 0xFFFFFF, rec.want,
             "at 3 BP the study added exactly the present species' lores he lacks")
           H.assertEq(rec.pend1 & rec.want, rec.want, "$3A84 holds them at the action's end")
           H.assertEq(rec.mp0 - rec.mp1, STUDY_MP, "the study cost the shared ceiling, 99 MP")
