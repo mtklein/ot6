@@ -1197,6 +1197,11 @@ MUTANTS = {
     "starclock": ("@held=80", None, None),
     # a chosen command's arrows pulse until its window closes (the bcc a bra)
     "arrowcalm": ("@calmed=80", None, None),
+    # SETZER's Coin Toss at level x 31, its coins a Dagger's class, and the boost buying
+    # no toss
+    "coinrate": ("Ot6CoinPrice..Ot6RainPasses/a91e802b=a91f802b", None, None),
+    "coinclass": ("Ot6CoinPrice..Ot6RainPasses/a9088fb8577e=a9028fb8577e", None, None),
+    "cointhrows": ("Ot6SetzerEffect..Ot6CoinPrice/bd9d3e2903=bd9d3e2900", None, None),
     # the names' buffer keeps the boost cells of its last staging (the jsr, nops)
     "pipnames": ("@pipnames=eaeaea", None, None),
     # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
@@ -1545,6 +1550,10 @@ for tag, t, mutant, want in (
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
         ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
+        # SETZER's Coin Toss, each mutant red at its own assertion
+        ("cointoss_coinrate", "battle_cointoss", "coinrate", "level x 30, whatever the boost"),
+        ("cointoss_coinclass", "battle_cointoss", "coinclass", "the class on every hit"),
+        ("cointoss_cointhrows", "battle_cointoss", "cointhrows", "1 of 2 passes paid"),
         ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close"),
         # v0.59: B on a text box, each mutant red at its own rule
         ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
