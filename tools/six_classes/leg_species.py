@@ -12,7 +12,9 @@ Two steps, so that no draw is in the table:
                 (map_battles.py: its objects' events, its floor triggers and its entry event, wherever that world's
                 switches can send them).  There the order is free and some bosses wander, so which leg meets one is a
                 draw (v0.59: the Ice Dragon of the Narshe cliffs, map 34, was fought in gen_wor_tritoch's leg; every play
-                before had met him in gen_wor_narshe's).  The World of Balance's are the story's: every play fights the
+                before had met him in gen_wor_narshe's).  `sky=1` is a leg that flies there while Doom Gaze lives: the
+                world engine starts him, not a script (ctrl.asm, "check for doom gaze"), wherever the ship crosses one of
+                two cells drawn anew at every take-off.  The World of Balance's are the story's: every play fights the
                 same ones in the same legs, so `event=` has them all, and reading them from the maps as well would list
                 the fights the story has used up or not come to yet (260 species over 67 legs).
   the species   M.LEG_SPECIES, written into ot6_field.lua between the "-- BEGIN leg_species" and "-- END leg_species"
@@ -49,6 +51,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 import map_battles  # noqa: E402
 import route_data  # noqa: E402
+import savestate_party  # noqa: E402
 import stages  # noqa: E402
 
 LIB = ROOT / "tools/tests/lib/ot6_field.lua"
@@ -75,6 +78,10 @@ class Pools:
         self.ruin_events = map_battles.battles_by_map(1)
         line = generators()
         self.ruin_legs = {g for _s, g in line[[s for s, _g in line].index("wor_island"):]}
+
+        # Doom Gaze's event battle group: the word `ldx`ed just before EventBattleGroup is read, four bytes a group
+        ctrl = (ROOT / "ff6/src/world/ctrl.asm").read_text().split("; check for doom gaze")[1]
+        self.sky = int(re.search(r"ldx +#\$(\w+)\s+lda +f:EventBattleGroup,x", ctrl)[1], 16) // 4
 
     def ruin(self, g):
         """are a generator's legs played in the World of Ruin?"""
@@ -161,7 +168,7 @@ class Pools:
                 out |= fs
                 veldt = veldt or g == VELDT
             else:
-                for f in self.d.event_battle(i):
+                for f in self.d.event_battle(self.sky if kind == "sky" else i):
                     out |= self.change(f)
         return out, veldt
 
@@ -187,10 +194,20 @@ def walks(tiles):
     return out
 
 
+def doom_gaze_dead(path):
+    """is Doom Gaze beaten ($1DD2 bit 0) in the state a leg's log made?"""
+    raw = savestate_party.biggest_stream(path[:-len(".log")] + ".mss")
+    at = savestate_party.find_char_block(raw) if raw else None
+    if at is None:
+        raise SystemExit("leg_species: no state beside %s to read $1DD2 from" % path)
+    return bool(raw[at - savestate_party.CHAR_BLOCK + 0x1DD2] & 1)
+
+
 def survey(p, path, ruin):
-    """(the ground one leg's log walked, the formations it opened)"""
-    ground, met, world = set(), set(), {0: set(), 1: set()}
+    """(the ground one leg's log walked or flew over, the formations it opened)"""
+    ground, met, world, flew = set(), set(), {0: set(), 1: set()}, False
     for line in open(path, errors="replace"):
+        flew = flew or line.startswith("[ot6] [fly] ")
         m = TILES.match(line)
         if m:
             mp = int(m.group(1))
@@ -210,6 +227,9 @@ def survey(p, path, ruin):
             # what it meets is in no other pool)
             if c is not None and ((x, y) in long or p.cell(c)[0] == VELDT):
                 ground.add(("world", c))
+    # (dead at the leg's end and met in it: he lived as it took off)
+    if ruin and flew and (met & set(p.d.event_battle(p.sky)) or not doom_gaze_dead(path)):
+        ground.add(("sky", 1))
     return ground, met
 
 
@@ -241,8 +261,9 @@ def read_ground():
 def write_ground(g):
     head = ["# leg_ground.txt -- where each generator's legs can be attacked (leg_species.py --survey; #568):",
             "# map=N a field map that deals battles, world=N a WorldBattleGroup index (world * 256 + sector * 4 + terrain",
-            "# group), event=N an EventBattleGroup index.  Routes, not draws: add to it when a route changes."]
-    order = {"map": 0, "world": 1, "event": 2}
+            "# group), event=N an EventBattleGroup index, sky=1 the World of Ruin's air",
+            "# while Doom Gaze lives.  Routes, not draws: add to it when a route changes."]
+    order = {"map": 0, "world": 1, "event": 2, "sky": 3}
     GROUND.write_text("\n".join(head + ["%s: %s" % (leg, " ".join("%s=%d" % e for e in sorted(
         g[leg], key=lambda e: (order[e[0]], e[1])))) for leg in sorted(g)]) + "\n")
 

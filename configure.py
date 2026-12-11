@@ -2038,7 +2038,8 @@ check("leg_species", "python3 tools/six_classes/map_battles.py --selftest && pyt
       ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
        "tools/six_classes/map_battles.py", "tools/tests/checkpoints/wor-island-v1/wor-island.sram",
        "ff6/src/event/event_main.asm", "ff6/src/event/npc_prop.asm", "ff6/src/event/event_trigger.asm",
-       "ff6/src/event/map_init_event.asm", "ff6/src/field/init_npc_switch.dat",
+       "ff6/src/event/map_init_event.asm", "ff6/src/field/init_npc_switch.dat", "ff6/src/world/ctrl.asm",
+       "tools/savestate_party.py",
        "tools/route_data.py", "tools/ot6_class.py", "tools/tests/lib/ot6_field.lua", "ff6/rom/ff6-en.dbg",
        copy_if_changed_from("build/ot6.sfc")] + all_stamps)
 # The $1600-$1FFF save block is a compatibility contract
