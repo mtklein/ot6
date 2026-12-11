@@ -15184,7 +15184,7 @@ ListTextCmd_12:
         lda     ($4f)
         cmp     #$ff
         bne     @6525
-@6520:  lda     #$07
+@6520:  lda     #ItemTypeName::ITEM_SIZE
         jmp     _c166a5
 @6525:  sta     $2c
         lda     #ItemName::ITEM_SIZE
@@ -15197,6 +15197,7 @@ ListTextCmd_12:
         sec
         sbc     #$d8
         sta     $2c
+@kindlist:
         lda     #ItemTypeName::ITEM_SIZE
         sta     $2e
         sta     $40
@@ -16289,7 +16290,7 @@ MenuTextCmd_12:
         lda     ($48)
         cmp     #$ff
         bne     @6a46
-@6a41:  lda     #7
+@6a41:  lda     #ItemTypeName::ITEM_SIZE
         jmp     DrawSpaces
 @6a46:  xba
         lda     #ItemName::ITEM_SIZE
@@ -45173,7 +45174,9 @@ RageListText:
 @e067:  .byte   $05,$04,$04,$21,$18,$00,$05,$02,$04,$21,$18,$00,$00
 
 ItemListText:
-@e074:  .byte   $05,$04,$04,$21,$0e,$00,$c1,$02,$00,$ff,$ff,$12,$00,$ff,$00
+; ot6: the type's name is 8 letters (FF6's was 7), so it starts a cell further
+; left, clear of the scroll arrow: the $07, which draws nothing, was a blank
+@e074:  .byte   $05,$04,$04,$21,$0e,$00,$c1,$02,$00,$ff,$07,$12,$00,$ff,$00
 
 ; this draws the magic list below the summon window, and not the
 ; text in the summon window itself

@@ -59,7 +59,7 @@ SWORD, DAGGER, BLUNT, RANGED, KATANA, SPEAR, NULLBRK = 0x01, 0x02, 0x04, 0x08, 0
 # class bit -> (name, the font cell its glyph is, the item menu's type word,
 # its attack message, that message's text), in bit order
 DESIGN = [
-    (SWORD, "sword", 0xD9, "SWORD", 0x45, "Weak against straight swords"),
+    (SWORD, "sword", 0xD9, "STRAIGHT", 0x45, "Weak against straight swords"),
     (DAGGER, "dagger", 0xD8, "DAGGER", 0x46, "Weak against daggers"),
     (BLUNT, "blunt", 0xDC, "BLUNT", 0x47, "Weak against blunt weapons"),
     (RANGED, "ranged", 0xDE, "RANGED", 0x48, "Weak against ranged weapons"),
@@ -247,7 +247,7 @@ def check(rom, sym, table):
         return rom[names + item * 13]
 
     def word(cell):
-        return decode(rom[types + (cell - 0xD8) * 7: types + (cell - 0xD8) * 7 + 7], table)
+        return decode(rom[types + (cell - 0xD8) * 8: types + (cell - 0xD8) * 8 + 8], table)
     for item in range(LAST_HAND_WEAPON + 1):
         cls = want_weapon_byte(item) & 0x7F
         want = GLYPH[cls] if cls else NOCLASS_ICON
@@ -369,7 +369,7 @@ def selftest(rom_path, dbg_path):
         ("the Ashura's name wearing the sword", sym["ItemName"] + 0x2B * 13, [0xD9], "icon"),
         ("the Dirk's name wearing the spear", sym["ItemName"] + 0x00 * 13, [0xDA], "icon"),
         ("the Shuriken's name wearing the dagger", sym["ItemName"] + 0x41 * 13, [0xD8], "icon"),
-        ("the blunt icon's word misspelt", sym["ItemTypeName"] + 4 * 7, [0x80], "type"),
+        ("the blunt icon's word misspelt", sym["ItemTypeName"] + 4 * 8, [0x80], "type"),
         ("katana drawing the sword's cell", sym["Ot6ClassGlyphTbl"] + 4, [0xD9], "glyph"),
         ("spear in a colour", sym["Ot6ElemPalTbl"] + 13, [0x04], "glyph"),
         ("the katana cell holding the sword's picture", font + 0xDB * 16, list(sword), "font"),

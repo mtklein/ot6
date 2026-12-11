@@ -953,6 +953,10 @@ MUTANTS = {
     "menustale": ("@elemclear=eaeaea", None, None),
     "menuhue": ("Ot6HueMaskTbl+2=000000000000", None, None),
     "menuprice": ("@elemprice=80", None, None),
+    # an item's kind ("STRAIGHT", 8 letters) read as FF6's 7: in the field's
+    # lists, the last letter gone; in battle's
+    "kindmenu": ("@kindlen+1=07", None, None),
+    "kindlist": ("@kindlist+1=07", None, None),
     # #592, what a grey row is short of (battle_needs): no row has a price in
     # points; the points are named before the MP; the window font's H for its B;
     # the kit window's "chosen" sound after the buzz.  a Blitz or a SwdTech
@@ -1749,6 +1753,8 @@ for tag, t, mutant, want in (
         ("elemicons_menustale", "menu_elemicons", "menustale", "RULE stale:"),
         ("elemicons_menuhue", "menu_elemicons", "menuhue", "RULE colour:"),
         ("elemicons_menuprice", "menu_elemicons", "menuprice", "RULE price:"),
+        ("elemicons_kindmenu", "menu_elemicons", "kindmenu", "RULE kind:"),
+        ("elemicons_kindlist", "battle_elemicons", "kindlist", "RULE row:"),
         # #592: what a grey row is short of, Short's window, the SwdTech page
         ("needs_needpoints", "battle_needs", "needpoints", "RULE points:"),
         ("needs_needmp", "battle_needs", "needmp", "RULE mp:"),

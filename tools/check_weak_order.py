@@ -6,12 +6,14 @@
 
 Octopath shows weaknesses in one fixed order, weapons on the left and
 elements on the right: sword, polearm, dagger, axe, bow, staff, fire, ice,
-lightning, wind, light, dark.  OT6's fourteen keys take it with Curved (the
-curved swords, katanas among them; owner, 2026-12-02) as the axe, Ranged as
+lightning, wind, light, dark.  OT6's fourteen keys take it with Straight Sword
+(owner, 2026-12-11: "so that swords and curved swords aren't confused for a
+subset relation") as the sword, Curved (the curved swords, katanas among them;
+owner, 2026-12-02) as the axe, Ranged as
 the bow, Blunt as the staff, Pearl as light and Poison as dark, and FF6's
 Earth and Water last (owner, 2026-11-28, #571):
 
-    Sword, Spear, Dagger, Curved, Ranged, Blunt,
+    Straight Sword, Spear, Dagger, Curved, Ranged, Blunt,
     Fire, Ice, Bolt, Wind, Pearl, Poison, Earth, Water
 
 ORDER below is that design, written once.  Held to it:
@@ -19,7 +21,7 @@ ORDER below is that design, written once.  Held to it:
   rom    the ROM's draw-order table (Ot6WeakOrderTbl, ot6_icons.asm), which
          the battle HUD's weakness cells walk, names the fourteen keys in
          ORDER (keys 0-7 the element bits fire $01 .. water $80, 8-13 the
-         type bits Sword $01 .. Spear $20)
+         type bits Straight Sword $01 .. Spear $20)
   text   in every file of SURFACES (the player docs, the design docs that
          show a row, the booklet's source and the school's dialogue), each
          list of two or more keys -- names joined by ", ", " and ", " or ",
@@ -45,16 +47,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # the design: Octopath's order with OT6's keys (#571)
-ORDER = ["Sword", "Spear", "Dagger", "Curved", "Ranged", "Blunt",
+ORDER = ["Straight Sword", "Spear", "Dagger", "Curved", "Ranged", "Blunt",
          "Fire", "Ice", "Bolt", "Wind", "Pearl", "Poison", "Earth", "Water"]
 # a key's ROM index: elements by bit index, types 8 + bit index
 ELEM_BITS = ["Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water"]
-TYPE_BITS = ["Sword", "Dagger", "Blunt", "Ranged", "Curved", "Spear"]
+TYPE_BITS = ["Straight Sword", "Dagger", "Blunt", "Ranged", "Curved", "Spear"]
 KEY_INDEX = {n: i for i, n in enumerate(ELEM_BITS)}
 KEY_INDEX.update({n: 8 + i for i, n in enumerate(TYPE_BITS)})
 
 SYNONYMS = {
-    "sword": "Sword", "swords": "Sword", "spear": "Spear", "spears": "Spear",
+    "straight sword": "Straight Sword", "straight swords": "Straight Sword",
+    "sword": "Straight Sword", "swords": "Straight Sword",   # the design docs' internal name for the type
+    "spear": "Spear", "spears": "Spear",
     "dagger": "Dagger", "daggers": "Dagger", "curved": "Curved", "curved swords": "Curved",
     "katana": "Curved", "katanas": "Curved",   # the design docs' internal name for the type
     "ranged": "Ranged", "blunt": "Blunt", "fire": "Fire", "ice": "Ice",
@@ -263,28 +267,28 @@ def selftest(args):
     # a Markdown table's rows turned round (PLAYING.md's weapon types)
     t = dict(texts)
     p = t["docs/PLAYING.md"]
-    ms = re.search(r"^\| *Sword *\|.*\n", p, re.M)
+    ms = re.search(r"^\| *Straight Sword *\|.*\n", p, re.M)
     mp = re.search(r"^\| *Spear *\|.*\n", p, re.M)
     if not ms or not mp:
-        print("selftest: PLAYING.md has no Sword and Spear table rows to mutate")
+        print("selftest: PLAYING.md has no Straight Sword and Spear table rows to mutate")
         ok = False
     else:
         a, b = sorted([ms, mp], key=lambda x: x.start())
         p2 = p[:a.start()] + b.group(0) + p[a.end():b.start()] + a.group(0) + p[b.end():]
         t["docs/PLAYING.md"] = p2
-        cases.append(("PLAYING.md's type table, Sword and Spear rows swapped", rom, t, "text"))
+        cases.append(("PLAYING.md's type table, Straight Sword and Spear rows swapped", rom, t, "text"))
     # an HTML table's rows turned round (the booklet's)
     t = dict(texts)
     h = t["tools/manual/manual.html"]
-    ms = re.search(r"^\s*<tr><td[^>]*>(?:<[^>]+>)*Sword\b.*\n", h, re.M)
+    ms = re.search(r"^\s*<tr><td[^>]*>(?:<[^>]+>)*Straight Sword\b.*\n", h, re.M)
     mp = re.search(r"^\s*<tr><td[^>]*>(?:<[^>]+>)*Spear\b.*\n", h, re.M)
     if not ms or not mp:
-        print("selftest: manual.html has no Sword and Spear table rows to mutate")
+        print("selftest: manual.html has no Straight Sword and Spear table rows to mutate")
         ok = False
     else:
         a, b = sorted([ms, mp], key=lambda x: x.start())
         t["tools/manual/manual.html"] = h[:a.start()] + b.group(0) + h[a.end():b.start()] + a.group(0) + h[b.end():]
-        cases.append(("manual.html's type table, Sword and Spear rows swapped", rom, t, "text"))
+        cases.append(("manual.html's type table, Straight Sword and Spear rows swapped", rom, t, "text"))
     # an element list turned round in prose
     t = dict(texts)
     for path in ("docs/PLAYING.md", "tools/manual/manual.html"):
