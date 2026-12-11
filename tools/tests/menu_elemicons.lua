@@ -16,6 +16,9 @@
 --   RULE item:   the Item list: every weapon, every piece of armour (none), the
 --                Skeans and the Bio Blaster; a full name's icon in the colon's
 --                cell, the count behind it;
+--   RULE kind:   in the Item list, a shop's sell list and the Colosseum's, the
+--                name of an item's kind behind its count, whole (STRAIGHT has 8
+--                letters, the most) and nothing after it, whatever scrolled by;
 --   RULE equip:  the Equip page's weapon list, both hands above it, and the
 --                party's overview;
 --   RULE stale:  a ThunderBlade taken off leaves no icon behind;
@@ -30,7 +33,8 @@
 -- (shop 52 sells both full names, Fire Knuckle at five digits).
 -- Mutants (configure.py): menuspell, menustale (the cell after the field not
 -- cleared), menuhue (BG1's icons without their colour's bits), menuprice (the
--- icon over the price), menugap (an icon in the name field's last cell).
+-- icon over the price), menugap (an icon in the name field's last cell),
+-- kindmenu (a kind's name of FF6's 7 letters).
 local H = dofile("tools/tests/lib/ot6.lua")
 local vr, rom, cg = emu.memType.snesVideoRam, emu.memType.snesPrgRom, emu.memType.snesCgRam
 local CELES, SABIN = 6, 5
@@ -188,6 +192,31 @@ local function items(rule, ids, tail, where)
   end
   return hits
 end
+-- the name of an item's kind (cells 20 to 27 of its row), between blanks
+local KINDS = H.sym("ItemTypeName") & 0x3FFFFF
+local function kinds(where)
+  for _, row in ipairs(screens()) do
+    for id = 0, row.bg == 1 and 0xAF or -1 do
+      local n, same = itemN[id][1], true
+      local last = #n
+      while n[last] == 0xFF do last = last - 1 end
+      for k = 1, last do if (row[2 + k] & 0xFF) ~= n[k] then same = false; break end end
+      if same and (last == #n or ICON[row[3 + last] & 0xFF] or (row[3 + last] & 0xFF) == 0xFF) then
+        local want = {}
+        for k = 0, 7 do want[k] = n[1] == 0xFF and 0xFF or emu.read(KINDS + (n[1] - 0xD8) * 8 + k, rom) end
+        want[-1], want[8], want[9] = 0xFF, 0xFF, 0xFF
+        for k = -1, 9 do
+          local g = row[20 + k] & 0xFF
+          if g ~= want[k] and not (want[k] == 0xFF and g == 0x00) then
+            wrong("kind", string.format("%s: item $%02X, column %d: %s", where, id, 20 + k, hexes(row, 19, 11)))
+            break
+          end
+        end
+        tally("kind", where .. n[1])
+      end
+    end
+  end
+end
 local ALL, ELEM = {}, {}
 for id = 0, 0xAF do
   ALL[#ALL + 1] = id
@@ -304,7 +333,7 @@ local function walkPages()
   shot("blitz")
   -- Item
   page(0, nil, 0x08)
-  list("item", #ALL, function() items("item", ALL, 0xC1, "Item") end)
+  list("item", #ALL, function() items("item", ALL, 0xC1, "Item"); kinds("Item") end)
   for i = 0, 255 do                                         -- the count behind a full name
     local id = H.readByte(0x1869 + i)
     if id == THUNDER then
@@ -412,7 +441,7 @@ local function walkShop()
   reach(0x25, "b", "the shop's options")
   press("right", 14)
   reach(0x29, "a", "the sell list")
-  list("sell", #ELEM, function() items("sell", ELEM, 0xC1, "sell") end)
+  list("sell", #ELEM, function() items("sell", ELEM, 0xC1, "sell"); kinds("sell") end)
   shot("shop_sell")
 end
 
@@ -426,6 +455,8 @@ local function walkColosseum()
     press("down", 6)
   end
   H.assertEq(items("colosseum", { want }, 0xC1, "the wager list") >= 1, true, "control: ThunderBlade is in the list")
+  kinds("Colosseum")
+  shot("colosseum_list")
   press("a", 140)
   H.assertEq(st() == 0x76 or st() == 0x75, true, "the match's page")
   local hits = 0
@@ -497,12 +528,18 @@ H.run({ maxFrames = 400000 }, {
     for r, n in pairs(count) do t[#t + 1] = r .. " " .. n end
     table.sort(t)
     H.log("[elemicons] read: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "after", "spell", "granted", "esper", "item", "equip", "stale", "shop", "price", "sell", "colosseum", "kit",
+    for _, r in ipairs({ "after", "spell", "granted", "esper", "item", "kind", "equip", "stale", "shop", "price", "sell", "colosseum", "kit",
         "colour" }) do verdict(r) end
     H.assertEq(count.spell, 54, "control: every spell was read")
     H.assertEq(count.esper, 27, "control: every Esper")
     H.assertEq(count.item, #ALL, "control: every weapon, piece of armour, tool and Skean")
     H.assertEq(#ELEM, 24, "control: twenty weapons with an element, three Skeans and the Bio Blaster")
+    local every = {}
+    for id = 0, 0xAF do every[itemN[id][1][1]] = true end
+    for glyph in pairs(every) do H.assertEq(seen.kind["Item" .. glyph], true, string.format("control: kind $%02X in the Item list", glyph)) end
+    for _, w in ipairs({ "sell", "Colosseum" }) do
+      H.assertEq(seen.kind[w .. 0xD9], true, "control: a straight sword in the list, " .. w)
+    end
     H.assertEq(count.sell, #ELEM, "control: each of them in the sell list")
     H.assertEq(count.shop, 6, "control: shop 52's six weapons with an element")
     H.assertEq(count.price, 1, "control: Fire Knuckle's price")

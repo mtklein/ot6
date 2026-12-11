@@ -37,9 +37,9 @@ Under each enemy is one line:
   not found. Once you hit it, the cell shows the icon of that element or
   weapon type.
 
-The cells always come in the same order, weapon types first: Sword, Spear,
-Dagger, Curved, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl, Poison,
-Earth, Water.
+The cells always come in the same order, weapon types first: Straight Sword,
+Spear, Dagger, Curved, Ranged, Blunt, then Fire, Ice, Bolt, Wind, Pearl,
+Poison, Earth, Water.
 
 A few enemies have no shields and show no line.
 
@@ -70,7 +70,7 @@ hold. An empty hand is a fist, which is Blunt.
 
 | Type | Icon | Weapons | Skills |
 |---|---|---|---|
-| Sword | FF6's sword | straight swords | Edgar's Chain Saw |
+| Straight Sword | FF6's sword | straight swords | Edgar's Chain Saw |
 | Spear | FF6's lance | spears and lances | Edgar's Drill |
 | Dagger | FF6's dagger | daggers, ninja blades, claws | Locke's Trickshot and Dismantle |
 | Curved | FF6's katana, leaning the other way from the sword | curved swords: Cyan's katanas, and the RegalCutlass, Flame Sabre, Falchion, Soul Sabre and Scimitar | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
@@ -82,7 +82,7 @@ always Ranged. A weapon with an element hits with its type and its element
 at once.
 
 The first time you hit a hidden weapon weakness, a message names it, such as
-"Weak against swords".
+"Weak against straight swords".
 
 Each character has a type of their own, and most can equip a second. The
 table is in [Reference](#who-can-use-which-weapon-type).
@@ -176,7 +176,7 @@ Each character learns skills the way they do in FF6: by level, from the
 story, from shops or from enemies. Costs are in MP. Every character has
 their first skill from the day they join.
 
-### Terra, Mage (Sword, Fire)
+### Terra, Mage (Straight Sword, Fire)
 
 Terra casts Fire and Cure from the start. Boost Fire to cast Fire 2 or
 Fire 3, and Cure to cast Cure 2 or Cure 3.
@@ -234,7 +234,7 @@ MP.
 | Bio Blaster | 8 | Figaro Castle's shop | Poison |
 | Flash | 6 | Figaro Castle's tool merchant; South Figaro's shop | |
 | Drill | 16 | Figaro Castle, after it dives under the sand | two hits; Spear |
-| Chain Saw | 18 | a chest in Zozo | Sword |
+| Chain Saw | 18 | a chest in Zozo | Straight Sword |
 | Debilitator | 10 | Vector's weapon shop, during the banquet | gives an enemy a new weakness and shows it; a boost adds one more per point |
 | Air Anchor | 14 | a chest in the Fanatics' Tower | Ranged |
 
@@ -280,7 +280,7 @@ Once Cyan knows Cleave, it is the 3 BP tech. In the field menu, Skills >
 SwdTech says what each tech does and lets you choose the three yourself: L or
 R puts another tech in the row, and Y lets the game choose again.
 
-### Celes, Rune Knight (Sword, Ice)
+### Celes, Rune Knight (Straight Sword, Ice)
 
 Celes's RuneKnt command opens a list. Its first row, Runic, is hers from the
 start.
@@ -600,13 +600,13 @@ one:
 
 | Character | Own type | Can also equip | Skills with a type |
 |---|---|---|---|
-| Terra | Sword, or Curved with a curved sword | Dagger (Dirk, MithrilKnife, Man Eater, Graedus); Blunt (Flail, Morning Star) | TekMissile, in Magitek armor: Ranged |
-| Locke | Dagger | Sword (MithrilBlade, Blizzard, ThunderBlade, Drainer, Excalibur, Illumina, Ragnarok, Atma Weapon); Curved (Flame Sabre, Falchion, Soul Sabre); Ranged (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Trickshot, Dismantle: Dagger. Mug: his weapon's type |
-| Edgar | Spear | Sword (every straight sword); Curved (the five curved swords); Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | AutoCrossbow, Air Anchor: Ranged. Drill: Spear. Chain Saw: Sword |
+| Terra | Straight Sword, or Curved with a curved sword | Dagger (Dirk, MithrilKnife, Man Eater, Graedus); Blunt (Flail, Morning Star) | TekMissile, in Magitek armor: Ranged |
+| Locke | Dagger | Straight Sword (MithrilBlade, Blizzard, ThunderBlade, Drainer, Excalibur, Illumina, Ragnarok, Atma Weapon); Curved (Flame Sabre, Falchion, Soul Sabre); Ranged (Boomerang, Full Moon, Rising Sun, Hawk Eye, Sniper, Wing Edge) | Trickshot, Dismantle: Dagger. Mug: his weapon's type |
+| Edgar | Spear | Straight Sword (every one); Curved (the five curved swords); Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | AutoCrossbow, Air Anchor: Ranged. Drill: Spear. Chain Saw: Straight Sword |
 | Sabin | Blunt (bare fists; MetalKnuckle, Kaiser, Fire Knuckle) and Dagger (Mithril Claw, Poison Claw, Dragon Claw, Tiger Fangs) | none | Pummel, Suplex, Bum Rush: Blunt |
 | Cyan | Curved (his katanas) | none | Dispatch, Slash, Quadra Slam, Stunner, Cleave: Curved |
 | Shadow | Dagger (ninja blades, daggers) | none | Throw: stars Ranged, skeans Ranged and their element; a thrown weapon keeps its type |
-| Celes | Sword, or Curved with a curved sword | Dagger and Blunt, the same weapons as Terra | none |
+| Celes | Straight Sword, or Curved with a curved sword | Dagger and Blunt, the same weapons as Terra | none |
 | Setzer | Ranged (Cards, Trump, Dice, Darts, Doom Darts) | Dagger (Dirk, MithrilKnife, Man Eater, Graedus) | Coin Toss: Ranged. Hired Help: a type the target is weak to |
 | Strago | Blunt (rods; Flail, Morning Star) | Dagger (Dirk, MithrilKnife, Air Lancet, Man Eater, SwordBreaker, Graedus) | none |
 | Relm | Blunt (brushes, rods; Flail, Morning Star) | Dagger, the same weapons as Strago | none |

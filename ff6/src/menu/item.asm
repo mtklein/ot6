@@ -488,9 +488,9 @@ DrawPosTextBuf:
 
 LoadItemTypeName:
 @7fe6:  longa
-        lda     $7e9e89                 ; skip 18 tiles
-        clc
-        adc     #$0024
+        lda     $7e9e89                 ; skip 17 tiles (ot6: FF6 skips 18;
+        clc                             ;   "STRAIGHT" would touch the scroll
+        adc     #$0022                  ;   arrow)
         sta     $7e9e89
         shorta
         clr_a
@@ -499,17 +499,12 @@ LoadItemTypeName:
         beq     @802c                   ; branch if no symbol
         sec
         sbc     #$d8                    ; subtract $d8 to get the symbol number
-        sta     ze0                     ; multiply by 7 to get pointer to symbol name
-        asl2
-        sta     ze2
-        lda     ze0
-        asl
-        clc
-        adc     ze2
-        adc     ze0
-        tax
+        asl3                            ; ot6: names of 8 letters,
+        .assert ItemTypeName::ITEM_SIZE = 8, error, "LoadItemTypeName multiplies by 8"
+        tax                             ;   FF6's were 7
         ldy     #$9e8b
         sty     hWMADDL
+@kindlen:
         ldy     #ItemTypeName::ITEM_SIZE
 @801a:  lda     f:ItemTypeName,x
         sta     hWMDATA
@@ -520,7 +515,7 @@ LoadItemTypeName:
         sta     hWMDATA
         jmp     DrawPosTextBuf
 
-; no type, copy 7 spaces
+; no type, copy a name's length of spaces
 @802c:  ldy     #$9e8b
         sty     hWMADDL
         ldy     #ItemTypeName::ITEM_SIZE
@@ -532,6 +527,9 @@ LoadItemTypeName:
         clr_a
         sta     hWMDATA
         jmp     DrawPosTextBuf
+
+; ot6: what the shorter multiply freed, so no menu code after it moves
+        .res    11
 
 .endif
 
