@@ -655,7 +655,10 @@ OT6_MORPHBOOST       := $ede4
 
 ; The boost aura's halo (ot6_aura.asm, Ot6AuraHalo): per-frame scratch, the
 ; body entries found and the scanline budget being granted.  Written before
-; it is read on every frame anyone has a boost pending, so it needs no init.
+; it is read on every frame anyone has a boost pending, but for what stands from
+; one frame to the next, which InitBP clears: where the body was (AW_TOP,
+; AW_BOT) and how many numerals are up (OT6_NUMN, below).  A running count's
+; bytes stand too, and OT6_HALO_AT, which InitBP clears, says there is none.
 OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears OT6_AURABANDS+3)
 .assert OT6_AURAWORK = OT6_MORPHBOOST + 1, error, "the aura's scratch must follow the Morph's boost"
 .assert OT6_AURAWORK + 59 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
