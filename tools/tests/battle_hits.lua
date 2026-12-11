@@ -44,7 +44,7 @@ end
 local function worldReady()
   return (H.readWord(0x1f64) & 0x03ff) < 3
      and H.readByte(0x0019) == 0
-     and (H.readByte(0x00e7) & 0x01) == 0
+     and (H.lent(0xE7) & 0x01) == 0
 end
 
 local subject                  -- Locke's battle slot, found by reading $3ED8
@@ -70,6 +70,7 @@ local hitRefs = {}
 -- table to hold this frame.
 local mf = 0
 local lastR = false
+local asked = nil            -- the last R press sent, and what was pending then
 local function decide()
   local prevR = lastR
   lastR = false                                  -- every early return releases R
@@ -133,7 +134,11 @@ local function decide()
           if counting then closed = true end
         end, emu.callbackType.exec, sf, sf)
       end
-      btn = "r"
+      -- (one R at a time: a raise shows in pend some frames after its press, and a press sent before it does is a third)
+      if not asked or pend(subject) ~= asked.pend or H.frame > asked.f + 60 then
+        btn = "r"
+        if (mf - 1) % 8 == 3 then asked = { pend = pend(subject), f = H.frame } end
+      end
     else btn = "b" end
   else                                           -- FIGHT, boosted
     if st == ST_CMD then

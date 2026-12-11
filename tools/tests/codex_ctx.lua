@@ -48,7 +48,7 @@ local function bright() return emu.getState()["ppu.screenBrightness"] or 0 end
 local function worldReady()
   return (H.readWord(0x1f64) & 0x03ff) < 3
      and H.readByte(0x0019) == 0
-     and (H.readByte(0x00e7) & 0x01) == 0
+     and (H.lent(0xE7) & 0x01) == 0
 end
 local function snapPage(base)
   local t = {}

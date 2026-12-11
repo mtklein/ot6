@@ -136,7 +136,7 @@ local function care(tag)
 end
 
 local function battlePending()
-  return (H.readByte(0x00e8) & 0x20) ~= 0 or H.battleLoadStarted()
+  return (H.lent(0xE8) & 0x20) ~= 0 or H.battleLoadStarted()
 end
 local function worldRound(n, tx, ty)
   return H.cond(function() return H.worldMode() end, {

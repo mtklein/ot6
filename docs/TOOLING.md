@@ -682,6 +682,38 @@ halving of one leg (eight ranges at a time, then eight inside the guilty
 eighth, then the waived offsets one by one) took three rounds, each one leg's time on
 eight emulators (gen_narshe_mission: 224 s in the wave).
 
+## A longer NMI
+
+`python3 tools/slow_nmi.py run OUT -j 6 0 12 j30:1 e12` runs every suite on the
+ROM as built and on copies whose battle NMI is longer: 12 scanlines more, a
+random 0 to 30 a frame, 12 more in its first half. It is there to find a suite
+that reads before the game has written, before a release's replay does (v0.59:
+two, b6665eee4). One kind of delay is not enough: each of the faults it found
+was red on some and green on others. `tally OUT` lists what was not green; a
+test name after `--` runs that one. Use it on new suites, and on all of them
+when the battle NMI grows.
+
+A red is a suspect. These measure the NMI's own time and are right to notice:
+battle_framerate, battle_weakcells (RULE pace), battle_trueknight (the frame
+budget), battle_effectlines (frame-for-frame twins). The other red suites, and
+why, are in build/attempts/wt/v060-tests/HANDOVER.md (2026-12-11).
+
+Three margins it measured, all on v0.60's first ROM:
+
+- **The menu** turns its windows' HDMA on as its main loop wakes from the NMI.
+  The latest it does so is the Equip pages' ($35, $36, $55-$57), 0.6 of a
+  scanline before the frame starts; Config's is 1.2, the spell list's 1.4. That
+  is FF6's own margin: the unmodified ROM measures the same on every page but
+  Config, where it has 1.6 (build/attempts/review-v060-tests/config/menuw.txt).
+  A menu NMI longer than the margin breaks the page's picture.
+- **The harness's walking on a field map** stops on some tiles at 4 to 8 lines
+  more in the field's NMI, and works again at 12 and 20: `H.hasControl` samples
+  the event interpreter as the frame starts, and on a tile whose trigger runs
+  every frame it can find it at work every time (`navTo: timeout`).
+- **On the world map** the party's place is on loan to the pad's reading until
+  21 lines before the frame starts. `M.lent` reads the kept copy; up to v0.59
+  the harness read x = 0 when a frame started inside the loan.
+
 ## Mesen facts the harness depends on
 
 - With no config file, Mesen ignores `--testrunner` and launches the GUI

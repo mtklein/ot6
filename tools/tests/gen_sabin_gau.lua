@@ -778,7 +778,7 @@ local function worldWalkFight(tx, ty, budget, what, arriveOffWorld, opts)
   return H.driveUntil(function()
     local parked = H.worldMode() and H.worldX() == tx and H.worldY() == ty
        and H.worldHasControl() and H.worldAligned()
-       and not H.battleLoadStarted() and (H.readByte(0x00E8) & 0x20) == 0
+       and not H.battleLoadStarted() and (H.lent(0xE8) & 0x20) == 0
     calm = parked and calm + 1 or 0
 
     if opts.segment and H.worldMode() and H.worldHasControl()

@@ -68,11 +68,14 @@ local function hooks()
     if p == nil or p.bank1 ~= nil or (emu.getState()["cpu.x"] & 0xff) ~= e() or H.readByte(0x3A7C) ~= MORPH then return end
     p.ae = H.frame
   end, emu.callbackType.exec, ae, ae)
+  H.afterActionEnd(function(x)
+    local p = picks[#picks]
+    if p ~= nil and p.ae ~= nil and p.bank1 == nil and x == e() then p.bank1 = H.readByte(BANK + x) end
+  end)
   local lastC = false
   emu.addEventCallback(function()
     if seat == nil or not H.battleActive() then lastC = false; return end
     local p = picks[#picks]
-    if p ~= nil and p.ae ~= nil and p.bank1 == nil and H.frame > p.ae then p.bank1 = H.readByte(BANK + e()) end
     local c = H.readByte(0x3EE2) == e()
     if p ~= nil and p.m0 == nil and morphed() then p.m0 = H.frame end
     if c and not lastC and p ~= nil and p.t0 == nil then

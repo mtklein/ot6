@@ -106,7 +106,7 @@ H.run({ maxFrames = 60000 }, {
     end, emu.callbackType.exec, entry, entry)
     local ae = H.sym("Ot6ActionEnd")
     emu.addMemoryCallback(function()
-      if r.confirmed and r.endF == nil and sabinS and (emu.getState()["cpu.x"] & 0xFF) == sabinS * 2 then
+      if r.pressed and r.endF == nil and sabinS and (emu.getState()["cpu.x"] & 0xFF) == sabinS * 2 then
         r.endF = H.frame
       end
     end, emu.callbackType.exec, ae, ae)
@@ -153,8 +153,12 @@ H.run({ maxFrames = 60000 }, {
         if ph ~= 0 then H.setPad((held and ph < 6) and { [held] = true } or {}) return end
         held = nil
         if r.confirmed then H.setPad({}) return end   -- the A held for the confirm is released
-        if H.readByte(MENU) == 0 then H.setPad({}) return end
+        if H.readByte(MENU) == 0 then
+          if r.pressed then r.confirmed = H.frame end
+          H.setPad({}) return
+        end
         local st, a = H.readByte(MSTATE), H.readByte(ACTOR) & 3
+        if r.pressed and (a ~= sabinS or st ~= ST_SHELL) then r.confirmed = H.frame; H.setPad({}) return end
         if a ~= sabinS then held = defendPress(st); H.setPad({}) return end
         if order == nil then
           if st ~= ST_CMD then held = "b"; return end
@@ -190,11 +194,12 @@ H.run({ maxFrames = 60000 }, {
           phase, waitUntil = 1, H.frame + 20
           return
         end
+        if r.pressed then held = "a"; return end       -- (until the list has taken it, below)
         r.pend, r.bank1, r.mp0 = pend(sabinS), bank(sabinS), H.readWord(MPCUR + sabinS * 2)
         H.log(string.format("[mantrarefuse] f%d Mantra confirmed at %d pending (bank %d, MP %d)",
           H.frame, r.pend, r.bank1, r.mp0))
         held = "a"
-        r.confirmed = H.frame
+        r.pressed = true
       end),
     }, "R on Mantra and Pummel, then Mantra")
   end)(),

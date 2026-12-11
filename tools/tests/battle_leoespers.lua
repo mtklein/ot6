@@ -170,10 +170,13 @@ end
 -- list read and backed out of; `seen` gets the list
 local function picker(row, cmd, seen, tag)
   local ph, done, read = 0, false, false
+  local last, since, press = nil, 0, {}
   return H.withReset(H.driveUntil(function() return done and not H.menuRunning() and ctl() end, 6000, {
     H.call(function()
       ph = (ph + 1) % 12
       local s, held = st(), {}
+      since = s == last and since + 1 or 0
+      last = s
       if cmd ~= nil and H.readByte(REC + 0x16 + row) == cmd and s ~= 0x6A then done = true end
       if cmd == nil and read and s ~= 0x6A then done = true end
       if done then
@@ -207,9 +210,11 @@ local function picker(row, cmd, seen, tag)
           if H.readByte(0x4B) == want and ph == 0 then H.screenshot("battle_leoespers_" .. tag .. "_cursor") end
         end
       end
-      if ph < 4 then H.setPad(held) else H.setPad({}) end
+      -- (one button a press, chosen on a screen that has stood: as one opens, the cursor's byte is still the last one's)
+      if ph == 0 then press = since >= 4 and held or {} end
+      if ph < 4 then H.setPad(press) else H.setPad({}) end
     end),
-  }, tag .. ": his command picker"), function() ph, done, read = 0, false, false end)
+  }, tag .. ": his command picker"), function() ph, done, read, last, since, press = 0, false, false, nil, 0, {} end)
 end
 
 -- ---- the stone and its spell --------------------------------------------------------------------------------

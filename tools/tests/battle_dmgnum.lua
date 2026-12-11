@@ -30,30 +30,34 @@ local function watchNumerals()
   end, emu.callbackType.write, 0x7e6316, 0x7e6316)
 end
 
+-- the sprites the screen shows, as the last vblank sent them.  (Not the game's buffer at $0300: the battle NMI clears
+-- and refills that after it has sent it, and is often still at it as a frame starts, when this reads)
+local function oam(i) return emu.read(i, emu.memType.snesSpriteRam) end
+
 local function sample()
   frames = frames + 1
   if H.readByte(0x3e9d + actor*2) > 0 then pendFrames = pendFrames + 1 end
 
   -- the retired mark entries must stay parked (y = $e0)
   for slot = 0, 3 do
-    local o = 0x0300 + (96 + slot) * 4
-    if H.readByte(o + 1) < 0xe0 then
+    local o = (96 + slot) * 4
+    if oam(o + 1) < 0xe0 then
       markFrames = markFrames + 1
       if not badMark then
         badMark = string.format(
           "f%d entry %d live: tile %02x attr %02x y %02x (pend=%d)",
-          frames, 96 + slot, H.readByte(o+2), H.readByte(o+3),
-          H.readByte(o+1), H.readByte(0x3e9d + actor*2))
+          frames, 96 + slot, oam(o+2), oam(o+3),
+          oam(o+1), H.readByte(0x3e9d + actor*2))
       end
     end
   end
 
   -- nobody may point an OT6-attributed sprite into the numeral block
   for e = 0, 127 do
-    local o = 0x0300 + e*4
-    if H.readByte(o+1) < 0xe0 then
-      local tile = H.readByte(o+2) + ((H.readByte(o+3) & 0x01) << 8)
-      if tile >= NUM_LO and tile <= NUM_HI and H.readByte(o+3) == 0x36
+    local o = e*4
+    if oam(o+1) < 0xe0 then
+      local tile = oam(o+2) + ((oam(o+3) & 0x01) << 8)
+      if tile >= NUM_LO and tile <= NUM_HI and oam(o+3) == 0x36
          and not badTile then
         badTile = string.format("f%d entry %d tile %d attr 36", frames, e, tile)
       end

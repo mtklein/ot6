@@ -243,7 +243,7 @@ local function nikeahStop()
     -- one A tap boards and lifts off (gen_narshe_mission)
     H.pressButtons({ "a" }, 8),
     H.waitUntil(function()
-      return H.worldMode() and H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0
+      return H.worldMode() and H.worldX() == 0 and H.worldY() == 0
     end, 900, what .. ": liftoff (the flight view zeroes $E0/$E2)", 5),
     H.waitFrames(240),
     H.logStep(function() return bagLine(what .. " done, airborne") end),
@@ -280,7 +280,7 @@ H.run({ maxFrames = 480000 }, {
   worldGrind(116, 61, "onto the parked ship tile (116,61)"),
   H.pressButtons({ "a" }, 8),
   H.waitUntil(function()
-    return H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0
+    return H.worldX() == 0 and H.worldY() == 0
   end, 900, "liftoff (the flight view zeroes $E0/$E2)", 5),
   H.waitFrames(240),
 

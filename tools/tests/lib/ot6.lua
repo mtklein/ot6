@@ -454,6 +454,40 @@ function M.sym(name)
     .. "(compose.py derives OT6_SYMS from ff6/rom/ff6-en.dbg; run via run.sh)", 2)
 end
 
+-- M.afterActionEnd(fn): fn(entity offset) each time Ot6ActionEnd has returned to its one caller (battle_main.asm, the
+-- action's end): the boost charged or the point gained, whatever it did.  A read a frame after the routine is entered
+-- is not that: it can cross a frame, and v0.59's battle_retaliate_script read the bank before the charge was in it.
+function M.afterActionEnd(fn)
+  local ae, ret = M.sym("Ot6ActionEnd"), nil
+  for at = 0x020000, 0x02FFFC do
+    if M.readRomByte(at) == 0x22 and M.readRomWord(at + 1) | M.readRomByte(at + 3) << 16 == ae then
+      if ret then error("Ot6ActionEnd has two callers in bank C2", 2) end
+      ret = 0xC00000 | (at + 4)
+    end
+  end
+  if not ret then error("Ot6ActionEnd's caller is not in bank C2", 2) end
+  emu.addMemoryCallback(function() fn(emu.getState()["cpu.x"] & 0xFF) end, emu.callbackType.exec, ret, ret)
+end
+
+-- M.lent(addr): the byte at $E0, $E1, $E7 or $E8 as its owner left it.  Those four (the party's place on the world map;
+-- the event interpreter's bank on the field) are lent to the pad's reading for a while once a frame (joy_getsub keeps
+-- them at $0213-$0216, joy_sub3 puts them back), and a frame can start, and the steps here run, in the middle of it.  A
+-- plain read then finds the pad's workings: on the world map x = 0, which v0.59's play logged (gen_zozo2_arrival,
+-- f135839, "(0,216)" for (114,216)).  M.eventRunning reads its bank plainly all the same: it too is sometimes wrong that
+-- way, and the walking has come to lean on it (a tile whose trigger runs every frame reads as "no control" when it is
+-- right, and gen_wor_doma then stood on one for 2,000 frames: build/attempts/wt/v060-tests/HANDOVER.md).
+do
+  local lent = false         -- (in a block: the chunk is at its local cap)
+  local at = { [0xE0] = 0x213, [0xE1] = 0x214, [0xE7] = 0x215, [0xE8] = 0x216 }
+  local ok, get, put = pcall(function() return M.sym("joy_getsub"), M.sym("joy_sub3") end)
+  if ok and emu.addMemoryCallback then
+    get, put = get + 22, put + 10              -- (past the last of the four's saves and before the first use; past their return)
+    rawAddMemoryCallback(function() lent = true end, emu.callbackType.exec, get, get)
+    rawAddMemoryCallback(function() lent = false end, emu.callbackType.exec, put, put)
+  end
+  function M.lent(addr) return M.readByte(lent and at[addr] or addr) end
+end
+
 -- ------------------------------------------------------- numeral words --
 -- A damage numeral's word as _c262ef leaves it in $33D0/$33E4 (and the numeral commands carry it): OT6's coding
 -- since #550 (ot6_numeral.asm), the one place the harness decodes it.  $FFFF none; $F000 Miss; $C000 + v a heal of

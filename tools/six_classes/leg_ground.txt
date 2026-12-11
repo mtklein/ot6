@@ -1,6 +1,7 @@
 # leg_ground.txt -- where each generator's legs can be attacked (leg_species.py --survey; #568):
-# map=N a field map with random battles, world=N a WorldBattleGroup index (world * 256 + sector * 4 + terrain
-# group), event=N an EventBattleGroup index.  Routes, not draws: add to it when a route changes.
+# map=N a field map that deals battles, world=N a WorldBattleGroup index (world * 256 + sector * 4 + terrain
+# group), event=N an EventBattleGroup index, sky=1 the World of Ruin's air
+# while Doom Gaze lives.  Routes, not draws: add to it when a route changes.
 gen_arvis: map=41 map=42 event=64 event=77
 gen_banquet_done: world=168 world=172 world=200 world=232 event=27 event=30
 gen_battle2: event=1 event=2
@@ -38,13 +39,13 @@ gen_rapids: event=8
 gen_returner: map=98 map=100 map=101 world=76
 gen_sabin_camp: event=42 event=46
 gen_sabin_escape: event=13 event=14
-gen_sabin_falls: world=84 world=116 event=18
+gen_sabin_falls: world=84 world=116 world=120 event=18
 gen_sabin_forest: map=132 map=133 map=134 map=135 map=145 world=84 world=85 world=86
-gen_sabin_gau: world=120
+gen_sabin_gau: world=120 world=152
 gen_sabin_kefka: event=44
 gen_sabin_magitek: event=15 event=16 event=17
 gen_sabin_train: map=141 map=142 map=145 map=149 map=152 event=47 event=68
-gen_sabin_trench: world=44 world=48 event=19 event=20 event=21
+gen_sabin_trench: world=44 world=48 world=152 event=19 event=20 event=21
 gen_sabin_world: world=52 world=53 world=84 world=86
 gen_scenario: event=7 event=8 event=103
 gen_sfigaro: event=10
@@ -74,28 +75,28 @@ gen_wob_kohlingen: map=100 world=32 world=34
 gen_wob_south_hunt: world=204 world=205 world=208 world=210
 gen_wob_train_hunt: map=141 map=151
 gen_wob_train_specter: map=141 map=151 event=34
-gen_wor_ancient: map=401 map=406 map=407 world=292 world=294 world=295 event=137
+gen_wor_ancient: map=401 map=406 map=407 map=408 world=292 world=294 world=295 event=137
 gen_wor_ancient_boxes: map=401 map=406 map=407 event=95 event=113
 gen_wor_ancient_hunt: map=406 map=407
-gen_wor_belly: map=276 world=316
+gen_wor_belly: map=276 world=316 sky=1
 gen_wor_colosseum: world=260 world=263 world=295 world=340 world=343 world=384 world=385 world=387 world=389 world=424 world=427
-gen_wor_cyan: map=176 map=177 map=178 map=179 map=221 map=225 world=388 world=391 world=424 world=425 world=427
-gen_wor_desert: world=424 world=426 world=427
+gen_wor_cyan: map=176 map=177 map=178 map=179 map=221 map=225 world=388 world=391 world=424 world=425 world=427 sky=1
+gen_wor_desert: world=295 world=424 world=426 world=427
 gen_wor_dino: world=295 world=312 world=313 world=424 world=427
 gen_wor_doma: map=126 world=343 event=92
 gen_wor_doma_hunt: map=126
 gen_wor_dream: map=126 map=144 map=317 map=319 map=320 map=321 map=322 world=295 world=340 world=343 event=90
 gen_wor_dream_cave_hunt: map=319
 gen_wor_dream_hunt: map=317
-gen_wor_ebot: map=404 map=405 world=508 world=511 event=94
+gen_wor_ebot: map=404 map=405 world=508 world=511 event=94 sky=1
 gen_wor_ebot_hunt: map=405
 gen_wor_ebot_rooms_hunt: map=404
 gen_wor_edgar: map=53 map=62 map=63 map=64 map=68 map=90 map=92 world=332 world=335 world=363 world=364 world=365 world=367 event=84
-gen_wor_falcon: map=214 map=299 map=300 event=85 event=116
+gen_wor_falcon: map=214 map=299 map=300 event=85 event=116 sky=1
 gen_wor_figaro_desert: world=330
 gen_wor_figaro_sweep: map=68 map=90 world=330 world=334 world=335 world=364 world=367
-gen_wor_gau: map=353 world=275 world=308 world=311 world=511 event=82
-gen_wor_gogo: map=277 map=278 world=511
+gen_wor_gau: map=353 world=275 world=308 world=311 world=511 event=82 sky=1
+gen_wor_gogo: map=277 map=278 world=511 sky=1
 gen_wor_icedragon: map=34 event=132
 gen_wor_island_plain: world=491
 gen_wor_kefka: map=130 map=268 map=410 event=101
@@ -110,34 +111,34 @@ gen_wor_kt_guardian: map=291 map=292 map=293 map=294 map=295 map=303 map=304 map
 gen_wor_kt_inferno: map=410 event=114
 gen_wor_kt_plates: map=354 map=355
 gen_wor_kt_poltergeist: map=287 map=291 map=334 map=355 event=100
-gen_wor_leo: world=511
-gen_wor_locke: map=313 map=315 world=292 world=295 event=138
+gen_wor_leo: world=511 sky=1
+gen_wor_locke: map=313 map=315 world=292 world=295 event=138 sky=1
 gen_wor_mtzozo_hunt: map=178 map=179
-gen_wor_narshe: map=32 map=33 map=34 map=36 map=37 map=38 world=300 event=132
+gen_wor_narshe: map=32 map=33 map=34 map=36 map=37 map=38 world=300 event=132 sky=1
 gen_wor_nikeah: world=336 world=338 world=339 world=368 world=370 world=371 world=372 world=374 world=375 world=400 world=403 world=407 world=432 world=435 world=436 world=439
 gen_wor_nikeah_plain: world=336 world=339
-gen_wor_opera: world=388 world=391 world=419 event=93 event=134
-gen_wor_owzer: map=207 world=388 world=391 event=146 event=147 event=148 event=151
+gen_wor_opera: map=232 world=388 world=391 world=419 event=93 event=134 sky=1
+gen_wor_owzer: map=207 map=209 world=388 world=391 event=146 event=147 event=148 event=151 sky=1
 gen_wor_passage_hunt: map=87
-gen_wor_phoenix: map=313 map=315 world=511
-gen_wor_ragnarok: map=32 world=292 world=295 world=300
-gen_wor_relm: map=207 world=368 world=372 world=384 world=387 world=391 world=400 world=404 world=511 event=86 event=93
+gen_wor_phoenix: map=313 map=315 world=511 sky=1
+gen_wor_ragnarok: map=32 world=292 world=295 world=300 sky=1
+gen_wor_relm: map=207 map=208 world=368 world=372 world=384 world=387 world=391 world=400 world=404 world=511 event=86 event=93 sky=1
 gen_wor_sabin: map=311
 gen_wor_south_figaro: world=332 world=336
-gen_wor_storm: map=176 map=179 map=221 map=225 world=388 world=391 event=133
-gen_wor_terra: world=415 world=491 event=128 event=129 event=130 event=131
+gen_wor_storm: map=176 map=179 map=221 map=225 world=388 world=391 event=133 sky=1
+gen_wor_terra: map=150 map=154 world=415 world=491 event=128 event=129 event=130 event=131 sky=1
 gen_wor_thamasa_plain: world=508 world=509 world=511
 gen_wor_tomb: map=298 map=299 map=300 world=288 world=289 world=291 world=292 world=293 world=295
 gen_wor_tomb_b1_hunt: map=298 world=288 world=289 world=291 world=292 world=293 world=295
 gen_wor_tomb_hunt: map=299 map=300
 gen_wor_tower: map=359 map=360 map=361 map=363 map=364 map=365 map=366 map=367 map=368 map=369 map=370 event=111 event=139 event=145
-gen_wor_tritoch: map=32 map=33 map=34 map=35 map=36 map=281 map=282 map=283 event=117 event=119 event=132
+gen_wor_tritoch: map=32 map=33 map=34 map=35 map=36 map=281 map=282 map=283 event=117 event=119 event=132 sky=1
 gen_wor_tzen_boxes: map=311 event=150
 gen_wor_tzen_door: world=428 world=430 world=431 world=432 world=434 world=435 world=460 world=461 world=463 world=464 world=467 world=471
 gen_wor_tzen_plain: world=431 world=435
 gen_wor_umaro_box: map=281 map=282 event=152
 gen_wor_umaro_hunt: map=281 map=282
-gen_wor_veldt: map=353 world=344 world=347 event=111 event=139 event=153
+gen_wor_veldt: map=353 world=344 world=347 event=111 event=139 event=153 sky=1
 gen_wor_zozo_hunt: map=221 map=225
 gen_wor_zozo_north: map=221 map=225
 gen_zozo1_submerge: world=40 world=41 world=70 world=72 world=73 world=74

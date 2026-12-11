@@ -4,10 +4,10 @@
 --   party 2: back through the chamber and its south door to 337 (8,6), which opens the cell doors to the west and
 --            east lanes ($00D0), and stays there;
 --   party 3: down the west column to 337's west cell, through its door into 355's west lane, 291's west room and
---            back into 355 below Doom; its bench levels on that floor (T.trainLap: the tower's own encounters, the
---            owner's direction), its relics dressed for the lap's Condemned and its kits keyed to the machines there
---            (GOGO's Aqua Rake, SHADOW's Ranged throws); dressed against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game
---            over when lost: the runner retries from the save), and Save on the save point he guarded (355 (64,11)):
+--            back into 355 below Doom, straight to him (#576: no training lap), its relics dressed for the floor's
+--            Condemned and its kits keyed to the machines there (GOGO's Aqua Rake, SHADOW's Ranged throws); dressed
+--            against his ice (H.elementDress); Doom (355 (64,12): event battle 98, a game over when lost: the runner
+--            retries from the save), and Save on the save point he guarded (355 (64,11)):
 --            the `wor-kt-doom-v1` battery.  The ladder above it leads to 411's left plate: party 3's place at the
 --            convergence.
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
@@ -17,10 +17,6 @@ local NAMES = H.SPLIT_NAMES
 local DOOM = 0x127
 local DOOM_SAVE = { 64, 11 }
 local ICE_ELEMENT = 0x02
--- party 3's bench levels to TRAIN_LEVEL below Doom (route-wor-kefka-tower.md section 6: at the bench's L40-46 Doom
--- won 10 of 16 (b0); trained to L46, 13 of 14 (a2 t46); trained and dressed against his ice, 9 of 9, 8 distinct
--- keys (a2 td))
-local TRAIN_LEVEL = KT_TRAIN or 46
 local FIGHT = {}
 local MACHINES = { [0x0FD] = true, [0x0D9] = true, [0x0EA] = true, [0x0ED] = true, [0x0F6] = true, [0x105] = true,
   [0x0FC] = true, [0x0A1] = true }
@@ -28,7 +24,7 @@ local BOLT = 0x02
 -- 355's pool is machines (formation 399, the Scullion: 27,000 HP, four shields of Ranged and Spear, weak bolt and
 -- water, its Special a Condemned; 400, three Innocs), and on a draw that leaves the bench no Spear (SABIN's Imp Halberds
 -- were the key on the play before v0.55's RC) its Fights key nothing: the Scullion stood unbroken 5,000-15,000 ticks and
--- the Condemned count killed through the lap (build/attempts/wt/v055-rc/doom/).  A player uses the keys the kits hold:
+-- the Condemned count killed through a training lap (build/attempts/wt/v055-rc/doom/).  A player uses the keys the kits hold:
 -- GOGO's Lore (Aqua Rake: water, every body; the free row, so it is in his list whenever it is known) and SHADOW's
 -- stars and skeans (a thrown one is a Ranged hit whatever its element: opts.throwKeys)
 local AQUA_RAKE = 3
@@ -87,15 +83,14 @@ H.run({ maxFrames = 3000000 }, {
   door(2, 5, 355, "party 3: the west cell's door (2,5) -> 355 (31,17)"),
   door(31, 8, 291, "party 3: 355 (31,8) -> 291 (6,15)"),
   door(6, 9, 355, "party 3: 291 (6,9) -> 355 (64,19)"),
-  -- the relics for the lap, as a player who knows the floor wears them: the Scullion's Special condemns, and the count
+  -- the relics for the floor, as a player who knows it wears them: the Scullion's Special condemns, and the count
   -- runs out in its Doom (spell $0D, Wound; the Memento Ring and the Safety Bit guard it, ItemProp +6 $C2), so the
   -- relic rule dresses the bench against Wound (an empty slot filled, the death guard on whoever can wear it)
   H.lazy(function()
     local ms = {}
     for _, ch in ipairs(H.partyRoster(H.activeParty())) do ms[#ms + 1] = { ch, NAMES[ch] } end
-    return H.dressRelics(ms, { threats = { s1 = 0x80 }, tag = "relics for the lap" })
+    return H.dressRelics(ms, { threats = { s1 = 0x80 }, tag = "relics for the machines' floor" })
   end),
-  T.trainLap("party 3 below Doom", TRAIN_LEVEL),
 
   -- @@stage doom
   -- dressed against his ice (Ice 3, N. Cross, Absolute 0; ai_script.asm _295), as a player who knows him does: the

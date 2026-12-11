@@ -545,7 +545,7 @@ H.run({ maxFrames = 400000, allowGameOver = true }, {
   -- ---- 3. aboard: MOG seated in the swap room --------------------------------
   worldGrind(84, 36, "onto the parked Blackjack (84,36)"),
   H.pressButtons({ "a" }, 8),
-  H.waitUntil(function() return H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0 end, 900,
+  H.waitUntil(function() return H.worldX() == 0 and H.worldY() == 0 end, 900,
     "liftoff (the flight view zeroes $E0/$E2)", 5),
   H.waitFrames(240),
   H.pressButtons({ "x" }, 8),

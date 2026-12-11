@@ -435,7 +435,7 @@ local function liftOff(what)
   return {
     H.pressButtons({ "a" }, 8),
     H.waitUntil(function()
-      return H.worldMode() and H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0
+      return H.worldMode() and H.worldX() == 0 and H.worldY() == 0
     end, 900, what .. ": liftoff (the flight view zeroes $E0/$E2)", 5),
     H.waitFrames(240),
     H.logStep(function()
@@ -650,7 +650,7 @@ H.run({ maxFrames = 600000 }, {
   -- ---- board + lift off (one A tap does both) ---------------------------
   H.pressButtons({ "a" }, 8),
   H.waitUntil(function()
-    return H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0
+    return H.worldX() == 0 and H.worldY() == 0
   end, 900, "liftoff (the flight view zeroes $E0/$E2)", 5),
   H.waitFrames(240),
   H.call(function()

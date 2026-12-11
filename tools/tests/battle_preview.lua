@@ -65,7 +65,7 @@ end
 local function worldReady()
   return (H.readWord(0x1f64) & 0x03ff) < 3
      and H.readByte(0x0019) == 0
-     and (H.readByte(0x00e7) & 0x01) == 0
+     and (H.lent(0xE7) & 0x01) == 0
 end
 
 -- Fire's rendered tier in the ability-list staging rows (map rows 32+).

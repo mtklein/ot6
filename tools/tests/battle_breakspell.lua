@@ -39,7 +39,7 @@ local function broken(s) return H.readByte(0x3E90 + s * 2) ~= 0 end
 local function mons()
   local t = {}
   for s = 0, 5 do
-    t[s] = { hp = H.readWord(0x3BFC + s * 2), sh = shields(s), brk = broken(s),
+    t[s] = { hp = H.readWord(0x3BFC + s * 2), sh = shields(s), full = H.readByte(0x3E41 + s * 2), brk = broken(s),
       st = H.readByte(0x3EEC + s * 2), present = (H.readByte(0x3AA8 + s * 2) & 1) == 1 }
   end
   return t
@@ -65,11 +65,9 @@ local function arm()
     rec = { pend = H.readByte(0x3E9D + e), bank0 = H.readByte(0x3E9C + e), mp0 = H.readWord(0x3C08 + e),
       mon0 = mons(), f = H.frame }
   end, emu.callbackType.write, 0x7E3410, 0x7E3410)
-  local ae = H.sym("Ot6ActionEnd")
-  emu.addMemoryCallback(function()
-    if rec == nil or rec.ended or terraSeat == nil then return end
-    if (emu.getState()["cpu.x"] & 0xff) == terraSeat * 2 then rec.ended = H.frame end
-  end, emu.callbackType.exec, ae, ae)
+  H.afterActionEnd(function(x)
+    if rec ~= nil and not rec.ended and terraSeat ~= nil and x == terraSeat * 2 then rec.ended = H.frame end
+  end)
 end
 
 local function close()
@@ -102,7 +100,9 @@ local function check(r, boost, slot)
   end
   for s = 0, 5 do
     if s ~= slot and r.mon0[s].present then
-      H.assertEq(r.mon1[s].sh, r.mon0[s].sh, string.format("slot %d's shields did not move (single target)", s))
+      -- (a body broken as the cast began may have had its Break run out by its end: it has every shield back, no fewer)
+      local back = r.mon0[s].brk and not r.mon1[s].brk
+      H.assertEq(r.mon1[s].sh, back and r.mon0[s].full or r.mon0[s].sh, string.format("slot %d's shields did not move (single target)", s))
     end
   end
   H.assertEq(n.hp, o.hp, string.format("slot %d's HP did not move: Break deals no damage", slot))
