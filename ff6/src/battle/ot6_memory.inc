@@ -678,10 +678,10 @@ OT6_NUMLIFT          := OT6_AURAWORK + 36   ; 8 bytes
 ; The rows this frame's damage numerals come to rest on, for the halo to keep
 ; off the lines they bounce over (#593): noted by Ot6NumLift_ext as each is
 ; drawn (four threads, or ten targets hit at once), read by Ot6AuraHalo later
-; in the same NMI, and the count zeroed at its end (Ot6FramePost_ext).  In the
-; halo's temporaries AW_LO to AW_B1, which it writes only after that; the last
-; word is clear of the raster's scratch as well (RR_*, +20 to +29), written
-; before the numerals are drawn.
+; in the same NMI, and their count zeroed there.  In the halo's temporaries AW_LO
+; to AW_B0, which it writes only after that; the count is no one else's, so it is
+; 0 on every frame with none up, and clear of the raster's scratch too (RR_*, +20
+; to +29), written before the numerals are drawn.
 OT6_NUMMAX           = 14
 OT6_NUMROWS          := OT6_AURAWORK + 20   ; a byte each
 OT6_NUMN             := OT6_NUMROWS + OT6_NUMMAX        ; word (InitBP: 0)
