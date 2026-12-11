@@ -1263,7 +1263,8 @@ MUTANTS = {
     # the boost cells of the list an ally is chosen from: not painted by the flush
     # (its third map the second again); as old as the names in the map sent to it
     "pipthird": ("@pipthird+1=fffd", None, None),
-    "pipallies": ("Ot6PipAllies=60", None, None),
+    # (v0.60: and the names' own buffer, which that map is made from, as old too)
+    "pipallies": ("Ot6PipAllies=60 @pipnames=eaeaea", None, None),
     # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
     "pipdef": ("@defshort=80", None, None),
     # points raised and not used when the fight is decided: kept at every ending
