@@ -591,9 +591,10 @@ point two rooms back (section 7).
   - **Cure 2** on itself below 10,240 HP, once per rotation (`monster
     switch 2`, cleared with switch 1 at the rotation's end);
   - every hit it takes adds 1 to `battle var 1` and counters with a Battle
-    one time in three; above 8, the next turns run **N. Cross (Frozen) +
-    Morn Star / Ice 2 + Morn Star / L? Pearl + Absolute 0 / Ice 2 +
-    Absolute 0** (one pick of three a turn), and the counter resets;
+    one time in three; at 8 or more (`if_battle_var_greater` is "at least"),
+    the next turns run **N. Cross (Frozen) + Morn Star / Ice 2 + Morn Star /
+    L? Pearl + Absolute 0 / Ice 2 + Absolute 0** (one pick of three a turn),
+    and the counter resets;
   - if every member is Reflected, **Reflect???** (Dark, Mute, Slow), once
     per rotation;
   - otherwise a four-turn rotation of **Ice 3, Ice 2 and Pearl**, one pick

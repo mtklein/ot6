@@ -1,8 +1,8 @@
 # World of Ruin: Gau (the Veldt, the Veldt cave, Gau's father, Duncan)
 
-> #581 (v0.57): GAU's bare hands and his raging Fight are Blunt. Where this
-> document says his fangs or Dagger for GAU, it describes v0.51 to v0.56. The
-> Veldt cave's lesson stands: GAU alone keys all four bodies, with Blunt.
+> #581 (v0.57): GAU's bare hands and his raging Fight are Blunt; from v0.51 to
+> v0.56 they were Dagger, as the runs of section 7 were played. The Veldt
+> cave's lesson stands: GAU alone keys all four bodies, with Blunt.
 
 Milestone v0.33, #269: from the save beside the Falcon south of Narshe
 (`wor-ragnarok-v1`, where the v0.32 route ends) to GAU joined, the Veldt cave
@@ -84,8 +84,8 @@ launchers `lab.sh`, `sweep.sh`, `sweep1.sh`, `hd.sh`, `boss.sh`, `cave.sh`,
 8. **GAU's kit on arrival**: nine rages from the World of Balance (Brawler,
    Whisper, Were-Rat, Rhinotaur, Lobo, Hornet, Trilobiter, Exocite,
    M-TekArmor) and an empty loadout, which AUTO reads as the first eight by
-   id (kit-gau.md 8.0): M-TekArmor is left out.  No weapon (his Fight is his
-   fangs, Dagger); the gear care dresses him from the bag (Mithril Shld,
+   id (kit-gau.md 8.0): M-TekArmor is left out.  No weapon (he fights
+   bare-handed, Blunt); the gear care dresses him from the bag (Mithril Shld,
    Tiger Mask, Power Sash) and the relic care adds a Star Pendant and a
    Jewel Ring.
 
@@ -118,11 +118,11 @@ aboard.
 
 The cave's bodies (vanilla stats, `route_data.py species`).  Before this arc
 all four rode the floor (slash).  The four who walk the cave hold Sword
-(CELES), Dagger (TERRA's dagger, GAU's fangs), Blunt (RELM's rod) and fire,
+(CELES), Dagger (TERRA's dagger), Blunt (GAU's bare hands, RELM's rod) and fire,
 ice, bolt and poison; the cave drinks CELES's ice (Toe Cutter, the
-SrBehemoth) and Allo Ver drinks poison.  The rows key Dagger on every body,
-so GAU's fangs, TERRA's dagger and his beasts' physical turns break what
-CELES's ice heals.  RELM's rod keys the Toe Cutter and the SrBehemoth.
+SrBehemoth) and Allo Ver drinks poison.  The rows key Blunt on every body,
+so GAU's hands, his Fight while he rages and RELM's rod break what CELES's
+ice heals.  TERRA's dagger keys all but Allo Ver.
 Vanilla elements stay.
 
 | species | where | L / HP | vanilla elements; notes | shields | classes | why |
@@ -177,7 +177,7 @@ Toe Cutter without bludgeon (`bwmut1`: "$08F Toe Cutter: GAU alone holds no
 key"), Leafer without the floor's slash (`bwmut2`: "$017 Leafer lost the
 floor's class $01").  Of the present rows the Beakor's and the Bomb's
 (Ranged, Katana) hold no class key for TERRA (Dagger), CELES (Sword), RELM
-(Blunt) or GAU (his fangs, Dagger); their keys are the Beakor's fire and
+or GAU (both Blunt); their keys are the Beakor's fire and
 the Bomb's ice and water.
 
 ## 4. The bosses
@@ -198,14 +198,14 @@ formation, read with full power: the special is MonsterRage's second
 attack, its element, power and targeting MagicProp's; a special something
 standing absorbs or nulls is out, a weakness doubles it, a revealed key it
 chips counts a thousand (the MagiTek line's rule), and the physical
-specials (Battle, Special) are scored as his fangs (Dagger) at a nominal
+specials (Battle, Special) are scored as his bare hands (Blunt) at a nominal
 power.  The boost: an event battle spends up to three pips (the special
 every turn), a random battle one (three in four).  The steer reads the rage
 window's cursor cells (`$892B`/`$892F`/`$8933`) and the live list, and a
 refused confirm takes the verb off for the battle.
 
-Off, which is how this arc plays, GAU Fights: his bare hands are his fangs,
-Dagger, the key every body in the Veldt cave carries (section 3).  The line was on for
+Off, which is how this arc plays, GAU Fights: his bare hands are
+Blunt, the key every body in the Veldt cave carries (section 3).  The line was on for
 the first sweeps; the paired A/B in section 7 found the possession slower
 than his fists on every SrBehemoth key (and costlier: two deaths) and on the
 cave's randoms by the mean (1559 against 1363 ticks; Rage was the faster on
