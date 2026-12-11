@@ -1,0 +1,12 @@
+{
+  "schema": "ot6.sram-checkpoint/v1",
+  "payload": "battery.sram",
+  "slot": 3,
+  "persistent_layout": "ot6-codex-o8-v1",
+  "size": 32768,
+  "sha256": "4b15871fac299e6262e57b02145ed0635adf6b9be1cecce2ac9dff009af2d3b0",
+  "provenance": "v0.60 release zip ot6-v0.60.zip (sha256 cbfc6fad7e5c3f84931bca05d1d8d4ee656add4921952ff419b1e02293110ae5), saves/03 - Mt. Kolts, summit save point.srm, as published; a release artifact, not a capture",
+  "golden": {
+    "esper": "signed"
+  }
+}
