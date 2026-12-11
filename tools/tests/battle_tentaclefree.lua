@@ -130,18 +130,23 @@ local function open(name, who)
     H.waitFrames(rawget(_G, "TENTFREE_IDLE") or 0),
   })
 end
+-- the writes that stage a holder, undone if he lets go by his own script before the case's break comes
+local function stage(kind, at, v)
+  C.undo[#C.undo + 1] = { kind, at, kind == "word" and H.readWord(at) or rb(at) }
+  WRITE[kind](at, v)
+end
 local function toHold()
   return H.seqStep({
     defendUntil(function() return holder() ~= nil end, 40000),
     H.call(function()
-      C.W = holder()
+      C.W, C.undo = holder(), {}
       H.assertEq(C.W ~= nil, true, C.name .. ": a Tentacle holds the Slowed member (the case's precondition)")
       C.slow = false
       C.breaking = C.W.ent()
       C.nBreaks, C.relAt = #C.W.breaks, #releases
       say(string.format("$%03X holds seat %d; its gauge staged to 1, every class a key", C.W.species, C.seat + 1))
-      WRITE.byte(0x3E9C + C.breaking, 0x3F)
-      WRITE.byte(0x3E38 + C.breaking, 1)
+      stage("byte", 0x3E9C + C.breaking, 0x3F)
+      stage("byte", 0x3E38 + C.breaking, 1)
     end),
   })
 end
@@ -200,10 +205,13 @@ local function freed(road)
     end),
   })
 end
--- `entry`: the actor's plan entry, aimed at the holder; before(): the case's own staging, once the member is held
+-- `entry`: the actor's plan entry, aimed at the holder; before(): the case's own staging, once the member is held.
+-- A hold ends by itself when the body's script Discards, and how soon the actor's turn comes is the draw's: a holder who
+-- let go first is put back as he was, and the next hold is waited for, HOLDS of them at most.
+local HOLDS = 8
+local function ended() return #C.W.breaks > C.nBreaks or (C.kills and down(C.breaking)) end
 local function broke(name, road, entry, before, kills)
-  return H.seqStep({
-    open(name, entry and entry.who),
+  local try = H.seqStep({
     toHold(),
     H.call(function() C.kills = kills; if before then before() end end),
     H.lazy(function()
@@ -217,9 +225,23 @@ local function broke(name, road, entry, before, kills)
       end
       return H.kitBattle(plan, { idle = "defend", care = false, maxFrames = 20600,
         giveUp = function()
-          return not up() or #C.W.breaks > C.nBreaks or (kills and down(C.breaking)) or H.frame - t0 >= 20000
+          return not up() or ended() or heldBy(C.seat) ~= C.breaking or H.frame - t0 >= 20000
         end })
     end),
+    H.call(function()
+      C.tries = (C.tries or 0) + 1
+      if ended() or heldBy(C.seat) == C.breaking then C.ready = true return end
+      say(string.format("hold %d: $%03X let go by itself before %s came; the next hold is waited for", C.tries,
+        C.W.species, road))
+      H.assertEq(C.tries < HOLDS, true, string.format("%s: %s came while the member was held, within %d holds", name, road,
+        HOLDS))
+      for k = #C.undo, 1, -1 do WRITE[C.undo[k][1]](C.undo[k][2], C.undo[k][3]) end
+      C.breaking, C.slow = nil, true
+    end),
+  })
+  return H.seqStep({
+    open(name, entry and entry.who),
+    H.driveUntil(function() return C.ready end, 400000, { try }, name .. ": " .. road .. " comes while the member is held"),
     freed(road),
   })
 end
@@ -277,7 +299,7 @@ local function snapped()
   })
 end
 local flip = false
-H.run({ maxFrames = 260000 }, {
+H.run({ maxFrames = 400000 }, {
   H.call(watchers),
   boot(H.loadState("build/states/atma_entry.mss.lua")),
   H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "field control in Kefka's Tower"),
@@ -287,15 +309,15 @@ H.run({ maxFrames = 260000 }, {
   broke("break", "CELES's Break", { who = CELES, cmd = 0x02, spell = 0x0C }),
   broke("tick", "a poison tick", nil, function()
     local e = C.breaking
-    WRITE.byte(0x3BE0 + e, rb(0x3BE0 + e) | 0x08)            -- (DECLARED: weak to poison, and neither absorbs nor
-    WRITE.byte(0x3BCC + e, rb(0x3BCC + e) & 0xF7)            --   nullifies nor halves it)
-    WRITE.byte(0x3BCD + e, rb(0x3BCD + e) & 0xF7)
-    WRITE.byte(0x3BE1 + e, rb(0x3BE1 + e) & 0xF7)
-    WRITE.byte(0x3EE4 + e, rb(0x3EE4 + e) | 0x04)            -- (DECLARED: Poison)
+    stage("byte", 0x3BE0 + e, rb(0x3BE0 + e) | 0x08)           -- (DECLARED: weak to poison, and neither absorbs nor
+    stage("byte", 0x3BCC + e, rb(0x3BCC + e) & 0xF7)           --   nullifies nor halves it)
+    stage("byte", 0x3BCD + e, rb(0x3BCD + e) & 0xF7)
+    stage("byte", 0x3BE1 + e, rb(0x3BE1 + e) & 0xF7)
+    stage("byte", 0x3EE4 + e, rb(0x3EE4 + e) | 0x04)           -- (DECLARED: Poison)
     say("the holder made weak to poison and Poisoned")
   end),
   broke("killed", "the killing Fight", { who = LOCKE, cmd = 0x00 }, function()
-    WRITE.word(0x3BF4 + C.breaking, 1)                       -- (DECLARED: the holder's HP to 1)
+    stage("word", 0x3BF4 + C.breaking, 1)                     -- (DECLARED: the holder's HP to 1)
   end),
   queued,
   boot(H.loadState("build/states/gau_joined.mss.lua")),
@@ -312,11 +334,11 @@ H.run({ maxFrames = 260000 }, {
   H.call(function() H.setPad({}) end),
   snapped(),
   broke("strip", "CYAN's Cleave", { who = CYAN, cmd = 0x07, row = 0x5C, direct = true, boost = 3 }, function()
-    WRITE.byte(0x3AA1 + C.breaking, rb(0x3AA1 + C.breaking) | 0x04)     -- (DECLARED: death-immune)
+    stage("byte", 0x3AA1 + C.breaking, rb(0x3AA1 + C.breaking) | 0x04)   -- (DECLARED: death-immune)
   end),
   broke("cleaved", "CYAN's Cleave", { who = CYAN, cmd = 0x07, row = 0x5C, direct = true, boost = 3 }, function()
-    WRITE.byte(0x3AA1 + C.breaking, rb(0x3AA1 + C.breaking) & 0xFB)     -- (DECLARED: open to Death)
-    WRITE.byte(0x3E38 + C.breaking, 63)                                 -- (and no break rides the cut)
+    stage("byte", 0x3AA1 + C.breaking, rb(0x3AA1 + C.breaking) & 0xFB)   -- (DECLARED: open to Death)
+    stage("byte", 0x3E38 + C.breaking, 63)                            -- (and no break rides the cut)
   end, true),
   H.logStep("[tentaclefree] PASS: a held member is freed whatever breaks or kills the holder, and a Seize whose member "
     .. "died holds no one"),
