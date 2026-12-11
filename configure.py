@@ -1309,6 +1309,11 @@ MUTANTS = {
     "halobob": ("@numrest=20{Ot6Mode7Body}eaea Ot6Mode7Body=a53838e53c9df9ed60", None, None),
     "halorun": ("h_haloRun=eaea", None, None),
     "halogone": ("h_haloGone=a900ea", None, None),
+    # STRAGO's study: none; at any boost (the compare with 3 made 0); and Scan at a
+    # party member keeping the price its boost had (@scan's `bne @keep` a bra)
+    "studyoff": ("Ot6StudyOne=60", None, None),
+    "studyany": ("Ot6StudyOne+10=00", None, None),
+    "studyprice": ("Ot6QueueFold..Ot6MimicFold/d0f2ad7b3a=80f2ad7b3a", None, None),
     # #573 r2: the edge clamp's lower bound gone (a line at the left edge
     # anchored in column 0 or 1, its emblem under the masked left 8 px)
     "hudclampmin": ("@clampmin=80 @anchorfit=8014", None, None),
@@ -1567,6 +1572,9 @@ for tag, t, mutant, want in (
         ("cointoss_coinrate", "battle_cointoss", "coinrate", "level x 30, whatever the boost"),
         ("cointoss_coinclass", "battle_cointoss", "coinclass", "the class on every hit"),
         ("cointoss_cointhrows", "battle_cointoss", "cointhrows", "1 of 2 passes paid"),
+        ("study_studyoff", "battle_study", "studyoff", "at 3 BP the study added exactly"),
+        ("study_studyany", "battle_study", "studyany", "at 2 BP the study wrote nothing"),
+        ("study_studyprice", "battle_study", "studyprice", "pays plain Scan's price"),
         ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close"),
         # v0.59: B on a text box, each mutant red at its own rule
         ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
