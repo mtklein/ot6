@@ -1962,9 +1962,12 @@ check("break_reach", "python3 tools/check_break_reach.py --strict-holders",
 # #566, #568: the area dress's table (M.LEG_SPECIES, ot6_field.lua).  It is the built ROM's: every species the pools of
 # each leg's ground hold (leg_ground.txt: the maps, the world map's battle cells, the event battles), so no draw is in it;
 # and the replayed line's legs walked no ground and met no battle it lacks.
-check("leg_species", "python3 tools/six_classes/leg_species.py --check && "
+check("leg_species", "python3 tools/six_classes/map_battles.py --selftest && python3 tools/six_classes/leg_species.py --check && "
       "python3 tools/six_classes/leg_species.py --covers build/states",
       ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
+       "tools/six_classes/map_battles.py", "tools/tests/checkpoints/wor-island-v1/wor-island.sram",
+       "ff6/src/event/event_main.asm", "ff6/src/event/npc_prop.asm", "ff6/src/event/event_trigger.asm",
+       "ff6/src/event/map_init_event.asm", "ff6/src/field/init_npc_switch.dat",
        "tools/route_data.py", "tools/ot6_class.py", "tools/tests/lib/ot6_field.lua", "ff6/rom/ff6-en.dbg",
        copy_if_changed_from("build/ot6.sfc")] + all_stamps)
 # The $1600-$1FFF save block is a compatibility contract

@@ -5,9 +5,16 @@ tools/tests/lib/ot6_field.lua M.gearDressPlan).
 Two steps, so that no draw is in the table:
 
   the ground    leg_ground.txt, beside this file: for each generator, where its legs can be attacked -- the field maps it
-                walks that have random battles, the world map's battle cells it walks (a WorldBattleGroup index: the
-                sector, 32 x 32 tiles, and the terrain), and the event battles it fights (an EventBattleGroup index).  That
-                is the route's geography: it changes when a route does.
+                walks that deal battles, the world map's battle cells it walks (a WorldBattleGroup index: the sector, 32 x
+                32 tiles, and the terrain), and the event battles it fights (an EventBattleGroup index).  That is the
+                route's geography: it changes when a route does.
+                In the World of Ruin a field map also deals every event battle its own scripts can start there
+                (map_battles.py: its objects' events, its floor triggers and its entry event, wherever that world's
+                switches can send them).  There the order is free and some bosses wander, so which leg meets one is a
+                draw (v0.59: the Ice Dragon of the Narshe cliffs, map 34, was fought in gen_wor_tritoch's leg; every play
+                before had met him in gen_wor_narshe's).  The World of Balance's are the story's: every play fights the
+                same ones in the same legs, so `event=` has them all, and reading them from the maps as well would list
+                the fights the story has used up or not come to yet (260 species over 67 legs).
   the species   M.LEG_SPECIES, written into ot6_field.lua between the "-- BEGIN leg_species" and "-- END leg_species"
                 markers: every formation the built ROM's pools hold for that ground (each group's four words, variants
                 included; both formations of an event battle; the battles a boss's script changes to), and their
@@ -40,6 +47,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
+import map_battles  # noqa: E402
 import route_data  # noqa: E402
 import stages  # noqa: E402
 
@@ -64,6 +72,13 @@ class Pools:
             for f in self.d.event_battle(g):
                 self.events.setdefault(f, set()).add(g)
         self.to = self.changes()
+        self.ruin_events = map_battles.battles_by_map(1)
+        line = generators()
+        self.ruin_legs = {g for _s, g in line[[s for s, _g in line].index("wor_island"):]}
+
+    def ruin(self, g):
+        """are a generator's legs played in the World of Ruin?"""
+        return g in self.ruin_legs
 
     def group(self, g):
         out = set()
@@ -75,6 +90,15 @@ class Pools:
     def field(self, m):
         """a field map's pool, or nothing where it has no random battles (MapProp +5 bit 7)"""
         return self.group(self.d.field_group(m)) if self.d.b(self.d.at("MapProp", m * 33 + 5)) & 0x80 else set()
+
+    def scripted(self, m):
+        """the formations of every event battle a field map's scripts can start in the World of Ruin, with what they
+        change to"""
+        out = set()
+        for e in self.ruin_events.get(m, ()):
+            for f in self.d.event_battle(e):
+                out |= self.change(f)
+        return out
 
     def cell(self, i):
         g = self.d.b(self.d.at("WorldBattleGroup", i))
@@ -126,12 +150,12 @@ class Pools:
                 todo += self.to.get(f, set()).union(*(self.to.get(("body", sp), set()) for sp in self.bodies(f)))
         return seen
 
-    def forms(self, ground):
-        """(the formations a ground deals, whether it is Veldt)"""
+    def forms(self, ground, ruin):
+        """(the formations a ground deals, in the World of Ruin or not, whether it is Veldt)"""
         out, veldt = set(), False
         for kind, i in ground:
             if kind == "map":
-                out |= self.field(i)
+                out |= self.field(i) | (self.scripted(i) if ruin else set())
             elif kind == "world":
                 g, fs = self.cell(i)
                 out |= fs
@@ -163,7 +187,7 @@ def walks(tiles):
     return out
 
 
-def survey(p, path):
+def survey(p, path, ruin):
     """(the ground one leg's log walked, the formations it opened)"""
     ground, met, world = set(), set(), {0: set(), 1: set()}
     for line in open(path, errors="replace"):
@@ -172,14 +196,20 @@ def survey(p, path):
             mp = int(m.group(1))
             if mp in (0, 1):
                 world[mp] |= {tuple(int(v) for v in xy.split(":")) for xy in m.group(2).split(",") if ":" in xy}
-            elif mp < 415 and mp != TENT_MAP and p.field(mp):
+            elif mp < 415 and mp != TENT_MAP and (p.field(mp) or (ruin and p.ruin_events.get(mp))):
                 ground.add(("map", mp))
             continue
         m = KEYS.match(line)
         if m:
             met.add(int(m.group(1), 16) & 0x3FF)
     for w, tiles in world.items():
-        ground |= {("world", c) for c in (p.cell_at(w, x & 255, y & 255) for x, y in walks(tiles)) if c is not None}
+        long = walks(tiles)
+        for x, y in tiles:
+            c = p.cell_at(w, x & 255, y & 255) if x > 8 and y > 8 else None
+            # (on the Veldt a short run counts too: gen_wor_veldt hunts there a step or two at a time, by its draws, and
+            # what it meets is in no other pool)
+            if c is not None and ((x, y) in long or p.cell(c)[0] == VELDT):
+                ground.add(("world", c))
     return ground, met
 
 
@@ -210,7 +240,7 @@ def read_ground():
 
 def write_ground(g):
     head = ["# leg_ground.txt -- where each generator's legs can be attacked (leg_species.py --survey; #568):",
-            "# map=N a field map with random battles, world=N a WorldBattleGroup index (world * 256 + sector * 4 + terrain",
+            "# map=N a field map that deals battles, world=N a WorldBattleGroup index (world * 256 + sector * 4 + terrain",
             "# group), event=N an EventBattleGroup index.  Routes, not draws: add to it when a route changes."]
     order = {"map": 0, "world": 1, "event": 2}
     GROUND.write_text("\n".join(head + ["%s: %s" % (leg, " ".join("%s=%d" % e for e in sorted(
@@ -220,7 +250,7 @@ def write_ground(g):
 def table(p, ground):
     """{generator: its species and the next leg's}"""
     line, out = generators(), {}
-    own = {g: p.forms(ground.get(g, ()))[0] for _s, g in line}
+    own = {g: p.forms(ground.get(g, ()), p.ruin(g))[0] for _s, g in line}
     for i, (_s, g) in enumerate(line):
         nxt = own[line[i + 1][1]] if i + 1 < len(line) else set()
         out.setdefault(g, set()).update(p.species(own[g] | nxt))
@@ -259,9 +289,9 @@ def main():
             path = os.path.join(args.survey, s + ".log")
             if not os.path.exists(path):
                 continue
-            walked, met = survey(p, path)
+            walked, met = survey(p, path, p.ruin(g))
             have = ground.setdefault(g, set())
-            forms, veldt = p.forms(have | walked)
+            forms, veldt = p.forms(have | walked, p.ruin(g))
             # a battle no pool on this ground holds is an event's: every event group that deals it
             for f in met - forms:
                 if not (veldt and f < 512):
@@ -280,8 +310,8 @@ def main():
                 unread += 1
                 print("leg_species: %s (%s): %s" % (g, s, "no [tiles] line in its log" if os.path.exists(path) else "no log"))
                 continue
-            walked, met = survey(p, path)
-            forms, veldt = p.forms(walked | ground.get(g, set()))   # (the ground it is declared to walk, too: a walk on the Veldt of runs under three tiles leaves no cell in the log)
+            walked, met = survey(p, path, p.ruin(g))
+            forms, veldt = p.forms(walked | ground.get(g, set()), p.ruin(g))
             if veldt:         # (the Veldt's battles: formations 0-511, whatever was met before, GetVeldtBattle)
                 met = {f for f in met if f >= 512}
             dealt = p.species(forms | met) - old.get(g, set())
