@@ -21,7 +21,8 @@
 --     asserts that a frame never has more copies than the rule granted on
 --     one of them, has exactly the rule's count once the sprites have stood
 --     still that long with no battle script running (one that runs keeps a
---     copy's room free a half), and that the copies never take a line above $97 past
+--     copy's room free a half) and no damage numeral up (the count leaves a
+--     numeral out, and the halo gives way to it apart: battle_halonum), and that the copies never take a line above $97 past
 --     34 slivers on any frame of the menu's, nor in the action but for one
 --     sprite thrown there between two counts;
 --     battle_auraband is the mechanism test that crowds the lines on
@@ -127,6 +128,11 @@ local function split(e, slot)
   end
   return top, bot, copy
 end
+-- a damage numeral's sprite (btlgfx _c2e394, _c2e398: tiles $C0-$CF, or on five
+-- targets at once $60-$6F, $80-$8F and $A0-$A7, in the numerals' two palettes)
+local function isNumeral(o)
+  return (o.a & 0x0d) == 8 and o.t >= 0x60 and o.t < 0xd0 and (o.t & 0x10) == 0 and o.y < 0xe0
+end
 -- the copies a half owes (top, bottom) for `slot` at boost `level`, or nil
 -- when the two bodies are not both in OAM
 local function expectedCopies(e, slot, level)
@@ -139,7 +145,7 @@ local function expectedCopies(e, slot, level)
   for b = 0, 15 do hist[b] = 0 end
   for i = 0, 127 do
     local o = e[i]
-    if not copy[i] and o.y < whi then
+    if not copy[i] and not isNumeral(o) and o.y < whi then
       local large = (o.hb & 2) ~= 0
       if o.y + (large and 31 or 15) >= wlo then
         local b, sl = o.y >> 4, large and 4 or 2
@@ -201,10 +207,13 @@ local function snap()
     local over = all[l] - math.max(34, own[l])
     if over > worst then worst, wl = over, l end
   end
-  local others = 0                         -- the frame's own sprites ($71's count)
-  for i = 8, 111 do if not copy[i] and e[i].y < 0xe0 then others = others + 1 end end
+  local others, numeral = 0, false         -- the frame's own sprites ($71's count)
+  for i = 8, 111 do
+    if not copy[i] and e[i].y < 0xe0 then others = others + 1; numeral = numeral or isNumeral(e[i]) end
+  end
   return { n = n + ncopy, want = nt and (2 + nt + nb) or nil, level = level,
-           over = worst, overLine = wl, others = others, busy = H.readByte(0x57BF) ~= 0 }  -- OT6_SCRIPTBUSY
+           over = worst, overLine = wl, others = others, 
+           busy = H.readByte(0x57BF) ~= 0 or numeral }  -- OT6_SCRIPTBUSY
 end
 
 -- the last SPAN frames' owed counts at the boost now pending, newest last:

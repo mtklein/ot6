@@ -655,7 +655,10 @@ OT6_MORPHBOOST       := $ede4
 
 ; The boost aura's halo (ot6_aura.asm, Ot6AuraHalo): per-frame scratch, the
 ; body entries found and the scanline budget being granted.  Written before
-; it is read on every frame anyone has a boost pending, so it needs no init.
+; it is read on every frame anyone has a boost pending, but for what stands from
+; one frame to the next, which InitBP clears: where the body was (AW_TOP,
+; AW_BOT) and how many numerals are up (OT6_NUMN, below).  A running count's
+; bytes stand too, and OT6_HALO_AT, which InitBP clears, says there is none.
 OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears OT6_AURABANDS+3)
 .assert OT6_AURAWORK = OT6_MORPHBOOST + 1, error, "the aura's scratch must follow the Morph's boost"
 .assert OT6_AURAWORK + 59 - 1 <= $ef1f, error, "OT6 shadow tail exceeds the measured-free range ($f120+ is PushMode7Vars')"
@@ -674,6 +677,18 @@ OT6_AURAWORK         := $ede5   ; 59 bytes (AW_HIST+0..+14: Ot6AuraHalo clears O
 ; after the lift has finished, so the two never hold them at once.
 OT6_NUMLIFT          := OT6_AURAWORK + 36   ; 8 bytes
 .assert OT6_NUMLIFT + 8 <= OT6_AURAWORK + 44, error, "the numeral lift's scratch must end before the aura's band history (AW_HIST)"
+
+; The rows this frame's damage numerals come to rest on, for the halo to keep
+; off the lines they bounce over (#593): noted by Ot6NumLift_ext as each is
+; drawn (four threads, or ten targets hit at once), read by Ot6AuraHalo later
+; in the same NMI, and their count zeroed there.  In the halo's temporaries AW_LO
+; to AW_B0, which it writes only after that; the count is no one else's, so it is
+; 0 on every frame with none up, and clear of the raster's scratch too (RR_*, +20
+; to +29), written before the numerals are drawn.
+OT6_NUMMAX           = 14
+OT6_NUMROWS          := OT6_AURAWORK + 20   ; a byte each
+OT6_NUMN             := OT6_NUMROWS + OT6_NUMMAX        ; word (InitBP: 0)
+.assert OT6_NUMN + 2 <= OT6_NUMLIFT, error, "the numerals' rows must end before the lift's scratch"
 
 ; X-Magic's first spell refused for MP with its second still to come
 ; (ot6_boost.asm, Ot6FizzleDropBoost): a per-character bitmask (----1234,
@@ -922,6 +937,9 @@ OT6_RUNEADD          := $ef1f
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
                                         ;   drawn ^ $ff, revealed elements
+OT6_LK_BLANK         = $02              ; (no gauge reads $fd: a line blanked
+                                        ;   where it stands while a script runs,
+                                        ;   its body off its place or not seen)
 OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
 OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
                                         ;   what the body absorbs and

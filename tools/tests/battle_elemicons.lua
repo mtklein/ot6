@@ -20,7 +20,7 @@
 --   RULE armour: armour has none;
 --   RULE cast:   the Skeans and the Bio Blaster have their attack's;
 --   RULE full:   a name that fills its thirteen cells has it in the colon's;
---   RULE row:    the count and the kind's name stand where they always did;
+--   RULE row:    the count, a blank, and the kind's name (8 letters at the most, STRAIGHT);
 --   RULE scroll: the same on every frame while Up is held through the list;
 --   RULE hand:   the hand window, either hand, in the window's edges;
 --   RULE throw:  SHADOW's Throw list, as the Item list;
@@ -132,8 +132,8 @@ local function itemRow(id, qty, attr)
   lay(row, 18, { qty >= 10 and 0xB4 + qty // 10 or 0xFF, 0xB4 + qty % 10 }, attr)
   if name[1] ~= 0xFF then
     local k = name[1] - 0xD8
-    typeNames[k] = typeNames[k] or romName("ItemTypeName", 7, k)
-    lay(row, 22, typeNames[k], attr)
+    typeNames[k] = typeNames[k] or romName("ItemTypeName", 8, k)
+    lay(row, 21, typeNames[k], attr)
   end
   return row
 end
@@ -321,7 +321,7 @@ local function walkItems(slot, want)
   H.log(string.format("[elemicons] Up held through the Item list: %d frames, %d lines read", frames, lines))
   H.assertEq(frames > 300, true, "control: the list scrolled")
   for id in pairs(want) do
-    H.assertEq((seen[ruleOfItem(id)] or seen.row or {})[id] ~= nil, true,
+    H.assertEq(((seen[ruleOfItem(id)] or {})[id] or (seen.row or {})[id]) ~= nil, true,
       string.format("control: item $%02X was in view in the list", id))
   end
 end

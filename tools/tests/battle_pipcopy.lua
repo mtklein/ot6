@@ -35,8 +35,9 @@
 -- DECLARED too: the fights in Config's Active mode, where everyone acts under an
 -- open window, and HP and MP held (Cure 2 is a point past what TERRA has).
 -- Mutants (configure.py): pipthird (the flush's third map is the second again) red
--- at RULE sent; pipallies (the window's buffer not brought up to date as it is
--- sent) at RULE sent too; pipdef (Short's box taken for Window's) at RULE short.
+-- at RULE sent; pipallies (neither the window's buffer, as it is sent, nor the names'
+-- own, which it is made from, brought up to date)
+-- at RULE sent too; pipdef (Short's box taken for Window's) at RULE short.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local COMMANDS, MAGIC, ITEMS, PICK, MTEK, DEF, ROW = 0x05, 0x0E, 0x0A, 0x38, 0x2A, 0x27, 0x24

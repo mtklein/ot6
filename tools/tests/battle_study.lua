@@ -42,8 +42,16 @@
 -- a player does: a Fight-only fight-out wiped to a lone Chimera on v0.35's
 -- draw, the party at 54/57/58 HP after the 2 BP cast and nobody healing
 -- (build/attempts/wt/v035-wor-dreams/study/).
--- Old-ROM red and mutants: build/attempts/wt/v030-plan-kits/study/; stage
--- 1's: build/attempts/wt/v030-route/scanally/.
+-- The party's HP is held through each battle that may count, and its
+-- fight-out (DECLARED, tools/state_write_waivers.txt): what is asked is the
+-- study, not who survives the Chimera.  Its levels, its Fights and its care are
+-- the save's, and one draw in a few dozen lost the fight-out however it was
+-- fought (shift 0 on v0.60's ROM, shift 32 on v0.59's:
+-- build/attempts/wt/v060-halonum/study.txt).  Everyone standing is put back to
+-- full at each frame's start; nobody is raised, and the MP, the points, the
+-- statuses, the Chimera's HP and the lores are the play's.
+-- Mutants (configure.py): studyoff (Ot6StudyOne gone), studyany (any boost
+-- studies), and studyprice (Scan at a party member keeps the study's price).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -72,6 +80,14 @@ local function row(sp)
 end
 
 local seat, rec, stage, battles, mode, plan = nil, nil, 1, 0, nil, {}
+-- the declared hold, from the battle's plan to the field again
+local held = false
+emu.addEventCallback(function()
+  if not held or not H.battleActive() then return end
+  for s = 0, 3 do
+    if H.readWord(0x3BF4 + 2 * s) > 0 then H.writeWord(0x3BF4 + 2 * s, H.readWord(0x3C1C + 2 * s)) end
+  end
+end, emu.eventType.startFrame)
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local function inStudy(st)
   local pc = (st["cpu.k"] << 16) | st["cpu.pc"]
@@ -144,6 +160,7 @@ local function decide()
     return
   end
   plan = { { who = STRAGO, cmd = CMD_MAGIC, spell = SCAN, boost = stage == 2 and 2 or 3, ally = stage == 1 } }
+  held = true
 end
 
 local home, away
@@ -249,7 +266,9 @@ H.run({ maxFrames = 900000 }, {
           H.assertEq(rec.mp0 - rec.mp1, H.battleSpellPrice(seat, SCAN, 2), "at 2 BP Scan pays its boosted price")
         else
           H.assertEq(rec.pend, 3, "the cast ran at the 3 BP planned")
-          H.assertEq(rec.studied & ~rec.pend0 & 0xFFFFFF, rec.want & ~rec.pend0 & 0xFFFFFF,
+          -- what Ot6StudyOne itself stored ($3A84's bytes, so what was pending before is in them too), whether or
+          -- not a Chimera's own Aqua Rake, met before the cast, had the lore pending already
+          H.assertEq(rec.studied & ~(rec.pend0 & ~rec.want) & 0xFFFFFF, rec.want,
             "at 3 BP the study added exactly the present species' lores he lacks")
           H.assertEq(rec.pend1 & rec.want, rec.want, "$3A84 holds them at the action's end")
           H.assertEq(rec.mp0 - rec.mp1, STUDY_MP, "the study cost the shared ceiling, 99 MP")
@@ -265,6 +284,7 @@ H.run({ maxFrames = 900000 }, {
     -- learn: "no present species could teach a lore at the cast"), so the
     -- study's lore is cleared again unless this was the counted stage-3 cast
     H.call(function()
+      held = false
       local counted = mode == "cast" and rec ~= nil and rec.ended ~= nil
       local k = lores()
       if counted then H.log(string.format("[study] after the battle: lores $%06X", k)) end

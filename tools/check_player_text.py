@@ -61,6 +61,12 @@ Rules.  Each is a list below; add to the list, not to the code.
             subset").  "Katana" named beside another type (Sword, Spear,
             Dagger, Ranged, Blunt) on one line is the type under the wrong
             name.  "katana" for Cyan's own weapons stands.
+  straight  The weapon type that holds the other swords is Straight Sword
+            (owner, 2026-12-11: "so that swords and curved swords aren't
+            confused for a subset relation").  "Sword", or "swords" with
+            neither "straight" nor "curved" before it, is the type under its
+            old name.  "sword" for the one a character holds stands, and so
+            does the icon's name.
 
 ALLOW lists the exceptions, each with its reason.  An allowed line is named
 by file and a phrase it contains; the rule is skipped for that line only.
@@ -93,6 +99,8 @@ ELEMENT = [r"\blightning\b", r"\bholy\b"]
 # the curved type under the name of its subset, and the other five types (case kept: "sword, lance, dagger,
 # katana" names the icons' pictures, not the types)
 KATANA_TYPE = r"\bKatanas?\b"
+# the straight type by half its name: "Sword", and "swords" of no kind ("sword", the one she holds, is no type)
+BARE_SWORD = r"(?<![Ss]traight )(?<![Cc]urved )\b(?:Sword|[Ss]words)\b"
 OTHER_TYPES = r"\b(?:Sword|Spear|Dagger|Ranged|Blunt)\b"
 ENEMY = [r"\bmonsters?\b", r"\bmembers?\b"]
 FF3 = r"Final Fantasy III(?! \(USA\))"
@@ -228,7 +236,14 @@ def check(files):
             bad.append("%s: %s: %s  |  %s" % (where(path, n), rule, what, line.strip()[:110]))
 
     for path, lines in files.items():
+        above = ""
         for n, line, _sec, saves in lines:
+            # (a name that wraps: "straight" at the end of the line above)
+            kind = re.search(r"\b(?:straight|curved)$", above.rstrip(), re.I)
+            m = re.search(BARE_SWORD, (kind.group(0) + " " if kind else "") + line.lstrip())
+            if m:
+                fail(path, n, "straight", "%r named as a weapon type: the type is Straight Sword" % m.group(0), line)
+            above = line
             if re.search(r"\bGil\b", line):
                 fail(path, n, "gil", "the game says GP", line)
             for pat in CHANGE:
@@ -324,6 +339,9 @@ def selftest():
         mutant(BOOKLET, "Boost Points", "The Storm Dragon on Mt. Zozo absorbs Wind.", "screen"),
         mutant(GUIDE, "### Cyan", "His Troopers break to Sword, Dagger or Katana.", "curved"),
         mutant(BOOKLET, "Boost Points", "The cells: Sword, Spear, Dagger, Katana, Ranged, Blunt.", "curved"),
+        mutant(BOOKLET, "Boost Points", "Guards take Straight Sword; his Troopers break to Sword or Dagger.", "straight"),
+        mutant(GUIDE, "### Weapon types", 'A message names it, such as "Weak against swords".', "straight"),
+        mutant(README, "# ", "The six types are Sword, Spear, Dagger, Curved, Ranged and Blunt.", "straight"),
     ])
     # and each allowed line is in the tree (an allowance nothing uses is a stale one)
     for path, rule, phrase, _why in ALLOW:
@@ -346,11 +364,23 @@ def selftest():
     print("selftest: enemy    %s  <- quoted screen text and a gloss pass" % ("ok" if quoted else "WRONGLY CAUGHT"))
     # the type's own name, and Cyan's katanas in prose, pass
     f = {k: list(v) for k, v in files.items()}
-    f[GUIDE] = f[GUIDE] + [(9997, "His Troopers break to Sword, Dagger or Curved; Cyan's katanas are curved swords.",
+    f[GUIDE] = f[GUIDE] + [(9997, "His Troopers break to Straight Sword, Dagger or Curved; Cyan's katanas are curved swords.",
                             9997, False)]
     curved = not check(f)
     print("selftest: curved   %s  <- the Curved type and Cyan's katanas pass" % ("ok" if curved else "WRONGLY CAUGHT"))
-    return 0 if ok and passed and quoted and curved else 1
+    # the type's own name, in a list, in prose and across a line's end, and the sword a character holds, pass
+    f = {k: list(v) for k, v in files.items()}
+    f[GUIDE] = f[GUIDE] + [(9995, "Straight Sword breaks it; so do straight swords in Celes's hands, her sword, the straight",
+                            9996, False), (9996, "swords of the shop, and Straight Swords.  Edgar's SwordBreaker is a dagger.", 9996, False)]
+    straight = not check(f)
+    print("selftest: straight %s  <- the Straight Sword type and the sword in a hand pass" % (
+        "ok" if straight else "WRONGLY CAUGHT"))
+    # the school's own line, with the type's old name put back
+    f = {k: list(v) for k, v in files.items()}
+    f[SCHOOL] = [(n, t.replace("Straight Sword", "Sword"), s, v) for n, t, s, v in f[SCHOOL]]
+    old = any(": straight: " in g for g in check(f))
+    print("selftest: straight %s  <- the advisor's list with the old name" % ("caught" if old else "MISSED"))
+    return 0 if ok and passed and quoted and curved and straight and old else 1
 
 
 def main():

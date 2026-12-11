@@ -262,6 +262,8 @@
         ldy     #$000a
 :       lda     OT6_LK_GR,y
         beq     @pnext          ; no line
+        cmp     #OT6_LK_BLANK
+        beq     @pnext          ; blanked where it stands
         lda     #$01            ; no gauge reads $fe: every line is rebuilt
         sta     OT6_LK_GR,y
 @pnext: dey
@@ -294,6 +296,15 @@
 @bodies:                        ;   sprites' drawers have it (mutant_rom.py's
         and     a:$61ab         ;   seam: the and)
         sta     OT6_LK_SHOWN
+        lda     OT6_SCRIPTBUSY
+@faded:                         ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+
+        lda     $88c5           ; w7e88bf+6: what an effect has taken off the
+@fadegate:                      ; (and the cmp, +1)
+        cmp     #$10            ;   colours of a body on bg1
+        bcc     :+
+        jsr     Ot6BodiesFaded  ; less those it has faded out
+:
         ; #589: a battle over clouds (the airship's deck, the sky the Air
         ; Force is met in) draws the white icons edged in black
         lda     $ecb8           ; w7eecb8, the battle background
@@ -332,10 +343,28 @@
         ; blanks that line, so the two agree.
         ; monster gone, or present but not yet entered: disable the line
         ; (the flush blanks the old cells once)
+        ; v0.60: while a script runs the line only goes blank, where it stands,
+        ; as a dead body's does, and is closed on the first quiet tick (with the
+        ; effect's bg3 gone too).  With its place given up at once the lines'
+        ; spans and their map were laid out again (Ot6RasterStale), and for
+        ; those nine frames of an attack no other enemy had a line either.  The
+        ; line is back when its body is seen on its place again (@moved)
 @gone1: lsr     OT6_LK_HELD
 @gone:  lda     OT6_LK_GR,y
-        beq     @off            ; off already
-        lda     #$00
+        beq     @off            ; off already (most slots, every tick)
+        lda     OT6_SCRIPTBUSY
+        ora     OT6_RT_ON
+@goneblank:                     ; (mutant_rom.py's seam: +0 the beq)
+        beq     @close
+        lda     OT6_LK_GR,y
+        cmp     #OT6_LK_BLANK
+        beq     @off            ; blank already
+        lda     #OT6_LK_BLANK
+        sta     OT6_LK_GR,y
+        jsr     Ot6HudLineBase
+        jsr     Ot6BgHudLine
+        bra     @off
+@close: lda     #$00
         sta     OT6_LK_GR,y
         jsr     Ot6HudLineBase
         longa
@@ -371,7 +400,7 @@
         ; while a script runs the line stays where the body last stood quiet
         ; (OT6_LK_POS).  A body thrown or carried off that place (a Sneeze,
         ; Palidor, a Suplex: more than 10 lines or 18 columns; no other attack
-        ; moves one past 8 or 15) has no line there until the script is over.
+        ; moves one past 8 or 15) has no line there until it is back on it.
         ; Nearly always it has not moved at all, which two compares settle: this
         ; runs for every body on every tick of an attack
         lda     OT6_SCRIPTBUSY
@@ -387,11 +416,14 @@
 @unmoved:                       ; (and the beq, +0)
         beq     @home
 @moved: jsr     @offplace
-        bcs     @gone1
+        jcs     @gone1
+        lda     OT6_LK_GR,y     ; near its place, but it was away: it has a line
+        cmp     #OT6_LK_BLANK   ;   again when it stands there
+        jeq     @gone1
 @home:  lsr     OT6_LK_HELD     ; carry = its held bit
         lda     $3aa8,y
         ror                     ; bit 7 = held, carry = present
-        bcc     @gone
+        jcc     @gone
         bmi     @held
         ; the gauge to draw, as Ot6ShownGauge has it
         lda     $3eec,y
@@ -577,6 +609,70 @@
         rtl
 .endproc
 
+; [ a body faded out ]
+; An Escape draws its enemy on bg1 (the sprite off, its bit of w7e60ab clear),
+; adds bg1 to the field behind it and takes one a tick off every colour of the
+; body's palette, thirty times; only then does it clear the body's bit of
+; w7e61ab.  Nothing of the body is seen for the last dozen ticks of that, and its
+; line stood there on the bare ground.  So while a script runs, a body that is
+; being faded so, every colour of it under half brightness and darker than its
+; own, is not on the screen: its bit of OT6_LK_SHOWN goes.  (Darker than its own:
+; a body of dark colours put on bg1 by a Haste keeps its line.)
+; What an effect leaves of the palette is in w7e7e00, what it began with in
+; w7e7c00 (DecPal); a lit palette, nearly every one, costs its first colour or
+; two.  Called with sixteen or more taken off (w7e88bf+6).  a8 (b = 0)/i16,
+; db = $7e.  clobbers a/x/y.
+.proc Ot6BodiesFaded
+        .a8
+        .i16
+        longa
+        lda     $8994           ; the field's $2130 and $2131 (hdma #4's line 0):
+        and     #$c102          ;   the subscreen added, whole, to bg1
+        eor     #$0102
+        bne     @no
+        shorta
+        lda     $60ab           ; w7e60ab: the bodies drawn as sprites
+        eor     #$ff
+        ldy     #$0000          ; the slot's offset
+@slot:  lsr                     ; carry = it is on bg1
+        bcc     @next
+        pha
+        lda     $80ff,y         ; w7e80ff: its palette there, from the fourth
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax                     ; (b is 0)
+        longa
+:       inx                     ; (colour 0 is clear)
+        inx
+        lda     $7e60,x         ; w7e7e00::_3
+        beq     @dark
+@fadehalf:                      ; (mutant_rom.py's seam: +1 the mask)
+        bit     #$4210          ; (16 or more of 31, red, green or blue)
+        bne     @lit
+        cmp     $7c60,x
+        beq     @lit
+@dark:  txa
+        eor     #$001e
+        and     #$001f
+        bne     :-
+        tyx
+        lda     f:Ot6RasterBitTbl,x
+        shorta
+        trb     OT6_LK_SHOWN
+@lit:   shorta0
+        pla
+@next:  iny
+        iny
+        cpy     #$000c
+        bcc     @slot
+        rts
+@no:    shorta0
+        rts
+.endproc
+
 ; [ the lines' rows are to be searched again ]  a16; preserves everything.
 .proc Ot6HudReplace
         .a16
@@ -637,7 +733,13 @@ Ot6LineBaseTbl:
         ; palette 7, and cell 0 empty.  shieldless: both empty.
         ; dead monsters: cells stay blank, line stays live (erases old art).
         ; all of it as of the last hit shown (#539, Ot6ShownGauge)
-        jsr     Ot6ShownGauge
+        lda     OT6_LK_GR,y
+        cmp     #OT6_LK_BLANK   ; a body off the screen, in a script: blank, as
+        bne     @shown          ;   a dead one's
+        lda     #$40
+        bra     :+
+@shown: jsr     Ot6ShownGauge
+:
         jsr     Ot6MarkStage    ; the trap's mark before the emblem (#546)
         bit     #$40
         jne     @done           ; dead or petrified
@@ -2716,9 +2818,13 @@ OT6_LR_BARE     = $80
         tax
         lda     OT6_BOOST_REVEALED,x
         beq     :+
-        txa
-        lsr
-        inc     a
+        txa                     ; until it has chosen: the window stands for
+        lsr                     ;   some ten frames after (v0.60; arrows
+        jsr     Ot6CommittedSlot ;  caught yellow stayed so until the colour's
+        inc     a               ;   next turn, up to eight frames)
+@calmed:                        ; (mutant_rom.py's seam: +0 the bcc)
+        bcc     :+
+        lda     #$00
 :       tax
 @pulse: txa                     ; [$01,s] the pulse, + 1, and in bit 3 its
         beq     @none           ;   colour (Ot6PipRowFace: eight frames each)
@@ -2780,7 +2886,7 @@ OT6_LR_BARE     = $80
         ; nothing moved, and no colour turns: nearly every tick
         pla
         lda     $7bbb                   ; the buffer on its way to vram?
-        bne     @sync
+        bne     @pipnames
         jmp     @out
 :       sta     OT6_PK_PULSE
         and     #$07
@@ -2832,6 +2938,9 @@ OT6_LR_BARE     = $80
         bcc     :--
 @synced:
         pla
+        ; the names' own buffer first (Ot6PipNames)
+@pipnames:                              ; (mutant_rom.py's seam: the jsr)
+        jsr     Ot6PipNames
 @sync:
         ; the party window's buffered copy of each row's boost cell.
         ; The battle menu's tile map for $7800-$78ff is drawn in WRAM at
@@ -2880,6 +2989,34 @@ OT6_LR_BARE     = $80
 :       shorta0
 @out:   ply
         plx
+        rts
+.endproc
+
+; [ the staged faces into the names' buffer ]
+; w7e5b95 (two lines of seven cells a row), where the text engine stages the
+; names.  As a command window closes, opens or is drawn again the engine fills the
+; window's buffer, w7e5855, from it (_c14704), and the nmi can send that strip to
+; vram before this tick's @sync has put the faces back: the cell was the face of
+; the last staging, so some fourteen frames after a boosted command was chosen its
+; arrows turned into the old points for two or three frames (9 of 128 choices on
+; v0.59).  Kept up to date here, a copy of it is right whenever it is made.
+; a8/i16, db = $7e.  clobbers a (b = 0), x and y.
+.proc Ot6PipNames
+        .a8
+        .i16
+        longa
+        ldx     #$0006                  ; menu row * 2
+@row:   lda     f:Ot6SignOffTbl,x
+        tay                             ; the row's offset there
+        lda     OT6_PIPROWW,x
+        beq     @next                   ; (as the buffers below)
+        cmp     #$21ff
+        beq     @next
+        sta     a:OT6_SIGN_CELL+2,y     ; the cell after the name's sixth
+@next:  dex
+        dex
+        bpl     @row
+        shorta0
         rts
 .endproc
 

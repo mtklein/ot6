@@ -710,7 +710,7 @@ Element adds, shield counts, shops and events are outside this change.
    that the row is every squad's again. EDGAR's key on him would then be his
    sword, if he kept it.
 6. **"Weak against blunt" and "Weak against ranged"** read as cut short beside
-   "Weak against swords". Taken (2026-11-24): the messages are "Weak against
+   "Weak against straight swords". Taken (2026-11-24): the messages are "Weak against
    blunt attacks" and "Weak against ranged attacks", which fit the message
    window (27 letters; vanilla lines run to 34) and are true of fists, Pummel
    and thrown things.

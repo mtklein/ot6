@@ -332,10 +332,26 @@ Ot6NumMultiSlot:
 ; left alone, one that would land on the line rests just above it.
 ; The line itself never moves or hides for a numeral, so the gauge's change
 ; still shows as the numeral lands (#539).
-; in: a8, $38 the y, $3c the bounce, $3a the target (4+ a monster).
+; The row the numeral comes to rest on is noted for the boost halo, which
+; keeps clear of the lines it bounces over (OT6_NUMROWS): its target's spot,
+; or the line's bound where that is higher.  Its bounce takes it no more than
+; 16 lines above that.
+; in: a8/i16, db=$7e, $38 the y, $3c the bounce, $3a the target (4+ a monster).
 ; out: $38.  preserves x/y and the widths.
 .proc Ot6NumLift_ext
         .a8
+        .i16
+        phx
+        ldx     OT6_NUMN
+        cpx     #OT6_NUMMAX
+        bcs     :+                      ; (never: four threads and ten targets)
+@numrest:                               ; (mutant_rom.py's seam: less the bounce)
+        lda     $38
+        sta     OT6_NUMROWS,x
+        inx
+@numnote:                               ; (mutant_rom.py's seam: the stx gone)
+        stx     OT6_NUMN
+:       plx
         lda     $38
         sec
         sbc     $3c
@@ -490,7 +506,12 @@ Ot6NumMultiSlot:
 @have:  lda     f:$7e0000+OT6_NUMLIFT+2           ; t
         sep     #$20
         .a8
-        cmp     $38
+        ldx     OT6_NUMN        ; its rest is no lower than that
+        beq     :+
+        cmp     OT6_NUMROWS-1,x
+        bcs     :+
+        sta     OT6_NUMROWS-1,x
+:       cmp     $38
         bcs     @out            ; already above it
         sta     $38
 @out:   plx

@@ -178,7 +178,7 @@ mallet, and mirrored the katana, so each blade had its own axis
 (`tools/six_classes/font.py`; build/attempts/wt/v051-six-classes/glyphs-v3.png).
 The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new.png.
 
-The first hit on a hidden weakness names it: "Weak against swords",
+The first hit on a hidden weakness names it: "Weak against straight swords",
 "spears", "daggers", "katanas", "ranged" or "blunt".
 
 The line under a monster has a cell for each weakness, in the one weakness
