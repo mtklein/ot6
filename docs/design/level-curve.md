@@ -921,6 +921,14 @@ now meets the Guardian's lane at L46-48 rather than 52-54 (the Egg works
 for the lap's level, not past it).  CELES rides the forest no longer, and
 stands at 57-63 through the tower instead of 60-66.
 
+**No lap below Doom since v0.60** (#576).  Party 3 walks straight to him:
+two random battles in place of 18, and CYAN L56, SHADOW L57, GOGO L46-47 and
+SABIN L41 at his save (59, 60, 51 and 46 with the lap).  At seed shifts 0,
+13, 31 and 45 from `wor-kt-guardian-v1` the five legs to the ending each
+passed on the first attempt, with 3 or 4 deaths to Doom's save (8 with the lap) and 2 to 9 at
+Kefka (2 with it), none of them party 3's; Kefka took a third longer
+(`build/attempts/wt/v060-tests/round2/doom_*`).
+
 **#521** (the tower's Fenix Downs): moves 1 and 2 are its leveling half.
 Move 1 is the lab its own write-up left open (formation 329); move 2
 lowers the training the tower's random battles feed.  The stock (35 at
