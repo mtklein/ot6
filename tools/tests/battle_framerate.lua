@@ -21,13 +21,14 @@
 --   boost   the same, each beam raised to 3 BP first (the bank held at 5), so
 --           an aura stands for the whole sample
 -- Bounds, as the share of frames dropped, over 8 distinct battle keys ($BE
--- as the battle loads; build/attempts/wt/v057-framerate/README.txt).  Vanilla
+-- as the battle loads; build/attempts/wt/v057-framerate/README.txt), and the
+-- boost case over 15 (build/attempts/wt/v060-halonum/time.txt).  Vanilla
 -- is the unmodified base ROM driven from its own power-on into the same
 -- staged formation by the lab recorded there; its list case, 3600 frames:
 --            vanilla        this ROM       v0.56          bound
 --   list     0.0%           0.0%           33.2-50.0%     1%
 --   fight    12.6-13.9%     15.0-16.8%     39.1-41.0%     21%
---   boost    (has none)     23.9-26.2%     55.1-56.1%     30%
+--   boost    (has none)     24.1-27.4%     55.1-56.1%     30%
 -- Vanilla's own drops are its loads: an attack's graphics are unpacked in one
 -- tick, which no display of ours can make shorter.
 -- Controls: the six are shown and their six shield lines are up, as many

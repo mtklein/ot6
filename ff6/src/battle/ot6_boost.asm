@@ -223,6 +223,7 @@
         lda     #$0000
         sta     f:$7e0000+OT6_AURAWORK+0        ; the halo's body: not found yet
         sta     f:$7e0000+OT6_AURAWORK+2        ;   (AW_TOP, AW_BOT)
+        sta     f:$7e0000+OT6_NUMN              ; and no numerals
         shorta
         lda     #$33                    ; bg3's window as InitHardware leaves it
         sta     f:$7e0000+OT6_RT_W34
