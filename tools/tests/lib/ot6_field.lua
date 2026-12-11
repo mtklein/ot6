@@ -1580,10 +1580,10 @@ end
 -- which world: 0=WoB 1=WoR 2=Serpent Trench
 function M.worldId() return M.readWord(0x1f64) & 0xFF end
 
-function M.worldX() return M.readByte(0x00e0) end
+function M.worldX() return M.lent(0xE0) end
 function M.worldY() return M.readByte(0x00e2) end
 function M.worldAligned()
-  return M.readByte(0x00df) == 0 and M.readByte(0x00e1) == 0
+  return M.readByte(0x00df) == 0 and M.lent(0xE1) == 0
 end
 
 -- WorldTileProp = $EE9B14 (world/tile_prop.asm:4) -> rom file $2E9B14;
@@ -2865,8 +2865,8 @@ function M.mainMenuUp() return M.readByte(0x26) == 0x05 and M.menuRunning() end
 function M.worldHasControl()
   return M.worldMode()
      and M.readByte(0x0019) == 0
-     and (M.readByte(0x00e7) & 0x01) == 0
-     and (M.readByte(0x00e8) & 0x31) == 0
+     and (M.lent(0xE7) & 0x01) == 0
+     and (M.lent(0xE8) & 0x31) == 0
      and not M.battleLoadStarted()
      and M.worldNmiInstalled()
 end
@@ -2933,13 +2933,13 @@ function M.aboardAirship()
   if M.readByte(AIRSHIP_VEHICLE) == 1 then return true end
   vehicleNmi = vehicleNmi or M.sym("VehicleNMI")
   return nmiJump() == vehicleNmi and (M.readByte(AIRSHIP_VEHICLE) & 0x03) ~= 2
-    and M.readByte(0x00e0) == 0 and M.readByte(0x00e2) == 0
+    and M.lent(0xE0) == 0 and M.readByte(0x00e2) == 0
 end
 -- the pilot's: aboard, the world lit, no world or vehicle event script
 -- running ($E7 bits 0 and 1; a scripted flight moves the airship itself)
 function M.airshipControl()
   return M.aboardAirship() and M.worldHasControl()
-     and (M.readByte(0x00e7) & 0x03) == 0
+     and (M.lent(0xE7) & 0x03) == 0
      and (emu.getState()["ppu.screenBrightness"] or 0) >= 15
 end
 function M.airshipPos() return M.readWord(0x34) / 16, M.readWord(0x38) / 16 end

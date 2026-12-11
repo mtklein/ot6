@@ -83,13 +83,16 @@ local function arm()
         revEnds[#revEnds].pre, revEnds[#revEnds].pending))
     end
   end, emu.callbackType.exec, ae, ae)
+  H.afterActionEnd(function(x)
+    if seat == nil or x ~= seat * 2 then return end
+    for _, t in ipairs({ ends, revEnds }) do
+      local r = t[#t]
+      if r ~= nil and r.post == nil then r.post = H.readByte(0x3E9C + x) end
+    end
+  end)
   local lastM, lastC = false, false
   emu.addEventCallback(function()
     if seat == nil or not H.battleActive() then lastM, lastC = false, false; return end
-    local x = ends[#ends]
-    if x ~= nil and x.post == nil and H.frame > x.f then x.post = H.readByte(0x3E9C + e()) end
-    local r = revEnds[#revEnds]
-    if r ~= nil and r.post == nil and H.frame > r.f then r.post = H.readByte(0x3E9C + e()) end
     local m, c = morphed(), H.readByte(0x3EE2) == e()
     if m and not lastM and cur ~= nil and cur.m0 == nil then
       cur.m0, cur.t0m, cur.turns0 = H.frame, ticks(), turns

@@ -226,6 +226,19 @@ end
 
 H.kitListWatch()     -- #573: the one-column kit window's layout, every frame it rests open
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)
+-- LOCKE's last action end (Ot6ActionEnd back at its caller: the boost charged or the point gained), and the step that
+-- waits for the one after what a drive has just seen land, however long the action's script still plays
+local lockeEnded = 0
+H.afterActionEnd(function(x) if locke ~= nil and x == locke * 2 then lockeEnded = H.frame end end)
+local function pastHisActionEnd(what)
+  local from
+  return H.seqStep({
+    H.call(function() from = H.frame end),
+    H.waitUntil(function() return lockeEnded >= from end, 900, what .. ": LOCKE's action is over"),
+    H.waitFrames(60),             -- (and anything that should not come, a second chip or point, has the time)
+  })
+end
+
 H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -343,7 +356,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   driveTo(function() return shieldSum() == H.vars.shA - 1 end, 20000,
     "the filch lands: exactly one shield comes off the enemy side"),
   H.call(function() modeOf[locke] = "defer" end),
-  H.waitFrames(180),                            -- past the actor's own ActionEnd
+  pastHisActionEnd("the filch"),
   H.call(function()
     local sh, b = shieldSum(), bp(locke)
     H.log(string.format("after filch: shield sum %d (was %d), locke bp %d (was %d)",
@@ -369,7 +382,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   driveTo(function() return bp(ally) >= 3 end, 20000,
     "the bestow lands: the ally's bank goes up"),
   H.call(function() modeOf[locke] = "defer"; target = nil end),
-  H.waitFrames(180),                            -- past Locke's own ActionEnd
+  pastHisActionEnd("the bestow"),
   H.call(function()
     local a, t = bp(locke), bp(ally)
     H.log(string.format("after bestow: locke bp %d (was 3), ally bp %d (was 2)", a, t))
@@ -409,7 +422,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
         local i = bagIdxOf({TONIC, POTION})
         return i ~= nil and H.readByte(0x2686 + i*5 + 3) ~= turns0
       end, 20000, "an item turn at the cap"),
-      H.waitFrames(180),
+      pastHisActionEnd("the item turn at the cap"),
       H.call(function()
         H.assertEq(bp(locke), 5,
           "the cap: a regen at 5 banks nothing (Ot6ActionEnd's clamp)")
@@ -426,7 +439,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
   driveTo(function() return shieldSum() == H.vars.shB - 1 end, 20000,
     "a filch at the cap still chips"),
   H.call(function() modeOf[locke] = "defer" end),
-  H.waitFrames(180),
+  pastHisActionEnd("the filch at the cap"),
   H.call(function()
     H.assertEq(bp(locke), 5,
       "a Filch at 5 BP still takes the shield and banks NOTHING (the cap)")

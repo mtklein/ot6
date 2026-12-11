@@ -222,21 +222,13 @@ local function installObservers()
       .. "(hp %d)", H.frame, SUBJ, b, p, p > 0 and "CHARGE" or "gain", hp(SUBJ)))
   end, emu.callbackType.exec, sAE, sAE)
 
-  do
-    local ret
-    for at = 0x020000, 0x02FFFC do
-      if H.readRomByte(at) == 0x22 and H.readRomByte(at + 1) | H.readRomByte(at + 2) << 8 | H.readRomByte(at + 3) << 16
-         == sAE then ret = 0xC00000 | (at + 4) end
+  H.afterActionEnd(function()
+    if W.ended and W.bankAfter == nil then
+      W.bankAfter = bp(SUBJ)
+      H.log(string.format("[bank] f%d e%d after the action: bank=%d (found %d, "
+        .. "charged %d)", H.frame, SUBJ, W.bankAfter, W.bankAtEnd, W.chargeP))
     end
-    H.assertEq(ret ~= nil, true, "control: Ot6ActionEnd's caller is found in bank C2")
-    emu.addMemoryCallback(function()
-      if W.ended and W.bankAfter == nil then
-        W.bankAfter = bp(SUBJ)
-        H.log(string.format("[bank] f%d e%d after the action: bank=%d (found %d, "
-          .. "charged %d)", H.frame, SUBJ, W.bankAfter, W.bankAtEnd, W.chargeP))
-      end
-    end, emu.callbackType.exec, ret, ret)
-  end
+  end)
 
   emu.addMemoryCallback(function()
     if not W.open or W.closed or not xIsSubjHand() then return end

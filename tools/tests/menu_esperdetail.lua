@@ -204,6 +204,8 @@ local function rungTour(e, tag, shotRung)
   local steps = {
     H.driveUntil(function() return curX() == 1 end, 300,
       { H.pressButtons({ "right" }, 2), H.waitFrames(8) }, tag .. ": the cursor on the rung column"),
+    -- (the column moves first, the row is clamped later in the same pass of the menu: a frame can start between them)
+    H.waitUntilSoft(function() return curY() == 1 end, 8, "rung1"),
     H.call(function()
       H.assertEq(curY(), 1, tag .. ": right from the summon row lands on rung 1")
       if not sfxHooked then

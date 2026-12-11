@@ -220,6 +220,7 @@ do
       H.setPad({})
     end),
     H.waitUntil(function() return H.readByte(STATE) == COMMANDS end, 600, "Def. closed, Short", 1), H.waitFrames(20),
+    H.waitUntilSoft(function() return emu.readWord((0x7834) * 2, emu.memType.snesVideoRam) & 0xFF == 0x77 end, 30, "short"),
     H.call(function()
       W.box = false
       H.log(string.format("[pipcopy] short: %d rows of Def.'s box read, %d not whole%s", W.boxed, W.boxbad, W.boxlog and " (" .. W.boxlog .. ")" or ""))

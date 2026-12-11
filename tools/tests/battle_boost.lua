@@ -37,6 +37,10 @@ local function sfxUnwatch()
   emu.removeMemoryCallback(sfxRefs[1], emu.callbackType.write, 0x7e6281, 0x7e6281)
   emu.removeMemoryCallback(sfxRefs[2], emu.callbackType.write, 0x000094, 0x000095)
 end
+-- the sprites the screen shows, as the last vblank sent them (not the game's buffer at $0300, which the battle NMI may
+-- still be refilling as a frame starts)
+local function oam(i) return emu.read(i, emu.memType.snesSpriteRam) end
+
 H.run({ maxFrames = 30000 }, {
   H.waitFrames(20),
   H.loadState(STATE),
@@ -189,9 +193,8 @@ H.run({ maxFrames = 30000 }, {
     local hi = emu.readWord(base + (9 + row*2)*0x40 + 40, emu.memType.snesVideoRam)
     cellSeen[lo] = (cellSeen[lo] or 0) + 1
     if hi ~= lo then cellSeen[hi] = (cellSeen[hi] or 0) + 1 end
-    local oam = 0x0300 + (96 + actor) * 4
-    local key = string.format("%02x/%02x/y%s", H.readByte(oam + 2),
-      H.readByte(oam + 3), H.readByte(oam + 1) < 0xe0 and "on" or "off")
+    local o = (96 + actor) * 4
+    local key = string.format("%02x/%02x/y%s", oam(o + 2), oam(o + 3), oam(o + 1) < 0xe0 and "on" or "off")
     markSeen[key] = (markSeen[key] or 0) + 1
     cellFrames = cellFrames + 1
     return cellFrames >= 40
@@ -247,6 +250,6 @@ H.run({ maxFrames = 30000 }, {
   -- with no pending left, the mark must leave the field (parked at $e0)
   H.waitUntil(function()
     parkFrames = (parkFrames or 0) + 1
-    return parkFrames >= 20 and H.readByte(0x0300 + (96 + actor)*4 + 1) == 0xe0
+    return parkFrames >= 20 and oam((96 + actor) * 4 + 1) == 0xe0
   end, 300, "mark parked after the action", 1),
 })

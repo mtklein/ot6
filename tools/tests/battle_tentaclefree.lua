@@ -151,7 +151,11 @@ end
 -- after the break (or the kill): the member freed, and a turn of his own
 local function freed(road)
   return H.seqStep({
-    H.waitFrames(2),                       -- (the break's frame can end between Ot6HitBroke and the release)
+    -- (the break's frame can end between Ot6HitBroke and the release: wait for the release itself, or the fall)
+    H.waitUntilSoft(function()
+      if C.kills then return down(C.breaking) end
+      for k = C.relAt + 1, #releases do if releases[k].ent == C.breaking then return true end end
+    end, 60, "released"),
     H.call(function()
       C.actsAt = #acts
       if C.kills then

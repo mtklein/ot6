@@ -114,11 +114,9 @@ local function arm()
       rec.bank0, rec.pendEnd = H.readByte(0x3E9C + seat * 2), H.readByte(0x3E9D + seat * 2)
     end
   end, emu.callbackType.exec, ae, ae)
-  emu.addEventCallback(function()
-    if rec ~= nil and rec.ended ~= nil and rec.bank1 == nil and H.frame > rec.ended then
-      rec.bank1 = H.readByte(0x3E9C + seat * 2)
-    end
-  end, emu.eventType.endFrame)
+  H.afterActionEnd(function(x)
+    if rec ~= nil and rec.ended ~= nil and rec.bank1 == nil and x == seat * 2 then rec.bank1 = H.readByte(0x3E9C + x) end
+  end)
 end
 local function closed() return rec ~= nil and rec.ended ~= nil and H.frame > rec.ended + 30 end
 

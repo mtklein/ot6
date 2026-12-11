@@ -150,6 +150,19 @@ local locke, ally = nil, nil
 local tc = H.targetCursor({ mask = TCURSOR,
                             dirs = { "down", "up", "left", "right" } })
 local hb = -900
+-- LOCKE's last action end (Ot6ActionEnd back at its caller: the boost charged or the point gained), and the step that
+-- waits for the one after what a drive has just seen land, however long the action's script still plays
+local lockeEnded = 0
+H.afterActionEnd(function(x) if locke ~= nil and x == locke * 2 then lockeEnded = H.frame end end)
+local function pastHisActionEnd(what)
+  local from
+  return H.seqStep({
+    H.call(function() from = H.frame end),
+    H.waitUntil(function() return lockeEnded >= from end, 900, what .. ": LOCKE's action is over"),
+    H.waitFrames(60),             -- (and anything that should not come, a second chip or point, has the time)
+  })
+end
+
 local function heartbeat()
   if H.frame - hb < 900 then return end
   hb = H.frame
@@ -336,7 +349,7 @@ local function bestowLands(label, allyWant)
     end),
     driveTo(function() return bp(ally) >= allyWant end, 20000,
       label .. ": the bestow lands (the ally's bank goes up)"),
-    H.waitFrames(180),                          -- past LOCKE's own ActionEnd
+    pastHisActionEnd(label),
     H.call(function()
       H.log(string.format("[%s] landed: ally bank %d -> %d, LOCKE bank %d -> %d, "
         .. "mp %d -> %d", label, H.vars.allyBp0, bp(ally), H.vars.bp0,
