@@ -1197,6 +1197,10 @@ MUTANTS = {
     "starclock": ("@held=80", None, None),
     # a chosen command's arrows pulse until its window closes (the bcc a bra)
     "arrowcalm": ("@calmed=80", None, None),
+    # no HUD tick while a command is chosen and not begun (the ring at $2bae and $32cc,
+    # each with its like): the call goes through a test, in the room of mode 7's matrix writes (Ot6Mode7Body)
+    "hudstops": ("UpdateCharText=22{Ot6Mode7Body}f0 "
+                 "Ot6Mode7Body=afcc327e2fce327e2fd0327e2fd2327e2fae2b7e2fb62b7e2fbe2b7e2fc62b7ec9ffd0045c{Ot6BgHud_ext}f06b", None, None),
     # SETZER's Coin Toss at level x 31, its coins a Dagger's class, and the boost buying
     # no toss
     "coinrate": ("Ot6CoinPrice..Ot6RainPasses/a91e802b=a91f802b", None, None),
@@ -1675,6 +1679,7 @@ for tag, t, mutant, want in (
         # the arrows stop pulsing when the command is chosen
         ("arrowcalm_arrowcalm", "battle_arrowcalm", "arrowcalm", "RULE calm:"),
         ("arrowcalm_pipnames", "battle_arrowcalm", "pipnames", "RULE names:"),
+        ("arrowcalm_hudstops", "battle_arrowcalm", "hudstops", "RULE calm:"),
         ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
         ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
