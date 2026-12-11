@@ -101,7 +101,7 @@ local steps = {
   H.waitFrames(30),
   H.withReset((function()
     local ph = 0
-    return H.driveUntil(function() return H.worldMode() and H.readByte(0xe0) == 0 and H.readByte(0xe2) == 0 end,
+    return H.driveUntil(function() return H.worldMode() and H.worldX() == 0 and H.worldY() == 0 end,
       1800, { H.call(function() ph = (ph + 1) % 16; H.setPad(ph < 4 and { "a" } or {}) end) },
       "A on the Blackjack's tile: liftoff (the flight view zeroes $E0/$E2)")
   end)(), function() end),

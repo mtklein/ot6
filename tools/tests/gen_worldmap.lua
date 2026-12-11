@@ -48,11 +48,7 @@ end
 -- in $1F64 for SET_PARENT loads and the dispatch includes it in the mask)
 local function worldMode() return (H.readWord(0x1f64) & 0x3FF) < 3 end
 
-local function wx() return H.readByte(0x00e0) end
-local function wy() return H.readByte(0x00e2) end
-local function wAligned()
-  return H.readByte(0x00df) == 0 and H.readByte(0x00e1) == 0
-end
+local wx, wy, wAligned = H.worldX, H.worldY, H.worldAligned
 
 H.run({ maxFrames = 20000 }, {
   H.loadState(CLEARED),
@@ -91,7 +87,7 @@ H.run({ maxFrames = 20000 }, {
   -- ===================================================================== --
   H.waitUntil(function()
     return worldMode() and H.readByte(0x0019) == 0
-       and (H.readByte(0x00e7) & 0x01) == 0 and wAligned()
+       and (H.lent(0xE7) & 0x01) == 0 and wAligned()
   end, 900, "world control gates", 5),
   H.waitUntil(function()
     return (emu.getState()["ppu.screenBrightness"] or 0) >= 15
