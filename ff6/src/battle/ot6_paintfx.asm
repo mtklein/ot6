@@ -75,9 +75,16 @@ again:  .byte   $c7, $16, t, f, $fa
         paint_show t+16, $00
         .byte   $ff
 .endmacro
+.macro paint_hold t                     ; the clock stands at t + 1, if it gets
+        .byte   $c7, $17, t+1           ;   there, until the gleam at t has its
+.endmacro                               ;   palette.  Each wash asks at its start:
+                                        ;   a pass of three frames can take the
+                                        ;   clock from t - 1 to t + 2, past the
+                                        ;   star's first frame, before the gleam
+                                        ;   has run
 .macro paint_gleam t, p                 ; the ally's own colours from t, the
         .byte   $80, $3c                ;   skill landing with the star two
-        .byte   $c7, $17, t+1           ;   passes on: the ally is drawn in
+                                        ;   passes on: the ally is drawn in
         .byte   $1f, $1f                ;   them by the second, and only then is
         paint_glint p                   ;   the palette free for the star's (a
                                         ;   pass can take three frames, and the
@@ -115,6 +122,7 @@ Ot6PaintClock:
 ; Makeup: rose, gold and sky over the ally, then two stars
 Ot6PaintWashMakeup:
         paint_show 12, $1f
+        paint_hold 24
         paint_wash 8
         .byte   $80, $3b
         paint_show 16, $1f
@@ -126,6 +134,7 @@ Ot6PaintWashMakeup:
 ; Tint: the colour chosen, twice
 Ot6PaintWashTint:
         paint_show 12, $1f
+        paint_hold 24
         paint_wash $ff
         .byte   $80, $3b
         paint_show 16, $1f
@@ -143,6 +152,7 @@ Ot6PaintStarB:
 ; Varnish: one white flash, and one star that runs up the ally
 Ot6PaintWashVarnish:
         paint_show 12, $1f
+        paint_hold 18
         paint_wash 5
         .byte   $80, $3b
         paint_show 18, $1f
@@ -184,6 +194,7 @@ Ot6PaintWashGesture:
 ; Masterpiece: four colours, then three gold stars
 Ot6PaintWashMaster:
         paint_show 12, $1f
+        paint_hold 28
         paint_wash 8
         .byte   $80, $3b
         paint_show 16, $1f
