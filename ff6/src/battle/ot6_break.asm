@@ -891,7 +891,7 @@ done:   rts
         eor     #$ff
         and     OT6_SCR_BIT
         beq     merge           ; matched class already revealed
-        jsr     Ot6ClassMsg     ; "Weak against swords" etc.
+        jsr     Ot6ClassMsg     ; "Weak against straight swords" etc.
 merge:  jsr     Ot6Hold         ; #539: the gauge shows this hit with its hit
         lda     OT6_SCR_BIT     ; bank the matched class as pending:
         ora     OT6_RVPEND_CLS-8,y      ;   committed to the revealed byte on

@@ -82,7 +82,7 @@ always Ranged. A weapon with an element hits with its type and its element
 at once.
 
 The first time you hit a hidden weapon weakness, a message names it, such as
-"Weak against swords".
+"Weak against straight swords".
 
 Each character has a type of their own, and most can equip a second. The
 table is in [Reference](#who-can-use-which-weapon-type).

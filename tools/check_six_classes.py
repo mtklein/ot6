@@ -59,7 +59,7 @@ SWORD, DAGGER, BLUNT, RANGED, KATANA, SPEAR, NULLBRK = 0x01, 0x02, 0x04, 0x08, 0
 # class bit -> (name, the font cell its glyph is, the item menu's type word,
 # its attack message, that message's text), in bit order
 DESIGN = [
-    (SWORD, "sword", 0xD9, "SWORD", 0x45, "Weak against swords"),
+    (SWORD, "sword", 0xD9, "SWORD", 0x45, "Weak against straight swords"),
     (DAGGER, "dagger", 0xD8, "DAGGER", 0x46, "Weak against daggers"),
     (BLUNT, "blunt", 0xDC, "BLUNT", 0x47, "Weak against blunt weapons"),
     (RANGED, "ranged", 0xDE, "RANGED", 0x48, "Weak against ranged weapons"),

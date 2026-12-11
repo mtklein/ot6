@@ -450,7 +450,7 @@ Fire all turn a '?', which is the lesson the advisor points at; the Lobo
 dies before its third shield goes, so the chest does not show a break.
 opening.md proposes one shield.
 
-**The battle's words.** The messages read "Weak against swords", "daggers",
+**The battle's words.** The messages read "Weak against straight swords", "daggers",
 "spears", "katanas", "blunt" and "ranged" (`attack_msg_en.json` `$45`-`$48`,
 `$4A`, `$4B`). The school uses the type names as the item menu shows them;
 opening.md proposes "blunt attacks" and "ranged attacks" for the two that
