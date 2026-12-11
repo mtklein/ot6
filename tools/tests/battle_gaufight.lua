@@ -679,6 +679,10 @@ add({
       shieldPre[m] = H.readByte(SHIELD(e))
     end
     classWrites, gauClassWrites, swings, gauBase = {}, {}, {}, nil
+    -- no one counters (the Black Belt's bit, $3C58 bit 1): a claw is Blunt, as Gau's empty hand is, so a SABIN who
+    -- answers an enemy before Gau's turn loads Gau's own class: the class arm could not tell whose swing it read,
+    -- and the mutant below passed it (v0.60's replay: entity 0, claw $53, countering at f5225)
+    for s = 0, 3 do H.writeByte(0x3C58 + 2 * s, H.readByte(0x3C58 + 2 * s) & 0xFD) end
     -- battle B is a single natural draw with no formation criterion, so
     -- nothing guarantees a dagger-weak body, and Gau's swing goes where
     -- the target cursor's own default lands.  So every present body that
