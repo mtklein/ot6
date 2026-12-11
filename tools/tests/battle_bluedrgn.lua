@@ -12,10 +12,11 @@
 -- to it and touches it.  From a snapshot at the battle's open:
 --   none      nothing written: nobody is Hasted, the party Defends through eight of its turns; it never speaks the line, never
 --             Slows itself and never casts Rippler.
---   trade     nothing written: CELES casts Haste on the seat that dodges magic least; the line, its Slow on itself on the same
+--   trade     nothing written in its first fuse: CELES casts Haste on the seat that dodges magic least; the line, its Slow on itself on the same
 --             turn, and Rippler on its next turn, at that seat.  Rippler can miss (vanilla's hit rate, the member's magic block), so
 --             the case plays on, up to eight fuses, until one lands: then the member has lost Haste and wears its Slow, and it
---             has the Haste and no Slow.
+--             has the Haste and no Slow.  After a miss (DECLARED) each standing member's HP goes back to its maximum before the next fuse,
+--             since the party only Defends: the first fuse writes nothing.
 --   then M.fuseCases' three (the staging is DECLARED there: the gauge, the row's classes for the breaking Fight, HP held):
 --   unbroken  the line, the mark, Rippler on its next turn, the mark gone.
 --   broken    a Fight in the fuse breaks it: the cancel, switch 2 clear and switch 1 kept, the Haste still the member's and the
@@ -139,7 +140,17 @@ local S, T = {}, {}
 -- one fuse of the trade case: the line, the Slow on itself, Rippler on its next turn at the Hasted seat; T.landed if it traded
 local function tradeFuse()
   return H.cond(function() return not T.landed end, {
-    H.call(function() T.n = (T.n or 0) + 1; T.from = H.frame end),
+    H.call(function()
+      T.n = (T.n or 0) + 1; T.from = H.frame
+      -- after a miss, DECLARED: each standing member's HP to its own maximum, as the unhasted case holds it.  The party
+      -- only Defends through a fuse (about 6,000 frames of the dragon's turns), so two misses left it too low for a third
+      -- (v0.60's replay: two misses at seat 3, $3B55 = 202, and the party fell at f17,088; with this, the third landed)
+      if T.n > 1 then
+        for i = 0, 3 do
+          if H.readWord(0x3BF4 + 2 * i) > 0 then WRITE.word(0x3BF4 + 2 * i, H.readWord(0x3C1C + 2 * i)) end
+        end
+      end
+    end),
     hasteArm(function()
       local l = inGen(lines, T.from)[1]         -- (or two of its turns past the line with no Rippler)
       return #inGen(rips, T.from) > 0 or (l ~= nil and #turns >= l.turn + 3)
