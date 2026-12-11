@@ -21,11 +21,17 @@
 --     Zinger, whose end sets the screen back and every line with it);
 --   RULE off:    the body's own is gone M.HUD_FOLLOW frames after it left its place
 --     (M.hudOffPlace), and until it is back;
+--   RULE fade:   (the Zinger) the line is there while a quarter of the body still is, in
+--     the pixels of the body's own box, its line's cells left out, against that box once
+--     the body is all gone (the amount the script takes off its colours, w7e88c5, has
+--     reached its last, 31, and the field has not been lit again).  From the fade's first
+--     frame: the body on bg1 (w7e60ab), added to the field ($2131's copy, $8994);
 --   RULE back:   one who is still there has its line again when the 30 are over;
 --   RULE check:  the screen check is clean (a body seen again is not without a line).
 -- Controls: a body left its place, or faded, with the battlefield divided
 -- (OT6_RT_ON), and its line went.
--- Mutant lineclose (configure.py: the place given up at once) red at RULE steady.
+-- Mutants (configure.py): lineclose (the place given up at once) red at RULE steady,
+-- fadesoon (a fading body's line gone as the fade starts) at RULE fade.
 local H = dofile("tools/tests/lib/ot6.lua")
 local CASES = {
   { name = "Tiger Break", side = "party", id = 0xF5 },
@@ -36,6 +42,29 @@ local CASES = {
 }
 local TAIL = 30
 local hold, want, blobs, C = false, nil, {}, nil
+-- the Zinger's body, as battle_fled reads an escape's
+local SEEN = 48
+local function boxPixels(b, buf, w)
+  local t = {}
+  for y = b[2], math.min(b[2] + b[4], 150) - 1 do
+    for x = b[1], math.min(b[1] + b[3], 248) - 1 do t[#t + 1] = buf[y * w + x + 1] or 0 end
+  end
+  return t
+end
+local function bodySeen(b, pic, empty, at)
+  local i, n = 0, 0
+  for y = b[2], math.min(b[2] + b[4], 150) - 1 do
+    for x = b[1], math.min(b[1] + b[3], 248) - 1 do
+      i = i + 1
+      if not (at and y >= at[2] - 8 and y < at[2] + 10 and x >= at[1] - 16) then
+        local p, q = pic[i], empty[i]
+        if math.abs((p >> 16 & 255) - (q >> 16 & 255)) >= SEEN or math.abs((p >> 8 & 255) - (q >> 8 & 255)) >= SEEN
+            or math.abs((p & 255) - (q & 255)) >= SEEN then n = n + 1 end
+      end
+    end
+  end
+  return n
+end
 emu.addEventCallback(function()
   if C then H.requestRender() end
   if not hold or not H.battleActive() then return end
@@ -82,6 +111,13 @@ emu.addEventCallback(function()
         end
       end
       f.up[k] = n > 0 and on == n
+      if C.fades then
+        C.box = C.box or {}
+        C.box[k] = C.box[k] or { H.readByte(0x80C3 + 2 * k), H.readByte(0x80CF + 2 * k), H.readByte(0x812F + 2 * k) * 8, H.readByte(0x8130 + 2 * k) * 8 }
+        f.pic, f.fading, f.taken = f.pic or {}, f.fading or {}, H.readByte(0x88C5)
+        f.fading[k] = H.readByte(0x60AB) >> k & 1 == 0 and H.readWord(0x8994) & 0xC102 == 0x0102
+        f.pic[k] = boxPixels(C.box[k], buf, w)
+      end
     end
   end
 end, emu.eventType.endFrame)
@@ -149,6 +185,22 @@ for _, c in ipairs(CASES) do
       H.assertEq(missing, 0, "RULE steady: " .. c.name .. ": no other enemy's line is gone on any frame")
     end
     H.assertEq(late, 0, "RULE off: " .. c.name .. ": no line stands where the thrown body was")
+    if c.fades then
+      local empty, full, short, seen = nil, nil, 0, {}
+      for _, f in ipairs(c.f) do if not empty and f.fading[body] and f.taken == 31 then empty = f.pic[body] end end
+      H.assertEq(empty ~= nil, true, "control: " .. c.name .. ": the body faded out")
+      for _, f in ipairs(c.f) do
+        if f.fading[body] and f.taken >= 1 and f.taken < 31 then
+          local n = bodySeen(c.box[body], f.pic[body], empty, c.at[body])
+          full = full or n
+          if n * 4 > full and not f.up[body] then short = short + 1 end
+          seen[#seen + 1] = n .. (f.up[body] and "+" or "-")
+        end
+      end
+      H.log(string.format("[thrownline] %s: the body's pixels from the fade's first frame (+ its line up): %s", c.name, table.concat(seen, " ")))
+      H.assertEq((full or 0) >= 40, true, "control: " .. c.name .. ": the body was seen as the fade began")
+      H.assertEq(short, 0, "RULE fade: " .. c.name .. ": the line is there while a quarter of the body is")
+    end
     if last.shown >> body & 1 == 1 then H.assertEq(last.up[body], true, "RULE back: " .. c.name .. ": its line is back") end
     H.assertEq(H.hudScreen.bad - bad0, 0, "RULE check: " .. c.name .. ": the screen check is clean")
     c.f = nil

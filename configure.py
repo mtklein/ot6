@@ -1676,6 +1676,7 @@ for tag, t, mutant, want in (
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
         # an enemy thrown about takes only its own line with it
         ("thrownline_lineclose", "battle_thrownline", "lineclose", "RULE steady:"),
+        ("thrownline_fadesoon", "battle_thrownline", "fadesoon", "RULE fade: Zinger"),
         # the arrows stop pulsing when the command is chosen
         ("arrowcalm_arrowcalm", "battle_arrowcalm", "arrowcalm", "RULE calm:"),
         ("arrowcalm_pipnames", "battle_arrowcalm", "pipnames", "RULE names:"),
