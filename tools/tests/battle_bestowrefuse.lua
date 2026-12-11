@@ -195,6 +195,8 @@ local function itemPick(slot)
   return "a"
 end
 
+-- a window opening or closing: 1, and $41 and $40 as the party's side of target select opens and closes
+local function passing(st) return st == ST_TRANS or st == 0x41 or st == 0x40 end
 local function decide()
   heartbeat()
   if H.readByte(MENU) == 0 then
@@ -204,7 +206,7 @@ local function decide()
   mf = mf + 1
   local act = H.readByte(ACTOR) & 3
   local st = H.readByte(MSTATE)
-  if st == ST_TRANS then return {} end
+  if passing(st) then return {} end
   local mode = modeOf[act] or "defer"
   if st == ST_ITEM then
     if (mf - 1) % 30 >= 6 then return {} end

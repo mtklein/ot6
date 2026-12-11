@@ -141,6 +141,8 @@ local modeOf = {}                        -- slot -> mode
 local target = nil                       -- character-target slot for Bestow
 local tc = H.targetCursor({ mask = TCURSOR,
                             dirs = { "down", "up", "left", "right" } })
+-- a window opening or closing: 1, and $41 and $40 as the party's side of target select opens and closes
+local function passing(st) return st == ST_TRANS or st == 0x41 or st == 0x40 end
 local function decide()
   keepAlive()
   if H.readByte(MENU) == 0 then
@@ -150,7 +152,7 @@ local function decide()
   mf = mf + 1
   local act = H.readByte(ACTOR) & 3
   local st = H.readByte(MSTATE)
-  if st == ST_TRANS then return {} end
+  if passing(st) then return {} end
   local mode = modeOf[act] or "defer"
   local slow = (st == ST_ITEM)
   if slow then
