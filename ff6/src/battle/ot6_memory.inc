@@ -922,6 +922,9 @@ OT6_RUNEADD          := $ef1f
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
                                         ;   drawn ^ $ff, revealed elements
+OT6_LK_BLANK         = $02              ; (no gauge reads $fd: a line blanked
+                                        ;   where it stands while a script runs,
+                                        ;   its body off its place or not seen)
 OT6_LK_CLS           := OT6_LK+12       ; type weaknesses, revealed types
 OT6_LK_ELEM          := OT6_LK+24       ; element weaknesses as seen: less
                                         ;   what the body absorbs and

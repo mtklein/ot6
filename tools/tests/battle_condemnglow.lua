@@ -11,7 +11,7 @@
 -- From wob_esper_mtn_hunt into whatever the mountain deals; the first window
 -- that opens is the subject's.  DECLARED (tools/state_write_waivers.txt): the
 -- subject Condemned (status 2 bit 0 and its count, $3B05, as StartCondemn
--- writes it, held at 47) and its bank at 3; none of the statuses whose colour vanilla
+-- writes it, held at 47, every tick of it put back) and its bank at 3; none of the statuses whose colour vanilla
 -- draws in the outline (UpdateStatusOutlineColor: Reflect, Safe, Shell, Stop, Haste,
 -- Slow), so with nothing raised the outline is the plain one (v0.59's replay Hasted
 -- STRAGO, and vanilla's Haste outline was there: build/attempts/wt/v059-rc/xfer/);
@@ -31,7 +31,9 @@
 --   RULE plain: with nothing raised the outline is vanilla's;
 --   controls: the digits' tiles have a fill and an outline; the glow on the
 --     body below them.
--- Mutant condemnglow (configure.py: the mask gone) red at RULE digits.
+--     and the count's own ticks, each put back.
+-- Mutants (configure.py): condemnglow (the mask gone) red at RULE digits,
+-- condemnhigh (the count drawn one high) red at RULE shape.
 local H = dofile("tools/tests/lib/ot6.lua")
 local COUNT = 47
 local seat, HOLD, R, WAIT = nil, false, nil, false
@@ -70,12 +72,30 @@ local function shape(n)
   return t, fill, outline
 end
 
+local function holdCount() H.writeByte(0x3B05 + seat * 2, COUNT) end
+-- The count still ticks (DecCounters), and a tick put back only on the next
+-- frame can be copied to $202A meanwhile and its digit drawn: a true "45",
+-- which then stands until the digits' next turn (16 ticks of the loop) and the
+-- body's (8 frames), up to 27 frames in all.  So it is put back as the tick's
+-- own store returns, before anything reads it (build/attempts/wt/v060-display/condemn/).
+local ticks = 0
+do
+  local at, found = H.sym("DecCounters") & 0x3FFFFF, {}
+  for i = 0, 200 do
+    if H.readRomByte(at + i) == 0x9D and H.readRomWord(at + i + 1) == 0x3B05 then found[#found + 1] = i + 3 end
+  end
+  assert(#found == 1, "DecCounters' one store to $3B05: found " .. #found)
+  local pc = H.sym("DecCounters") + found[1]
+  emu.addMemoryCallback(function()
+    if HOLD and emu.getState()["cpu.x"] & 0xFF == seat * 2 then ticks = ticks + 1; holdCount() end
+  end, emu.callbackType.exec, pc, pc)
+end
 local shown, since = nil, 0         -- $202A, and for how many frames it has stood
 emu.addEventCallback(function()
   if not HOLD or not H.battleActive() then return end
   -- declared staging: Condemned, its count held; the party lasts; the Fight waits
   H.writeByte(0x3EE5 + seat * 2, H.readByte(0x3EE5 + seat * 2) | 0x01)
-  H.writeByte(0x3B05 + seat * 2, COUNT)
+  holdCount()
   if H.readByte(0x3EF8 + seat * 2) & 0xFC ~= 0 then H.writeByte(0x3EF8 + seat * 2, H.readByte(0x3EF8 + seat * 2) & 0x03) end
   for s = 0, 3 do
     if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2)) end
@@ -185,4 +205,7 @@ for i, n in ipairs({ 1, 2, 3, 0 }) do
   end))
   add(H.waitFrames(2))
 end
+add(H.call(function()
+  H.assertEq(ticks > 0, true, string.format("control: the count ticked while it was held, and each tick was put back (%d)", ticks))
+end))
 H.run({ maxFrames = 60000 }, steps)

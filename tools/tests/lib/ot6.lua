@@ -5153,6 +5153,11 @@ function M.hudAt(k)
   local cur, drawn = M.readWord(M.HUD_SHADOW + 14 * k), M.readWord(M.HUD_SHADOW + 14 * k + 2)
   return (cur ~= 0 and drawn ~= 0) and drawn or cur
 end
+-- M.hudOff(k): the builder has switched line k off: it has no anchor, or (v0.60) a
+-- script runs and it is blanked where it stands (OT6_LK_GR = 2).  Not any line whose
+-- cells are empty: the check must still find one of those
+M.HUD_LK_GR = 0xEF20
+function M.hudOff(k) return M.hudAt(k) == 0 or M.readByte(M.HUD_LK_GR + 2 * k) == 2 end
 -- #572: a line with more than four weaknesses is drawn wider than six cells:
 -- OT6_WPREV, the width in bytes of map the flush last drew it at (14-26), or 0
 -- for six cells, a word a slot.  M.hudLast(k): line k's last cell, counted
@@ -5372,8 +5377,7 @@ function M.hudFollow()
     local sig = ((shown >> k) & 1) | (M.readByte(0x3aa8 + o) & 1) << 1
       | ((M.readByte(0x3eec + o) & 0xC2) ~= 0 and 4 or 0) | M.readWord(0x57c0 + o) << 3
     if sig ~= M.hudSig[k] then M.hudSig[k], M.hudSince[k] = sig, M.frame end
-    local at = M.hudAt(k)
-    if at ~= 0 then M.hudWas[k] = { at, M.frame } end
+    if not M.hudOff(k) then M.hudWas[k] = { M.hudAt(k), M.frame } end
   end
 end
 function M.hudScreenCheck(buf, width)
@@ -5598,7 +5602,7 @@ function M.hudScreenCheck(buf, width)
         local was = M.hudWas[k]
         -- (or whose line was switched off this frame or the last, its body
         -- thrown off its place: the nmi wipes it next)
-        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudAt(k) == 0 and M.frame - was[2] <= 2)
+        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudOff(k) and M.frame - was[2] <= 2)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - (((was[1] - 1 - base) >> 5) & 31) * 8) <= 8 then left = true end
       end
@@ -5762,7 +5766,9 @@ function M.hudScreenCheck(buf, width)
       -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
       -- gets its line as the script ends; the survey's Sewer Rats ($070),
       -- 14 frames)
-      local r = why or (cur == 0 and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
+      -- (nor is one blanked where it stands, v0.60, for a body thrown about or not
+      -- seen: the test of OT6_LK_GR below is a violation when its body stands there)
+      local r = why or (M.hudOff(k) and (M.readByte(0x57BF) ~= 0 and "script-hold" or "line-off")) or nil
       if not r then
         -- the map's six cells as VRAM has them: all vanilla's fill or blank
         -- is a line the flush (or vanilla) took out of the map for a reason
@@ -5854,6 +5860,13 @@ function M.hudScreenCheck(buf, width)
       local k = b[1]
       local sp = M.readWord(0x57c0 + 2 * k)
       local lead = M.readWord(M.HUD_LEADS + 2 * k)
+      -- (v0.60: a line the builder has blanked where it stands, OT6_LK_GR = 2, for a body
+      -- off the screen.  One on its place, drawn as a sprite, w7e60ab, is none: an attack
+      -- may fade a body out on bg1)
+      if M.hudOff(k) and M.hudAt(k) ~= 0 and (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and sp ~= 0xFFFF
+          and M.readByte(0x60ab) >> k & 1 == 1 and not M.hudYoung(k) and not M.hudExcused(k) then
+        bad[#bad + 1] = string.format("monster %d, species $%03X, stands on its place and its line is blanked", k, sp)
+      end
       if (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(sp) and (lead & 0xFF) ~= 0xFF then
         sum.gauged = (sum.gauged or 0) + 1
         local sk = spans[k]

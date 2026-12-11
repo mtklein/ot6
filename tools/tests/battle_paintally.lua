@@ -22,6 +22,10 @@
 --     the X-Potion's star), on every frame one is on the screen;
 --   RULE wash: the painted allies, and no one else, wear the wash, in the
 --     skill's colours (Tint's is its element's);
+--   RULE glint: on every frame a star tile is on the screen the animation's
+--     palette is the star's own (AttackPal's, by the skill), not a wash: with five
+--     Slurms the stars went by the frame and came out before it was loaded, the
+--     first of them in the ally's wash for one to three frames (v0.59);
 --   RULE palette: after the script ends every character wears their own sprite
 --     palette again, and all 64 of its colours are what they were before the
 --     action (the pending boosts cleared first: their glow is the aura's);
@@ -37,7 +41,8 @@
 -- Mutants (configure.py): paintkeep (the sprite never takes its palette back)
 -- red at RULE palette, landgift (the arrow as the battle computes it) and
 -- paintlate (at the script's end) at RULE star, paintlong at RULE length,
--- painttiles (the brush loaded over the star) at RULE tiles, canvas (Sketch's
+-- painttiles (the brush loaded over the star) at RULE tiles, starclock (the
+-- stars do not wait for their palette) at RULE glint, canvas (Sketch's
 -- canvas opened on an ally) at RULE stray.
 local H = dofile("tools/tests/lib/ot6.lua")
 local R = H.BATTLE_RELM
@@ -129,6 +134,12 @@ end
 local TILES = romTiles(0x01FD, 0x40, 0x40)
 for k, v in pairs(romTiles(0x0072, 0x80, 0x20)) do TILES[k] = v end
 local WASH = H.sym("Ot6WashPal") & 0x3FFFFF
+-- the star's palette, by the row as the battle has it (Tint's is its colour's)
+local ATTACKPAL, TINTGLINT = H.sym("AttackPal") & 0x3FFFFF, H.sym("Ot6TintGlintTbl") & 0x3FFFFF
+local function glintOf(a)
+  if a.row2 then return H.readRomByte(TINTGLINT + a.row2 - R.COLOUR) end
+  return ({ [R.PORTRAIT] = 0xBB, [R.VARNISH] = 0x52, [R.MASTER] = 0xDF })[a.row]
+end
 
 -- -------------------------------------------------------------- the screen
 local function sprites()
@@ -263,7 +274,16 @@ emu.addEventCallback(function()
       W.hues[emu.readWord((128 + 3 * 16 + 8) * 2, CG)] = true
     end
   end
-  if star then W.star = W.star or H.frame; W.stars = W.stars + 1 end
+  if star then
+    W.star = W.star or H.frame; W.stars = W.stars + 1
+    for c = 1, W.glint and 15 or 0 do
+      local is, want = emu.readWord((128 + 3 * 16 + c) * 2, CG), H.readRomWord(ATTACKPAL + W.glint * 16 + 2 * (c % 8))
+      if is ~= want then
+        say("glint", "frame %d of the star: colour %d of its palette is $%04X, its own is $%04X", W.stars, c, is, want)
+        break
+      end
+    end
+  end
   if brush then W.brushes = W.brushes + 1 end
   -- the pixels around them
   local now, mask, n = grab(), boxes(sp), 0
@@ -319,7 +339,7 @@ for _, b in ipairs(BATTLES) do
         self = a.self }
       if not a.self then plan[1].allySeat = seatOf(a.ally) end
       W = { name = b.tag .. ", " .. a.name, seat = seatOf(caster), bad = {}, washed = {}, hues = {}, shown = {},
-        stars = 0, brushes = 0, post = 0, colours = rest, places = {} }
+        stars = 0, brushes = 0, glint = glintOf(a), post = 0, colours = rest, places = {} }
       rest = nil
       for s = 0, 3 do W.places[s] = place(s) end
       fell = a.falls and seatOf(a.ally) or nil
@@ -344,6 +364,8 @@ for _, b in ipairs(BATTLES) do
         table.concat(shown, ","), W.post))
       H.assertEq(W.bad.stray or 0, 0, "RULE stray: " .. W.name .. " draws nothing but its brush and its stars")
       H.assertEq(W.bad.tiles or 0, 0, "RULE tiles: " .. W.name .. " draws the ROM's own tiles")
+      H.assertEq(W.bad.glint or 0, 0, "RULE glint: " .. W.name .. ": the star is in its own colours on every frame of it")
+      H.assertEq(W.glint ~= nil, not a.starless, "control: " .. W.name .. ": the star's palette is known")
       H.assertEq(W.brushes > 4, true, "control: " .. W.name .. ": the brush was on the screen")
       H.assertEq(#want, a.bodies or 1, "control: " .. W.name .. ": the allies painted")
       H.assertEq(W.stars > 10, #want > 0 and not a.starless, "control: " .. W.name .. ": a star was on the screen")

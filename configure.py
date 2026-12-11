@@ -1185,6 +1185,32 @@ MUTANTS = {
     "boxhide": ("@boxhide=80", None, None),
     # a Condemned count's outline left in the glow's colour
     "condemnglow": ("@condemn+1=0000", None, None),
+    # a body an Escape has faded out keeps its line until its bit goes
+    # (@faded's beq a bra); and loses it as the fade starts (no colour lit)
+    "fadeline": ("@faded=80", None, None),
+    "fadesoon": ("@fadegate+1=01 @fadehalf+1=0000", None, None),
+    # a line's place given up as its body goes, in mid-attack: every line's rows are
+    # laid out again (@goneblank's beq a bra)
+    "lineclose": ("@goneblank=80", None, None),
+    # the painter's stars go by the frame, whether their palette is loaded or not
+    # (@held's beq a bra)
+    "starclock": ("@held=80", None, None),
+    # a chosen command's arrows pulse until its window closes (the bcc a bra)
+    "arrowcalm": ("@calmed=80", None, None),
+    # no HUD tick while a command is chosen and not begun (the ring at $2bae and $32cc,
+    # each with its like): the call goes through a test, in the room of mode 7's matrix writes (Ot6Mode7Body)
+    "hudstops": ("UpdateCharText=22{Ot6Mode7Body}f0 "
+                 "Ot6Mode7Body=afcc327e2fce327e2fd0327e2fd2327e2fae2b7e2fb62b7e2fbe2b7e2fc62b7ec9ffd0045c{Ot6BgHud_ext}f06b", None, None),
+    # SETZER's Coin Toss at level x 31, its coins a Dagger's class, and the boost buying
+    # no toss
+    "coinrate": ("Ot6CoinPrice..Ot6RainPasses/a91e802b=a91f802b", None, None),
+    "coinclass": ("Ot6CoinPrice..Ot6RainPasses/a9088fb8577e=a9028fb8577e", None, None),
+    "cointhrows": ("Ot6SetzerEffect..Ot6CoinPrice/bd9d3e2903=bd9d3e2900", None, None),
+    # the names' buffer keeps the boost cells of its last staging (the jsr, nops)
+    "pipnames": ("@pipnames=eaeaea", None, None),
+    # the count drawn one high (DrawCondemnNum's `dec` a nop): a digit's shape
+    # that is not the count's
+    "condemnhigh": ("DrawCondemnNum+6=ea", None, None),
     # v0.58: what the battle NMI's hooks hand back (M.nmiReturnWatch): the HUD
     # flush's B not cleared, and the side window's price line's (its `tdc` a nop)
     "highzero": ("@highzero=ea", None, None),
@@ -1246,7 +1272,8 @@ MUTANTS = {
     # the boost cells of the list an ally is chosen from: not painted by the flush
     # (its third map the second again); as old as the names in the map sent to it
     "pipthird": ("@pipthird+1=fffd", None, None),
-    "pipallies": ("Ot6PipAllies=60", None, None),
+    # (v0.60: and the names' own buffer, which that map is made from, as old too)
+    "pipallies": ("Ot6PipAllies=60 @pipnames=eaeaea", None, None),
     # Short's Def. box taken for Window's, which is beside the names (the beq a bra)
     "pipdef": ("@defshort=80", None, None),
     # points raised and not used when the fight is decided: kept at every ending
@@ -1262,7 +1289,8 @@ MUTANTS = {
     "nofoe": ("@nofoe=80", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
-    "fledline": ("@bodies=eaeaea", None, None),
+    # (the fade's own test, v0.60, off too: @faded's beq a bra)
+    "fledline": ("@bodies=eaeaea @faded=80", None, None),
     # a line stays while its body is thrown off its place (the beq a bra)
     "awayline": ("@away=80", None, None),
     # a standing enemy's line is gone for the length of every script
@@ -1526,6 +1554,10 @@ for tag, t, mutant, want in (
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
         ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
+        # SETZER's Coin Toss, each mutant red at its own assertion
+        ("cointoss_coinrate", "battle_cointoss", "coinrate", "level x 30, whatever the boost"),
+        ("cointoss_coinclass", "battle_cointoss", "coinclass", "the class on every hit"),
+        ("cointoss_cointhrows", "battle_cointoss", "cointhrows", "1 of 2 passes paid"),
         ("namebox_boxkeep", "battle_namebox", "boxkeep", "RULE close"),
         # v0.59: B on a text box, each mutant red at its own rule
         ("fielddialogb_dlgbheld", "field_dialogb", "dlgbheld", "RULE b-held:"),
@@ -1642,6 +1674,15 @@ for tag, t, mutant, want in (
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
+        # an enemy thrown about takes only its own line with it
+        ("thrownline_lineclose", "battle_thrownline", "lineclose", "RULE steady:"),
+        ("thrownline_fadesoon", "battle_thrownline", "fadesoon", "RULE fade: Zinger"),
+        # the arrows stop pulsing when the command is chosen
+        ("arrowcalm_arrowcalm", "battle_arrowcalm", "arrowcalm", "RULE calm:"),
+        ("arrowcalm_pipnames", "battle_arrowcalm", "pipnames", "RULE names:"),
+        ("arrowcalm_hudstops", "battle_arrowcalm", "hudstops", "RULE calm:"),
+        ("fled_fadeline", "battle_fled", "fadeline", "RULE bare: Escape"),
+        ("fled_fadesoon", "battle_fled", "fadesoon", "RULE fade: Escape"),
         ("hudanim16_windcell", "battle_hudanim16", "windcell", "RULE fill:"),
         # points raised for a turn that is lost (battle_lostturn), each at its
         # own case
@@ -1657,6 +1698,7 @@ for tag, t, mutant, want in (
         ("boxopen_boxhide", "battle_boxopen", "boxhide", "RULE early: five Slurms"),
         # a Condemned count in the boost glow
         ("condemnglow_condemnglow", "battle_condemnglow", "condemnglow", "RULE digits:"),
+        ("condemnglow_condemnhigh", "battle_condemnglow", "condemnhigh", "RULE shape:"),
         # v0.56: battle_runesign (TunnelArmr's fight, played) on runeseen:
         # the sign up before the absorb's numeral
         ("runesign_runeseen", "battle_runesign", "runeseen", "RULE early/late/order"),
@@ -1755,6 +1797,7 @@ for tag, t, mutant, want in (
         ("paintally_paintlong", "battle_paintally", "paintlong", "RULE length"),
         ("paintally_painttiles", "battle_paintally", "painttiles", "RULE tiles"),
         ("paintally_canvas", "battle_paintally", "canvas", "RULE stray"),
+        ("paintally_starclock", "battle_paintally", "starclock", "RULE glint"),
         # Tritoch, who answers a Sketch, and a Painter row on an ally
         ("allytarget_repick", "battle_allytarget", "repick", "RULE counter: Makeup: Tritoch does not run"),
         ("allytarget_bestowpick", "battle_allytarget", "bestowpick", "RULE counter: Bestow on an ally in Retort"),

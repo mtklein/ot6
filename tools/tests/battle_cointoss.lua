@@ -37,10 +37,21 @@
 --     and the HP; the class Ranged ($08: the coins', #566; special under four classes) on every hit, a shield off a
 --     ranged-weak body that stood shielded and unbroken -- held against
 --     every body's HP and shields at the end.
--- Negative controls: the mutant ROMs in build/attempts/wt/kit-setzer/
--- (rate, boost, class) fail the named assertion.
+-- It tests the toss, not whether four characters live through the room, so two
+-- dangers of the room are staged away (DECLARED, tools/state_write_waivers.txt):
+--   * SETZER cannot be made a Zombie or Muddled while a battle is up (the two bits of
+--     $331C, what can land on him).  Between his confirm and his throw either one
+--     makes the engine turn the toss on his own side (below), and as a Zombie he
+--     fights them: on one draw in fifteen (v0.60, the same battle key won a frame
+--     later on v0.59) he killed the party;
+--   * the party's HP is put back at each frame's start, whoever still has some.
+-- The enemies' HP, the gil and the chips are the battle's own.
+-- Mutants (configure.py), each red at its own assertion: coinrate (a toss at level
+-- x 31), coinclass (the coins a Dagger's class), cointhrows (the boost buys no toss).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
+
+local taken                                -- frames SETZER was one of them all the same: none
 
 -- the draw this suite needs (kit-setzer round 4: a lone Mad Oscar had
 -- crept in, and the split across bodies and the ranged chip stopped
@@ -58,6 +69,18 @@ local function coverage(all, tag)
   H.assertEq(split > 0, true, tag .. ": a toss split across two or more bodies (the draw deals a crowd)")
   H.assertEq(chip > 0, true, tag .. ": a toss chipped a ranged-weak body")
 end
+
+local SETZER, NOT_HIS = 9, 0x2002          -- status 1 bit 1, Zombie; status 2 bit 5, Muddle
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for s = 0, 3 do
+    if H.readWord(0x3BF4 + 2 * s) > 0 then H.writeWord(0x3BF4 + 2 * s, H.readWord(0x3C1C + 2 * s)) end
+    if H.readByte(0x3ED8 + 2 * s) == SETZER then
+      H.writeWord(0x331C + 2 * s, H.readWord(0x331C + 2 * s) & ~NOT_HIS & 0xFFFF)
+      if H.readWord(0x3EE4 + 2 * s) & NOT_HIS ~= 0 then taken = (taken or 0) + 1 end
+    end
+  end
+end, emu.eventType.startFrame)
 
 local COIN = 0x59
 local RANGED = 0x08     -- OT6_RANGED: the coins' class (OT6_CLS_COIN; special $08 until #566)
@@ -151,6 +174,7 @@ H.run({ maxFrames = 1200000 }, {
     local all = {}
     for _, a in ipairs(played()) do for _, r in ipairs(a) do all[#all + 1] = r end end
     coverage(all, "cointoss")
+    H.assertEq(taken, nil, "control: SETZER was never a Zombie nor Muddled (frames)")
     H.log(string.format("[cointoss] PASSED: %d throws over %d battle(s), %d of them crowds", #S.done, S.battles,
       S.crowds))
   end),
