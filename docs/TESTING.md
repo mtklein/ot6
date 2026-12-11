@@ -215,6 +215,16 @@ goes on a branch leg that nothing boots, or rides a grind the route already
 does and stops at that grind's own level target, so the line's play, and
 every save downstream of it, does not move for the hunt.
 
+A step runs as a frame starts, and the game does not stop there: the battle's
+main loop and even its NMI can be in the middle of their work. So read a value
+where it is known to be written, not some frames after the thing that leads to
+it. Wait on the value itself, or read in a callback at the routine's return
+(`H.afterActionEnd` for what an action's end charges or gains). When one cell
+tells you to look at another, wait for both. Read sprites from OAM, which is
+what the screen shows, not from the game's buffer. `tools/slow_nmi.py` runs the
+suites on a ROM whose NMI is a little longer, which turns a read that is only
+just in time red ([TOOLING.md](TOOLING.md#a-longer-nmi)).
+
 A new or changed test is ready to merge when its evidence shows:
 1. the old version failing where the draw or history moves (when fixing
    fragility), by varying encounters, not only seeds;
