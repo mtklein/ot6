@@ -145,6 +145,7 @@ local function seen() return count("gau bare") >= 1 and count("sabin bare") >= 1
 -- max ($3C1C + 2e)
 local HELD = 9999
 local hold, holdWrites = false, 0
+local lost = 0                            -- battles a status took GAU's turn in before his rage
 local function setHp(e, v) H.writeWord(0x3BF4 + 2 * e, v) end
 local function living(e)
   return H.readWord(0x3C1C + 2 * e) > 0 and H.readWord(0x3BF4 + 2 * e) > 0 and (H.readByte(0x3EE4 + 2 * e) & 0xC2) == 0
@@ -173,6 +174,15 @@ local function battle(i)
   return H.cond(function() return not seen() end, {
     H.waitUntil(function() return H.worldMode() and H.worldHasControl() and H.worldAligned() end, 6000,
       tag .. ": world control on the Veldt"),
+    H.call(function()
+      -- (the negative, a lab lever the graph never sets: GAU down at the first battle's start)
+      if i == 1 and H.lever("SIXGAU_FALLEN") then H.writeByte(0x1600 + 37 * GAU + 20, H.charStatus1(GAU) | 0x80) end
+      for _, c in ipairs({ GAU, SABIN }) do
+        H.assertEq(H.charStatus1(c) & 0xC2, 0, string.format("%s: character %d is on his feet %s", tag, c, i == 1
+          and "at the first battle (the party made whole at the boot)"
+          or "after the field's care (a fallen member it could not raise: no Fenix Down in the bag?)"))
+      end
+    end),
     H.driveUntil(function() return H.battleLoadStarted() end, 40000, {
       H.call(function()
         if H.battleLoadStarted() or not H.worldHasControl() then H.setPad({}); return end
@@ -194,13 +204,36 @@ local function battle(i)
       armed = true
       mark = #swings
       hold = true
+      -- (the negative of the bare Fights' give-up, a lab lever the graph never sets:
+      -- GAU Berserk as the first battle is armed)
+      if i == 1 and H.lever("SIXGAU_BERSERK") then H.writeByte(0x3EE5 + g * 2, H.readByte(0x3EE5 + g * 2) | 0x10) end
     end),
-    -- 1. the bare Fights
+    -- 1. the bare Fights.  (#578: a status that takes GAU's or SABIN's turn before his
+    -- bare Fight gives the battle up at once, by name, as one before the rage does:
+    -- the monsters' HP is held, so the plan would otherwise run to its frame limit)
     H.kitBattle({ { who = GAU, cmd = CMD_FIGHT, boost = 0 }, { who = SABIN, cmd = CMD_FIGHT, boost = 0 } },
       { idle = "defend", care = false, untilPlanDone = true, maxFrames = 20000,
-        planDone = function() return count("gau bare") >= 1 and count("sabin bare") >= 1 end }),
+        planDone = function() return count("gau bare") >= 1 and count("sabin bare") >= 1 end,
+        giveUp = function()
+          return (count("gau bare") < 1 and cannotAct(seatOf(GAU) or 0))
+            or (count("sabin bare") < 1 and cannotAct(seatOf(SABIN) or 0))
+        end }),
+    H.cond(function()
+      return H.battleLoadStarted() and ((count("gau bare") < 1 and cannotAct(seatOf(GAU) or 0))
+        or (count("sabin bare") < 1 and cannotAct(seatOf(SABIN) or 0)))
+    end, {
+      H.call(function()
+        endHold()
+        lost = lost + 1
+        local g, sb = seatOf(GAU) or 0, seatOf(SABIN) or 0
+        H.log(string.format("[sixgau] %s: GAU or SABIN cannot take his bare Fight (statuses GAU $%02X/$%02X/$%02X, "
+          .. "SABIN $%02X/$%02X/$%02X): the battle is fought out and another follows", tag, H.readByte(0x3EE4 + g * 2),
+          H.readByte(0x3EE5 + g * 2), H.readByte(0x3EF8 + g * 2), H.readByte(0x3EE4 + sb * 2),
+          H.readByte(0x3EE5 + sb * 2), H.readByte(0x3EF8 + sb * 2)))
+      end),
+    }, {}),
     -- 2. the rage: Rage's window, then A on whatever GAU has open until he rages
-    H.cond(function() return H.battleLoadStarted() end, {
+    H.cond(function() return H.battleLoadStarted() and hold end, {
       H.kitBattle({ { who = GAU, cmd = CMD_RAGE, boost = 0 } }, { idle = "defend", care = false, maxFrames = 20000,
         giveUp = function() return H.readByte(MSTATE) == ST_RAGE or raging(seatOf(GAU) or 0)
           or cannotAct(seatOf(GAU) or 0) end }),
@@ -234,6 +267,7 @@ local function battle(i)
       H.cond(function() return H.battleLoadStarted() and not raging(seatOf(GAU) or 0) end, {
         H.call(function()
           endHold()
+          lost = lost + 1
           local g = seatOf(GAU) or 0
           H.log(string.format("[sixgau] %s: GAU cannot take his rage (statuses $%02X/$%02X/$%02X): the battle is "
             .. "fought out and another follows", tag, H.readByte(0x3EE4 + g * 2), H.readByte(0x3EE5 + g * 2),
@@ -285,9 +319,14 @@ local steps = {
   H.removeEquip(SABIN, 0, { tag = "sixgau: SABIN's hand emptied" }),
   H.call(function() H.assertEq(hand(SABIN), 0xFF, "SABIN's main hand is empty") end),
 }
--- a rage's plain attack is one of its two actions; four battles of Defending
--- turns is far past any run of specials
-for i = 1, 4 do steps[#steps + 1] = battle(i) end
+-- a rage's plain attack is one of its two actions, so a battle held until he
+-- rages shows it unless a status takes his turn first.  #578: four battles
+-- were the budget, and a draw that took his turn in all four was red; a battle
+-- lasts about a thousand frames, so up to twelve are tried (the ones after
+-- the three kinds are seen are skipped), and a GAU the field's care could not
+-- raise fails at the next battle's start, by name, not twelve battles on
+local BATTLES = 12
+for i = 1, BATTLES do steps[#steps + 1] = battle(i) end
 steps[#steps + 1] = H.call(function()
   H.assertEq(cleared >= 1, true, "the declared write ran: $11E4 bit 1 was set (a Veldt battle) and was cleared at "
     .. "InitCmdList")
@@ -310,7 +349,8 @@ steps[#steps + 1] = H.call(function()
   end
   H.assertEq(n["gau bare"] >= 1, true, "a bare-handed Fight of GAU's was seen")
   H.assertEq(n["sabin bare"] >= 1, true, "a bare-handed Fight of SABIN's was seen")
-  H.assertEq(n["gau raging"] >= 1, true, "a raging plain attack of GAU's was seen within four battles")
+  H.assertEq(n["gau raging"] >= 1, true, string.format("a raging plain attack of GAU's was seen within %d battles "
+    .. "(%d of them lost to a status that took his turn)", BATTLES, lost))
   H.log(string.format("[sixgau] swings: GAU bare %d, SABIN bare %d, GAU raging %d (all Blunt), "
     .. "others %d (their hands' table bytes)", n["gau bare"], n["sabin bare"], n["gau raging"], n.other))
   H.log("[sixgau] PASS")
