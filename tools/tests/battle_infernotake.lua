@@ -213,6 +213,8 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   end),
 
 
+  H.fuseRestore(S, "take filch"),                    -- (the mug case ran from the snapshot first)
+  H.call(function() cur, gives, msgs = nil, 0, {} end),
   H.call(function() setByte(SH + E(1), 1); H.log("[take] filch: DECLARED: Striker's gauge to 1") end),
   act("filch", { who = LOCKE, cmd = 0x05, row = FILCH_ROW, boost = 0, slot = 1 }),
   H.call(function()
