@@ -594,7 +594,10 @@ function M.requestLoadState(blob)
     req.fired = true
     M.pendingStateReqs = M.pendingStateReqs - 1
     local ok, err = pcall(function() emu.loadSavestate(blob) end)
-    if M.hudScreen then M.hudScreen.nmiDepth = 0 end   -- (M.hudScreenWatch's NMI depth)
+    if M.hudScreen then                -- (M.hudScreenWatch's NMI depth)
+      M.hudScreen.nmiDepth = 0
+      if M.hudScreen.nmiSpan then M.hudScreen.nmiSpan.reset() end
+    end
     req.ok = ok
     req.error = err
     req.done = true
@@ -5967,6 +5970,64 @@ function M.hudScreenCheck(buf, width)
   return bad, sum
 end
 
+-- #578: the battle NMI's span, from BattleNMI's entry to the rti it falls
+-- through to (BattleIRQ), as a stack of entries paired by the stack pointer.
+-- BattleIRQ is also where an IRQ enters (the battle's IRQ vector is that rti):
+-- a depth counted by entries and BattleIRQ's executions reads an IRQ taken
+-- inside the NMI as the NMI's end, and the rest of that NMI as main-loop code.
+-- The NMI's own exit runs the rti with every push popped, so its stack pointer
+-- is the one its entry had (the hardware's frame pushed already); an IRQ
+-- enters below the code it interrupts, 4 bytes under the NMI's own frame at
+-- the least, so its pointer never equals an open entry's.  A nested NMI (the
+-- $46 guard's path) pairs with its own entry, and an entry left open under an
+-- exit further up (a load inside an NMI) is dropped.  (The battle sets
+-- NMITIMEN to $81, no timer IRQ, and the NMI runs with I set, so no IRQ is
+-- taken in a battle today: S.nmiSpan.unpaired counts the exits that matched
+-- no open entry.)
+-- An entry is dropped as stale when a later one comes at its stack pointer or
+-- above, or a frame after it: an NMI ends inside its own frame, and one whose end
+-- was never seen (a load inside it; a lab of gen_whelk_poweron left one at $15D4)
+-- would otherwise hold the depth at 1 for good.
+function M.newNmiSpan()
+  local T = { stack = {}, at = {}, unpaired = 0 }
+  function T.enter(sp, f)
+    f = f or 0
+    local n = #T.stack
+    while n > 0 and (T.stack[n] <= sp or f - T.at[n] > 1) do T.stack[n] = nil; T.at[n] = nil; n = n - 1 end
+    T.stack[n + 1], T.at[n + 1] = sp, f
+  end
+  function T.exit(sp)
+    local n = #T.stack
+    while n > 0 and T.stack[n] < sp do T.stack[n] = nil; T.at[n] = nil; n = n - 1 end
+    if n > 0 and T.stack[n] == sp then T.stack[n] = nil; T.at[n] = nil; return true end
+    T.unpaired = T.unpaired + 1
+    return false
+  end
+  function T.depth() return #T.stack end
+  function T.reset() T.stack, T.at = {}, {} end
+  return T
+end
+-- the pairing on made-up stack pointers, one case after another: an NMI with
+-- an IRQ inside it, a nested NMI, an exit above an entry a load left open.
+-- (A counter of entries less BattleIRQ's executions reads the first wrong:
+-- depth 0 at its second step.)
+function M.nmiSpanSelftest()
+  local T, steps = M.newNmiSpan(), {
+    { "enter", 0x1FF0, 1 }, { "exit", 0x1FE8, 1 }, { "exit", 0x1FF0, 0 },
+    { "enter", 0x1FF0, 1 }, { "enter", 0x1FD0, 2 }, { "exit", 0x1FD0, 1 }, { "exit", 0x1FF0, 0 },
+    { "enter", 0x1FC0, 1 }, { "enter", 0x1FF0, 1 }, { "exit", 0x1FF0, 0 },
+    { "enter", 0x1FC0, 1 }, { "exit", 0x1FF0, 0 },
+    { "enter", 0x1FF0, 1, 10 }, { "enter", 0x1FD0, 1, 12 }, { "exit", 0x1FD0, 0, 12 },   -- (a frame on: stale)
+  }
+  for i, st in ipairs(steps) do
+    T[st[1]](st[2], st[4] or 0)
+    if T.depth() ~= st[3] then
+      error(string.format("M.nmiSpanSelftest: step %d (%s sp $%04X) leaves depth %d, not %d", i, st[1], st[2],
+        T.depth(), st[3]), 0)
+    end
+  end
+end
+
 -- Run M.hudScreenCheck on every drawn frame of every battle from here on
 -- (render on demand asks for each one).  Each violation is logged once per
 -- (frame, text) as "[hudscreen] f<frame> <text>", and counted; the caller
@@ -6042,9 +6103,17 @@ function M.hudScreenWatch()
   if rawAddMemoryCallback and emu.callbackType and emu.cpuType and emu.memType then
     local S = M.hudScreen
     S.nmiDepth, S.nmiStage, S.nmiLift = 0, 0, 0
+    -- #578: paired by the stack pointer (M.newNmiSpan), so an IRQ taken
+    -- inside the NMI, which also enters at BattleIRQ, does not end it
+    S.nmiSpan = M.newNmiSpan()
+    M.nmiSpanSelftest()
     local entry, exit = M.sym("BattleNMI"), M.sym("BattleIRQ")
-    rawAddMemoryCallback(function() S.nmiDepth = S.nmiDepth + 1 end, emu.callbackType.exec, entry, entry)
-    rawAddMemoryCallback(function() S.nmiDepth = math.max(0, S.nmiDepth - 1) end, emu.callbackType.exec, exit, exit)
+    rawAddMemoryCallback(function()
+      S.nmiSpan.enter(emu.getState()["cpu.sp"] & 0xFFFF, M.frame); S.nmiDepth = S.nmiSpan.depth()
+    end, emu.callbackType.exec, entry, entry)
+    rawAddMemoryCallback(function()
+      S.nmiSpan.exit(emu.getState()["cpu.sp"] & 0xFFFF); S.nmiDepth = S.nmiSpan.depth()
+    end, emu.callbackType.exec, exit, exit)
     -- (the script's own loads, which fire no stateLoaded, set it to 0 in
     -- M.requestLoadState: a load from inside an NMI never reaches that
     -- NMI's exit, and gen_whelk_poweron's seed sweep left the depth at 1
@@ -29250,7 +29319,8 @@ function M.run(opts, steps)
         M.log(string.format("[hudscreen] run total: %d line-frames hidden alone (while other lines showed)%s; "
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
         M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
-          .. "builder's stage, %d frames with a line off the field map", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0))
+          .. "builder's stage, %d frames with a line off the field map; %d BattleIRQ runs that closed no open NMI "
+          .. "(an IRQ's, or an NMI's begun before a load or the watch)", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0, S.nmiSpan and S.nmiSpan.unpaired or 0))
         if (S.nmiStage or 0) > 0 or (S.fatal or 0) > 0 then
           -- v0.56 review: fatal on every leg, opted in or not
           M.log(string.format("FAIL: [hudscreen] RULE nmi-stage/off-map: %d NMI write(s) to the hud builder's stage "
