@@ -19,13 +19,17 @@
 --   area      her Ice lands on all three (DECLARED: its targets; Ice a weakness of each, unknown; both arms' gauges 1): two arms give way in
 --             one attack and a third body teaches "Weak against ice".  The line shown is the arms', Inferno has lost two for each arm and
 --             one for the Ice, and its shield line draws it by the time the line is up.
--- Mutants: build/attempts/wt/v058-bosses2/inferno3/mutants.txt.  A mechanism test, not play.
+--   mug       (#593, first, from the same snapshot) LOCKE's Mug on Striker (DECLARED: its HP to 1 as the Mug begins): the
+--             blow fells it, and RULE stole: the steal's own line ($01-$03: nothing to take, a miss, "Stole ...") is shown,
+--             and "Inferno's arm gives way!" after it.  v0.60 showed the arm's line alone.
+-- Mutants: build/attempts/wt/v058-bosses2/inferno3/mutants.txt; stealmsg (configure.py: no steal line queued) red at
+-- RULE stole: mug.  A mechanism test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/atma_entry.mss.lua"
 local function setByte(a, v) H.writeByte(a, v) end      -- the suite's two declared writers
 local function setWord(a, v) H.writeWord(a, v) end
 
-local FORMATION, INFERNO, LOCKE, CELES, FILCH_ROW, ICE = 484, 0x10C, 1, 6, 0x57, 0x01
+local FORMATION, INFERNO, LOCKE, CELES, FILCH_ROW, MUG_ROW, ICE = 484, 0x10C, 1, 6, 0x57, 0xE0, 0x01
 local ARM_LINE = 0x4C
 local HP, SH, TICKS, BP = 0x3BF4, 0x3E38, 0x3E88, 0x3E9C
 local function E(s) return 8 + 2 * s end
@@ -37,6 +41,7 @@ local function up(s) return H.readByte(0x3A75) & (1 << s) ~= 0 end
 
 local staged, held, acts, msgs, cur = false, false, {}, {}, nil
 local curse, gives, area = nil, 0, false             -- a status to land on Rough in the next cast; arms that gave way
+local mugArm, mugLow = false, false                  -- Striker's HP to 1 as LOCKE's Mug begins, and held there
 local function close()
   if cur then cur.sh1, cur.bp1, cur.f1 = H.readByte(SH + 8), H.readByte(BP + 2 * cur.seat), H.frame; cur = nil end
 end
@@ -50,6 +55,7 @@ local function watch()
         bp0 = H.readByte(BP + x) }
       acts[#acts + 1] = cur
       if area and cur.cmd == 0x02 and cur.seat == seatOf(CELES) then area = false; setByte(0xB9, 0x0B) end
+      if mugArm and cur.cmd == 0x05 and cur.seat == seatOf(LOCKE) then mugArm, mugLow = false, true; setWord(HP + E(1), 1) end
     end
   end, emu.callbackType.exec, d, d)
   -- (Ot6MsgShown_ext is the routine's first call: watched past it, at the pointer's read, the gauge reads as it is drawn)
@@ -74,7 +80,7 @@ local function watch()
       if H.readByte(0x3ED8 + 2 * i) ~= 0xFF and H.readWord(HP + 2 * i) > 0 then setWord(HP + 2 * i, 9999) end
     end
     setWord(HP + E(0), 20000)
-    for _, s in ipairs({ 1, 3 }) do if up(s) and H.readWord(HP + E(s)) > 0 then setWord(HP + E(s), 30000) end end
+    for _, s in ipairs({ 1, 3 }) do if up(s) and H.readWord(HP + E(s)) > 0 then setWord(HP + E(s), (mugLow and s == 1) and 1 or 30000) end end
   end, emu.eventType.endFrame)
 end
 local A = {}
@@ -179,6 +185,33 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
   end),
   H.fuseSnap(S),
   H.waitFrames(3),
+  -- a Mug that fells an arm: its steal's line and the arm's, each its own message (#593)
+  H.fuseRestore(S, "take mug"),
+  H.call(function()
+    cur, curse, gives, msgs, mugArm = nil, nil, 0, {}, true
+    H.log("[take] mug: DECLARED: Striker's HP to 1 as LOCKE's Mug begins, so that it fells it")
+  end),
+  act("mug", { who = LOCKE, cmd = 0x05, row = MUG_ROW, boost = 0, slot = 1 }),
+  H.call(function()
+    mugLow = false
+    local t, steal, arm = {}, nil, nil
+    for i, m in ipairs(msgs) do
+      if m.f < A.act.f then goto next end
+      t[#t + 1] = string.format("$%02X f%d", m.id, m.f)
+      if m.id >= 0x01 and m.id <= 0x03 and not steal then steal = i end
+      if m.id == ARM_LINE and not arm then arm = i end
+      ::next::
+    end
+    H.log(string.format("[take] mug: messages %s; Striker's HP %d; Inferno's shields %d -> %d", table.concat(t, ", "),
+      H.readWord(HP + E(1)), A.act.sh0, A.act.sh1))
+    H.assertEq(gives, 1, "take mug: control: the Mug felled Striker, which gave way")
+    H.assertEq(A.act.sh0, 6, "take mug: control: Inferno had all six as the Mug began")
+    H.assertEq(arm ~= nil, true, "RULE stole: mug: \"Inferno's arm gives way!\" is shown")
+    H.assertEq(steal ~= nil, true, "RULE stole: mug: the steal's own line is shown too")
+    H.assertEq(steal < arm, true, "RULE stole: mug: the steal's line comes first")
+    H.log("[take] PASS mug")
+  end),
+
 
   H.call(function() setByte(SH + E(1), 1); H.log("[take] filch: DECLARED: Striker's gauge to 1") end),
   act("filch", { who = LOCKE, cmd = 0x05, row = FILCH_ROW, boost = 0, slot = 1 }),
@@ -236,6 +269,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
     H.assertEq(n, 1, "take area: the line shown for the attack is \"Inferno's arm gives way!\"")
     H.log("[take] PASS area")
   end),
+
   H.call(function() held = false end),
-  H.logStep("[take] PASS: a take, an element, a death, stone and an area hit on an arm each take shields off Inferno once"),
+  H.logStep("[take] PASS: a take, an element, a death, stone, an area hit and a Mug on an arm each take shields off Inferno once"),
 })

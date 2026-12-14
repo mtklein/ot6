@@ -1298,6 +1298,9 @@ MUTANTS = {
     # #593: a script under way that brings an enemy back does not show what was
     # raised (Ot6FoeComing's bne, nops)
     "wavebusy": ("@coming=eaea", None, None),
+    # #593: a Mug that fells an arm of Inferno: no steal line queued before the
+    # arm's (Ot6ArmFell's bcs a bra)
+    "stealmsg": ("@stealmsg=80", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
     # (the fade's own test, v0.60, off too: @faded's beq a bra)
@@ -1709,6 +1712,7 @@ for tag, t, mutant, want in (
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
         # #593: a raised point between two sets of enemies
         ("wavepoints_wavebusy", "battle_wavepoints", "wavebusy", "RULE wave: school"),
+        ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),

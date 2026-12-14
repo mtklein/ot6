@@ -1965,15 +1965,51 @@ OT6_HITBRK_ARM  = $80           ; OT6_HITBRK above its six slot bits: an arm
 @out:   shorta
         lda     #OT6_HITBRK_ARM ; an arm gave way in this attack: its line is
         trb     OT6_HITBRK      ;   the one shown, over a weakness another
-        beq     :+              ;   target of the same attack taught
+        beq     @none           ;   target of the same attack taught
+        lda     $3401           ; but a steal's line ($01-$03: a Mug's or a
+        dec     a               ;   Capture's hit, TargetEffect_52) comes
+        cmp     #$03            ;   first, in a message of its own (#593)
+@stealmsg:                      ; (mutant_rom.py's seam: the bcs)
+        bcs     @armline
+        inc     a
+        xba
+        lda     #$02            ; battle script command $02 (show battle
+        jsr     Ot6QueueScript  ;   message), as the caller queues the arm's
+@armline:
         lda     #OT6_MSG_ARM
         sta     $3401
-:
+@none:
         ply
         plx
         pla
         plp
         rtl
+.endproc
+
+; [ add a battle script command to the queue ]
+; _c2629e's, for bank $F0: A (16 bits) = the command and its argument, $3a2a's
+; word beside it.  a8, db=$7e, any index width.  preserves a/x/y and p.
+.proc Ot6QueueScript
+        php
+        longai
+        pha
+        phx
+        shorti
+        sta     $3a28
+        ldx     $3a72
+        sta     $2d6e,x
+        lda     $3a2a
+        sta     $2d70,x
+        inx
+        inx
+        inx
+        inx
+        stx     $3a72
+        longi
+        plx
+        pla
+        plp
+        rts
 .endproc
 
 ; arm species, body species, shields; $ffff ends it
