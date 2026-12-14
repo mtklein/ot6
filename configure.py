@@ -1295,6 +1295,19 @@ MUTANTS = {
     # raised points shown with no enemy left standing (the bne a bra); and R taken
     # after the fight was called over (the bmi, nops)
     "nofoe": ("@nofoe=80", None, None),
+    # #593: a script under way that brings an enemy back does not show what was
+    # raised (Ot6FoeComing's bne, nops)
+    "wavebusy": ("@coming=eaea", None, None),
+    # ... the tick between scripts never asks (Ot6NoFoeSet's bne, nops); and the
+    # signal without its $3A95 term (Ot6FoeOnWay's ora, nops: the review's noora)
+    "wavehide": ("@wave=eaea", None, None),
+    "noora": ("Ot6FoeOnWay+8=eaeaea", None, None),
+    # #593: a Mug that fells an arm of Inferno: no steal line queued before the
+    # arm's (Ot6ArmFell's bcs a bra)
+    "stealmsg": ("@stealmsg=80", None, None),
+    # #593: Ice's battle colour back to vanilla's dark blue (BattleFontPal's
+    # palette 3, colour 3)
+    "icedark": ("BattleFontPal+30=007c", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
     # (the fade's own test, v0.60, off too: @faded's beq a bra)
@@ -1739,6 +1752,13 @@ for tag, t, mutant, want in (
         ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
         ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        # #593: a raised point between two sets of enemies
+        ("wavepoints_wavebusy", "battle_wavepoints", "wavebusy", "RULE wave: school"),
+        ("wavepoints_wavehide", "battle_wavepoints", "wavehide", "RULE wave: sink"),
+        ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
+        ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
+        ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
+        ("icehue_icedark", "battle_icehue", "icedark", "RULE hue:"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),

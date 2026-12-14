@@ -181,8 +181,9 @@ def encode(rows):
 EDGED_FONT = (0xd9, 0xd8, 0xdc, 0xde, 0xdb, 0xda)
 WIND = ["........", ".33332..", "....13..", "3333321.", "....11..", ".33331..", "..1111..", "........"]
 SPARKLE = 0xdf
-# and Ice's and Water's signs beside a name in the party window, blue on its
-# blue: the same shapes in palette 3 (1, 2 = greys, 3 = blue) with a light rim
+# and Ice's and Water's signs beside a name in the party window, made when they
+# were dark blue on its blue: the same shapes in palette 3 (1, 2 = greys, 3 = the
+# icon's blue, light since #593) with a light rim
 SIGN_ICE = ["...2....", "..232...", ".23332..", "2333332.", ".233321.", "..2321..", "...21...", "....1..."]
 SIGN_WATER = ["..22....", ".2332.2.", "2322.232", "232.2232", ".2322321", ".2333321", "..22221.", "...1111."]
 

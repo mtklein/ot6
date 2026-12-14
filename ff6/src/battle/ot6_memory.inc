@@ -1056,8 +1056,9 @@ OT6_RT_SC            := OT6_RT_MODE+4           ; 4 bytes
 OT6_RT_NEW           := OT6_RT_SC+4             ; word
 OT6_RT_PIC           := OT6_RT_NEW+2            ; word
 ; nonzero: no glow and no arrow but an action's under way.  Bit 0, no enemy is left
-; standing (set once no script runs, cleared by the tick that finds one); bit 7,
-; the fight has been called over (Ot6FightOver)
+; standing and none is on its way (set once no script runs, cleared by the tick that
+; finds one, or one coming: Ot6FoeOnWay); bit 7, the fight has been
+; called over (Ot6FightOver)
 OT6_NOFOE            := OT6_RT_PIC+2            ; byte
 ; The top of the free range ($ef20-$f11f).  OT6_GILLINE: the side window's
 ; price line for Coin Toss, then Hired Help, seven words each, made as the row
