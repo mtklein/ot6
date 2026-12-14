@@ -30,7 +30,7 @@ gen_mrf_kefka: map=263
 gen_n024_entry: map=264 map=269 map=271 map=273
 gen_n128: map=240 event=41 event=73 event=144
 gen_narshe_battle: event=22 event=23 event=24 event=57
-gen_narshe_mission: world=40 world=96 world=100 world=128 world=132
+gen_narshe_mission: world=40 world=96 world=97 world=100 world=128 world=132
 gen_opera1_entry: map=221 world=64 world=96 world=100 world=128 world=132
 gen_opera2_open: world=128 world=132 world=133
 gen_opera6_rafter: event=25
