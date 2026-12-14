@@ -597,6 +597,8 @@ function M.requestLoadState(blob)
     if M.hudScreen then                -- (M.hudScreenWatch's NMI depth)
       M.hudScreen.nmiDepth = 0
       if M.hudScreen.nmiSpan then M.hudScreen.nmiSpan.reset() end
+      if M.hudBlankReset then M.hudBlankReset() end   -- (#578: RULE blank-order's snapshot)
+      M.hudWhyPrev = nil
     end
     req.ok = ok
     req.error = err
@@ -5377,14 +5379,27 @@ function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
 -- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
 -- is where its sprite stood on the last frame with no script, kept here and not read
 -- from the ROM's copy (OT6_LK_POS), which can be what is wrong.  It is excused then
--- to the script's end and M.HUD_FOLLOW frames from it, for its line is placed on the
--- first quiet tick and drawn by the nmi after, and a tick can take three frames (#578:
--- the Flame Eater's four Bombs, back on their places as a script ended, had their lines
--- on its fourth quiet frame; "two frames more" flagged the third).  (Until v0.58's
--- last review any line could be missing
+-- to the script's end and on until the builder has finished a tick begun after it,
+-- and a frame more for the nmi to draw it: its line is placed on the first quiet tick,
+-- and a tick can take three frames (#578: the Flame Eater's four Bombs, back on their
+-- places as a script ended, had their lines on its fourth quiet frame; "two frames
+-- more" flagged the third).  The ticks are counted as they begin (M.hudTickWatch: an
+-- exec callback at Ot6BgHud_ext, which reads OT6_SCRIPTBUSY there, as the tick's place
+-- pass will): a quiet tick is one begun with no script running, and the tick after it
+-- beginning means it is done.  A script that begins before any quiet tick has begun
+-- carries the excuse into it (wor_relm's $146: a body brought on in one script stood
+-- 13 frames of the next, one quiet frame after it, with no line; OT6_LK_TURN counted a
+-- tick in that frame, but one begun while the first script still ran); one that begins
+-- after a quiet tick does not.  At most M.HUD_FOLLOW * 3 quiet frames either way.  (Until
+-- v0.58's last review any line could be missing
 -- for the length of any script: one standing enemy's was taken away in every script,
 -- on 2,102 frames, and none was flagged)
 M.hudAway, M.hudQuiet, M.hudRest = {}, 99, {}
+M.hudTicks, M.hudQuietTick = 0, 0   -- builder ticks begun; the count at the last one begun quiet
+function M.hudTickBegun(busy)
+  M.hudTicks = M.hudTicks + 1
+  if not busy then M.hudQuietTick = M.hudTicks end
+end
 function M.hudExcused(k)
   local e = M.hudAway[k]                                   -- til: its last frame, once that script is over
   return e ~= nil and (e.til == nil or M.frame <= e.til)
@@ -5404,17 +5419,19 @@ function M.hudFollow()
   if busy then
     if M.hudQuiet > 0 then
       M.hudStood = shown                                   -- a script begins: who stands
-      -- (#578: an excuse still running carries into it: the builder places no line
-      -- while a script runs, and a quiet frame or two between two scripts is no
-      -- tick's room.  wor_relm's $146: a body brought on in one script stood 13
-      -- frames of the next, one frame after it, with no line)
-      for _, e in pairs(M.hudAway) do if e.til and M.frame <= e.til then e.til = nil end end
+      -- (#578: an excuse still running carries into it only if no quiet builder tick
+      -- began in the gap; after one, it runs out a frame on)
+      for _, e in pairs(M.hudAway) do
+        if e.q and not e.til then
+          if M.hudQuietTick == e.q0 then e.q = nil else e.til = M.frame + 1 end
+        end
+      end
     end
     M.hudQuiet = 0
     for k = 0, 5 do
       if M.hudOffPlace(k) or (M.hudStood or 0) >> k & 1 == 0 and shown >> k & 1 == 1 then
         local e = M.hudAway[k]
-        if e == nil or e.til then M.hudAway[k] = {} end
+        if e == nil or e.til then M.hudAway[k] = { q0 = M.hudQuietTick } end
       end
     end
   else
@@ -5422,7 +5439,13 @@ function M.hudFollow()
     for k = 0, 5 do if shown >> k & 1 == 1 then M.hudRest[k] = { M.hudSpriteAt(k) } end end
     -- (each runs out by itself: Number 128's blade came on in a script, and the next
     -- began a frame after it)
-    for _, e in pairs(M.hudAway) do e.til = e.til or M.frame + M.HUD_FOLLOW - 1 end
+    for _, e in pairs(M.hudAway) do
+      if not e.til then
+        e.q = e.q or M.frame
+        local done = M.hudQuietTick ~= e.q0 and M.hudTicks > M.hudQuietTick
+        if done or M.frame - e.q >= 3 * M.HUD_FOLLOW then e.til = M.frame + 1 end
+      end
+    end
   end
   for k = 0, 5 do
     local o = 2 * k
@@ -5433,20 +5456,23 @@ function M.hudFollow()
   end
 end
 -- #578: the flush's one-shot transitions, seen from the shadow: a line whose drawn
--- anchor (OT6_SHADOW + 14k + 2, the flush's own record) changed since the last
--- checked frame had its old cells blanked by that nmi ($01ee), from two before
--- the old anchor (the mark cell) to its last cell.  The flush draws the lines in
--- slot order, each one's blank and draw together, so the blank of a higher slot's
--- old place falls on a lower slot's line drawn earlier in the same nmi wherever
--- the two meet: a line arriving where a higher one stood (a new body takes its
--- own row, a death lets one back on it, two lines trade rows).  That line shows
--- those cells blank for the frame (until the next nmi draws it again).  A ROM
--- fault, reported in #578's survey and left for a change to the flush (its
--- order is the nmi's, before screen-on): the frame's sum.blankHit[k] says line k
--- is one, and the watch counts it under RULE blank-order instead of failing the leg.
-M.hudPrevSnap = {}
-function M.hudBlankSpans()
-  local hit = {}
+-- anchor (OT6_SHADOW + 14k + 2, the flush's own record) changed in the last nmi had
+-- its old cells blanked by that nmi ($01ee), from two before the old anchor (the
+-- mark cell) to its last cell.  The flush draws the lines in slot order, each one's
+-- blank and draw together, so the blank of a higher slot's old place falls on a
+-- lower slot's line drawn earlier in the same nmi wherever the two meet: a line
+-- arriving where a higher one stood (a new body takes its own row, a death lets one
+-- back on it, two lines trade rows).  Those cells show blank for the frame (the next
+-- nmi draws them again).  A ROM fault, reported in #578's survey and left for a
+-- change to the flush (its order is the nmi's, before screen-on).  The check excuses
+-- it as RULE blank-order, exactly: M.hudBlankStep, every frame at its end (a skipped
+-- frame's move is not missed, and a stale one is not carried), notes the old spans of
+-- the lines the last nmi moved; a blank cell is excused only inside a higher slot's
+-- old span (all of a line's cells for a blank line), and never on two frames running
+-- for one line (a line erased on every frame is the builder's fault, not one nmi's).
+M.hudPrevSnap, M.hudBlankNow, M.hudBlankLast = {}, {}, {}
+function M.hudBlankReset() M.hudPrevSnap, M.hudBlankNow, M.hudBlankLast = {}, {}, {} end
+function M.hudBlankStep()
   local spans = {}
   for k = 0, 5 do
     local p = M.readWord(M.HUD_SHADOW + 14 * k + 2)
@@ -5454,21 +5480,165 @@ function M.hudBlankSpans()
     if s and s.at ~= 0 and s.at ~= p then spans[#spans + 1] = { k, s.at - 2, s.at + s.last } end
     M.hudPrevSnap[k] = { at = p, last = M.hudLast(k) }
   end
-  for k = 0, 5 do
-    local d = M.readWord(M.HUD_SHADOW + 14 * k + 2)
-    if d ~= 0 then
-      for _, b in ipairs(spans) do
-        if b[1] > k and b[2] <= d + M.hudLast(k) and d - 2 <= b[3] then hit[k] = b[1]; break end
+  M.hudBlankNow = spans
+end
+-- the higher slot whose old span holds every one of the cells (map addresses), or nil
+function M.hudBlankCovers(k, cells)
+  if #cells == 0 then return nil end
+  local by = nil
+  for _, a in ipairs(cells) do
+    local in1 = nil
+    for _, b in ipairs(M.hudBlankNow) do
+      if b[1] > k and a >= b[2] and a <= b[3] then in1 = b[1]; break end
+    end
+    if not in1 then return nil end
+    by = by or in1
+  end
+  return by
+end
+-- excuse line k this frame (cells blank, all inside a higher line's old span): the
+-- slot that blanked them, or nil when not covered or when k was excused last frame
+function M.hudBlankExcuse(k, cells)
+  local by = M.hudBlankCovers(k, cells)
+  if not by then return nil end
+  local prev = M.hudBlankLast[k]
+  M.hudBlankLast[k] = M.frame
+  if prev == M.frame - 1 then return nil end
+  return by
+end
+-- synthetic cases, run as the watch arms (reads from a table, not the machine).  T1:
+-- one trade of rows, excused once; T2: the same two lines trading on every frame,
+-- red from the second; T3: the step runs every frame, so a move five frames back is
+-- not excused; T4: an overlap at the lead alone does not excuse the line's other
+-- blank cells; a blank line wholly inside the old span is excused.
+function M.hudBlankSelftest()
+  local rw, frame, mem = M.readWord, M.frame, {}
+  local ok, err = pcall(function()
+    M.readWord = function(a) return mem[a] or 0 end
+    local function line(k, at) mem[M.HUD_SHADOW + 14 * k] = at; mem[M.HUD_SHADOW + 14 * k + 2] = at end
+    local function cells(at) local t = {}; for i = -1, 4 do t[#t + 1] = at + i end; return t end
+    local function step(f) M.frame = f; M.hudBlankStep() end
+    local A, B = 0x5624, 0x5644
+    M.hudBlankReset(); line(0, A); line(1, B); step(1)
+    line(0, B); line(1, A); step(2)
+    assert(M.hudBlankExcuse(0, { B - 1, B }) == 1, "T1: one trade, line 0's lead and count blank: excused")
+    step(3)
+    assert(M.hudBlankExcuse(0, { B - 1 }) == nil, "T1: the frame after the trade: not excused")
+    M.hudBlankReset(); line(0, A); line(1, B); step(1)
+    local n = 0
+    for f = 2, 8 do
+      if f % 2 == 0 then line(0, B); line(1, A) else line(0, A); line(1, B) end
+      step(f)
+      if M.hudBlankExcuse(0, { M.readWord(M.HUD_SHADOW + 2) - 1 }) then n = n + 1 end
+    end
+    assert(n == 1, "T2: lines trading on every frame: excused on 1 frame of 7, got " .. n)
+    M.hudBlankReset(); line(0, A); line(1, B); step(10)
+    line(1, 0x5664); line(0, B); step(11)
+    for f = 12, 16 do step(f) end
+    assert(M.hudBlankExcuse(0, { B - 1 }) == nil, "T3: a move five frames back: not excused")
+    M.hudBlankReset(); line(0, 0x5600); line(1, 0x5642); step(1)
+    line(1, 0x5682); line(0, 0x5647); step(2)
+    assert(M.hudBlankExcuse(0, { 0x5646, 0x5648 }) == nil, "T4: a blank cell past the old span: not excused")
+    assert(M.hudBlankExcuse(0, { 0x5646 }) == 1, "T4: the lead alone, inside the old span: excused")
+    M.hudBlankReset(); line(0, 0x5600); line(1, 0x5644); step(1)
+    line(1, 0x5684); line(0, 0x5646); step(2)
+    assert(M.hudBlankExcuse(0, cells(0x5646)) == nil, "a blank line partly past the old span: not excused")
+    assert(M.hudBlankExcuse(0, cells(0x5644)) == 1, "a blank line wholly inside the old span: excused")
+  end)
+  M.readWord, M.frame = rw, frame
+  M.hudBlankReset()
+  if not ok then error("M.hudBlankSelftest: " .. tostring(err), 0) end
+end
+-- the script excuse on synthetic RAM (reads from a table), as the watch arms: a body
+-- brought on in a script, then scripts of 20 frames with quiet gaps of 1-6 frames.
+-- With no tick in the gaps the excuse carries through the chain; with a tick in each
+-- gap it ends within a few frames of the first gap
+function M.hudFollowSelftest()
+  local rb, rw, frame = M.readByte, M.readWord, M.frame
+  local keep = { M.hudAway, M.hudQuiet, M.hudRest, M.hudStood, M.hudSig, M.hudSince, M.hudWas, M.hudTicks,
+    M.hudQuietTick }
+  local mem = {}
+  local ok, err = pcall(function()
+    M.readByte = function(a) return (mem[a] or 0) & 0xFF end
+    M.readWord = function(a) return ((mem[a] or 0) & 0xFF) | (((mem[a + 1] or 0) & 0xFF) << 8) end
+    local function run(gap, tick)
+      for a in pairs(mem) do mem[a] = nil end
+      M.hudAway, M.hudQuiet, M.hudRest, M.hudStood = {}, 99, {}, nil
+      M.hudSig, M.hudSince, M.hudWas = {}, {}, {}
+      M.hudTicks, M.hudQuietTick = 0, 0
+      mem[0x804b], mem[0x800f] = 100, 100
+      local f, last = 0, nil
+      local function frame(busy, shown)
+        f = f + 1; M.frame = f
+        mem[0x57BF] = busy and 1 or 0
+        mem[0x201e], mem[0x61ab] = shown and 1 or 0, shown and 1 or 0
+        -- (a tick begins on each frame; quiet ones, with tick, in the gaps; without,
+        -- every tick in a gap had begun while the script before it still ran)
+        M.hudTickBegun(busy or not tick)
+        M.hudFollow()
+        if M.hudExcused(0) then last = f end
       end
+      frame(true, false); frame(true, true)              -- brought on in the first script
+      for _ = 1, 18 do frame(true, true) end
+      for _ = 1, 10 do
+        for _ = 1, gap do frame(false, true) end
+        for _ = 1, 20 do frame(true, true) end
+      end
+      for _ = 1, 30 do frame(false, true) end
+      return last
+    end
+    for gap = 1, 6 do
+      local carried = run(gap, false)
+      assert(carried and carried >= 20 + 10 * (gap + 20), string.format("no tick in %d-frame gaps: the excuse "
+        .. "carries through the chain (to f%s)", gap, tostring(carried)))
+      local ended = run(gap, true)
+      assert(ended and ended <= 20 + gap + 2, string.format("a tick in each %d-frame gap: the excuse ends at the "
+        .. "first (f%s)", gap, tostring(ended)))
+    end
+  end)
+  M.readByte, M.readWord, M.frame = rb, rw, frame
+  M.hudAway, M.hudQuiet, M.hudRest, M.hudStood, M.hudSig, M.hudSince, M.hudWas, M.hudTicks, M.hudQuietTick =
+    table.unpack(keep, 1, 9)
+  if not ok then error("M.hudFollowSelftest: " .. tostring(err), 0) end
+end
+-- #578: the numeral tiles of the four threads (_c2e394: thread t draws tiles T and
+-- T + 2) whose target is a monster (w7e631e 4-9) and that are live (w7e631a): a set
+-- { [tile] = true }.  A thread on a character is left out
+function M.hudNumTiles(base)
+  base = base or (M.sym("_c2e394") & 0x3FFFFF)
+  local set = {}
+  for t = 0, 3 do
+    local tg = M.readByte(0x631e + t)
+    if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
+      local T = M.readRomByte(base + t)
+      set[T], set[T + 2] = true, true
     end
   end
-  return hit
+  return set
+end
+function M.hudNumTilesSelftest()
+  local rb, rr = M.readByte, M.readRomByte
+  local mem, rom = {}, { [0] = 0xC0, 0xC4, 0xC8, 0xCC }
+  local ok, err = pcall(function()
+    M.readByte = function(a) return mem[a] or 0 end
+    M.readRomByte = function(a) return rom[a] or 0 end
+    mem[0x631a], mem[0x631e] = 1, 9           -- thread 0 on monster 5
+    mem[0x631b], mem[0x631f] = 0x81, 2        -- thread 1 on character 2 (a heal)
+    mem[0x631c], mem[0x6320] = 1, 4           -- thread 2 on monster 0
+    local t = M.hudNumTiles(0)
+    assert(t[0xC0] and t[0xC2], "a monster's thread: its tiles in")
+    assert(t[0xC8] and t[0xCA], "another monster's thread: its tiles in, over any monster's line")
+    assert(not t[0xC4] and not t[0xC6], "a character's thread: out")
+    assert(not t[0xCC], "an idle thread: out")
+  end)
+  M.readByte, M.readRomByte = rb, rr
+  if not ok then error("M.hudNumTilesSelftest: " .. tostring(err), 0) end
 end
 function M.hudScreenCheck(buf, width)
   M.hudFollow()
   local vr = emu.memType.snesVideoRam
   local bad, sum = {}, { lines = 0, shown = 0 }
-  sum.blankHit = M.hudBlankSpans()
+  sum.blankOk = {}
   local reg = M.readByte(0x897b)
   local base = (reg & 0xFC) << 8
   local leads = {}
@@ -5498,10 +5668,11 @@ function M.hudScreenCheck(buf, width)
             .. "cells to column 30): %s", k, cur, base, M.HUD_FIELD_ROWS - 1, shape)
         end
       end
-      local fill, drawn = 0, 0
+      local fill, drawn, fills = 0, 0, {}
       for i = -1, M.hudLast(k) do
         local w = M.hudMapWord(k, i)
-        if w == 0x01EE then fill = fill + 1 elseif (w & 0xFF) ~= 0xFF then drawn = drawn + 1 end
+        if w == 0x01EE then fill = fill + 1; fills[#fills + 1] = cur + i
+        elseif (w & 0xFF) ~= 0xFF then drawn = drawn + 1 end
       end
       if drawn == 0 then
         -- veiled or blank: nothing of it is on the screen
@@ -5518,10 +5689,12 @@ function M.hudScreenCheck(buf, width)
       -- (#578: a line placed but not drawn yet, the flush's record of it 0, is not on
       -- the screen: its place shows what stood there, and was read as part of it)
       if fill > 0 and drawn > 0 and M.readWord(M.HUD_SHADOW + 14 * k + 2) ~= 0 then
-        if sum.blankHit[k] then
+        local by = M.hudBlankExcuse(k, fills)
+        if by then
+          sum.blankOk[k] = by
           sum.blankOrder = sum.blankOrder or {}
-          sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d ($%04X) partly hidden: %d cells veiled, under "
-            .. "line %d's old place", k, cur, fill, sum.blankHit[k])
+          sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d ($%04X) partly hidden: %d cells veiled, all "
+            .. "under line %d's old place", k, cur, fill, by)
         else
           bad[#bad + 1] = string.format("line %d ($%04X) is partly hidden: %d cells veiled, %d drawn", k, cur, fill, drawn)
         end
@@ -5698,11 +5871,12 @@ function M.hudScreenCheck(buf, width)
       local left = false
       for k = 0, 5 do
         local was = M.hudWas[k]
-        -- (or whose line was switched off in the last M.HUD_FOLLOW frames, its
-        -- body thrown off its place: the nmi wipes it, and while an effect has
-        -- bg3 the lines' own map (#590) is rewritten a job at a time, so a line
+        -- (or whose line was switched off this frame or the last, its body thrown
+        -- off its place: the nmi wipes it next; while an effect has bg3, though, the
+        -- lines' own map (#590, OT6_RT_ON) is rewritten a job at a time, so a line
         -- blanked there can stand three frames: Cyan's dream, wor_cyan $10B)
-        if was and (M.hudYoung(k) or M.hudOff(k)) and M.frame - was[2] <= M.HUD_FOLLOW
+        local offFor = M.readByte(M.HUD_RT_ON) ~= 0 and M.HUD_FOLLOW or 2
+        if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudOff(k) and M.frame - was[2] <= offFor)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - M.hudRowY(was[1] - 1, base)) <= 8 then left = true end
       end
@@ -5789,6 +5963,7 @@ function M.hudScreenCheck(buf, width)
       end
     end
   end
+  local monTiles = M.hudNumTiles()
   for t = 0, 3 do
     local tg = M.readByte(0x631e + t)
     if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
@@ -5807,16 +5982,17 @@ function M.hudScreenCheck(buf, width)
       end
       if at then
         local lx0, ltop = at[1], at[2]
-        -- (#578: this thread's own two sprites, tiles T and T + 2, T its byte
-        -- of _c2e394: any numeral tile took in another thread's, a character's
-        -- heal beside a monster's line in a pincer, its blank right half 16 px
-        -- wide over the emblem: wor_owzer $11D, RELM's green 0, 35 frames)
-        local T = M.readRomByte((M.sym("_c2e394") & 0x3FFFFF) + t)
+        -- (#578: the sprites of the threads whose target is a monster, tiles T and
+        -- T + 2, T a thread's byte of _c2e394: any numeral tile took in a
+        -- character's too, a heal beside a monster's line in a pincer, its blank
+        -- right half 16 px wide over the emblem: wor_owzer $11D, RELM's green 0,
+        -- 35 frames.  A character's numeral over a monster's line is #593's)
+        local mt = monTiles
         for i = 0, 127 do
           local attr = emu.read(i * 4 + 3, oam)
           local sy = emu.read(i * 4 + 1, oam)
           local tile = emu.read(i * 4 + 2, oam) + ((attr & 1) << 8)
-          if sy < 224 and (tile == T or tile == T + 2) then
+          if sy < 224 and mt[tile] then
             local hi = emu.read(512 + (i >> 2), oam)
             local sx = emu.read(i * 4, oam) + (((hi >> ((i & 3) * 2)) & 1) == 1 and -256 or 0)
             sum.numSeen = (sum.numSeen or 0) + 1
@@ -5867,8 +6043,9 @@ function M.hudScreenCheck(buf, width)
   -- after the flush veiled the frame.  Kefka's Tower's $10F, the last frame of a
   -- scroll's veil; the Air Force's, of a 16x16 run.  Only on the frame after a
   -- named reason: a veil that outlasts its reason is still the flush's fault)
-  elseif M.hudVeiled() and M.hudWhyPrev and M.hudWhyPrev ~= "veiled" then why = "veiled" end
-  M.hudWhyPrev = why
+  elseif M.hudVeiled() and M.hudWhyPrev and M.hudWhyPrev.f == M.frame - 1 and M.hudWhyPrev.why
+      and M.hudWhyPrev.why ~= "veiled" then why = "veiled" end
+  M.hudWhyPrev = { f = M.frame, why = why }
   sum.hidden = {}
   for _, b in ipairs(boxes) do
     local k = b[1]
@@ -5894,7 +6071,15 @@ function M.hudScreenCheck(buf, width)
           local w = M.hudMapWord(k, i)
           if w ~= 0x01EE and (w & 0xFF) ~= 0xFF then drawn = drawn + 1 end
         end
-        if drawn == 0 then r = "map-blank" end
+        if drawn == 0 then
+          r = "map-blank"
+          -- (#578: RULE blank-order, when every cell of it lies in a higher line's old
+          -- span; the watch counts it instead of failing it)
+          local cells = {}
+          for i = -1, M.hudLast(k) do cells[#cells + 1] = cur + i end
+          local by = M.hudBlankExcuse(k, cells)
+          if by then sum.blankOk[k] = by end
+        end
       end
       if not r then
         -- drawn in the map, not found on the screen: a sprite over its lead
@@ -5945,7 +6130,7 @@ function M.hudScreenCheck(buf, width)
       for _, b in ipairs(boxes) do
         local k = b[1]
         local r = sum.hidden[k]
-        if r and r ~= "sprite-over" and r ~= "script-hold" and not M.hudYoung(k) and not sum.blankHit[k] then
+        if r and r ~= "sprite-over" and r ~= "script-hold" and not M.hudYoung(k) and not sum.blankOk[k] then
           short[#short + 1] = k .. "=" .. r
         end
       end
@@ -6193,6 +6378,11 @@ function M.hudScreenWatch()
     -- inside the NMI, which also enters at BattleIRQ, does not end it
     S.nmiSpan = M.newNmiSpan()
     M.nmiSpanSelftest()
+    M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest()
+    do
+      local at = M.sym("Ot6BgHud_ext")
+      rawAddMemoryCallback(function() M.hudTickBegun(M.readByte(0x57BF) ~= 0) end, emu.callbackType.exec, at, at)
+    end
     local entry, exit = M.sym("BattleNMI"), M.sym("BattleIRQ")
     rawAddMemoryCallback(function()
       S.nmiSpan.enter(emu.getState()["cpu.sp"] & 0xFFFF, M.frame); S.nmiDepth = S.nmiSpan.depth()
@@ -6227,6 +6417,7 @@ function M.hudScreenWatch()
   rawAddEventCallback(function()
     local S = M.hudScreen
     if not M.battleActive() then
+      M.hudBlankReset()
       if inFight then
         inFight = false
         M.log(string.format("[hudscreen] fight ended f%d (formation $%03X): %d frames checked, "
@@ -6266,8 +6457,10 @@ function M.hudScreenWatch()
     if not inFight then
       inFight = true; fightBad, fightFrames, fightScr, fightShown = S.bad, S.frames, S.scrolled, S.shown
       S.form = M.readWord(0x11E0) & 0x3FF
-      M.hudPrevSnap = {}
+      M.hudBlankReset()
+      M.hudWhyPrev = nil
     end
+    M.hudBlankStep()        -- (#578: every frame, drawn and checked or not)
     if not M.frameDrawn() then return end
     if (emu.getState()["ppu.screenBrightness"] or 15) < 15 then return end
     local width = emu.getScreenSize().width
@@ -6349,10 +6542,10 @@ function M.hudScreenWatch()
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
           if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
-            if r == "map-blank" and sum.blankHit[k] then
+            if r == "map-blank" and sum.blankOk[k] then
               sum.blankOrder = sum.blankOrder or {}
-              sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d blank, under line %d's old place", k,
-                sum.blankHit[k])
+              sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d blank, all under line %d's old place", k,
+                sum.blankOk[k])
             else
               bad[#bad + 1] = string.format("line %d is hidden alone (%s) while %d other line(s) show", k, r,
                 (sum.live or 0) - nh)
@@ -29425,6 +29618,11 @@ function M.run(opts, steps)
         M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
           .. "builder's stage, %d frames with a line off the field map; %d BattleIRQ runs that closed no open NMI "
           .. "(an IRQ's, or an NMI's begun before a load or the watch)", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0, S.nmiSpan and S.nmiSpan.unpaired or 0))
+        if S.nmiSpan and S.nmiSpan.unpaired > 0 then
+          M.log(string.format("[hudscreen] WARNING: %d BattleIRQ run(s) closed no open NMI: an IRQ in the battle, "
+            .. "or an NMI begun before a load or the watch; the stage writes they bracket were not counted as the "
+            .. "NMI's", S.nmiSpan.unpaired))
+        end
         if (S.nmiStage or 0) > 0 or (S.fatal or 0) > 0 then
           -- v0.56 review: fatal on every leg, opted in or not
           M.log(string.format("FAIL: [hudscreen] RULE nmi-stage/off-map: %d NMI write(s) to the hud builder's stage "
