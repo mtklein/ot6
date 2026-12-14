@@ -18,7 +18,8 @@
 --             has the Haste and no Slow.  A fuse whose line or Rippler does not come fails the case there.  The one write
 --             (DECLARED): after a fuse whose Rippler was cast and traded nothing (a miss, seen as the member keeping its Haste
 --             and the dragon its Slow), each standing member's HP goes back to its maximum before the next fuse, since the
---             party only Defends.  Nothing else writes in the case, and nothing before its first miss.
+--             party only Defends.  Nothing else writes in the case, and nothing before its first miss.  After the trade
+--             the party Defends through two more of its turns: no Rippler and no line.
 --   then M.fuseCases' three (the staging is DECLARED there: the gauge, the row's classes for the breaking Fight, HP held):
 --   unbroken  the line, the mark, Rippler on its next turn, the mark gone.
 --   broken    a Fight in the fuse breaks it: the cancel, switch 2 clear and switch 1 kept, the Haste still the member's and the
@@ -191,6 +192,7 @@ local function tradeFuse()
     H.call(function()
       local e, m = ent(), 2 * T.seat
       T.landed = has(e, HASTE)
+      T.after = #turns
       H.log(string.format("[blue] trade, fuse %d: after Rippler seat %d's status 3 is $%02X and the dragon's $%02X: %s", T.n,
         T.seat, H.readByte(ST3 + m), H.readByte(ST3 + e), T.landed and "LANDED" or "missed"))
       if T.landed then
@@ -252,6 +254,21 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
   tradeFuse(), tradeFuse(), tradeFuse(), tradeFuse(), tradeFuse(), tradeFuse(), tradeFuse(), tradeFuse(),
   H.call(function()
     H.assertEq(T.landed, true, string.format("blue trade: a Rippler landed in one of %d fuses", T.n))
+  end),
+  -- after the trade, two more of its turns with the party Defending: its switch 2 is clear and it wears the Haste, so it
+  -- neither speaks nor casts Rippler.  (A Rippler that left switch 2 standing comes again on its next turn, unannounced;
+  -- a case that ended at the trade never saw that turn: v0.61's histories, the trade landing in fuse 1)
+  H.lazy(function()
+    return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 12600,
+      giveUp = function() return #turns - T.after >= 2 end })
+  end),
+  H.call(function()
+    H.assertEq(#turns - T.after >= 2, true, "blue trade: two of its turns were watched after the trade")
+    for _, x in ipairs(inGen(rips, T.from)) do
+      H.assertEq(x.told, true, "blue trade: no Rippler without its line (each has its line since the one before)")
+    end
+    H.assertEq(#inGen(rips, T.from), 1, "blue trade: one Rippler in the fuse that traded, none after")
+    H.assertEq(#inGen(lines, T.from), 1, "blue trade: no line after the trade (it wears the Haste it took)")
     H.log(string.format("[blue] PASS trade (fuse %d)", T.n))
   end),
 
