@@ -5478,8 +5478,8 @@ function M.hudScreenCheck(buf, width)
       sum.lines = sum.lines + 1
       local col = cur & 31
       -- v0.56 review: three shapes no placement ever makes, fatal on every
-      -- leg (the rest of this check is a survey outside the legs that opt
-      -- in): an anchor outside the field map (below its base or past its
+      -- leg (since #578 the rest of the check is too; these keep their own
+      -- RULE line): an anchor outside the field map (below its base or past its
       -- end), on a row past 18 (behind the windows), or with its cells past
       -- column 30.  The builder's search keeps every anchor in rows 5-18,
       -- columns 2-26 and commits nothing else (Ot6BgHudLine @anchorfit);
@@ -6389,7 +6389,7 @@ function M.hudScreenWatch()
     if #bad > 0 then
       S.bad = S.bad + 1
       if not S.first then S.first, S.firstWhy = M.frame, bad[1] end
-      if S.bad <= 600 then   -- (a survey leg can fail on thousands of frames)
+      if S.bad <= 600 then   -- (a failing leg can fail on thousands of frames)
         for _, b in ipairs(bad) do print(string.format("[hudscreen] f%d $%03X %s", M.frame, S.form or 0, b)) end
       end
       if shots and S.bad <= 40 then M.liveShot() end
@@ -29433,17 +29433,11 @@ function M.run(opts, steps)
           stopRun(1)
           return
         end
-        if S.bad > 0 and not OT6_HUDSCREEN then
-          -- v0.56: a leg that did not opt in (OT6_HUDSCREEN) runs the watch
-          -- as a survey of the whole line: its violations are logged above,
-          -- one [hudscreen] line each, and summed here, not fatal, so one
-          -- leg's finding does not stop the legs after it.  (#578: v0.57's
-          -- findings were all a line following its body by 1-4 frames, which
-          -- M.hudYoung allows now.  Once a whole replay shows no SURVEY line,
-          -- drop this branch: the check is then fatal on every leg.)
-          M.log(string.format("[hudscreen] SURVEY: the shield lines' screen invariant failed on %d frame(s), "
-            .. "first f%d: %s (a survey leg: not fatal)", S.bad, S.first, S.firstWhy or "?"))
-        elseif S.bad > 0 then
+        -- #578: fatal on every leg.  (Until v0.61 a leg that did not opt in with
+        -- OT6_HUDSCREEN logged its findings as a SURVEY line; #578's survey of the
+        -- line classified each kind, and the check's own faults are fixed.  The one
+        -- ROM fault it left, RULE blank-order, is counted above and is not fatal.)
+        if S.bad > 0 then
           M.log(string.format("FAIL: [hudscreen] the shield lines' screen invariant failed on %d frame(s), "
             .. "first f%d: %s (the [hudscreen] lines above say how)", S.bad, S.first, S.firstWhy or "?"))
           stopRun(1)
