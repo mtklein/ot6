@@ -13,6 +13,8 @@
 -- Asserted, for both throws: Ot6Pin saw SHADOW's Throw land on the train, and the train holds neither Slow nor
 -- Stop after it (the second throw finds it free, so it is a hobble refused again, not a pin); the train's
 -- allowed statuses lack both; and its shield line's mark cell (two before the anchor) never shows a mark.
+-- Mutant (configure.py): immunelift (the train's MonsterProp +22 zeroed: it blocks neither) red at "throw 1: the train
+-- holds neither Slow nor Stop".
 -- Reads and presses, and one danger of the room staged away (DECLARED, tools/state_write_waivers.txt): Imp cannot
 -- land on SHADOW while the battle is up (its bit of $331C, what can land on him).  An Imp has no Throw: on main at
 -- 497eae904 the train's opening Imped him before his first throw landed, his Throw row went grey and the battle was

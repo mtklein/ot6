@@ -31,8 +31,8 @@
 --   killed    (below) with the bay's fuse lit, the bay is killed (its HP staged to 1, DECLARED, and an aimed Fight,
 --             its next turn held until the Fight has landed, DECLARED, M.turnHold): no Launcher comes, and the lit
 --             bit and the "!" clear.
--- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wob3/mutants-*/): fuse_never (Ot6FuseCancel+3=80) is
--- red at "the break during the fuse cancels it"; bay_row_keeps (its row keeps switch 0: +5 = $FF) at "monster switch
+-- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wob3/mutants-*/): fuse_never (Ot6FuseCancel+3=80,
+-- wired in configure.py) is red at "the break during the fuse cancels it"; bay_row_keeps (its row keeps switch 0: +5 = $FF) at "monster switch
 -- 0 is clear after the cancel"; bay_launcher_back (a Missile of its rotation fires the Launcher again) at "the
 -- Launcher comes only announced"; bay_no_gate (its gate at 3,584 HP) at "high: no line above 1,536 HP".  A mechanism
 -- test, not play.
