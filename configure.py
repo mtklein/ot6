@@ -1424,6 +1424,30 @@ MUTANTS = {
     "ridewait1": ("Ot6RideWait1=b0ffb401bcb401", None, None),
     "ridewait2": ("Ot6RideWait2=b0ffb401bcb401", None, None),
     "ridewait3": ("Ot6RideWait3=b0ffb401bcb401", None, None),
+    # the Blue Dragon (battle_bluedrgn, AIScript::_338: its bytes run from
+    # Ot6FuseDirt's block up to Ot6FuseBlue, the fuse's resume point; each
+    # pattern is found there once, but f9022402 in all five Rippler blocks;
+    # mutant_rom.py prints the count).  It arms with nobody Hasted
+    # (`if_status_set ALL_CHARS, HASTE` asked `if_status_clr`); it casts Scan
+    # on itself for Slow
+    "bluearm": ("Ot6FuseDirt..Ot6FuseBlue/fc084313fc093613=fc094313fc093613", None, None),
+    "blueslow": ("Ot6FuseDirt..Ot6FuseBlue/f13619fd=f13618fd", None, None),
+    # ... its line (battle dialogue $A9) reads "eyes your Waste"
+    "blueline": ("MonsterDlg..MonsterName/9eb29eacffb2a8aeabff879aacad9e=9eb29eacffb2a8aeabff969aacad9e", None, None),
+    # ... its four Hasted-seat blocks aim Rippler at itself (SELF, $36);
+    # the nobody-Hasted block casts CleanSweep for Rippler; the five Rippler
+    # blocks clear monster switch 3 for 2, so the fuse's switch stands and
+    # it casts again unannounced
+    "blueself": ("Ot6FuseDirt..Ot6FuseBlue/f1489e=f1369e Ot6FuseDirt..Ot6FuseBlue/f1499e=f1369e "
+                 "Ot6FuseDirt..Ot6FuseBlue/f14a9e=f1369e Ot6FuseDirt..Ot6FuseBlue/f14b9e=f1369e", None, None),
+    "bluerand": ("Ot6FuseDirt..Ot6FuseBlue/f9022402f1449e=f9022402f1448d", None, None),
+    "blueclear": ("Ot6FuseDirt..Ot6FuseBlue/f9022402=f9022403", None, None),
+    # ... and its Ot6FuseTbl row ($0152): the row names another species
+    # ($0151), so no fuse of its is lit; the cancel keeps monster switch 2
+    # (mask $FF for $FB), or clears switch 1 with it ($F9)
+    "bluerow": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=51019b3701fbff00", None, None),
+    "bluekeep2": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701ffff00", None, None),
+    "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701f9ff00", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1574,6 +1598,17 @@ for tag, t, mutant, want in (
         ("tentacles_tenthold", "battle_tentacles", "tenthold", "fell: the fuse is snuffed"),
         ("tentaclefree_tentrelease", "battle_tentaclefree", "tentrelease", "RULE freed"),
         ("icedragon_icearm", "battle_icedragon", "icearm", "RULE arming"),
+        # v0.61 (the v0.60 ombudsman): the Blue Dragon, each mutant red at its
+        # own rule (build/attempts/wt/v061-bluedrgn/)
+        ("bluedrgn_bluearm", "battle_bluedrgn", "bluearm", "blue none: with nobody Hasted it never speaks the line"),
+        ("bluedrgn_blueslow", "battle_bluedrgn", "blueslow", "blue trade: it Slows itself on the turn it speaks"),
+        ("bluedrgn_blueline", "battle_bluedrgn", "blueline", "blue: the line reads"),
+        ("bluedrgn_blueself", "battle_bluedrgn", "blueself", "blue trade: at the first Hasted seat"),
+        ("bluedrgn_bluerand", "battle_bluedrgn", "bluerand", "blue unhasted: the announced Rippler came"),
+        ("bluedrgn_blueclear", "battle_bluedrgn", "blueclear", "blue trade: no Rippler without its line"),
+        ("bluedrgn_bluerow", "battle_bluedrgn", "bluerow", "blue: the lit-fuse mark stands"),
+        ("bluedrgn_bluekeep2", "battle_bluedrgn", "bluekeep2", "blue: the move does not fire when the boss recovers"),
+        ("bluedrgn_bluekeep1", "battle_bluedrgn", "bluekeep1", "blue: the cancel left switch 1"),
         ("naturalmp_fullmp", "battle_naturalmp", "fullmp", "EDGAR enters battle with the save's own MP"),
         ("namebox_boxslid", "battle_namebox", "boxslid", "RULE slid"),
         # SETZER's Coin Toss, each mutant red at its own assertion
