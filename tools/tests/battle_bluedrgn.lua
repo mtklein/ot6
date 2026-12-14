@@ -15,8 +15,10 @@
 --   trade     nothing written in its first fuse: CELES casts Haste on the seat that dodges magic least; the line, its Slow on itself on the same
 --             turn, and Rippler on its next turn, at that seat.  Rippler can miss (vanilla's hit rate, the member's magic block), so
 --             the case plays on, up to eight fuses, until one lands: then the member has lost Haste and wears its Slow, and it
---             has the Haste and no Slow.  After a miss (DECLARED) each standing member's HP goes back to its maximum before the next fuse,
---             since the party only Defends: the first fuse writes nothing.
+--             has the Haste and no Slow.  A fuse whose line or Rippler does not come fails the case there.  The one write
+--             (DECLARED): after a fuse whose Rippler was cast and traded nothing (a miss, seen as the member keeping its Haste
+--             and the dragon its Slow), each standing member's HP goes back to its maximum before the next fuse, since the
+--             party only Defends.  Nothing else writes in the case, and nothing before its first miss.
 --   then M.fuseCases' three (the staging is DECLARED there: the gauge, the row's classes for the breaking Fight, HP held):
 --   unbroken  the line, the mark, Rippler on its next turn, the mark gone.
 --   broken    a Fight in the fuse breaks it: the cancel, switch 2 clear and switch 1 kept, the Haste still the member's and the
@@ -25,7 +27,8 @@
 --   unhasted  (DECLARED: HP held) the Haste is taken off again between the line and Rippler: the announced Rippler comes all the
 --             same, on a standing member.
 --   and over the whole suite: no Rippler without its line.
--- Mutants: build/attempts/wt/v058-bosses2/blue/mutants.txt.  A mechanism test, not play.
+-- Mutants: configure.py's bluedrgn_* edges (MUTANTS' blue* ROMs), each red at its own assertion; evidence in
+-- build/attempts/wt/v061-bluedrgn/ (HANDOVER.md).  A mechanism test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 local WRITE = { byte = function(a, v) H.writeByte(a, v) end, word = function(a, v) H.writeWord(a, v) end }
 local STATE = "build/states/wor_ancient_dragon.mss.lua"
@@ -144,8 +147,13 @@ local function tradeFuse()
       T.n = (T.n or 0) + 1; T.from = H.frame
       -- after a miss, DECLARED: each standing member's HP to its own maximum, as the unhasted case holds it.  The party
       -- only Defends through a fuse (about 6,000 frames of the dragon's turns), so two misses left it too low for a third
-      -- (v0.60's replay: two misses at seat 3, $3B55 = 202, and the party fell at f17,088; with this, the third landed)
-      if T.n > 1 then
+      -- (v0.60's replay: two misses at seat 3, $3B55 = 202, and the party fell at f17,088; with this, the third landed).
+      -- T.missed is set only where the fuse before saw its Rippler cast and trade nothing; a fuse without its line or
+      -- its Rippler fails its own assertions, so no fuse follows it
+      H.assertEq(T.n == 1 or T.missed == T.n - 1, true, string.format("blue trade: fuse %d follows a missed Rippler", T.n))
+      if T.missed == T.n - 1 then
+        H.log(string.format("[blue] trade, fuse %d: after fuse %d's missed Rippler, each standing member's HP to its "
+          .. "maximum (DECLARED)", T.n, T.missed))
         for i = 0, 3 do
           if H.readWord(0x3BF4 + 2 * i) > 0 then WRITE.word(0x3BF4 + 2 * i, H.readWord(0x3C1C + 2 * i)) end
         end
@@ -157,6 +165,9 @@ local function tradeFuse()
     end, 30000),
     H.call(function()
       local l, s, r = inGen(lines, T.from)[1], inGen(slows, T.from)[1], inGen(rips, T.from)[1]
+      for _, x in ipairs(inGen(rips, T.from)) do
+        H.assertEq(x.told, true, "blue trade: no Rippler without its line (each has its line since the one before)")
+      end
       H.assertEq(l ~= nil, true, "blue trade: the line came with a member Hasted")
       H.assertEq(r ~= nil, true, "blue trade: Rippler came within two of its turns after the line")
       H.assertEq(s ~= nil and s.turn == l.turn and s.mons == 1 << slotOf() and s.seats == 0, true,
@@ -188,6 +199,7 @@ local function tradeFuse()
         H.assertEq(has(e, SLOW), false, "blue trade: the dragon's Slow is gone")
       else
         H.assertEq(has(m, HASTE) and not has(m, SLOW) and has(e, SLOW), true, "blue trade: a Rippler that misses trades nothing")
+        T.missed = T.n
       end
     end),
   }, {})
@@ -265,7 +277,8 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 90000 }, {
     earned = function(C, W)
       local pre, post = C.brk.pre, C.brk.post
       H.assertEq(pre.mvar & 0x06, 0x06, "blue: monster switches 1 and 2 stood at the break (what lit the fuse)")
-      H.assertEq(post.mvar & 0x06, 0x02, "blue: the cancel cleared switch 2 and left switch 1 (its rotation first)")
+      H.assertEq(post.mvar & 0x04, 0x00, "blue: the cancel cleared switch 2 (the fuse's)")
+      H.assertEq(post.mvar & 0x02, 0x02, "blue: the cancel left switch 1 (its rotation first)")
       local back = {}
       for _, t in ipairs(turns) do if t.gen == gen and t.f > C.rec.f and t.f <= C.lines[2].f then back[#back + 1] = t end end
       H.log(string.format("[blue] %d of its turns back to the second line, the line's own the last", #back))

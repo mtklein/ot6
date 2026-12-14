@@ -35,8 +35,12 @@
 --   2. Fight executes and carries a real weapon class (battle B, where row
 --      0 is Fight): picked through the live $7BC2 menu, with the target
 --      steered onto the monster side and the bench deferred with X, so every
---      monster HP drop is Gau's.  OT6_ATKCLASS ($57b8) reads Gau's own
---      class and only that for the window: Gau equips nothing at join, and
+--      monster HP drop is Gau's.  One bench member, the foil (the first whose
+--      main hand's class is neither 0 nor Blunt: CYAN's katana on gau_joined),
+--      first Fights himself, his cursor on his own seat, so the swing filter
+--      has another entity's swing to tell from Gau's in every draw; his hit
+--      moves no monster's HP or shield.  OT6_ATKCLASS ($57b8) reads Gau's own
+--      class and only that for Gau's swings: Gau equips nothing at join, and
 --      his body is his weapon -- Blunt $04 (OT6_CLS_FANG, loaded by
 --      Ot6WeaponClass for his empty hand; #581, Dagger in v0.51-v0.56) -- so
 --      his bare hand is a Blunt probe, through the same per-swing hand lookup
@@ -84,6 +88,8 @@ local classWrites, cmd10Hits, gauDispatches, gauMenus = {}, 0, 0, 0
 -- the regenerated gau_joined's key be04-g0035, and the arm read his damage as Gau's), so the class arm reads the
 -- writes Gau's own swings made
 local swingEntity, gauClassWrites = nil, {}
+-- the foil (header, arm 2): the bench member whose own Fight, on himself, gives the swing filter's mutant something to read
+local foil, foilQueued, foilPending, foilSide = nil, false, false, false
 -- every swing's class write with the entity that swung, and which entities are Gau's (a function of its own so
 -- the mutant below can switch it).  The HP and shield baseline is taken at Gau's own first class write, so the
 -- damage the arm reads is what came after his swing began (#524 review: an HP drop from any body passed it)
@@ -704,21 +710,74 @@ add({
       .. "OT6_FANG (labeled positive-arm poke): {%s}", table.concat(pinned, ",")))
     H.log(string.format("[pre-fight] bodies=%d gau slot %d fights from the "
       .. "real menu", #msPresent, gauSlot))
+    -- the foil: a standing bench member with a Fight row and a main hand whose class is not Gau's (an empty hand is
+    -- the fist's, Blunt as his body is), so a swing filter that took his swing for Gau's would see a class not Gau's
+    foil, foilQueued, foilPending = nil, false, false
+    local said = {}
+    for s = 0, 3 do
+      local c = H.readByte(0x3ED8 + s * 2)
+      if s ~= gauSlot and c ~= 0xFF and H.readWord(0x3BF4 + s * 2) > 0 then
+        local hand, row = H.readByte(0x3CA8 + s * 2), nil
+        local cls = H.handClass(c, hand)
+        for r = 0, 3 do if H.readByte(CMDROW(s, r)) == CMD_FIGHT then row = r end end
+        said[#said + 1] = string.format("slot %d char %d hand $%02X class $%02X Fight row %s", s, c, hand, cls, tostring(row))
+        if foil == nil and row ~= nil and cls ~= 0 and cls ~= OT6_FANG then foil = { slot = s, ch = c, row = row, cls = cls } end
+      end
+    end
+    H.log("[pre-fight] the bench: " .. table.concat(said, "; "))
+    H.assertEq(foil ~= nil, true, "a standing bench member Fights with a main hand whose class is not Blunt (the foil: "
+      .. "gau_joined's party, from the s2/sabin chain, carries CYAN's katana)")
+    H.log(string.format("[pre-fight] the foil is slot %d (char %d, class $%02X): he Fights himself first", foil.slot,
+      foil.ch, foil.cls))
   end),
   -- Gau's Fight, picked from the real four-row menu: cursor to row 0, A,
   -- then the target cursor steered onto the monster side before confirming
   -- ($7b7e is the monster-side target mask the cursor state exposes).
+  -- The foil's Fight comes first: his menu is driven to his Fight row and his cursor onto his own seat ($7b7d, the
+  -- party-side mask); Gau's menu is X-deferred until the foil's command is in, so the foil's swing is queued ahead of
+  -- Gau's.
   H.driveUntil(function()
     if gauBase == nil then return false end
+    local foilSwung = false
+    for _, w in ipairs(swings) do if (w.e >> 1) == foil.slot then foilSwung = true end end
+    if not foilSwung then return false end
     for _, m in ipairs(msPresent) do
       if H.readWord(MHP(m)) < gauBase.hp[m] then return true end
     end
     return false
   end, 12000, {
     H.call(function()
-      if H.readByte(MENU) == 0 then H.setPad({}); return end
+      local open, actor, st = H.readByte(MENU) ~= 0, H.readByte(ACTOR) & 3, H.readByte(MSTATE)
+      if foilPending then
+        -- the A on his own seat was taken once his target window is gone
+        foilPending = false
+        if not (open and actor == foil.slot and st == ST_TGT) then
+          foilQueued = true
+          H.log(string.format("[pre-fight] f%d the foil's Fight on himself is in", H.frame))
+        end
+      end
+      if not open then H.setPad({}); return end
+      if actor == foil.slot and not foilQueued then
+        if st == ST_CMD then
+          local cur = H.readByte(0x890F + foil.slot) & 3
+          H.setPad(cur == foil.row and { a = true } or (cur < foil.row and { down = true } or { up = true }))
+        elseif st == ST_TGT then
+          local lit = H.readByte(0x7B7D)
+          if lit == (1 << foil.slot) then H.setPad({ a = true }); foilPending = true
+          elseif lit == 0 then                                                -- to the party side: on the right, or
+            foilSide = not foilSide                                            -- on the left in a back attack
+            H.setPad(foilSide and { right = true } or { left = true })
+          else H.setPad({ down = true }) end
+        else
+          H.setPad({ b = true })
+        end
+        return
+      end
       if deferBench() then return end
-      local st = H.readByte(MSTATE)
+      if not foilQueued then
+        H.setPad(st == ST_CMD and { x = true } or { b = true })          -- Gau waits for the foil
+        return
+      end
       if st == ST_CMD then
         local cur = H.readByte(0x890F + gauSlot) & 3
         H.setPad(cur == 0 and { a = true } or { up = true })
@@ -731,7 +790,7 @@ add({
     H.waitFrames(3),
     H.call(function() H.setPad({}) end),
     H.waitFrames(6),
-  }, "Gau's real-menu Fight lands damage on a monster"),
+  }, "the foil's Fight on himself, then Gau's real-menu Fight lands damage on a monster"),
   H.waitFrames(60),                 -- let the chip/reveal frame settle
   H.call(function()
     local seen = {}
@@ -760,15 +819,19 @@ add({
       "the swing resolved a REAL weapon class: OT6_ATKCLASS took OT6_CLS_FANG "
       .. "($04, Blunt: Ot6WeaponClass's answer for GAU's empty hand)")
     H.assertEq(#gauClassWrites > 0 and onlyFang(seen), true,
-      "and it resolved ONLY his own class (none of the other five classes): with the bench deferred, nothing "
-      .. "else was loading an attack class into the window")
-    -- the mutant: the swing filter switched to any entity but Gau's reads the bench's swings (or none), and the
-    -- arm must not pass on them
+      "and his swings resolved ONLY his own class (none of the other five classes): the swing filter took the "
+      .. "foil's swing for nobody's but the foil's")
+    -- the mutant: the swing filter switched to any entity but Gau's reads the foil's swing, and the arm must not
+    -- pass on it.  With no other entity's swing it would read nothing and pass without testing anything, so the
+    -- foil's swing must be there (his Fight, above, puts it there in every draw)
     do
-      local mseen, mn = {}, 0
+      local mseen, mn, fn = {}, 0, 0
       for _, w in ipairs(swings) do
         if (w.e >> 1) ~= gauSlot then mseen[w.v] = true; mn = mn + 1 end
+        if (w.e >> 1) == foil.slot and w.v ~= OT6_FANG then fn = fn + 1 end
       end
+      H.assertEq(fn > 0, true, string.format("the mutant has a swing to read: the foil's (slot %d) Fight loaded a "
+        .. "class not Gau's (%d of the %d other-entity writes)", foil.slot, fn, mn))
       local mutantPasses = mn > 0 and onlyFang(mseen)
       H.assertEq(mutantPasses and true or false, false, string.format("the mutant (the swing filter on every entity "
         .. "but Gau's: %d write(s)) does not pass the class arm", mn))
