@@ -120,7 +120,8 @@ Ot6ItemCastEnd:
 ; [ one element's icon in a list's cell ]
 ; in: X = the element (0-7), Y = the cell.  a8/i16, db=$7e.  Preserves X and
 ; Y; B = the row's attribute, as a letter leaves it.  Ice and Water have their
-; light rim (Ot6SignGlyphTbl, #589): they stand on the blue window.
+; light rim (Ot6SignGlyphTbl, #589): they stand on the blue window.  Their colour
+; is the menus' light blue (battle palette 3, #593).
 .proc Ot6ListElemCell
         .a8
         .i16
@@ -499,7 +500,7 @@ Ot6ListElemsFrom := Ot6ListElems::From
 ; carries the two bits that pick the four (Ot6MenuIcons4bpp_ext), so one
 ; number, 0-7, colours it on both.  6 and 7 were unused: red and green
 ; (gfx/menu_pal/pal_0006.pal, pal_0007.pal).  Ice and Water are the menus'
-; light blue; the blue they have in battle is lost on the window.
+; light blue, and since #593 the battle's too (its palette 3).
 Ot6MenuElemPalTbl:
         .byte   6               ; fire: red
         .byte   3               ; ice: light blue

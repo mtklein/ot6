@@ -1301,6 +1301,9 @@ MUTANTS = {
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
     "stealmsg": ("@stealmsg=80", None, None),
+    # #593: Ice's battle colour back to vanilla's dark blue (BattleFontPal's
+    # palette 3, colour 3)
+    "icedark": ("BattleFontPal+30=007c", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
     # (the fade's own test, v0.60, off too: @faded's beq a bra)
@@ -1713,6 +1716,7 @@ for tag, t, mutant, want in (
         # #593: a raised point between two sets of enemies
         ("wavepoints_wavebusy", "battle_wavepoints", "wavebusy", "RULE wave: school"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
+        ("icehue_icedark", "battle_icehue", "icedark", "RULE hue:"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),

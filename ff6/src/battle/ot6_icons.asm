@@ -172,7 +172,8 @@ Ot6PlateCellTbl:
 .assert * - Ot6PlateCellTbl = OT6_PLATES, error, "a cell for each"
 
 ; an element's sign beside a name in the party window (#563): its icon, but
-; Ice's and Water's, blue on the window's blue, have a light rim there (#589)
+; Ice's and Water's have a light rim there, made for the dark blue they had on
+; the window's blue (#589), kept with the light blue (#593)
 Ot6SignGlyphTbl:
         .byte   $eb,OT6_SIGN_ICE,$ed,$64,OT6_WIND,$fb,$fc,OT6_SIGN_WATER
 
@@ -451,19 +452,22 @@ Ot6MenuIconArt:
 ; ------------------------------------------------------------------------------
 
 ; The battle menu ships text palettes 0..7 with distinct color-3 hues (0 white,
-; 1 gray, 2 yellow, 3 blue, 6 green, 7 red).
+; 1 gray, 2 yellow, 3 light blue, 6 green, 7 red).  3 was vanilla's dark blue
+; ($7C00); since #593 it is the menus' light blue ($6F60, battle_font_pal/
+; pal_0001.pal), so Ice and Water read alike in battle and in the menus (the
+; owner's choice, 2026-12-13).  Nothing else in battle draws in palette 3.
 ; element index -> tilemap palette bits (palette << 2); indices 8-13 are
 ; the six weapon classes (Ot6ElemGlyphFor's class fallback): menu-white,
 ; the same way these icons render as item-name leading glyphs
 Ot6ElemPalTbl:
         .byte   7 << 2          ; fire: red
-        .byte   3 << 2          ; ice: blue
+        .byte   3 << 2          ; ice: light blue
         .byte   2 << 2          ; lightning: yellow
         .byte   6 << 2          ; poison: green
         .byte   0 << 2          ; wind: white
         .byte   2 << 2          ; holy: yellow (star shape vs bolt zigzag)
         .byte   1 << 2          ; earth: gray
-        .byte   3 << 2          ; water: blue (wave shape vs ice crystal)
+        .byte   3 << 2          ; water: light blue (wave shape vs ice crystal)
         .byte   0 << 2          ; sword: white
         .byte   0 << 2          ; dagger: white
         .byte   0 << 2          ; blunt: white

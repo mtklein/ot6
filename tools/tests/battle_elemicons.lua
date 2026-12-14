@@ -28,7 +28,7 @@
 --   RULE kit:    CELES's blades, SABIN's Blitzes, EDGAR's Tools, CYAN's SwdTechs; a
 --                Blitz or a SwdTech without an element has its weapon type's (#592);
 --   RULE lore:   STRAGO's Lores, Aqua Rake's two icons;
---   RULE rim:    the Ice and Water icons are the rimmed ones (blue on a blue
+--   RULE rim:    the Ice and Water icons are the rimmed ones (made for a dark blue on a blue
 --                window), and every icon's tile in VRAM is its art;
 --   RULE speed:  no frame is dropped there.
 -- SYNTHETIC (declared writes): the bag, the spells, the Blitzes, the SwdTechs
@@ -49,8 +49,8 @@ local SWDTECH = 0x07
 local ST_CMD, ST_ITEM, ST_MAGIC, ST_HAND, ST_ESPER, ST_LORE, ST_KIT, ST_THROW = 5, 0x0A, 0x0E, 0x0C, 0x16, 0x1B, 0x30, 0x2D
 local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
 local WHITE, GREY = 0x21, 0x25
--- the window's colours under the enemies: palette bits by element (fire red, ice blue, bolt yellow, poison green,
--- wind white, pearl yellow, earth grey, water blue), spelled out here
+-- the window's colours under the enemies: palette bits by element (fire red, ice light blue, bolt yellow, poison green,
+-- wind white, pearl yellow, earth grey, water light blue), spelled out here
 local PAL = { [0] = 7, 3, 2, 6, 0, 2, 1, 3 }
 
 local grey
