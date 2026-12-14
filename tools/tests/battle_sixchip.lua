@@ -625,17 +625,28 @@ local function vargas(tag, prep, names)
     H.waitFrames(90),
     -- and the party's own actions played out: one the driver chose, queued or still playing in the snapshot, hit
     -- VARGAS after the branch had made him forget the class ("blunt weak: ... Ot6ClassMsg loaded []; shown [$47]",
-    -- LOCKE's bare Fight, build/attempts/wt/v057-rc/sixchip_red.log).  The pad is up, so no new one is chosen.
+    -- LOCKE's bare Fight, build/attempts/wt/v057-rc/sixchip_red.log).  No new one is chosen: the pad is up, but for B
+    -- on a list or a target select the driver left open.  In the Config's Wait mode a submenu stops the battle's
+    -- clock, so a queued action waiting for its turn never comes while one stands (main at 497eae904: LOCKE's target
+    -- select left open, TERRA's Fight queued behind it for good; build/attempts/wt/v061-fixmain/sixchip/).  B backs
+    -- out and picks nothing.
     (function()
-      local quiet = 0
-      return H.waitUntil(function()
+      local quiet, ph = 0, 0
+      local function done()
         local busy = H.readByte(0x57BF) ~= 0
         for q = 0, 3 do busy = busy or (H.readByte(0x3ED8 + q * 2) ~= 0xFF and H.readByte(0x32CC + q * 2) ~= 0xFF) end
         for q = 0, 5 do busy = busy or H.readByte(RVPEND + q * 2) ~= 0 end
         quiet = busy and 0 or quiet + 1
         return quiet >= 30
-      end, 3600, tag .. ": no action of the party's queued or playing", 1)
+      end
+      return H.driveUntil(done, 3600, { H.call(function()
+        local st = H.readByte(0x7BC2)
+        ph = (ph + 1) % 12
+        if H.readByte(0x7BCA) ~= 0 and st ~= 0x00 and st ~= 0x01 and st ~= 0x05 then H.setPad(ph < 4 and { b = true } or {})
+        else H.setPad({}) end
+      end) }, tag .. ": no action of the party's queued or playing")
     end)(),
+    H.call(function() H.setPad({}) end),
     H.call(function()
       H.log(string.format("[six] %s, the Ipoohs down: %s", tag, formationText()))
       B.lreq = H.requestSaveState()
