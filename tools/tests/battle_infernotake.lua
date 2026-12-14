@@ -7,7 +7,8 @@
 -- Inferno on the line holds none of them, so this suite deals the fight to the one that does: atma_entry (gen_wor_kt_atma: CELES,
 -- STRAGO, LOCKE and MOG below Atma, in Kefka's Tower), a random battle whose formation is staged to Inferno's (484), the real menus.
 -- DECLARED SYNTHETIC SETUP (tools/state_write_waivers.txt): the formation; HP held (Inferno's at 20,000, the arms' at 30,000, each
--- member's at 9,999) and the battle timer at 0 (no Delta Hit); LOCKE's points to 1 before his Filch; the arm's gauge to 1.
+-- member's at 9,999) and the battle timer at 0 (no Delta Hit); LOCKE's points to 1 before his Filch; the arm's gauge to 1;
+-- no member counters (the Black Belt's bit cleared: a counter's Fight on the other arm broke it mid-case on some draws).
 --   filch     LOCKE Filches Striker's last shield: Striker is Broken, Inferno goes from 6 to 4, LOCKE keeps one point beside the
 --             turn's own, and "Inferno's arm gives way!" is shown.
 --   ice       CELES's Ice, Rough's weakness, takes its last shield: the same.
@@ -76,6 +77,10 @@ local function watch()
   emu.addEventCallback(function()
     if not held or not H.battleActive() then return end
     setWord(0x3A44, 0)
+    -- no one counters (the Black Belt's bit, $3C58 bit 1; DECLARED): on battle keys $3D and $ED STRAGO's answer to
+    -- Striker's blow breaks Striker, rightly, in the middle of a case about the other arm (#593: paid and area went
+    -- red on those keys, on v0.60's ROM too; build/attempts/wt/v061-display/item5/)
+    for i = 0, 3 do setByte(0x3C58 + 2 * i, H.readByte(0x3C58 + 2 * i) & 0xFD) end
     for i = 0, 3 do
       if H.readByte(0x3ED8 + 2 * i) ~= 0xFF and H.readWord(HP + 2 * i) > 0 then setWord(HP + 2 * i, 9999) end
     end
