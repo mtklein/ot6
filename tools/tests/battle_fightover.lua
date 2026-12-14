@@ -15,7 +15,8 @@
 -- that command held waiting until the point is raised):
 --   victory  the Guards of the first battle;
 --   raft     Ultros, then the scene, its lines paged, to the battle's end;
---   run      in the cave, L and R held until the party is gone;
+--   run      in the cave, L and R held until the party is gone (a pincer attack, which no
+--            one can run from, staged a front attack: DECLARED);
 --   gap      the raft again, with R pressed for as long as the window stands open after
 --            the fight was called over;
 --   lines    an ending that is a death and no scene: formation $1F9 (DECLARED);
@@ -82,6 +83,15 @@ emu.addMemoryCallback(function()
   if form then H.writeWord(0x11E0, form); form = nil end
 end, emu.callbackType.exec, H.sym("LoadBattleProp"), H.sym("LoadBattleProp"))
 local function at(sym, f) emu.addMemoryCallback(f, emu.callbackType.exec, sym, sym) end
+-- the run: a pincer attack can't be run from (FF6's rule, with enemies on both sides), and the cave can deal one
+-- (main at 497eae904, its kolts_cave: "Can't run away!!"); the case is about who runs, so a pincer is made a
+-- front attack (DECLARED, at InitBattleType's entry, as battle_hudrows and battle_weakcells stage the type)
+at(H.sym("InitBattleType"), function()
+  if C and C.run and H.readByte(0x201F) == 2 then
+    H.writeByte(0x201F, 0)
+    H.log(string.format("[fightover] %s: DECLARED: a pincer attack made a front attack, so the party can run", C.name))
+  end
+end)
 local function decided(why)
   if C and not C.at and not C.middle then C.at = H.frame; H.log(string.format("[fightover] %s: decided at f%d (%s)", C.name, H.frame, why)) end
 end
