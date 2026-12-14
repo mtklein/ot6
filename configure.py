@@ -1302,6 +1302,12 @@ MUTANTS = {
     # signal without its $3A95 term (Ot6FoeOnWay's ora, nops: the review's noora)
     "wavehide": ("@wave=eaea", None, None),
     "noora": ("Ot6FoeOnWay+8=eaeaea", None, None),
+    # battle_airforce: a break inside a lit fuse cancels nothing (named in the
+    # suite's header since wt/v052-tg-wob3, wired by wt/v061-sweep); and
+    # battle_shadowpin_immune: the Ghost Train blocks neither Slow nor Stop
+    # (its MonsterProp +22, blocked status 3, zeroed)
+    "fuse_never": ("Ot6FuseCancel+3=80", None, None),
+    "immunelift": ("MonsterProp+8406=00", None, None),
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
     "stealmsg": ("@stealmsg=80", None, None),
@@ -1757,6 +1763,9 @@ for tag, t, mutant, want in (
         ("wavepoints_wavehide", "battle_wavepoints", "wavehide", "RULE wave: sink"),
         ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
         ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
+        ("airforce_fuse_never", "battle_airforce", "fuse_never", "the break during the fuse cancels it"),
+        ("shadowpinimmune_immunelift", "battle_shadowpin_immune", "immunelift",
+         "throw 1: the train holds neither Slow nor Stop"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
         ("icehue_icedark", "battle_icehue", "icedark", "RULE hue:"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
