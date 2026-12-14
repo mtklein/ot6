@@ -13,7 +13,11 @@
 -- Asserted, for both throws: Ot6Pin saw SHADOW's Throw land on the train, and the train holds neither Slow nor
 -- Stop after it (the second throw finds it free, so it is a hobble refused again, not a pin); the train's
 -- allowed statuses lack both; and its shield line's mark cell (two before the anchor) never shows a mark.
--- Reads and presses only.
+-- Reads and presses, and one danger of the room staged away (DECLARED, tools/state_write_waivers.txt): Imp cannot
+-- land on SHADOW while the battle is up (its bit of $331C, what can land on him).  An Imp has no Throw: on main at
+-- 497eae904 the train's opening Imped him before his first throw landed, his Throw row went grey and the battle was
+-- fought out with one throw (build/attempts/wt/v061-fixmain/).  The suite is about the train's immunities, not
+-- whether SHADOW keeps his Throw.
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local GHOSTTRAIN, SHURIKEN, SHADOW = 0x0106, 0x41, 3
@@ -42,6 +46,16 @@ emu.addMemoryCallback(function()
     end
   end
 end, emu.callbackType.exec, FLUSH, FLUSH)
+local IMP, imped = 0x20, 0
+emu.addEventCallback(function()
+  if not H.battleLoadStarted() then return end
+  for s = 0, 3 do
+    if H.readByte(0x3ED8 + 2 * s) == SHADOW then
+      H.writeWord(0x331C + 2 * s, H.readWord(0x331C + 2 * s) & ~IMP & 0xFFFF)
+      if H.readByte(0x3EE4 + 2 * s) & IMP ~= 0 then imped = imped + 1 end
+    end
+  end
+end, emu.eventType.startFrame)
 emu.addEventCallback(function()
   if not watching then return end
   local cur = H.readWord(SHADOWL + gSlot * 14)
@@ -110,6 +124,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 80000 }, {
     { { tick = function() H.setPad({}); return "frame" end, reset = function() end } }, "the second throw lands"),
   H.call(function()
     watching = false
+    H.assertEq(imped, 0, "control: SHADOW was never an Imp (frames)")
     H.assertEq(#throws >= 2, true, "two throws landed on the train")
     for i = 1, 2 do
       H.assertEq(throws[i].post & (SLOW | STOP), 0, string.format("throw %d: the train holds neither Slow nor Stop", i))

@@ -28,8 +28,9 @@
 --   the body  (below) with the bay's fuse lit, an aimed Fight breaks the Air Force's BODY (its gauge staged to 1 with
 --             every class, DECLARED): the body breaks, the bay's fuse is not cancelled, and the Launcher comes on
 --             the bay's next turn.
---   killed    (below) with the bay's fuse lit, the bay is killed (its HP staged to 1, DECLARED, and an aimed Fight):
---             no Launcher comes, and the lit bit and the "!" clear.
+--   killed    (below) with the bay's fuse lit, the bay is killed (its HP staged to 1, DECLARED, and an aimed Fight,
+--             its next turn held until the Fight has landed, DECLARED, M.turnHold): no Launcher comes, and the lit
+--             bit and the "!" clear.
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wob3/mutants-*/): fuse_never (Ot6FuseCancel+3=80) is
 -- red at "the break during the fuse cancels it"; bay_row_keeps (its row keeps switch 0: +5 = $FF) at "monster switch
 -- 0 is clear after the cancel"; bay_launcher_back (a Missile of its rotation fires the Launcher again) at "the
@@ -42,6 +43,8 @@ local WRITE = { byte = function(a, v) H.writeByte(a, v) end, word = function(a, 
 local STATE = "build/states/airforce_entry.mss.lua"
 
 local AIRFORCE, BAY, LAUNCHER, MISSILE = 0x113, 0x147, 0xCD, 0xDD
+-- (the killed case: the bay's next turn held until the Fight has killed it, DECLARED, M.turnHold)
+local HOLD = H.turnHold(WRITE)
 
 -- the bay's Missiles dispatched between two frames (W.cmds: since the case's open)
 local function missilesBetween(W, f0, f1)
@@ -165,16 +168,23 @@ local function killedCase()
       local who = firstStanding()
       H.log(string.format("[airforce] killed: the bay lit (line f%d), its HP staged to 1; char %d aims a Fight at it",
         lc.f, who))
-      return H.kitBattle({ { who = who, cmd = 0x00, boost = 0, slot = s0 } }, { idle = "defend", care = false,
+      -- (the bay's next turn waits for the Fight: on main at 497eae904 no member's window opened inside the fuse,
+      -- and the Launcher came first; the case is about a death inside the fuse, not the race to it; a Fight that
+      -- misses is followed by another)
+      HOLD.ent = B.ent()
+      local fight = { who = who, cmd = 0x00, boost = 0, slot = s0 }
+      return H.kitBattle({ fight, fight, fight }, { idle = "defend", care = false,
         maxFrames = 6000, giveUp = function()
           if diedF == nil and (H.readByte(0x3EEC + 2 * s0) & 0x80 ~= 0 or H.readByte(0x3AA8 + 2 * s0) & 1 == 0) then
             diedF = H.frame
+            HOLD.ent = nil
           end
           return diedF ~= nil or B.find(0x0C, LAUNCHER, li) ~= nil
         end })
     end),
     -- (the party Defends a while: the turns the bay would have had)
     H.lazy(function()
+      HOLD.ent = nil
       local t0 = H.frame
       return H.kitBattle({}, { idle = "defend", care = false, maxFrames = 3000,
         giveUp = function() return H.frame - t0 >= 2400 or not H.battleLoadStarted() end })
