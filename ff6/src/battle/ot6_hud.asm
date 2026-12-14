@@ -2792,8 +2792,10 @@ OT6_LR_BARE     = $80
         lda     $3a77
         bne     @foe
         lda     OT6_SCRIPTBUSY
-        bne     @foes
-        jsr     Ot6NoFoeSet     ; no enemy is left standing
+        beq     :+
+        jsr     Ot6FoeComing    ; a script under way brings one (back)?
+        bra     @foes
+:       jsr     Ot6NoFoeSet     ; no enemy is left standing
         bra     @foes
 @foe:   lda     OT6_NOFOE
         lsr
@@ -3191,17 +3193,58 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
 ; $3a77, the battle's count of the enemies in the fight.  It is made anew after an
 ; action's script, so the last one's fall has been seen by then; but another script
 ; may run already, so it is asked on a tick with none and as each one ends.  One that
-; comes, or comes back, counts from the next tick.  a8, db = $7e.  clobber a.
+; comes, or comes back, counts from the next tick.
+; A count of none is a change of waves, not an ending, while the game itself says one
+; is coming (#593): $3a95, which the scripts that hide the last enemy to bring it or
+; another back set (kill_monsters_wait: Ifrit and Shiva changing over, Ultros on the
+; bridge sinking, the Pugs, the Chaser) and CheckBattleEnd obeys; or $2f2f less
+; $3a3a, the enemies not dead and not fallen, which a restore or a show sets as its
+; script begins and the count follows only when the entrance has played (the Piranhas' school and Rizopas: some
+; 116 frames of 135).  Nothing raised is shown from the last fall to the script that
+; brings one: the Piranhas' 18 frames, the counter's wait to begin.  a8, db = $7e.  clobber a.
 .proc Ot6NoFoeSet
         .a8
         lda     $3a77
 @nofoe:                         ; (mutant_rom.py's seam: the bne)
-        bne     @out
+        bne     Ot6FoeBack
+        jsr     Ot6FoeOnWay
+@wave:                          ; (mutant_rom.py's seam: the bne)
+        bne     Ot6FoeBack      ; one is on its way: a change of waves
         lda     #$01
         tsb     OT6_NOFOE
         bne     @out            ; (so already)
         sta     OT6_PK_FORCE    ; every name's cell is staged again
 @out:   rts
+.endproc
+; [ while a script runs: one is on its way ] a8, db = $7e.  clobber a.
+.proc Ot6FoeComing
+        .a8
+        jsr     Ot6FoeOnWay
+@coming:                        ; (mutant_rom.py's seam: the bne)
+        bne     Ot6FoeBack
+        rts
+.endproc
+; [ is one on its way? ]  Z clear: $3a95, or an enemy not dead ($2f2f) that has
+; not died either ($3a3a): a body that falls keeps its $2f2f bit while its
+; counter is pending, through a death's lines (Kefka at Narshe: some 350 frames,
+; CheckDeadMonsters), but is marked in $3a3a as it falls, and a restore clears
+; that mark.  a8, db = $7e.  clobber a.
+.proc Ot6FoeOnWay
+        .a8
+        lda     $3a3a
+        eor     #$ff
+        and     $2f2f
+        ora     $3a95
+        rts
+.endproc
+; [ an enemy stands, or is on its way: what is raised shows again ]
+.proc Ot6FoeBack
+        .a8
+        lda     #$01
+        trb     OT6_NOFOE
+        beq     :+              ; (not hidden)
+        sta     OT6_PK_FORCE
+:       rts
 .endproc
 .proc Ot6NoFoeClear
         .a8

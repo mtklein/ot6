@@ -1606,8 +1606,9 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
 ; counter's scene can come inside it.
 ; The command window can stand open for seconds after that (on the raft), so R is
 ; refused from here on (OT6_NOFOE's bit 7).  And an ending that is only lines and a
-; death, or a wait between two sets of enemies, calls nothing over: while no enemy
-; stands nothing raised is shown (its bit 0: Ot6NoFoeSet, Ot6NoFoeClear).
+; death calls nothing over: while no enemy stands, and none is on its way, nothing
+; raised is shown (its bit 0: Ot6NoFoeSet, Ot6FoeComing; a change of waves shows it,
+; #593).
 ;
 ; a8, either index width, db = $7e.  Preserve x and y; clobber a.
 .proc Ot6FightOver

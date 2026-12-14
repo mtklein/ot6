@@ -1295,6 +1295,9 @@ MUTANTS = {
     # raised points shown with no enemy left standing (the bne a bra); and R taken
     # after the fight was called over (the bmi, nops)
     "nofoe": ("@nofoe=80", None, None),
+    # #593: a script under way that brings an enemy back does not show what was
+    # raised (Ot6FoeComing's bne, nops)
+    "wavebusy": ("@coming=eaea", None, None),
     "overraise": ("@overdeny=eaea", None, None),
     # a line goes by $201e alone, which an enemy's escape leaves set (the and, nops)
     # (the fade's own test, v0.60, off too: @faded's beq a bra)
@@ -1704,6 +1707,8 @@ for tag, t, mutant, want in (
         ("fightover_overraise", "battle_fightover", "overraise", "RULE held: gap"),
         ("fightover_ranaway", "battle_fightover", "ranaway", "RULE glow: run"),
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
+        # #593: a raised point between two sets of enemies
+        ("wavepoints_wavebusy", "battle_wavepoints", "wavebusy", "RULE wave: school"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),
         ("fled_awayline", "battle_fled", "awayline", "RULE check: Sneeze"),
         ("fled_fledline", "battle_fled", "fledline", "RULE line: Escape"),
