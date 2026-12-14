@@ -20,9 +20,10 @@
 --            the fight was called over;
 --   lines    an ending that is a death and no scene: formation $1F9 (DECLARED);
 --   hidden   the last enemy hidden for a while and the fight going on (DECLARED: the
---            count of enemies, $3A77, 0 for 400 frames, and $3A95, which keeps the fight
---            from ending, as the scripts that hide one to bring one back set it: a change
---            of waves, #593; battle_wavepoints plays real ones);
+--            count of enemies, $3A77, 0 for 400 frames, the enemies not dead, $2F2F, 0
+--            as a hide leaves it, and $3A95, which keeps the fight from ending, as the
+--            scripts that hide one to bring one back set it: a change of waves that only
+--            $3A95 tells from an ending, #593; battle_wavepoints plays real ones);
 --   middle   Vargas below 10,880 HP: "Enough!!" and SABIN's coming, and the fight goes
 --            on.
 -- Read on every frame from eight frames after the moment it is decided (sixteen for the
@@ -34,8 +35,8 @@
 --   RULE arrow: no name row's cell (VRAM) is an arrow;
 --   RULE held:  nothing is raised, and the bank is what it was (not in lines and
 --     hidden, where nothing has ended the fight: only what is shown changes);
---   RULE wave:  hidden: the arrow shows on every frame from the 17th of the 400 (#593: one
---     is on its way, so this is no ending);
+--   RULE wave:  hidden: the arrow shows on every frame from the 17th of the 400 ($3A95 says one
+--     is on its way, so this is no ending, #593);
 --   RULE back:  hidden: the glow and the arrow show within 30 frames of the enemy;
 --   RULE middle: across the scene's command no one's bank or raise moves.
 -- Controls: the raise, its arrow and its glow seen before; 60 frames or more read.
@@ -44,7 +45,7 @@
 -- ranaway (nothing returned to who has run) at RULE glow in the run; overraise (R taken
 -- after the fight was called over) at RULE held in the gap; nofoe (raised points shown
 -- with no enemy left) at RULE glow in the first ending of lines; sceneall (every scene
--- drops them) at RULE middle.
+-- drops them) at RULE middle; noora (Ot6FoeOnWay without its $3A95 term) at RULE wave: hidden.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local COMMANDS, PICK, MTEK = 0x05, 0x38, 0x2A
@@ -241,16 +242,19 @@ ending({ name = "lines", lines = true, form = 0x1F9 }, { H.loadState("build/stat
 -- hidden: the last enemy hidden for a while, $3A95 set as the scripts that hide one to bring
 -- one back set it: a change of waves, which shows what is raised (#593)
 do
-  local n, seen, miss = 0, 0, 0
+  local n, seen, miss, was = 0, 0, 0, nil
   add(start({ name = "hidden" }), H.loadState("build/states/kolts_cave.mss.lua"), H.waitFrames(10), H.paceToEncounter("fightover", 0),
     H.waitUntil(function() return H.battleActive() and H.readByte(0xEEFC) ~= 0 end, 3000, "the cave's enemies, hidden", 5),
     seat(TERRA), H.call(function() hold = true end), raise(up), control(), H.call(function() emu.addEventCallback(function()
       if not C or C.name ~= "hidden" or not C.bank0 or n > 400 then return end
       n = n + 1
       if n <= 400 then
-        H.writeByte(0x3A95, 1); H.writeByte(0x3A77, 0)
+        -- (the hidden one out of the enemies not dead, $2F2F, as a hide takes it out: so $3A95 alone says one is
+        -- coming, as between kill_monsters_wait and the show; Ot6FoeOnWay's other term reads nothing)
+        was = was or H.readByte(0x2F2F)
+        H.writeByte(0x3A95, 1); H.writeByte(0x3A77, 0); H.writeByte(0x2F2F, 0)
         if n > 16 then seen = seen + 1; if arrows() == 0 then miss = miss + 1 end end
-      else H.writeByte(0x3A95, 0); H.writeByte(0x3A77, 3); C.done = H.frame end
+      else H.writeByte(0x3A95, 0); H.writeByte(0x3A77, 3); H.writeByte(0x2F2F, was); C.done = H.frame end
     end, emu.eventType.startFrame) end),
     H.waitUntil(function() return C.done ~= nil end, 600, "the enemies are back", 1),
     H.waitUntil(function() return glows(C.seat) and arrows() > 0 end, 600, "RULE back: the glow and the arrow show", 1),
@@ -258,7 +262,7 @@ do
       H.log(string.format("[fightover] hidden: %d frames read while hidden, no arrow on %d; the glow and the arrow %d frames after the enemies",
         seen, miss, H.frame - C.done))
       H.assertEq(seen >= 300, true, "control: hidden: 300 frames or more read")
-      H.assertEq(miss, 0, "RULE wave: hidden: the arrow shows while one is on its way ($3A95)")
+      H.assertEq(miss, 0, "RULE wave: hidden: the arrow shows while $3A95 alone says one is on its way")
       H.assertEq(H.frame - C.done <= 30, true, "RULE back: the glow and the arrow show within 30 frames")
       H.assertEq(raised(C.seat), 1, "RULE back: the point is raised still")
       C, hold, last = nil, false, nil

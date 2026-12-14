@@ -1298,6 +1298,10 @@ MUTANTS = {
     # #593: a script under way that brings an enemy back does not show what was
     # raised (Ot6FoeComing's bne, nops)
     "wavebusy": ("@coming=eaea", None, None),
+    # ... the tick between scripts never asks (Ot6NoFoeSet's bne, nops); and the
+    # signal without its $3A95 term (Ot6FoeOnWay's ora, nops: the review's noora)
+    "wavehide": ("@wave=eaea", None, None),
+    "noora": ("Ot6FoeOnWay+8=eaeaea", None, None),
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
     "stealmsg": ("@stealmsg=80", None, None),
@@ -1715,6 +1719,9 @@ for tag, t, mutant, want in (
         ("fightover_sceneall", "battle_fightover", "sceneall", "RULE middle:"),
         # #593: a raised point between two sets of enemies
         ("wavepoints_wavebusy", "battle_wavepoints", "wavebusy", "RULE wave: school"),
+        ("wavepoints_wavehide", "battle_wavepoints", "wavehide", "RULE wave: sink"),
+        ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
+        ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
         ("icehue_icedark", "battle_icehue", "icedark", "RULE hue:"),
         ("fled_scriptline", "battle_fled", "scriptline", "RULE check: Escape"),

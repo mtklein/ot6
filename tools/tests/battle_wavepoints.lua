@@ -17,7 +17,11 @@
 --           held behind the window (DECLARED), take the last two; the school's counter
 --           brings two or three back, or Rizopas up from the water;
 --   swap    Ifrit and Shiva (formation 439): Ifrit's tally of blows at 6 (DECLARED,
---           battle variable 3), so his next turn fades him out and brings Shiva in.
+--           battle variable 3), so his next turn fades him out and brings Shiva in;
+--   sink    the bridge Ultros (formation 387): his monster switch 1 set and 0 clear (DECLARED),
+--           so his next turn is his sink: hidden by kill_monsters_wait, four steps back as
+--           scripts of their own, shown again.  For most of the gap only $3A95 says he is
+--           coming (control: 100 frames or more), where the swap has 8.
 -- From the first frame on which the battle counts no enemy and one is coming ($3A95 or
 -- $2F2F) to the frame its count is back, read on every frame:
 --   RULE wave: from the frame after the battle loop's first tick in the gap (Ot6PipStage:
@@ -29,10 +33,12 @@
 -- Controls: the arrow and the glow are up before; the gap is 30 frames or more; the
 -- count went to 0 with one coming.  battle_fightover keeps the endings (RULE glow: lines).
 -- DECLARED (tools/state_write_waivers.txt): the formation; the party's HP held and the
--- bank at 3; the enemies' HP at 1 in the school; the queued Fights held; Ifrit's tally.
--- Mutants (configure.py): wavehide (the wave's test in Ot6NoFoeSet, its bne a bra to
--- the set: none coming, ever) and wavebusy (Ot6FoeComing's bne made nops, so a script
--- under way shows nothing) red at RULE wave: school.
+-- bank at 3; the enemies' HP at 1 in the school; the queued Fights held; Ifrit's tally;
+-- Ultros's switches.
+-- Mutants (configure.py): wavebusy (Ot6FoeComing's bne made nops, so a script under way
+-- shows nothing) red at RULE wave: school; wavehide (Ot6NoFoeSet's bne made nops: the tick
+-- between scripts never asks) and noora (Ot6FoeOnWay without its $3A95 term) red at RULE
+-- wave: sink.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local COMMANDS, PICK, MTEK = 0x05, 0x38, 0x2A
@@ -86,6 +92,7 @@ emu.addEventCallback(function()
   if C.t0 then
     C.rows[#C.rows + 1] = string.format("f%d n=%d 3a95=%02X 2f2f=%02X nofoe=%02X busy=%d staged=%d arrow=%s glow=%s", H.frame,
       n, H.readByte(0x3A95), H.readByte(0x2F2F), H.readByte(NOFOE), H.readByte(0x57BF), k, a and 1 or 0, g and 1 or 0)
+    if H.readByte(0x3A95) ~= 0 and H.readByte(0x2F2F) & ~H.readByte(0x3A3A) & 0xFF == 0 then C.only = C.only + 1 end
     if g then C.lastg = H.frame end
     if not C.tick and H.frame > C.t0 and k > 0 then C.tick = H.frame end
     if C.tick and H.frame > C.tick then
@@ -145,6 +152,10 @@ local function judge()
       .. "tick after it f%d; after that tick, no arrow on %d%s, no glow for %d frames running on %d%s, of %d", C.name,
       C.t0 or -1, C.t1 or -1, (C.t1 or 0) - (C.t0 or 0), C.tick or -1, C.noarrow, C.af and " (first f" .. C.af .. ")" or "",
       PULSE, C.noglow, C.gf and " (first f" .. C.gf .. ")" or "", C.read))
+    H.log(string.format("[wave] %s: %d frames of the gap had $3A95 alone to say one was coming", C.name, C.only))
+    if C.onlyAtLeast then
+      H.assertEq(C.only >= C.onlyAtLeast, true, string.format("control: %s: %d frames or more with $3A95 alone", C.name, C.onlyAtLeast))
+    end
     H.assertEq(C.t0 ~= nil and C.t1 ~= nil, true, "control: " .. C.name .. ": the count went to 0 with one coming, and came back")
     H.assertEq(C.t1 - C.t0 >= 30, true, "control: " .. C.name .. ": the gap is 30 frames or more")
     H.assertEq(C.noarrow, 0, "RULE wave: " .. C.name .. ": the raiser's arrow shows on every frame of the gap")
@@ -155,7 +166,7 @@ local function judge()
 end
 local function start(c)
   return H.call(function()
-    for k, v in pairs({ read = 0, noarrow = 0, noglow = 0, rows = {} }) do c[k] = v end
+    for k, v in pairs({ read = 0, noarrow = 0, noglow = 0, only = 0, rows = {} }) do c[k] = v end
     C, waits = c, {}
     form = c.form
   end)
@@ -195,6 +206,23 @@ add(boot({ name = "school", form = 79 }),
   H.waitUntil(function() return C.t1 ~= nil end, 3000, "school: the next set is counted", 1),
   H.waitFrames(30), judge())
 
+-- the sink: the bridge Ultros at the edge, his next turn his sink back to the start (kill_monsters_wait, four steps
+-- back, show): for most of it nothing but $3A95 says he is coming back
+add(boot({ name = "sink", form = 387, onlyAtLeast = 100 }),
+  H.call(function()
+    local f = seats()
+    H.assertEq(#f >= 1, true, "control: sink: one who can Fight")
+    C.seat = f[#f]
+    H.assertEq(H.readWord(0x57C0) == 0x12E, true, "control: sink: the bridge Ultros in slot 0")
+  end),
+  raise(), control(),
+  H.call(function()
+    H.writeByte(0x3DAC + 8, (H.readByte(0x3DAC + 8) | 0x02) & 0xFE)
+    H.log("[wave] sink: DECLARED: Ultros's monster switch 1 set (he holds the edge) and 0 clear, so his next turn is the sink")
+  end),
+  H.waitUntil(function() return C.t1 ~= nil end, 6000, "sink: Ultros is counted again", 1),
+  H.waitFrames(30), judge())
+
 -- the swap: Ifrit's sixth blow taken as read, a point raised, his turn
 add(boot({ name = "swap", form = 439 }),
   H.call(function()
@@ -206,5 +234,6 @@ add(boot({ name = "swap", form = 439 }),
   H.call(function() H.writeByte(0x3EB3, 6); H.log("[wave] swap: DECLARED: battle variable 3 (Ifrit's tally) to 6") end),
   H.waitUntil(function() return C.t1 ~= nil end, 6000, "swap: Shiva is counted", 1),
   H.waitFrames(30), judge())
+
 add(H.logStep("[wave] PASS: a raised point shows between two sets of enemies"))
 H.run({ maxFrames = 40000 }, steps)
