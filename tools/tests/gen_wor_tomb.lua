@@ -520,8 +520,15 @@ H.run({ maxFrames = 200000 }, {
   H.release(),
   control("B3: off the turtle"),
   H.call(function() say("tomb", "down on the turtle") end),
+  -- (the switch toggles: its script, _ca41e0, re-fires under the party every frame and returns at once unless it
+  -- faces up with A down; then it moves the turtle, waits, and sets $02B5 at its end, and an A that lands as it ends
+  -- sends the turtle back down.  So the A presses stop once the script holds the party (no control as its pass
+  -- ends, H.walkControl), not once $02B5 reads 1: v0.62's replay pressed A across the script's end and the turtle
+  -- went down again, build/attempts/wt/v062-driver/legs/wor_tomb.log)
   H.cond(function() return sw(0x02B5) == 0 end, {
-    examine(70, 8, "up", function() return sw(0x02B5) == 1 end, "the turtle switch (70,8): $02B5"),
+    examine(70, 8, "up", function() return sw(0x02B5) == 1 or not H.hasControl() end,
+      "the turtle switch (70,8): its script starts"),
+    H.call(function() H.assertEq(sw(0x02B5), 1, "the turtle switch (70,8): $02B5 set, the turtle up") end),
   }, {}),
   H.navTo(71, 9, { maxFrames = 6000, playBattles = "tactical", fight = FIGHT }),
   H.faceAndHoldA("right", function()

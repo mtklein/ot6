@@ -101,7 +101,13 @@ Addresses (from the vendored disassembly):
 | `$1500`-`$1503` | the running module's NMI jump; `JML FieldNMI` once the field has the machine back |
 
 Events can walk the party while `$1EB9`/`$0084`/`$0059` all read normal, so
-`H.hasControl()` tests the movement type and event PC too. After a menu
+`H.hasControl()` tests the movement type too, as the game does
+(`H.walkControl()`: an event's trigger sets it to 4, `player_ctrl_on` back
+to 2). It does not test the event PC: an event that hands the party back
+runs on while the party walks (the dream's Doma). The movement type and
+the event PC are read as the field's last pass left them (at `NoMapLoad`),
+since a step at scanline 0 can land inside a pass. The menu also wants no
+event running: `H.fieldControl()` and `H.menuOpenable()` test that. After a menu
 every one of those reads clear for most of the ~40-50 frames the field
 takes to reload the map (a battle hands back through the same reload),
 while the object map at `$7E2000` still holds the menu's scratch bytes, so
@@ -137,7 +143,10 @@ compose inlines both, so scripts see one `H`):
   low 4 bits of both pixel words all zero. Position samples are only valid
   here.
 - `H.hasControl()` — true only when the party can be walked this frame
-  (the map loaded); `H.fieldControl()` — the control flags alone.
+  (the game's walking rule, `H.walkControl()`, and the map loaded);
+  `H.fieldControl()` — the walking rule and no event running, without the
+  map (the menu helpers'); `H.menuOpenable()` — both, what a care stop
+  settles on before X.
 - `H.eventRunning()`, `H.dialogWaiting()` — the checks above.
 - `H.canStep(x, y, move)` — true passability for one step, from RAM.
   `move` is one of `up right down left upright downright downleft upleft`.

@@ -172,6 +172,10 @@ H.run({ maxFrames = 60000 }, {
     dumpsw("FLOWERS"); H.screenshot("dance_flowers")
   end),
 
+  -- the flowers end the waltz wherever the chase left the party (v0.62: (13,19) once the library walked during the
+  -- dance's events, which hand the party back); the stairs' table starts at (11,19)
+  H.cond(function() return sw(0x0111)==0 and map()==236 and not (H.fieldX()==11 and H.fieldY()==19) end,
+    { H.navTo(11, 19, { maxFrames = 1500 }) }, {}),
   -- climb the z-split stairs to the balcony trigger (8,9)
   corridor(BAL, 8, 9, 5000,
     function() return sw(0x0111)==1 or map()~=236 or (H.fieldX()==8 and H.fieldY()==9) end,

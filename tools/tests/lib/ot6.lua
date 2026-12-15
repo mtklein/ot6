@@ -473,9 +473,8 @@ end
 -- the event interpreter's bank on the field) are lent to the pad's reading for a while once a frame (joy_getsub keeps
 -- them at $0213-$0216, joy_sub3 puts them back), and a frame can start, and the steps here run, in the middle of it.  A
 -- plain read then finds the pad's workings: on the world map x = 0, which v0.59's play logged (gen_zozo2_arrival,
--- f135839, "(0,216)" for (114,216)).  M.eventRunning reads its bank plainly all the same: it too is sometimes wrong that
--- way, and the walking has come to lean on it (a tile whose trigger runs every frame reads as "no control" when it is
--- right, and gen_wor_doma then stood on one for 2,000 frames: build/attempts/wt/v060-tests/HANDOVER.md).
+-- f135839, "(0,216)" for (114,216)).  M.eventRunning reads its bank here too (v0.62; M.walkControl says why the
+-- walking no longer asks it).
 do
   local lent = false         -- (in a block: the chunk is at its local cap)
   local at = { [0xE0] = 0x213, [0xE1] = 0x214, [0xE7] = 0x215, [0xE8] = 0x216 }
@@ -8115,9 +8114,12 @@ end
 -- scripts (a stove flame, a wandering townsperson) run through the same
 -- interpreter out of their RAM queue, and the PC reads $80xxxx (WRAM
 -- mirror) for one frame at a time, every few frames, indefinitely on such
--- maps.  Those excursions do not mean an event is running.
+-- maps.  Those excursions do not mean an event is running.  The bank, $E7,
+-- is read as its owner left it (M.lent): the pad's reading has it on loan
+-- for a while once a frame, holding $80/$40/$20/$00 there, which read as
+-- "no event" on any frame the step ran inside the loan.
 function M.eventRunning()
-  local bank = M.readByte(0x00e7)
+  local bank = M.lent(0x00e7)
   if bank < 0xCA or bank > 0xCC then return false end
   return not (bank == 0xCA and M.readByte(0x00e5) == 0
           and M.readByte(0x00e6) == 0)
@@ -8130,40 +8132,89 @@ function M.dialogWaiting()
   return M.readByte(0x00ba) == 1 and M.readByte(0x00d3) == 1
 end
 
--- True only when the party can be walked this frame.  Beyond the
--- control-gate flags this checks the party movement type ($087c,y low
--- nibble via the $0803 offset: 2 = user-controlled, 4 = event-controlled;
--- events can walk the party while every other flag looks clear)
--- and the event PC.  Deliberately cheap: RAM reads only, no screenshots
--- (battleLoadStarted is the battle gate).
+-- The game's own rule for walking the party this frame: UpdatePlayerAction
+-- moves an object whose movement type ($087c low nibble, via the $0803
+-- offset) is 2, user-controlled, while $1eb9 bit 7 is clear, and
+-- UpdatePlayerMovement then wants no map load ($84) and no menu opening
+-- ($59) (field/obj.asm, field/player.asm); not in a battle either.  The
+-- event interpreter is not asked: a trigger that starts an event sets the
+-- type to 4 (field/player.asm), so an event that takes the party reads as
+-- no control here, and one that hands it back (`player_ctrl_on`,
+-- EventCmd_3a, type 2) while it runs on reads as control, as it is.  The
+-- dream's Doma does that: _cb96c3, its tile (28,36), plays Cyan's family's
+-- scene for 2,240 frames with the party walkable (UpdatePlayerMovement ran
+-- every fourth frame throughout, build/attempts/wt/v062-driver/doma/).  Up
+-- to v0.61 M.hasControl also wanted no event running, and walked there only
+-- because the event's bank was misread on the loan's frames (M.lent); read
+-- truly, gen_wor_doma stood on (28,35) until the scene ended.
 --
--- It also requires the field's map to be loaded (M.mapLoaded).  Every
--- flag above reads "control" for most of the ~50 frames the field takes to
--- reload the map after a menu closes: the menu returns, the field restores
--- its direct page and runs LoadMap with the screen off, and only LoadMap's
--- InitNPCMap rewrites the object map at $7E2000, which the menu used as
--- scratch.  Until then the walker's step check reads the menu's bytes and
--- BFS reaches nothing (Darill's Tomb B2 hub (29,26): no tile reachable
--- from +11 to +48 frames after the main menu's B, then everything;
--- build/attempts/wt/walker-after-menu/).
-function M.hasControl()
-  return M.fieldControl() and M.mapLoaded()
+-- The movement type and the event are read as the field's last pass left
+-- them (at NoMapLoad, where its loop goes back to wait for the frame), not
+-- as the step finds them: a step runs at scanline 0, and the pass can be in
+-- the middle of its work there.  A trigger that fires under the party every
+-- frame and returns at once (a save point's SavePoint script; map 358
+-- (8,10)) sets the type to 4 and back to 2 inside one pass, and with the
+-- field's NMI 4 to 8 lines longer scanline 0 fell between the two on every
+-- frame: "control lost" each time a step was planned, and navTo timed out
+-- (battle_folddrill, battle_breakmonster, battle_cointoss; the pass's end
+-- read type 2 and an idle event on every one of those frames,
+-- build/attempts/wt/v062-driver/walk/).  Before the first pass (a boot, a
+-- load) the live cells stand in.
+do
+  local seen, move, evIdle = false, 2, true     -- (in a block: the chunk is at its local cap)
+  local ok, loop = pcall(function() return M.sym("NoMapLoad") end)
+  if ok and emu.addMemoryCallback then
+    rawAddMemoryCallback(function()
+      seen = true
+      move = M.readByte(0x087c + pobj()) & 0x0F
+      evIdle = not M.eventRunning()
+    end, emu.callbackType.exec, loop, loop)
+  end
+  -- (the movement type and "no event" as the last pass left them)
+  function M.passMove() return seen and move or (M.readByte(0x087c + pobj()) & 0x0F) end
+  function M.passEventIdle() if seen then return evIdle end return not M.eventRunning() end
 end
-
--- The control flags alone, without the loaded map: true already while the
--- field reloads the map after a menu.  What the menu helpers wait on
--- (lib/ot6_field.lua menuBack, menuHome, careClose): the game reads a held
--- X on the field's first live frame, so a person can chain one menu into
--- the next through the reload, and the helpers do too.  Nothing may plan a
--- route on it; the step runner's reload gate (M.menuStep) holds the next
--- step that is not a menu helper until M.mapLoaded.
-function M.fieldControl()
+function M.walkControl()
   return (M.readByte(0x1eb9) & 0x80) == 0
      and M.readByte(0x0084) == 0
      and M.readByte(0x0059) == 0
-     and (M.readByte(0x087c + pobj()) & 0x0F) == 2
-     and not M.eventRunning()
+     and M.passMove() == 2
      and not M.battleLoadStarted()
+end
+
+-- True only when the party can be walked this frame: the game's own rule
+-- (M.walkControl), on a loaded map (M.mapLoaded).  Deliberately cheap: RAM
+-- reads only, no screenshots (battleLoadStarted is the battle gate).
+--
+-- The loaded map: every flag reads "control" for most of the ~50 frames
+-- the field takes to reload the map after a menu closes: the menu returns,
+-- the field restores its direct page and runs LoadMap with the screen off,
+-- and only LoadMap's InitNPCMap rewrites the object map at $7E2000, which
+-- the menu used as scratch.  Until then the walker's step check reads the
+-- menu's bytes and BFS reaches nothing (Darill's Tomb B2 hub (29,26): no
+-- tile reachable from +11 to +48 frames after the main menu's B, then
+-- everything; build/attempts/wt/walker-after-menu/).
+function M.hasControl()
+  return M.walkControl() and M.mapLoaded()
+end
+
+-- The menu can open: the walking rule and no event running (as the last
+-- pass left it, M.passEventIdle), as CheckMenu (field/menu.asm) also wants
+-- at the pass's end, without the loaded map.  What the menu
+-- helpers wait on (lib/ot6_field.lua menuBack, menuHome, careClose): the
+-- game reads a held X on the field's first live frame, so a person can
+-- chain one menu into the next through the reload, and the helpers do too.
+-- Nothing may plan a route on it; the step runner's reload gate
+-- (M.menuStep) holds the next step that is not a menu helper until
+-- M.mapLoaded.
+function M.fieldControl()
+  return M.walkControl() and M.passEventIdle()
+end
+
+-- The party can be walked AND the menu opened: what a care stop settles on
+-- before it presses X (an event that hands the party back refuses the menu).
+function M.menuOpenable()
+  return M.fieldControl() and M.mapLoaded()
 end
 
 -- The field is past its map load: the field's own interrupt handler is

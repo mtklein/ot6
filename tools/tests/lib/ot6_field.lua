@@ -506,7 +506,8 @@ end
 function M.settledCare(what, threshold)
   local MENU_SCREENS = { [0x05] = true, [0x06] = true, [0x08] = true, [0x0A] = true, [0x17] = true, [0x18] = true,
     [0x19] = true, [0x1A] = true, [0x3B] = true, [0x3D] = true, [0x64] = true, [0x70] = true }
-  local function ready() return climbSettled() and not MENU_SCREENS[M.readByte(0x26)] end
+  -- (the menu opens: no event running either, M.menuOpenable)
+  local function ready() return climbSettled() and M.menuOpenable() and not MENU_SCREENS[M.readByte(0x26)] end
   local calm, waited = 0, 0
   return M.withReset(M.seqStep({
     M.driveUntil(function()
@@ -5364,6 +5365,8 @@ local function careKernel(opts)
   end
 
   local phase, served, want, pending, tries = 0, false, nil, nil, 0
+  -- (the screen and its cursor as read last frame, how many frames they have read so, and the press a window holds)
+  local lastSeen, stood, latched = nil, 0, {}
   local refuseArmed = true
   local yielded = false
 
@@ -5411,6 +5414,13 @@ local function careKernel(opts)
     phase = (phase + 1) % 12
     stall = stall + 1
     local st = M.readByte(CARE_ZM)
+    local seen = st * 256 + M.readByte(CARE_CUR)
+    stood = seen == lastSeen and stood + 1 or 0
+    lastSeen = seen
+    -- (a window's press is its own: one whose opening frame returned early, on a fade, presses nothing; v0.62's
+    -- first cut kept the last window's B and pressed it on the item list two windows later, out of the menu:
+    -- build/attempts/wt/v062-driver/legs1/ wob_base_guards)
+    if phase == 0 then latched = {} end
 
     -- A battle can own the screen with every cell this kernel reads
     -- meaning something else: $26 and DP $B5 -- the menu-state byte and
@@ -5696,8 +5706,20 @@ local function careKernel(opts)
     end
     -- 4-on / 8-off edges, so auto-repeat never runs the cursor past its row
     -- and the handler's one-frame cursor lag is always settled before the
-    -- next read (menu_common.asm:273-283)
-    M.setPad(phase < 4 and held or {})
+    -- next read (menu_common.asm:273-283).  A window's press is chosen once,
+    -- as it opens, and only on a screen whose state and cursor have stood
+    -- through the off-window: a step reads the menu at scanline 0, and the
+    -- menu's pass can still be at work there.  On a longer menu NMI the
+    -- spell list's init (SkillsOption_01) had reset the cursor and not yet
+    -- set $26 to $1A; the kernel steered that cursor as the Skills page's
+    -- (Down), then, a frame later and inside the same window, pressed A on
+    -- the row it read before its Down was taken: Poison's grey row,
+    -- "REFUSED", and Cure marked failed (build/attempts/wt/v062-driver/heal/).
+    if phase == 0 then
+      if stood < 8 then phase = 11; M.setPad({}); return end   -- not stood: the window waits
+      latched = held
+    end
+    M.setPad(phase < 4 and latched or {})
   end
 
   -- The roster line carries MP as well as HP, since MP is what the policy
@@ -5976,7 +5998,7 @@ function M.newCareDriver(opts)
       -- menu's own lifetime reads as no control too, so the wait applies
       -- only while no menu screen is up.
       local ctl = M.worldMode() and (M.worldHasControl() and M.worldAligned())
-                  or (not M.worldMode() and M.hasControl())
+                  or (not M.worldMode() and M.menuOpenable())   -- (X is refused while an event runs)
       if not ctl and not CARE_SCREENS[M.readByte(CARE_ZM)] then
         idle = idle + 1
         if idle > 240 then

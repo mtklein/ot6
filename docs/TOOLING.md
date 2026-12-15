@@ -706,10 +706,13 @@ Three margins it measured, all on v0.60's first ROM:
   is FF6's own margin: the unmodified ROM measures the same on every page but
   Config, where it has 1.6 (build/attempts/review-v060-tests/config/menuw.txt).
   A menu NMI longer than the margin breaks the page's picture.
-- **The harness's walking on a field map** stops on some tiles at 4 to 8 lines
-  more in the field's NMI, and works again at 12 and 20: `H.hasControl` samples
-  the event interpreter as the frame starts, and on a tile whose trigger runs
-  every frame it can find it at work every time (`navTo: timeout`).
+- **The harness's walking on a field map** stopped on some tiles at 4 to 8
+  lines more in the field's NMI, up to v0.61: `H.hasControl` sampled the
+  movement type and the event interpreter as the frame starts, and on a
+  save point, whose trigger fires and returns inside one pass, scanline 0
+  fell between the two every frame (`navTo: timeout`). Since v0.62 both are
+  read as the field's last pass left them, and those suites arrive at w4 and
+  w8 (build/attempts/wt/v062-driver/walk/).
 - **On the world map** the party's place is on loan to the pad's reading until
   21 lines before the frame starts. `M.lent` reads the kept copy; up to v0.59
   the harness read x = 0 when a frame started inside the loan.
