@@ -617,6 +617,10 @@
 @newpos:
         .a16
         pha                     ; [1,s] the new place
+        shorta                  ; #593: the bodies' groups are made again
+        lda     #$80            ;   (Ot6StackHide)
+        tsb     OT6_STACKAIM
+        longa
         lda     OT6_LK_POS,y
         jsr     @ownrow
         pha                     ; [1,s] the old own row, [3,s] the new place
@@ -757,7 +761,61 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
 .proc Ot6StackHide
         .a8
         .i16
-        ; each shown body's place
+        ; while an attack's raster is up, the lines stand as they are
+        lda     OT6_RT_ON
+        beq     :+
+        lda     OT6_STACKHIDE
+        jmp     @mask
+:       ; the bodies the battle menu's target cursor is on
+        stz     SK_AIM
+        lda     $7bca           ; a menu window is up
+        beq     @aimed
+        lda     $7bc2
+@aimstate:                      ; (mutant_rom.py's seam: +1 the state)
+        cmp     #$38            ; its target cursor (UpdateMenuState_38)
+        bne     @aimed
+        lda     $7b7e           ; the monsters with a cursor on them
+        sta     SK_AIM
+@aimed: ; the groups stand as last made while nothing they are made from has
+        ; changed: the bodies shown, the cursor's, and the places (a body's
+        ; new place, Ot6BgHud_ext's @newpos: bit 7 of OT6_STACKAIM; a stacked
+        ; body's, which @newpos does not see, below).  A tick runs this for
+        ; six enemies, and making the groups costs some scanlines the battle
+        ; loop does not have (battle_framerate's six Vectaurs)
+        lda     OT6_STACKAIM
+@regroup:                       ; (mutant_rom.py's seam: +0 the bmi)
+        bmi     @full
+        cmp     SK_AIM
+        bne     @full
+        lda     OT6_LK_SHOWN
+        cmp     OT6_STACKSEEN
+        bne     @full
+        lda     OT6_STACKHIDE
+        beq     @same           ; nothing stacked
+        lda     OT6_SCRIPTBUSY
+        bne     @same
+        lda     OT6_STACKHIDE   ; quiet: a stacked body that stands elsewhere
+        and     OT6_LK_SHOWN    ;   now
+        sta     SK_GRP
+        ldy     #$0000
+@moved: lsr     SK_GRP
+        bcc     @mnext
+        lda     $804b,y
+        sec
+        sbc     $8057,y
+        xba
+        lda     $800f,y
+        longa
+        cmp     OT6_LK_POS,y
+        shorta
+        bne     @full
+@mnext: iny
+        iny
+        cpy     #$000c
+        bcc     @moved
+@same:  lda     OT6_STACKHIDE
+        jmp     @mask
+@full:  ; each shown body's place
         lda     OT6_LK_SHOWN
         sta     SK_GRP          ; (shifted out)
         ldy     #$0000
@@ -788,16 +846,6 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         iny
         cpy     #$000c
         bcc     @pos
-        ; the bodies the battle menu's target cursor is on
-        stz     SK_AIM
-        lda     $7bca           ; a menu window is up
-        beq     @group
-        lda     $7bc2
-@aimstate:                      ; (mutant_rom.py's seam: +1 the state)
-        cmp     #$38            ; its target cursor (UpdateMenuState_38)
-        bne     @group
-        lda     $7b7e           ; the monsters with a cursor on them
-        sta     SK_AIM
 @group: stz     SK_DONE
         stz     SK_HIDE
         ldy     #$0000          ; the group's first body
@@ -872,12 +920,7 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         iny
         cpy     #$000c
         jcc     @grp
-        ; while an attack's raster is up, the lines stand as they are
-        lda     OT6_RT_ON
-        beq     :+
-        lda     OT6_STACKHIDE
-        jmp     @mask
-:       lda     SK_HIDE
+        lda     SK_HIDE
         eor     OT6_STACKHIDE
         jeq     @keep
         ; the bodies whose line comes back, standing
@@ -969,7 +1012,11 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         iny
         cpy     #$000c
         bcc     @kept
-@hold:
+@hold:  lda     OT6_LK_SHOWN    ; what the groups were made from
+        sta     OT6_STACKSEEN
+        lda     SK_AIM
+        and     #$3f
+        sta     OT6_STACKAIM    ; (bit 7 clear: no place changed since)
         lda     SK_HIDE
         sta     OT6_STACKHIDE
 @mask:  eor     #$ff

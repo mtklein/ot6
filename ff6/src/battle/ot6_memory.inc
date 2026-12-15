@@ -244,6 +244,14 @@ OT6_FUSEPOLL         := OT6_RVPEND_CLS + 1
 ; over a leg's every battle saw only InitBP's clear write them
 ; (build/attempts/wt/v062-display/stack/).  InitBP's shadow clear zeroes it.
 OT6_STACKHIDE        := OT6_RVPEND_CLS + 3
+; and what those groups were made from, so a tick with nothing new makes them
+; again only when a place changed: OT6_STACKSEEN the bodies shown
+; (OT6_LK_SHOWN), OT6_STACKAIM the target cursor's (w7e7b7e) in bits 0-5 and
+; in bit 7 a body's new place since (Ot6BgHud_ext's @newpos).  Main loop only;
+; the stride's third and fourth odd bytes, free as the second.
+OT6_STACKSEEN        := OT6_RVPEND_CLS + 5
+OT6_STACKAIM         := OT6_RVPEND_CLS + 7
+.assert (OT6_STACKSEEN - OT6_RVPEND_CLS) & 1 = 1 && (OT6_STACKAIM - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKAIM < OT6_RVPEND_CLS + 12, error, "the stack's keys must sit in the class stride's odd bytes"
 .assert OT6_STACKHIDE < OT6_SHADOW + $70, error, "the stack's bits must sit inside InitBP's shadow clear"
 .assert OT6_STACKHIDE < OT6_RVPEND_CLS + 12 && (OT6_STACKHIDE - OT6_RVPEND_CLS) & 1 = 1, error, "the stack's bits must sit in the class stride's odd bytes"
 .assert OT6_FUSEPOLL < OT6_SHADOW + $70, error, "the fuse poll byte must sit inside InitBP's shadow clear"
