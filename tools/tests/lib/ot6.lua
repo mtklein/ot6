@@ -5404,7 +5404,9 @@ function M.hudStacks(boxes)
 end
 -- M.hudStackYoung(k): another body on k's place (OT6_LK_POS) was shown, hidden or killed in
 -- the last M.HUD_FOLLOW frames: the stack's line is being handed over (the body in front
--- died and went, the next one's line comes on the next tick), as M.hudYoung is for a body's own
+-- died and went, the next one's line comes on the next tick), as M.hudYoung is for a body's own.
+-- Whether k stands with others still or alone now (wor_kt_factory's $10F: the last body's line
+-- came the tick after the one in front left, f22955, the other two dead already)
 function M.hudStackYoung(k)
   local p = M.readWord(M.HUD_LK_POS + 2 * k)
   if p == 0 then return false end
@@ -6440,7 +6442,7 @@ function M.hudScreenCheck(buf, width)
         -- Rizopas, 12 frames each time)
         if not sk then
           if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF and not stackLined(k)
-              and not (stacks[k] and M.hudStackYoung(k)) then
+              and not M.hudStackYoung(k) then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6798,7 +6800,7 @@ function M.hudScreenWatch()
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
           if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k)
-              and not (S.last and S.last.stacks and S.last.stacks[k] and M.hudStackYoung(k)) then
+              and not M.hudStackYoung(k) then
             if r == "map-blank" and sum.blankOk[k] then
               sum.blankOrder = sum.blankOrder or {}
               sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d blank, all under line %d's old place", k,
