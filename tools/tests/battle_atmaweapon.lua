@@ -28,15 +28,14 @@
 --             it waited, and the fuse lights and fires as in the first case.
 -- The ROM before the cancel (f3f644c7) is red at "the move does not fire when the boss recovers": there Flare Star
 -- came on its second turn back with no new line (build/attempts/wt/v051-fuse/measure/atmaweapon.log).  Mutants
--- (build/attempts/wt/v051-fuse/mutants-review/): fuse_never is red at "the break by Break spell during the fuse
--- cancels it",
--- fuse_no_trigger at "monster switches 0 and 1 are clear after the cancel".
+-- (configure.py, tagged since v0.62): fuse_never is red at "the break by Break spell during the fuse cancels it",
+-- fuse_no_trigger (@atmahigh+5 = $FF) at "monster switches 0 and 1 are clear after the cancel".
 -- The last phase (wt/v052-tg-wob3, bosses-wob.md block 21): under 6,144 HP vanilla's rotation (Battle/Quartr, then
 -- Rasp/W.Wind/Blaze) no longer reaches Mind Blast; its second turn now arms a second fuse (monster switch 2): "Vast
 -- energy focused" (the same line) and a glow, and Flare Star on its next turn, one turn of warning.  Its three cases
 -- (tag atmaweapon_low) open on a snapshot of their own, its HP held at 5,000: unbroken, broken (switch 2 clear after
--- the cancel, the line on its turn 3 back), outside.  Mutant atma_low_keeps (the second row keeps switch 2: +5 =
--- $FF; build/attempts/wt/v052-tg-wob3/mutants/) is red at "monster switch 2 is clear after the cancel".
+-- the cancel, the line on its turn 3 back), outside.  Mutant atma_low_keeps (the second row keeps switch 2: @atmalow+5 =
+-- $FF; configure.py) is red at "monster switch 2 is clear after the cancel".
 -- Crossing (wt/v052-tg-wob3's review): with the first fuse lit its held HP is moved from 12,000 to 5,000, and with the
 -- last phase's lit from 5,000 to 7,000 (DECLARED, at the line); Flare Star comes on each fuse's schedule.
 -- A mechanism test, not play.

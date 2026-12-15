@@ -1312,6 +1312,11 @@ MUTANTS = {
     # battle_shadowpin_immune: the Ghost Train blocks neither Slow nor Stop
     # (its MonsterProp +22, blocked status 3, zeroed)
     "fuse_never": ("Ot6FuseCancel+3=80", None, None),
+    # #593, battle_atmaweapon: the cancel keeps monster switches 0 and 1
+    # (Ot6FuseTbl's AtmaWeapon row, +5 the switches it keeps, $fc a $ff), and
+    # in the last phase switch 2 (its low row's, $fb a $ff)
+    "fuse_no_trigger": ("@atmahigh+5=ff", None, None),
+    "atma_low_keeps": ("@atmalow+5=ff", None, None),
     "immunelift": ("MonsterProp+8406=00", None, None),
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
@@ -1770,6 +1775,12 @@ for tag, t, mutant, want in (
         ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
         ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
         ("airforce_fuse_never", "battle_airforce", "fuse_never", "the break during the fuse cancels it"),
+        ("atmaweapon_fuse_never", "battle_atmaweapon", "fuse_never",
+         "atmaweapon: the break by Break spell during the fuse cancels it"),
+        ("atmaweapon_fuse_no_trigger", "battle_atmaweapon", "fuse_no_trigger",
+         "atmaweapon: monster switches 0 and 1 are clear after the cancel"),
+        ("atmaweapon_atma_low_keeps", "battle_atmaweapon", "atma_low_keeps",
+         "atmaweapon_low: monster switch 2 is clear after the cancel"),
         ("shadowpinimmune_immunelift", "battle_shadowpin_immune", "immunelift",
          "throw 1: the train holds neither Slow nor Stop"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),

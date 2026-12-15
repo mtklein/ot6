@@ -149,6 +149,7 @@ Ot6FuseTbl:
         ; AtmaWeapon: "Vast energy focused", two glowing turns, Flare Star.
         ; Armed by its rotation's fourth turn (Mind Blast, then monster
         ; switches 0 and 1); the move's own tail clears both.
+@atmahigh:                      ; (mutant_rom.py's seam: +5 the switches kept)
         ot6_fuse $0117, Ot6FuseAtmaWeapon, Ot6FuseAtmaWeaponFire, $fc, $ff, 0
         ; Atma: "Unknown light surrounded Atma!", two glowing turns, Ultima.
         ; Armed by its counter's tally (battle variable 3, then monster
@@ -255,6 +256,7 @@ Ot6FuseTbl:
         ot6_fuse $0147, Ot6FuseMissileBay, Ot6FuseMissileBay, $fe, $ff, 0
         ; AtmaWeapon's last phase: "Vast energy focused" (vanilla's line), one
         ; glowing turn, Flare Star; armed by its low rotation (monster switch 2)
+@atmalow:                       ; (mutant_rom.py's seam: +5 the switches kept)
         ot6_fuse $0117, Ot6FuseAtmaWeaponLow, Ot6FuseAtmaWeaponLow, $fb, $ff, 0
         ; Nerapa: "The wheel turns!", Roulette; armed by six Fights counted
         ; (battle variable 3), which a break clears
