@@ -18,11 +18,12 @@
 --   RULE top: once the lines stand (a quiet tick, no cursor up), the stack has one line and it is the line
 --     of the body in front: its count shows that body's shields;
 --   RULE death: the body in front made to die (DECLARED: its HP 1) by EDGAR's AutoCrossbow, which hits all
---     four; from its body leaving the screen, within DEATH_BOUND HUD ticks (M.hudTicks: the ticks wait while
+--     four; from its body leaving the screen (or from an attack's raster ending, if one is up then: while
+--     OT6_RT_ON the lines stand as they are), within DEATH_BOUND HUD ticks (M.hudTicks: the ticks wait while
 --     the main loop does other work) the stack's line is the line of the next body in front, drawn on the place
 --     the stack's line stood;
 --   RULE target: an ice spell, then a Fight, aimed where the cursor opens (a body behind the one in front);
---     while the cursor rests there, within TARGET_BOUND HUD ticks the line is that body's and its count shows
+--     while the cursor rests there, within TARGET_BOUND HUD ticks (from the raster's end, as above) the line is that body's and its count shows
 --     that body's shields (after the spell, one fewer than the body in front's: a different glyph); once
 --     the cursor is gone, within TARGET_BOUND HUD ticks the line is the front body's again.
 -- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
@@ -121,6 +122,10 @@ end
 -- the count a line of body k draws (Ot6ShownGauge): while an action holds its gauge (OT6_HOLD, #539: the hit
 -- shows with its numeral) the held one, OT6_SHOWN, else the live one
 local function held(k) return (H.readByte(H.sym("OT6_HOLD") & 0xFFFF) >> k) & 1 == 1 end
+-- an attack's raster is down (OT6_RT_ON): while it is up the lines stand as they are, by design (Ot6StackHide: a
+-- line closed then lays the raster out again, and every line goes for those frames), so the bounds count from
+-- the first tick after it
+local function rasterClear() return H.readByte(H.HUD_RT_ON) == 0 end
 local function shields(k)
   if held(k) then return H.readByte((H.sym("OT6_SHOWN") & 0xFFFF) + 2 * k) & 0x3F end
   return H.readByte(SHIELD_CUR + 2 * k)
@@ -165,6 +170,7 @@ emu.addEventCallback(function()
     if not D.gone and not shown(D.k) then
       D.gone, D.goneT = H.frame, H.hudTicks; D.wanted = front(set); note("the front body's left")
     end
+    if D.gone and not D.fromT and rasterClear() then D.fromT = H.hudTicks end
     if D.gone and not D.got and #set >= 1 and #ls == 1 and ls[1] == front(set) then
       D.got, D.gotT, D.at = H.frame, H.hudTicks, drawnOf(ls[1])
       D.shot = H.frame + 2
@@ -176,11 +182,12 @@ emu.addEventCallback(function()
   if T then
     if aimed and w ~= front(set) then
       if not T.cur then
-        T.cur = { f = H.frame, t = H.hudTicks, k = w }
+        T.cur = { f = H.frame, t = H.hudTicks, k = w, freeF = 0 }
         T.rests[#T.rests + 1] = T.cur
         note(string.format("the cursor on body %d, behind body %d", w, front(set)))
       end
       local c = T.cur
+      if rasterClear() then c.fromT = c.fromT or H.hudTicks; c.freeF = c.freeF + 1 end
       if not c.got and #ls == 1 and ls[1] == w then
         local ok, word = glyphOk(w, shields(w))
         c.got, c.gotT, c.glyph, c.word, c.n, c.frontN = H.frame, H.hudTicks, ok, word, shields(w), shields(front(set))
@@ -199,6 +206,7 @@ emu.addEventCallback(function()
     elseif T.cur then
       local c = T.cur
       if not c.left then c.left, c.leftT = H.frame, H.hudTicks end
+      if not c.leftFromT and rasterClear() then c.leftFromT = H.hudTicks end
       if #ls == 1 and ls[1] == front(set) then c.back, c.backT = H.frame, H.hudTicks; T.cur = nil
       elseif H.frame - c.left > 600 then T.cur = nil end
     end
@@ -231,7 +239,7 @@ local function rested(diff)
     if not T.cur then return (T.onFront or 0) > 30 end
     local c = T.cur
     if c.got and H.frame >= c.got + 8 and (not diff or c.n ~= c.frontN) then return true end
-    return H.frame - c.f > 120
+    return c.freeF > 120 or H.frame - c.f > 1200
   end
 end
 
@@ -298,9 +306,10 @@ H.run({ maxFrames = 400000 }, {
       R.stackAt))
     H.assertEq(D.gone ~= nil, true, "control: the body in front died and left the screen")
     H.assertEq(#stack() >= 2, true, "control: two or more bodies still stand on the spot")
-    H.assertEq(D.got ~= nil and D.gotT - D.goneT <= DEATH_BOUND, true, string.format("RULE death: the next body's "
-      .. "line within %d HUD ticks of the front one's leaving (%s)", DEATH_BOUND,
-      D.got and string.format("%d ticks, %d frames", D.gotT - D.goneT, D.got - D.gone) or "never"))
+    H.assertEq(D.got ~= nil and D.fromT ~= nil and D.gotT - D.fromT <= DEATH_BOUND, true, string.format("RULE death: "
+      .. "the next body's line within %d HUD ticks of the front one's leaving, an attack's raster aside (%s)",
+      DEATH_BOUND, D.got and D.fromT and string.format("%d ticks, %d frames", D.gotT - D.fromT, D.got - D.gone)
+      or "never"))
     H.assertEq(D.at, R.stackAt, "RULE death: the next body's line stands where the stack's stood")
     victim = nil
     R.target = { rests = {}, shoot = true }
@@ -329,14 +338,16 @@ H.run({ maxFrames = 400000 }, {
       H.log(string.format("[stackline] cursor rest %d: body %d from f%d, its line f%s (count %s, the front's %s, "
         .. "glyph %s), the cursor gone f%s, the front body's line back f%s", i, c.k, c.f, tostring(c.got),
         tostring(c.n), tostring(c.frontN), tostring(c.glyph), tostring(c.left), tostring(c.back)))
-      H.assertEq(c.got ~= nil and c.gotT - c.t <= TARGET_BOUND, true, string.format("RULE target: rest %d, body %d's "
-        .. "line within %d HUD ticks of the cursor resting on it (%s)", i, c.k, TARGET_BOUND,
-        c.got and string.format("%d ticks, %d frames", c.gotT - c.t, c.got - c.f) or "never"))
+      H.assertEq(c.got ~= nil and c.fromT ~= nil and c.gotT - c.fromT <= TARGET_BOUND, true, string.format("RULE "
+        .. "target: rest %d, body %d's line within %d HUD ticks of the cursor resting on it, an attack's raster aside "
+        .. "(%s)", i, c.k, TARGET_BOUND, c.got and c.fromT and string.format("%d ticks, %d frames",
+        c.gotT - c.fromT, c.got - c.f) or "never"))
       H.assertEq(c.glyph, true, string.format("RULE target: rest %d, the line's count shows body %d's %d shields",
         i, c.k, c.n or -1))
-      H.assertEq(c.back ~= nil and c.backT - c.leftT <= TARGET_BOUND, true, string.format("RULE target: rest %d, "
-        .. "the front body's line within %d HUD ticks of the cursor leaving (%s)", i, TARGET_BOUND,
-        c.back and string.format("%d ticks, %d frames", c.backT - c.leftT, c.back - c.left) or "never"))
+      H.assertEq(c.back ~= nil and c.leftFromT ~= nil and c.backT - c.leftFromT <= TARGET_BOUND, true, string.format(
+        "RULE target: rest %d, the front body's line within %d HUD ticks of the cursor leaving, an attack's raster "
+        .. "aside (%s)", i, TARGET_BOUND, c.back and c.leftFromT and string.format("%d ticks, %d frames",
+        c.backT - c.leftFromT, c.back - c.left) or "never"))
       differs = differs or c.n ~= c.frontN
     end
     H.assertEq(differs, true, "control: on a rest the body behind had other shields than the front one (the ice "
