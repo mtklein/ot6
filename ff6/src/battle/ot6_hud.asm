@@ -1148,7 +1148,12 @@ Ot6LineBaseTbl:
         stz     OT6_HUDSTAGE+4          ; (the try; $fffe: its own place)
         ; v0.59: with a damage numeral up (the caller's bit 7), a line that
         ; stands drawn tries its own place first, if it is still in its column
-        ; and on one of its rows and the line has not grown or shrunk
+        ; and on one of its rows and the line has not grown or shrunk.
+        ; v0.62 (#593): one of its rows on or below the body's own: a body
+        ; that moved down a row or three on a quiet tick had its line kept on
+        ; its lower rows for the rest of the hold (battle_numshift).  A line
+        ; placed above its own row, its lower rows taken, is searched again:
+        ; the search finds it the same place while nothing else moved
         shorta
         lda     OT6_LK_PLACE
         longa
@@ -1184,10 +1189,9 @@ Ot6LineBaseTbl:
         sbc     OT6_HUDSTAGE+0          ; less its own row * 8: the low byte
         and     #$00ff                  ;   wraps for a row up
         cmp     #24+1
-        bcc     @own                    ; 0 to 3 rows down
-        cmp     #$0100-24
-        bcc     @try                    ; not one of its rows
-@own:   lda     OT6_SHADOW,x
+@holdrow:                               ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @try                    ; above it, or not one of its rows
+        lda     OT6_SHADOW,x            ; 0 to 3 rows down
         sta     OT6_HUDSTAGE+6
         lda     #$fffe
         sta     OT6_HUDSTAGE+4
