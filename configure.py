@@ -1307,6 +1307,28 @@ MUTANTS = {
     # battle_shadowpin_immune: the Ghost Train blocks neither Slow nor Stop
     # (its MonsterProp +22, blocked status 3, zeroed)
     "fuse_never": ("Ot6FuseCancel+3=80", None, None),
+    # battle_airforce's other rules (v0.62, build/attempts/wt/v062-driver/
+    # airforce/), the MissileBay's script (AIScript::_327, from its fuse
+    # label up to the next boss's): the rotation's Missile above the gate a
+    # Launcher; the gate at 3,584 HP; that Missile Shrapnel ($D7); the arming
+    # turn's Missile Shrapnel; its death counter fires the Launcher for its
+    # Smoke.  Its line reads "Missiles lack on!".  Its Ot6FuseTbl row names
+    # $0148, or keeps monster switch 0 ($FF for $FE).  Ot6FuseCancel snuffs an
+    # unlit fuse (its bcc gone); any break snuffs every lit fuse on the field
+    # (its first load a jsr to a loop over the monsters in the free bytes
+    # past Ot6SplashMapAddr); Ot6FusePoll reads a dead or absent body's fuse
+    "bayonce": ("Ot6FuseMissileBay..Ot6FuseChadarnook/feddff=fecdff", None, None),
+    "baygate": ("Ot6FuseMissileBay..Ot6FuseChadarnook/fc06360c=fc06361c", None, None),
+    "bayhigh": ("Ot6FuseMissileBay..Ot6FuseChadarnook/feddff=fed7ff", None, None),
+    "bayarm": ("Ot6FuseMissileBay..Ot6FuseChadarnook/f147ddf9012400=f147d7f9012400", None, None),
+    "baydeath": ("Ot6FuseMissileBay..Ot6FuseChadarnook/fc120000f5010110ff=fc120000f147cdfeff", None, None),
+    "bayline": ("MonsterDlg..MonsterName/8ca2acaca2a59eacffa5a89ca4=8ca2acaca2a59eacffa59a9ca4", None, None),
+    "bayrow": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4801c83301feff00", None, None),
+    "baykeep": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4701c83301ffff00", None, None),
+    "snuffunlit": ("Ot6FuseCancel+12=eaea", None, None),
+    "bodysnuff": ("Ot6FuseCancel=2084f7 Ot6SplashMapAddr+32=08c2105adaa00800b93eed100820{Ot6FuseLit}"
+                  "900320{Ot6FuseSnuff}c8c8c0140090ecfa7a28b93eed60", None, None),
+    "deadlit": ("Ot6FusePoll+42=eaea Ot6FusePoll+49=eaea", None, None),
     "immunelift": ("MonsterProp+8406=00", None, None),
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
@@ -1764,6 +1786,17 @@ for tag, t, mutant, want in (
         ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
         ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
         ("airforce_fuse_never", "battle_airforce", "fuse_never", "the break during the fuse cancels it"),
+        ("airforce_bayonce", "battle_airforce", "bayonce", "the Launcher comes only announced"),
+        ("airforce_baygate", "battle_airforce", "baygate", "high: no line above 1,536 HP"),
+        ("airforce_bayhigh", "battle_airforce", "bayhigh", "high: above 1,536 HP the bay fires Missiles only"),
+        ("airforce_bayline", "battle_airforce", "bayline", "missilebay: the line reads"),
+        ("airforce_bayrow", "battle_airforce", "bayrow", "missilebay: the lit-fuse mark stands"),
+        ("airforce_baykeep", "battle_airforce", "baykeep", "monster switch 0 is clear after the cancel"),
+        ("airforce_bayarm", "battle_airforce", "bayarm", "another Missile turn came between the cancel"),
+        ("airforce_snuffunlit", "battle_airforce", "snuffunlit", "a break outside the fuse cancels nothing"),
+        ("airforce_bodysnuff", "battle_airforce", "bodysnuff", "breaking the body cancelled no fuse of the bay's"),
+        ("airforce_baydeath", "battle_airforce", "baydeath", "killed: no Launcher came from a bay that died"),
+        ("airforce_deadlit", "battle_airforce", "deadlit", "killed: the lit bit (OT6_FUSE bit 0)"),
         ("shadowpinimmune_immunelift", "battle_shadowpin_immune", "immunelift",
          "throw 1: the train holds neither Slow nor Stop"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
