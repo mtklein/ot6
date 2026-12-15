@@ -598,6 +598,7 @@ function M.requestLoadState(blob)
       M.hudScreen.nmiDepth = 0
       if M.hudScreen.nmiSpan then M.hudScreen.nmiSpan.reset() end
       if M.hudBlankReset then M.hudBlankReset() end   -- (#578: RULE blank-order's snapshot)
+      if M.hudRtCopyReset then M.hudRtCopyReset() end -- (#593: RULE rt-copy's episodes)
       M.hudWhyPrev = nil
     end
     req.ok = ok
@@ -5698,6 +5699,79 @@ function M.hudVeilGrace()
   local p = M.hudWhyPrev
   return M.hudVeiled() and p ~= nil and p.f == M.frame - 1 and p.why ~= nil and p.why ~= "veiled"
 end
+-- RULE rt-copy (#593, the coordinator's decision of 2026-12-15: counted, not fatal).
+-- While an attack's raster is on (OT6_RT_ON) the screen shows the lines' own map
+-- ($7c00, #590), which the nmi rewrites a job at a time (Ot6RasterCopy, one job a
+-- frame and only with vblank to spare).  When a body leaves its place in a script
+-- (wor_relm $146: a body hopping off the top, f338913) the HUD blanks its line at
+-- once (OT6_LK_GR = OT6_LK_BLANK) and queues the line's copy (its bit of
+-- OT6_RT_COPY), but the nmi can find no time for it for several frames (six there:
+-- build/attempts/wt/v062-display/final2/relm/hop3-trace.log.gz), and the old
+-- line stands in the raster's map where the body was.  No raster redesign for that:
+-- the check excuses exactly this, the HUD's map blank, the raster on, the copy
+-- queued and not yet run, for at most M.HUD_RTCOPY_MAX frames from the first such
+-- frame, and one episode a line in M.HUD_RTCOPY_GAP frames.  M.hudRtCopyExcuse(k)
+-- answers "excused" (true), "no" (nil: not this case) or a string (this case, over
+-- its bounds: a violation).
+M.HUD_RT_COPY, M.HUD_RTCOPY_MAX, M.HUD_RTCOPY_GAP = 0xEF41, 12, 60
+M.hudRtCopyAt, M.hudRtCopyEnd = {}, {}
+function M.hudRtCopyReset() M.hudRtCopyAt, M.hudRtCopyEnd = {}, {} end
+-- once a frame, before the leads are judged: each line's episode starts or ends
+function M.hudRtCopyStep()
+  for k = 0, 5 do
+    local on = M.readByte(M.HUD_RT_ON) ~= 0 and M.readByte(M.HUD_LK_GR + 2 * k) == 2
+      and (M.readByte(M.HUD_RT_COPY) >> k) & 1 == 1
+    if on and not M.hudRtCopyAt[k] then
+      M.hudRtCopyAt[k] = { f = M.frame, after = M.hudRtCopyEnd[k] }
+    elseif not on and M.hudRtCopyAt[k] then
+      M.hudRtCopyAt[k], M.hudRtCopyEnd[k] = nil, M.frame
+    end
+  end
+end
+function M.hudRtCopyExcuse(k)
+  local e = M.hudRtCopyAt[k]
+  if not e then return nil end
+  if M.frame - e.f > M.HUD_RTCOPY_MAX then
+    return string.format("line %d's copy to the raster's map queued %d frames ago and not run (RULE rt-copy: %d at most)",
+      k, M.frame - e.f, M.HUD_RTCOPY_MAX)
+  end
+  if e.after and e.f - e.after < M.HUD_RTCOPY_GAP then
+    return string.format("line %d excused again %d frames after its last episode (RULE rt-copy: one in %d)", k,
+      e.f - e.after, M.HUD_RTCOPY_GAP)
+  end
+  return true
+end
+function M.hudRtCopySelftest()
+  local rb, frame, at, en = M.readByte, M.frame, M.hudRtCopyAt, M.hudRtCopyEnd
+  local mem = {}
+  local ok, err = pcall(function()
+    M.readByte = function(a) return (mem[a] or 0) & 0xFF end
+    M.hudRtCopyReset()
+    local function step(f) M.frame = f; M.hudRtCopyStep() end
+    mem[M.HUD_RT_ON], mem[M.HUD_LK_GR + 4], mem[M.HUD_RT_COPY] = 126, 2, 0x04
+    step(100)
+    assert(M.hudRtCopyExcuse(2) == true, "blank, raster on, copy queued: excused")
+    assert(M.hudRtCopyExcuse(3) == nil, "another line: not this case")
+    step(112)
+    assert(M.hudRtCopyExcuse(2) == true, "12 frames queued: excused")
+    step(113)
+    assert(type(M.hudRtCopyExcuse(2)) == "string", "13 frames queued: red")
+    mem[M.HUD_RT_COPY] = 0; step(114)
+    assert(M.hudRtCopyExcuse(2) == nil, "the copy ran: not this case")
+    mem[M.HUD_RT_COPY] = 0x04; step(150)
+    assert(type(M.hudRtCopyExcuse(2)) == "string", "again 36 frames after: red")
+    mem[M.HUD_RT_COPY] = 0; step(151); mem[M.HUD_RT_COPY] = 0x04; step(300)
+    assert(M.hudRtCopyExcuse(2) == true, "again 149 frames after: excused")
+    M.hudRtCopyReset(); mem[M.HUD_RT_COPY] = 0; step(400)
+    assert(M.hudRtCopyExcuse(2) == nil, "no copy queued: not excused")
+    M.hudRtCopyReset(); mem[M.HUD_RT_COPY], mem[M.HUD_LK_GR + 4] = 0x04, 0xFD; step(500)
+    assert(M.hudRtCopyExcuse(2) == nil, "the HUD's map not blank: not excused")
+    M.hudRtCopyReset(); mem[M.HUD_LK_GR + 4], mem[M.HUD_RT_ON] = 2, 0; step(600)
+    assert(M.hudRtCopyExcuse(2) == nil, "the raster off: not excused")
+  end)
+  M.readByte, M.frame, M.hudRtCopyAt, M.hudRtCopyEnd = rb, frame, at, en
+  if not ok then error("M.hudRtCopySelftest: " .. tostring(err), 0) end
+end
 function M.hudGraceSelftest()
   local rb, rw, frame, prev = M.readByte, M.readWord, M.frame, M.hudWhyPrev
   local mem = {}
@@ -5972,6 +6046,20 @@ function M.hudScreenCheck(buf, width)
         if was and (M.hudYoung(k) and M.frame - was[2] <= M.HUD_FOLLOW or M.hudOff(k) and M.frame - was[2] <= offFor)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - M.hudRowY(was[1] - 1, base)) <= 8 then left = true end
+      end
+      -- (#593: RULE rt-copy, above M.hudGraceSelftest: a blanked line's old copy in the raster's map, its
+      -- copy queued, within its bounds; over them it is a violation of its own)
+      if not home and not left then
+        for k = 0, 5 do
+          local was = M.hudWas[k]
+          local cur = M.hudAt(k)
+          local at = cur ~= 0 and cur or (was and was[1])
+          if at and math.abs(x - ((at - 1) & 31) * 8) <= 8 and math.abs(y - M.hudRowY(at - 1, base)) <= 8 then
+            local e = M.hudRtCopyExcuse(k)
+            if e == true then left = true; sum.rtCopy = sum.rtCopy or {}; sum.rtCopy[#sum.rtCopy + 1] = k
+            elseif e then bad[#bad + 1] = e; left = true end
+          end
+        end
       end
       if not home and not left and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
         local near = {}
@@ -6470,7 +6558,7 @@ function M.hudScreenWatch()
     -- inside the NMI, which also enters at BattleIRQ, does not end it
     S.nmiSpan = M.newNmiSpan()
     M.nmiSpanSelftest()
-    M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest(); M.hudGraceSelftest()
+    M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest(); M.hudGraceSelftest(); M.hudRtCopySelftest()
     do
       local at = M.sym("Ot6BgHud_ext")
       rawAddMemoryCallback(function() M.hudTickBegun(M.readByte(0x57BF) ~= 0) end, emu.callbackType.exec, at, at)
@@ -6509,7 +6597,7 @@ function M.hudScreenWatch()
   rawAddEventCallback(function()
     local S = M.hudScreen
     if not M.battleActive() then
-      M.hudBlankReset()
+      M.hudBlankReset(); M.hudRtCopyReset()
       if inFight then
         inFight = false
         M.log(string.format("[hudscreen] fight ended f%d (formation $%03X): %d frames checked, "
@@ -6549,10 +6637,11 @@ function M.hudScreenWatch()
     if not inFight then
       inFight = true; fightBad, fightFrames, fightScr, fightShown = S.bad, S.frames, S.scrolled, S.shown
       S.form = M.readWord(0x11E0) & 0x3FF
-      M.hudBlankReset()
+      M.hudBlankReset(); M.hudRtCopyReset()
       M.hudWhyPrev = nil
     end
     M.hudBlankStep()        -- (#578: every frame, drawn and checked or not)
+    M.hudRtCopyStep()       -- (#593: likewise)
     if not M.frameDrawn() then return end
     if (emu.getState()["ppu.screenBrightness"] or 15) < 15 then return end
     local width = emu.getScreenSize().width
@@ -6653,6 +6742,13 @@ function M.hudScreenWatch()
           .. " (of " .. sum.live .. " living lines)") or "together again"))
       end
       S.splitCur = split
+    end
+    if sum.rtCopy then
+      S.rtCopy = (S.rtCopy or 0) + 1
+      if S.rtCopy <= 200 then
+        print(string.format("[hudscreen] f%d $%03X RULE rt-copy (#593, counted, not fatal): line(s) %s blank in the HUD's "
+          .. "map, their old copy in the raster's map, its copy queued", M.frame, S.form or 0, table.concat(sum.rtCopy, ",")))
+      end
     end
     if sum.blankOrder then
       S.blankOrder = (S.blankOrder or 0) + 1
@@ -29707,6 +29803,9 @@ function M.run(opts, steps)
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
         M.log(string.format("[hudscreen] run total: %d frame(s) with a line's cells blanked by a higher line's "
           .. "move in the same nmi (RULE blank-order, #578: a ROM fault left for the flush, not fatal)", S.blankOrder or 0))
+        M.log(string.format("[hudscreen] run total: %d frame(s) with a blanked line's old copy in the raster's map, its "
+          .. "copy queued (RULE rt-copy, #593: counted, not fatal; %d frames and one a line in %d at most)", S.rtCopy or 0,
+          M.HUD_RTCOPY_MAX, M.HUD_RTCOPY_GAP))
         M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
           .. "builder's stage, %d frames with a line off the field map; %d BattleIRQ runs that closed no open NMI "
           .. "(an IRQ's, or an NMI's begun before a load or the watch)", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0, S.nmiSpan and S.nmiSpan.unpaired or 0))
