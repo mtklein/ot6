@@ -975,6 +975,8 @@ MUTANTS = {
     "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
     # #593: the rows that changed painted first while Short's window is up (Ot6PipStage's @pipheld a bra)
     "shorthold": ("@pipheld=80", None, None),
+    # #593: no row marked again when Short's window goes (@holdend's rows none)
+    "shortstale": ("@holdend+1=00", None, None),
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
     # line of the automatic set always; no icon; the help line not typed anew
     # when L or R changes the tech under the cursor
@@ -1876,6 +1878,7 @@ for tag, t, mutant, want in (
         ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
         ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
         ("short_shorthold", "battle_short", "shorthold", "RULE points:"),
+        ("short_shortstale", "battle_short", "shortstale", "RULE fresh:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
         ("short_shortlive", "battle_short", "shortlive", "RULE box:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),

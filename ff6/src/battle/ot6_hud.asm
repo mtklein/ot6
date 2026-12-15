@@ -3250,6 +3250,7 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
         lda     $01,s
         and     #$02
         bne     :+              ; it holds on
+@holdend:                       ; (mutant_rom.py's seam: +1 the rows)
         lda     #$0f
         tsb     OT6_PIPDIRTY    ; it ends: every row painted again
 :       pla
