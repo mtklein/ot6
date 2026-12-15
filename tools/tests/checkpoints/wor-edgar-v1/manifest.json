@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "b9b104b9ebbc427d6aa15d7703869ac67020ff9bb144bcb6c7a83fa513339950",
+  "sha256": "a66b008f1859491640745362904940d307d64c8c691b22ac39eccf4469754389",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "b9b104b9ebbc427d6aa15d7703869ac67020ff9bb144bcb6c7a83fa513339950",
-    "generator_sig": "3467a8d963e836a4a177285a920e95b51bb1f9e3c7c0323615586d80fc2905aa gen_wor_edgar build/checkpoints/wor-south-figaro-v1/manifest.json build/checkpoints/wor-south-figaro-v1/wor-south-figaro.sram",
+    "payload_sha256": "a66b008f1859491640745362904940d307d64c8c691b22ac39eccf4469754389",
+    "generator_sig": "f804f3f19330d4281964ef263cb1f9e4098ddb08aa43161c4234cc89d5ad06a2 gen_wor_edgar build/checkpoints/wor-south-figaro-v1/manifest.json build/checkpoints/wor-south-figaro-v1/wor-south-figaro.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/wor-south-figaro-v1/manifest.json",
-        "sha256": "300873466d3d0b28a7a3610acaa2a8380c5cdea4c9e98234be672d8ff226118e"
+        "sha256": "0ee47253aad44b493b4de917f05bd1c3c512f24d2ad6490b41da9428631dc8c5"
       }
     ]
   }

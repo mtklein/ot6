@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "3bf57e0a565d126e36705832bb6129b8da4d998aab6d15cbad43b3c2f64538c3",
-  "generator_sig": "2d983a40f6b9a561a9be245c82569b501d71a2778ca6dea6757e1d40daf9d9b7 gen_wor_gogo build/checkpoints/wor-belly-v1/manifest.json build/checkpoints/wor-belly-v1/wor-belly.sram",
+  "payload_sha256": "d1f24c02d85ce797372788f977dbf0c06379350e61765a58dd622a59042c2151",
+  "generator_sig": "4d42c6be346ee63609f3ff3d14fcf1134d6bd8cd5524c4fcfa1ed261eedb1e9e gen_wor_gogo build/checkpoints/wor-belly-v1/manifest.json build/checkpoints/wor-belly-v1/wor-belly.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-belly-v1/manifest.json",
-      "sha256": "15d7e9cfa6c182f7a95615f34e25095d605e431711b19cbf7a054693a13416f2"
+      "sha256": "5b38727c2991efab57cf9cd638daa790f1f9afaf3da11c65fd5690aa982c788b"
     }
   ]
 }
