@@ -51,6 +51,10 @@ walk) puts a gauged monster's line, with any of its monsters standing,
 A body with no gauge (its Ot6ShieldTbl row 0 shields and no classes) has no
 line and is skipped.  A formation nothing deals is listed, not failed.
 
+Monsters of one kind that stand on one spot (#593: formation $10F's four Vectaurs) share one
+line, the line of one of them (Ot6StackHide): each set is placed with each one of them keeping it, and
+it fails if two bodies on one spot are placed two lines.
+
 It fails too if the ROM's line has fewer weakness cells (Ot6BgHudLine
 @weakcap) than some species can come to show, or if a species nulls an
 element it is weak to (the line leaves out the absorbed ones only).
@@ -198,6 +202,33 @@ class Rom(ColumnRom):
                 (s, m, bottom, self.row(bottom, r[self.overlap + m]), col))
         return out
 
+    def spots(self, battle):
+        """{(type, slot): (the sprite's last row, its centre column in pixels, the monster)}: where
+        each of the battle's monsters stands and what it is, as Ot6StackHide compares them ($804b
+        less $8057, $800f, and OT6_SPECIES: one kind on one spot is one body; the Air Force's
+        MissileBay stands on its body's spot, in $1CB, another picture with a line of its own)"""
+        r = self.rom
+        f = self.formations + battle * 15
+        vmap = r[f] >> 4
+        out = {}
+        for t, s, m, x, w, col in self.lines(battle, self.seats(battle)):
+            y = (r[f + 8 + s] & 0x0F) << 3
+            out[(t, s)] = ((y + self.height(m, vmap, s) * 8 - 8) & 0xFF, (x + w * 4) & 0xFF, m)
+        return out
+
+    def stacks(self, battle, t, bodies):
+        """#593: the ways a standing set's lines stand.  Bodies on one spot share one line, the line of
+        one of them (the one in front, the next once it dies, the one the cursor is on: any of them), so
+        each way keeps one body of each spot, in slot order"""
+        spot = self.spots(battle)
+        groups = {}
+        for p in bodies:
+            groups.setdefault(spot[(t, p[0])], []).append(p)
+        ways = [[]]
+        for g in groups.values():
+            ways = [w + [p] for w in ways for p in g]
+        return [sorted(w) for w in ways]
+
     def hold(self, col, cells):
         """the anchor's column, held to the screen (Ot6HudPlace @clamp,
         @wideclamp)"""
@@ -280,8 +311,16 @@ def ways(bodies):
 def problems(rom, battles):
     bad = {}
     for b in battles:
-        for t, bodies, full in ((t, bs, f) for t, bs in standing(rom, b) for f in ways(bs)):
+        spot = rom.spots(b)
+        for t, bodies, full in ((t, w, f) for t, bs in standing(rom, b) for w in rom.stacks(b, t, bs)
+                                for f in ways(w)):
             ps = rom.place(bodies, full)
+            # #593: two lines for bodies on one spot (they share one, as they share one body)
+            for i, p in enumerate(ps):
+                for q in ps[i + 1:]:
+                    if spot[(t, p[0])] == spot[(t, q[0])]:
+                        bad.setdefault("battle $%03X %s slots %d and %d (monsters $%03X, $%03X) stand on one spot "
+                                       "and are placed two lines" % (b, t, p[0], q[0], p[1], q[1]))
             for i, (s, m, bottom, row, col, cells) in enumerate(ps):
                 if not 2 <= col or col + cells - 2 > LAST_COLUMN:
                     bad.setdefault("battle $%03X %s slot %d monster $%03X: a line of %d cells at column %d runs off "
@@ -400,6 +439,15 @@ def main():
         got = weak_problems(Rom(mut, sym), species_of(rom, reach))
         print("selftest four weakness cells: %s (%d species; %s)"
               % ("red, as it must be" if got else "GREEN: the cap is not seen", len(got),
+                 got[0] if got else "nothing flagged"))
+        fails += not got
+        # 2e. (#593) bodies on one spot each with a line, as up to v0.61: formation $10F's four Vectaurs
+        keep = Rom.stacks
+        Rom.stacks = lambda self, battle, t, bodies: [bodies]
+        got = [p for p in problems(rom, reach) if "one spot" in p]
+        Rom.stacks = keep
+        print("selftest a line for each stacked body: %s (%d set(s); %s)"
+              % ("red, as it must be" if got else "GREEN: stacks are not seen", len(got),
                  got[0] if got else "nothing flagged"))
         fails += not got
         # 3. the model against the live HUD: every height one row short

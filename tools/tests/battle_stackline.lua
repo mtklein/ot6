@@ -1,0 +1,349 @@
+-- @suite slow
+-- battle_stackline.lua -- monsters FF6 stands on one spot share one shield line, as they share one visible
+-- body (#593, v0.62).
+--
+-- Formation $10F, four Vectaurs in Kefka's Tower, the one formation of 468 that stands monsters on exactly
+-- the same spot (build/attempts/review-v062-display/holdscan.txt): up to v0.61 each had its own line,
+-- searched onto the rows around the one body, four lines under it.  Now the shown bodies whose places are
+-- equal share one line (Ot6StackHide, ot6_hud.asm): the one drawn in front's (the first of them in the
+-- sprites' draw order, w7e7a1f's list), the next one's once that one dies and its body goes, and while the
+-- battle menu's target cursor is on one of them (menu state $38, w7e7b7e), that one's.
+--
+-- Played: Continue wor-kt-atma-v1 (party 1, TERRA RELM EDGAR SETZER, on Kefka's Tower's landing, map 334,
+-- whose pool deals $10F one encounter in 3.2: route_data.py pool field 334) and pace there, running from
+-- every battle until a front attack of $10F comes (40 encounters at most: about 1 in 4.3 is one); the
+-- arrangement is the draw's, kept only when it is a front attack, where the target cursor opens on a body
+-- behind the one in front (the right-most list's first, reversed: the last slot), which is what the rule
+-- for the cursor needs.  Then, through the real menu (M.kitBattle), everyone else Defending:
+--   RULE top: once the lines stand (a quiet tick, no cursor up), the stack has one line and it is the line
+--     of the body in front: its count shows that body's shields;
+--   RULE death: the body in front made to die (DECLARED: its HP 1) by EDGAR's AutoCrossbow, which hits all
+--     four; from its body leaving the screen, within DEATH_BOUND HUD ticks (M.hudTicks: the ticks wait while
+--     the main loop does other work) the stack's line is the line of the next body in front, drawn on the place
+--     the stack's line stood;
+--   RULE target: an ice spell, then a Fight, aimed where the cursor opens (a body behind the one in front);
+--     while the cursor rests there, within TARGET_BOUND HUD ticks the line is that body's and its count shows
+--     that body's shields (after the spell, one fewer than the body in front's: a different glyph); once
+--     the cursor is gone, within TARGET_BOUND HUD ticks the line is the front body's again.
+-- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
+-- screen check (M.hudScreenWatch) runs throughout, with its rule that a stack shows one line (#593).
+-- Screenshots: stackline_before (the stack, its front body standing), stackline_after (the next one's line
+-- after the death), stackline_target (the cursor on a body behind, its line shown).
+-- Mutants (configure.py): stackback (the line of the body drawn last, behind), red at RULE top; stackaim
+-- (the cursor's state never matched), red at RULE target; stackdead (a blanked line on the stack's place left
+-- standing when the next body's line comes up while a script runs), red at RULE death; stacklift (a stacked
+-- body's numeral left at vanilla's place, on the stack's line), red at the screen check.
+-- @checkpoint wor-kt-atma-v1
+-- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
+local H = dofile("tools/tests/lib/ot6.lua")
+
+local FORM = 0x10F
+local TERRA, RELM, EDGAR, SETZER = 0, 8, 4, 9
+local AUTOCROSSBOW = 0xAA
+local ICE = { 0x01, 0x06, 0x0A }        -- Ice, Ice 2, Ice 3: the Vectaur is weak to ice
+local BUDGET = 40
+-- (the bounds count the HUD's ticks begun, M.hudTicks: the first tick to begin after the change makes it, and
+-- the NMI after that tick draws it; a tick waits while the battle's main loop does other work, so frames
+-- would measure that work)
+local DEATH_BOUND, TARGET_BOUND = 2, 2
+local SHIELD_CUR = 0x3E40
+local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
+-- (OT6_STACKHIDE, logged only: a ROM before v0.62 has none)
+local STACKHIDE = false
+local function stackHide()
+  if STACKHIDE == false then
+    local ok, a = pcall(H.sym, "OT6_STACKHIDE")
+    STACKHIDE = ok and (a & 0xFFFF) or nil
+  end
+  return STACKHIDE and H.readByte(STACKHIDE) or 0
+end
+
+local function shown(k) return (H.hudBodies() >> k) & 1 == 1 end
+local function place(k)
+  return H.readByte(0x800f + 2 * k) | (((H.readByte(0x804b + 2 * k) - H.readByte(0x8057 + 2 * k)) & 0xFF) << 8)
+end
+-- the stack: the shown bodies on the most crowded spot, slot order
+local function stack()
+  local by = {}
+  for k = 0, 5 do
+    if shown(k) and (H.readByte(0x3aa8 + 2 * k) & 1) == 1 then
+      local p = place(k)
+      by[p] = by[p] or {}
+      table.insert(by[p], k)
+    end
+  end
+  local best = {}
+  for _, t in pairs(by) do if #t > #best then best = t end end
+  return best
+end
+-- the draw order's first of the bodies in set (w7e7a1f+2: 0-3 characters, 4-9 monsters)
+local function front(set)
+  local in_ = {}
+  for _, k in ipairs(set) do in_[k] = true end
+  for e = 0, 9 do
+    local n = H.readByte(0x7a21 + 4 * e) - 4
+    if n >= 0 and n < 6 and in_[n] then return n end
+  end
+  return nil
+end
+local function aiming()
+  return H.readByte(0x7bca) ~= 0 and H.readByte(0x7bc2) == 0x38
+end
+-- the line the stack shows: the members' drawn lines (the flush's record, OT6_SHADOW + 2)
+local function drawnOf(k) return H.readWord(H.HUD_SHADOW + 14 * k + 2) end
+local function lines(set)
+  local t = {}
+  for _, k in ipairs(set) do
+    if drawnOf(k) ~= 0 and H.readWord(H.HUD_SHADOW + 14 * k) == drawnOf(k) and not H.hudOff(k) then
+      t[#t + 1] = k
+    end
+  end
+  return t
+end
+-- the body the stack's line should be now: the cursor's first, or the front one's
+local function want(set)
+  if aiming() then
+    local t = {}
+    for _, k in ipairs(set) do if (H.readByte(0x7b7e) >> k) & 1 == 1 then t[#t + 1] = k end end
+    if #t > 0 then return front(t), true end
+  end
+  return front(set), false
+end
+-- the glyph the count cell of line k shows (its font cell's 16 bytes in VRAM) against the ROM's for n
+local function glyphOk(k, n)
+  local w = emu.readWord(drawnOf(k) * 2, vr)
+  local base = (H.sym("Ot6ShieldGlyphs") & 0x3FFFFF) + (n - 1) * 16
+  for i = 0, 15 do
+    if emu.read(0xB000 + (w & 0xFF) * 16 + i, vr) ~= emu.read(base + i, rom) then return false, w end
+  end
+  return true, w
+end
+-- the count a line of body k draws (Ot6ShownGauge): while an action holds its gauge (OT6_HOLD, #539: the hit
+-- shows with its numeral) the held one, OT6_SHOWN, else the live one
+local function held(k) return (H.readByte(H.sym("OT6_HOLD") & 0xFFFF) >> k) & 1 == 1 end
+local function shields(k)
+  if held(k) then return H.readByte((H.sym("OT6_SHOWN") & 0xFFFF) + 2 * k) & 0x3F end
+  return H.readByte(SHIELD_CUR + 2 * k)
+end
+
+-- DECLARED: the party's HP and the monsters' held (the body in front's let go for its death)
+local hold, victim = false, nil
+emu.addEventCallback(function()
+  if not hold or not H.battleActive() then return end
+  for c = 0, 3 do
+    local hp = H.readWord(0x3BF4 + 2 * c)
+    if hp > 0 and hp < H.readWord(0x3C1C + 2 * c) then H.writeWord(0x3BF4 + 2 * c, H.readWord(0x3C1C + 2 * c)) end
+  end
+  for m = 0, 5 do
+    if m ~= victim then
+      local hp, mx = H.readWord(0x3BFC + 2 * m), H.readWord(0x3C24 + 2 * m)
+      if hp > 0 and hp < mx then H.writeWord(0x3BFC + 2 * m, mx) end
+    end
+  end
+end, emu.eventType.startFrame)
+
+-- the per-frame record of the stack's line
+local R = { on = false, frames = 0, log = {} }
+local function note(s)
+  if #R.log < 400 then H.log(string.format("[stack] f%d %s", H.frame, s)) end
+  R.log[#R.log + 1] = s
+end
+local lastSig
+emu.addEventCallback(function()
+  if not R.on or not H.battleActive() then return end
+  R.frames = R.frames + 1
+  local set = stack()
+  local ls = lines(set)
+  local w, aimed = want(set)
+  local sig = string.format("stack %s lines %s want %s%s busy %d rt %d hide $%02X", table.concat(set, ","),
+    table.concat(ls, ","), tostring(w), aimed and " (cursor)" or "", H.readByte(0x57BF),
+    H.readByte(H.HUD_RT_ON), stackHide())
+  if sig ~= lastSig then note(sig); lastSig = sig end
+  -- the death: the frame the front body's leaves the screen, then the frame the next one's line is drawn
+  local D = R.death
+  if D then
+    if not D.gone and not shown(D.k) then
+      D.gone, D.goneT = H.frame, H.hudTicks; D.wanted = front(set); note("the front body's left")
+    end
+    if D.gone and not D.got and #set >= 1 and #ls == 1 and ls[1] == front(set) then
+      D.got, D.gotT, D.at = H.frame, H.hudTicks, drawnOf(ls[1])
+      D.shot = H.frame + 2
+    end
+    if D.shot and H.frame == D.shot then H.screenshot("stackline_after") end
+  end
+  -- the cursor: each rest on a body behind, the frame its line came, and the frame the front one's came back
+  local T = R.target
+  if T then
+    if aimed and w ~= front(set) then
+      if not T.cur then
+        T.cur = { f = H.frame, t = H.hudTicks, k = w }
+        T.rests[#T.rests + 1] = T.cur
+        note(string.format("the cursor on body %d, behind body %d", w, front(set)))
+      end
+      local c = T.cur
+      if not c.got and #ls == 1 and ls[1] == w then
+        local ok, word = glyphOk(w, shields(w))
+        c.got, c.gotT, c.glyph, c.word, c.n, c.frontN = H.frame, H.hudTicks, ok, word, shields(w), shields(front(set))
+        local shows = "?"
+        for n = 1, 9 do if glyphOk(w, n) then shows = tostring(n) end end
+        note(string.format("body %d's line, its count %d (%s; the cell shows %s; want %d have %d, the shown "
+          .. "gauge $%02X, held $%02X), the front body's %d", w, c.n,
+          ok and "its glyph" or string.format("cell $%04X not its glyph", word), shows,
+          H.readByte((H.sym("OT6_SHWANT") & 0xFFFF) + w), H.readByte((H.sym("OT6_SHHAVE") & 0xFFFF) + w),
+          H.readByte((H.sym("OT6_SHOWN") & 0xFFFF) + 2 * w), H.readByte(H.sym("OT6_HOLD") & 0xFFFF), c.frontN))
+        if T.shoot and ok and c.n ~= c.frontN then T.shoot = false; c.shot = H.frame + 2 end
+      end
+      if c.shot and H.frame == c.shot then H.screenshot("stackline_target") end
+    elseif aimed then
+      T.onFront = (T.onFront or 0) + 1
+    elseif T.cur then
+      local c = T.cur
+      if not c.left then c.left, c.leftT = H.frame, H.hudTicks end
+      if #ls == 1 and ls[1] == front(set) then c.back, c.backT = H.frame, H.hudTicks; T.cur = nil
+      elseif H.frame - c.left > 600 then T.cur = nil end
+    end
+  end
+end, emu.eventType.endFrame)
+
+local met, found = 0, false
+local function encounter()
+  return H.seqStep({
+    H.lazy(function() return H.paceToEncounter("stackline", met > 0 and 0 or nil) end),
+    H.call(function()
+      met = met + 1
+      local f, t = H.readWord(0x11E0) & 0x3FF, H.readByte(0x201F)
+      found = f == FORM and t == 0
+      H.log(string.format("[stackline] encounter %d of %d: formation $%03X, arrangement %d%s", met, BUDGET, f, t,
+        found and ": a front attack of $10F" or ": run from"))
+    end),
+    H.cond(function() return not found end, {
+      H.fleeBattle(9000, { onCantRun = "fight" }),
+      H.waitUntil(function() return H.hasControl() and H.tileAligned() end, 3000, "control after the run", 5),
+    }, {}),
+  })
+end
+
+-- the cursor's rest done: its body's line came 8 frames ago (and, with diff, its count differs from the front
+-- body's), or 120 frames have passed (the rule then fails), or it never rested behind (the control fails)
+local function rested(diff)
+  return function()
+    local T = R.target
+    if not T.cur then return (T.onFront or 0) > 30 end
+    local c = T.cur
+    if c.got and H.frame >= c.got + 8 and (not diff or c.n ~= c.frontN) then return true end
+    return H.frame - c.f > 120
+  end
+end
+
+local caster
+H.run({ maxFrames = 400000 }, {
+  H.call(H.hudScreenWatch),
+  H.bootCheckpoint("wor-kt-atma-v1"),
+  H.call(function()
+    local m, x, y = H.partyWhere(1)
+    H.assertEq(m, 334, "party 1 stands on Kefka's Tower's landing, map 334 (gen_wor_kt_factory)")
+    H.assertEq(H.invCountOf(AUTOCROSSBOW) >= 1, true, "the bag holds EDGAR's AutoCrossbow (gen_figaro_castle)")
+    for _, c in ipairs({ TERRA, RELM, SETZER, EDGAR }) do
+      for _, s in ipairs(ICE) do
+        if caster == nil and H.partyOfChar(c) == 1 and H.knowsSpell(c, s) then caster = { c = c, spell = s } end
+      end
+    end
+    H.assertEq(caster ~= nil, true, "someone in party 1 casts an ice spell (TERRA and RELM learn them)")
+    H.log(string.format("[stackline] party 1 at 334 (%d,%d); the ice: character %d's spell $%02X", x, y, caster.c,
+      caster.spell))
+  end),
+  H.switchParty(1),
+  H.driveUntil(function() return found or met >= BUDGET end, 380000, { encounter() }, "a front attack of $10F"),
+  H.call(function()
+    H.assertEq(found, true, string.format("a front attack of $10F within %d encounters on 334", BUDGET))
+  end),
+  H.waitUntil(function() return H.battleActive() end, 1200, "the battle is up", 2),
+  H.call(function() hold = true; R.on = true end),
+  -- RULE top: the lines placed, a quiet tick, no cursor
+  H.waitUntil(function()
+    local set = stack()
+    return #set >= 2 and H.readByte(0x57BF) == 0 and not aiming() and #lines(set) >= 1
+  end, 3000, "the stack's line drawn, no script running", 1),
+  H.waitFrames(H.HUD_FOLLOW + 2),
+  H.call(function()
+    local set = stack()
+    local ls = lines(set)
+    local f = front(set)
+    H.log(string.format("[stackline] f%d the stack: bodies %s, lines %s, the front body %s (shields %d)", H.frame,
+      table.concat(set, ","), table.concat(ls, ","), tostring(f), shields(f)))
+    H.assertEq(#set, 4, "control: the four Vectaurs stand on one spot")
+    H.assertEq(#ls, 1, string.format("RULE top: the stack shows one line (lines of bodies %s)", table.concat(ls, ",")))
+    H.assertEq(ls[1], f, "RULE top: the line is the body's in front")
+    local ok, w = glyphOk(f, shields(f))
+    H.assertEq(ok, true, string.format("RULE top: its count shows the front body's %d shields (cell $%04X)",
+      shields(f), w))
+    R.stackAt = drawnOf(f)
+    H.screenshot("stackline_before")
+    victim = f
+    H.writeWord(0x3BFC + 2 * f, 1)
+    R.death = { k = f }
+    H.log(string.format("[stackline] f%d body %d (in front) made to die: HP 1 (DECLARED)", H.frame, f))
+  end),
+  H.waitFrames(4),
+  -- RULE death
+  H.kitBattle({ { who = EDGAR, cmd = 0x09, row = AUTOCROSSBOW, boost = 0 } },
+    { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true }),
+  H.waitUntil(function() return R.death.gone ~= nil and (R.death.got ~= nil or H.frame - R.death.gone > 600) end,
+    3000, "the front body gone, and the next one's line or 600 frames", 1),
+  H.waitFrames(4),
+  H.call(function()
+    local D = R.death
+    H.log(string.format("[stackline] the death: body %d's left the screen f%s, body %s's line drawn f%s at $%04X "
+      .. "(the stack's line stood at $%04X)", D.k, tostring(D.gone), tostring(D.wanted), tostring(D.got), D.at or 0,
+      R.stackAt))
+    H.assertEq(D.gone ~= nil, true, "control: the body in front died and left the screen")
+    H.assertEq(#stack() >= 2, true, "control: two or more bodies still stand on the spot")
+    H.assertEq(D.got ~= nil and D.gotT - D.goneT <= DEATH_BOUND, true, string.format("RULE death: the next body's "
+      .. "line within %d HUD ticks of the front one's leaving (%s)", DEATH_BOUND,
+      D.got and string.format("%d ticks, %d frames", D.gotT - D.goneT, D.got - D.gone) or "never"))
+    H.assertEq(D.at, R.stackAt, "RULE death: the next body's line stands where the stack's stood")
+    victim = nil
+    R.target = { rests = {}, shoot = true }
+  end),
+  -- RULE target: the ice, then a Fight, each aimed where the cursor opens
+  H.lazy(function()
+    return H.kitBattle({ { who = caster.c, cmd = 0x02, spell = caster.spell, boost = 0, confirmWhen = rested(false) } },
+      { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true })
+  end),
+  H.waitUntil(function() return R.target.cur == nil end, 1200, "the cursor gone, the front body's line back", 1),
+  -- (the ice lands: the body it was aimed at loses a shield, so the next rest's count differs from the front's)
+  H.waitUntil(function()
+    local c = R.target.rests[1]
+    return c == nil or c.n == nil or (shields(c.k) ~= c.n and not held(c.k))
+  end, 2400, "the ice on the body behind took a shield, its hit shown", 1),
+  H.kitBattle({ { who = EDGAR, cmd = 0x00, boost = 0, confirmWhen = rested(true) } },
+    { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true }),
+  H.waitUntil(function() return R.target.cur == nil end, 1200, "the cursor gone, the front body's line back", 1),
+  H.call(function()
+    local T = R.target
+    H.assertEq(T.onFront or 0, 0, "control: the target cursor opens on a body behind the one in front (a front "
+      .. "attack's right-most list)")
+    H.assertEq(#T.rests >= 2, true, string.format("control: the cursor rested on a body behind twice (%d)", #T.rests))
+    local differs = false
+    for i, c in ipairs(T.rests) do
+      H.log(string.format("[stackline] cursor rest %d: body %d from f%d, its line f%s (count %s, the front's %s, "
+        .. "glyph %s), the cursor gone f%s, the front body's line back f%s", i, c.k, c.f, tostring(c.got),
+        tostring(c.n), tostring(c.frontN), tostring(c.glyph), tostring(c.left), tostring(c.back)))
+      H.assertEq(c.got ~= nil and c.gotT - c.t <= TARGET_BOUND, true, string.format("RULE target: rest %d, body %d's "
+        .. "line within %d HUD ticks of the cursor resting on it (%s)", i, c.k, TARGET_BOUND,
+        c.got and string.format("%d ticks, %d frames", c.gotT - c.t, c.got - c.f) or "never"))
+      H.assertEq(c.glyph, true, string.format("RULE target: rest %d, the line's count shows body %d's %d shields",
+        i, c.k, c.n or -1))
+      H.assertEq(c.back ~= nil and c.backT - c.leftT <= TARGET_BOUND, true, string.format("RULE target: rest %d, "
+        .. "the front body's line within %d HUD ticks of the cursor leaving (%s)", i, TARGET_BOUND,
+        c.back and string.format("%d ticks, %d frames", c.backT - c.leftT, c.back - c.left) or "never"))
+      differs = differs or c.n ~= c.frontN
+    end
+    H.assertEq(differs, true, "control: on a rest the body behind had other shields than the front one (the ice "
+      .. "took one)")
+    H.log(string.format("[stackline] %d frames of the stack recorded; the screen check: %d frames, %d with a "
+      .. "violation", R.frames, H.hudScreen.frames, H.hudScreen.bad))
+    H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+    H.log("[stackline] PASSED")
+  end),
+})

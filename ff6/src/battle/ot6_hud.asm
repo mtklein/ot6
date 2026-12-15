@@ -324,7 +324,8 @@
         sta     OT6_CLOUDS
         lda     #$ff            ; every line is drawn again (no mask is $ff)
         sta     OT6_LK_PAINT
-@sky:   ldy     #$0000          ; monster slot offset
+@sky:   jsr     Ot6StackHide    ; #593: bodies on one spot, one line
+        ldy     #$0000          ; monster slot offset
         bra     @slot
 
         ; a line is drawn for a monster that is present ($3aa8) and shown.
@@ -528,7 +529,10 @@
         ; message) is placed now, from where the sprites last stood quiet
         ; (OT6_LK_POS)
         lda     OT6_LK_PLACE
-        and     #$03
+        bit     #$08            ; #593: or a stack's line was handed to another
+@handnow:                       ;   of its bodies (Ot6StackHide), its place the
+        bne     @quiet          ;   one the stack rests on (mutant_rom.py's
+        and     #$03            ;   seam: +1 the bne's offset)
         cmp     #$02
 @grow:                          ; (mutant_rom.py's seam: +0 the bne)
         bne     @placed
@@ -705,6 +709,349 @@
         bcc     @slot
         rts
 @no:    shorta0
+        rts
+.endproc
+
+; [ bodies on one spot share one line (#593) ]
+; FF6 stands some monsters on exactly the same spot, drawn as one body: the
+; four Vectaurs of formation $10F in Kefka's Tower, the one formation of 468
+; that does (build/attempts/review-v062-display/holdscan.txt).  Each had its
+; own line, searched onto the rows around the body, four lines under one
+; visible body.  Now the shown bodies of one kind (OT6_SPECIES) with a gauge
+; whose places (the sprite's last row and its column, as OT6_LK_POS has them)
+; are equal share one line, as they share one body (the same picture on the
+; same spot; the Air Force's MissileBay stands on the Air Force's own spot, in
+; formation $1CB, but is another picture, and keeps its line and its fuse's
+; mark): the line of the one drawn in front (the first of the group in the
+; sprites' draw order, w7e7a1f's list as UpdateDrawOrder sorts it: the
+; sprites go to OAM in that order, and a lower OAM index is drawn over a
+; higher one), or, while the battle menu's target cursor is on one or more of
+; them (menu state $38, w7e7b7e), the first of those.  When the one in front
+; leaves (it dies and its body goes, it flees), the next one's line takes its
+; place.  The others' bits of OT6_LK_SHOWN go, so the tick treats them as not
+; shown: their lines close.
+; A place is the one the body stands on now on a quiet tick, and the last
+; quiet tick's while a script runs (its coordinates may be an animation's).
+; A stacked body has no line, so its OT6_LK_POS is kept here, on quiet ticks.
+; While an attack's raster is up (OT6_RT_ON) the lines stand as they are: a
+; line closed then lays the raster out again (Ot6RasterStale), and for those
+; frames no other enemy has a line either (v0.60's note at @gone).  Otherwise
+; a line handed over while a script runs is placed at once (OT6_LK_PLACE bit
+; 3), from the resting places, and a line at the stack's place whose body is
+; gone (the body in front, dead) is closed first so the new one takes its row.
+; The numeral lift reads OT6_STACKHIDE (ot6_numeral.asm): a stacked body's
+; numeral rests above the stack's line.
+; a8/i16, db = $7e, from Ot6BgHud_ext before the slot loop (OT6_LK_SHOWN is the
+; tick's).  The scratch is the builder's stage, free between lines.  Clobbers
+; a/x/y; returns a8 with b = 0.
+SK_POS  = OT6_HUDSTAGE+0        ; 6 words: each shown body's place, 0 none
+SK_DONE = OT6_HUDSTAGE+12       ; the bodies grouped so far
+SK_HIDE = OT6_HUDSTAGE+13       ; the bodies whose line is another's
+SK_AIM  = OT6_HUDSTAGE+14       ; the bodies the target cursor is on
+SK_GRP  = OT6_HUDSTAGE+15       ; the group at hand
+SK_CAND = OT6_HUDSTAGE+16       ; those of it the line may be
+SK_NEW  = OT6_HUDSTAGE+17       ; bodies whose line comes back
+SK_AT   = OT6_HUDSTAGE+18       ; word: the group's place, a line's anchor
+SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
+.assert SK_ROW + 2 <= OT6_HUDSTAGE + OT6_LINE_MAX, error, "the stack's scratch must fit the builder's stage"
+.proc Ot6StackHide
+        .a8
+        .i16
+        ; each shown body's place
+        lda     OT6_LK_SHOWN
+        sta     SK_GRP          ; (shifted out)
+        ldy     #$0000
+@pos:   lsr     SK_GRP
+        bcc     @none
+        lda     OT6_SHIELD_MAX+8,y      ; a body with no gauge has no line to
+        bne     :+                      ;   share (Ot6BgHudLine @slots' test:
+        lda     $3ea4,y                 ;   Chadarnook's painting stands on its
+        and     #OT6_CLASSES            ;   demon's spot)
+        beq     @none
+:       lda     OT6_SCRIPTBUSY
+        bne     @rest
+        lda     $804b,y         ; quiet: where it stands (the sprite's last
+        sec                     ;   row, as Ot6BgHud_ext's @pos reads it)
+        sbc     $8057,y
+        xba
+        lda     $800f,y         ; and its column
+        longa
+        bra     @pset
+@rest:  longa                   ; a script runs: where it last stood quiet
+        lda     OT6_LK_POS,y
+        bra     @pset
+@none:  longa
+        lda     #$0000
+@pset:  sta     SK_POS,y
+        shorta
+        iny
+        iny
+        cpy     #$000c
+        bcc     @pos
+        ; the bodies the battle menu's target cursor is on
+        stz     SK_AIM
+        lda     $7bca           ; a menu window is up
+        beq     @group
+        lda     $7bc2
+@aimstate:                      ; (mutant_rom.py's seam: +1 the state)
+        cmp     #$38            ; its target cursor (UpdateMenuState_38)
+        bne     @group
+        lda     $7b7e           ; the monsters with a cursor on them
+        sta     SK_AIM
+@group: stz     SK_DONE
+        stz     SK_HIDE
+        ldy     #$0000          ; the group's first body
+@grp:   longa
+        lda     SK_POS,y
+        jeq     @gnext          ; not shown, or never seen quiet
+        sta     SK_AT
+        tyx
+        lda     f:Ot6RasterBitTbl,x     ; its bit (1 << slot)
+        shorta
+        bit     SK_DONE
+        jne     @gnext          ; in a group already
+        sta     SK_GRP
+@peer:  inx                     ; the bodies after it on its place
+        inx
+        cpx     #$000c
+        bcs     @grouped
+        longa
+        lda     SK_POS,x
+        cmp     SK_AT
+        bne     :+
+        lda     OT6_SPECIES,x   ; and of its kind: one picture on one spot
+        cmp     OT6_SPECIES,y   ;   is one body (the Air Force's MissileBay
+:       shorta                  ;   stands on its body's spot, another
+@kind:                          ;   picture: mutant_rom.py's seam, +0 the bne)
+        bne     @peer
+        lda     f:Ot6RasterBitTbl,x
+        tsb     SK_GRP
+        bra     @peer
+@grouped:
+        lda     SK_GRP
+        tsb     SK_DONE
+        dec     a
+        and     SK_GRP
+        beq     @gnext          ; one body alone: its own line
+        lda     SK_AIM
+        and     SK_GRP
+        bne     :+              ; the cursor is on some of them
+        lda     SK_GRP
+:       sta     SK_CAND
+@ordstart:                      ; (mutant_rom.py's seams: +1 the start, and
+        ldx     #$0000          ;   @ordstep the four inx: the list walked
+@ord:   longa                   ;   from its end, the body behind first)
+        lda     $7a21,x         ; w7e7a1f+2: a body, 0-3 the characters
+        and     #$00ff
+        sec
+        sbc     #$0004
+        cmp     #$0006
+        bcs     @onext          ; a character
+        asl
+        phx
+        tax
+        lda     f:Ot6RasterBitTbl,x
+        plx
+        shorta
+@front:                         ; (mutant_rom.py's seam: +0 the and)
+        and     SK_CAND
+        bne     @rep
+@onext: shorta
+@ordstep:
+        inx                     ; the draw order's first of them: the body
+        inx                     ;   drawn in front
+        inx
+        inx
+        cpx     #$0028          ; ten bodies
+        bcc     @ord
+        lda     #$00            ; (never: every body is in the list)
+@rep:   eor     SK_GRP          ; the rest of the group
+        tsb     SK_HIDE
+@gnext: shorta
+        iny
+        iny
+        cpy     #$000c
+        jcc     @grp
+        ; while an attack's raster is up, the lines stand as they are
+        lda     OT6_RT_ON
+        beq     :+
+        lda     OT6_STACKHIDE
+        jmp     @mask
+:       lda     SK_HIDE
+        eor     OT6_STACKHIDE
+        jeq     @keep
+        ; the bodies whose line comes back, standing
+        lda     SK_HIDE
+        eor     #$ff
+        and     OT6_STACKHIDE
+        and     OT6_LK_SHOWN
+        sta     SK_NEW
+        ; the bodies whose line goes: closed (as Ot6BgHud_ext's @close)
+        lda     SK_HIDE
+        eor     OT6_STACKHIDE
+        and     SK_HIDE
+        sta     SK_GRP
+        ldy     #$0000
+@shut:  lsr     SK_GRP
+        bcc     @snext
+        lda     OT6_LK_GR,y
+        beq     @snext          ; no line
+        jsr     Ot6HudLineBase
+        longa
+        lda     OT6_SHADOW,x
+        sta     SK_AT           ; where it stands
+        shorta
+        jsr     @close
+        jsr     @seamless
+@snext: iny
+        iny
+        cpy     #$000c
+        bcc     @shut
+        lda     SK_NEW
+        beq     @keep
+        lda     OT6_SCRIPTBUSY
+        beq     @keep           ; quiet: placed this tick, as any line coming up
+        ; a script runs: placed now, from the resting places.  A line on one
+        ; of their places whose body is not shown (the body that was in front,
+        ; dead and gone this tick: its line blanks where it stands below, at
+        ; @gone) goes first, or the new one would stand clear of it
+        ldy     #$0000
+@back:  lsr     SK_NEW
+        bcc     @bnext
+        longa
+        lda     OT6_LK_POS,y
+        beq     @bnext0         ; never seen quiet: the next quiet tick places it
+        sta     SK_AT
+        shorta
+        lda     #$08
+        tsb     OT6_LK_PLACE
+        phy
+        ldy     #$0000
+@blank: lda     OT6_LK_GR,y
+        beq     @blnext         ; no line
+        tyx
+        lda     f:Ot6RasterBitTbl,x
+        and     OT6_LK_SHOWN
+        bne     @blnext         ; its body stands: its line is its own
+        longa
+        lda     OT6_LK_POS,y
+        cmp     SK_AT
+        shorta
+@gonedead:                      ; (mutant_rom.py's seam: +0 the bne)
+        bne     @blnext
+        jsr     @close
+@blnext:
+        iny
+        iny
+        cpy     #$000c
+        bcc     @blank
+        ply
+@bnext0:
+        shorta
+@bnext: iny
+        iny
+        cpy     #$000c
+        bcc     @back
+@keep:  ; quiet: a stacked body's place is kept for it (it has no line, so
+        ; Ot6BgHud_ext's @pos does not)
+        lda     OT6_SCRIPTBUSY
+        bne     @hold
+        lda     SK_HIDE
+        sta     SK_GRP
+        ldy     #$0000
+@kept:  lsr     SK_GRP
+        bcc     @knext
+        longa
+        lda     SK_POS,y
+        sta     OT6_LK_POS,y
+        shorta
+@knext: iny
+        iny
+        cpy     #$000c
+        bcc     @kept
+@hold:
+        lda     SK_HIDE
+        sta     OT6_STACKHIDE
+@mask:  eor     #$ff
+        and     OT6_LK_SHOWN
+        sta     OT6_LK_SHOWN
+        shorta0
+        rts
+; local, a8: y = the slot offset of a line just closed for another of its
+; stack, SK_AT its anchor, x its shadow base.  The flush draws the lines in
+; slot order, a line's one-shot blank of its old place with it (#578), so a
+; line handed to a lower slot was drawn and then blanked by the higher slot
+; leaving the same place: a frame of no line, each time the target cursor left
+; a stacked body (RULE blank-order).  When the lower line will cover every cell
+; of this one, its blank is left out: no mark stands before any line
+; (OT6_LK_MARKS), this one has six cells (a line of six or more on the same
+; row covers them: Ot6HudPlace's column holds), it stands on the stack's own
+; row (where the new line's search begins, and that place is clear of every
+; slot below this one), and a body below it on the same place comes back this
+; tick (SK_NEW).  Its record of what the flush drew (OT6_SHADOW + 2) is made 0
+; after its anchor: an NMI between the two stores blanks as ever.  Preserves
+; x, y.
+@seamless:
+        lda     OT6_LK_MARKS
+        bne     @sx
+        longa
+        lda     OT6_LINEW,y
+        cmp     #OT6_LINE_MIN
+        bne     @sx16           ; wider than six cells
+        lda     SK_AT
+        beq     @sx16
+        sec
+        sbc     OT6_MAPBASE
+        lsr
+        lsr
+        and     #$00f8
+        sta     SK_ROW          ; its row * 8
+        lda     OT6_LK_POS,y    ; the stack's own row * 8, as Ot6HudPlace
+        xba                     ;   takes it (a byte's sum: the and drops
+        clc                     ;   the carry, as its a8 add does)
+        adc     #$0007
+        and     #$00f8
+        cmp     #OT6_FIELD_ROWS*8
+        bcc     :+
+        lda     #(OT6_FIELD_ROWS-1)*8
+:       cmp     #OT6_FIELD_TOP*8
+        bcs     :+
+        lda     #OT6_FIELD_TOP*8
+:       cmp     SK_ROW
+        bne     @sx16           ; a row off its own
+        phx
+        ldx     #$0000          ; each slot below this one
+@sxlow: stx     SK_ROW
+        cpy     SK_ROW
+        beq     @sxno           ; none of them comes back on its place
+        lda     f:Ot6RasterBitTbl,x
+        and     SK_NEW
+        and     #$00ff
+        beq     @sxnext
+        lda     OT6_LK_POS,x
+        cmp     OT6_LK_POS,y
+        beq     @sxyes
+@sxnext:
+        inx
+        inx
+        bra     @sxlow
+@sxyes: plx
+@seamgap:                       ; (mutant_rom.py's seam: +0 the stz)
+        stz     OT6_SHADOW+2,x  ; the flush leaves its cells to the new line
+        bra     @sx16
+@sxno:  plx
+@sx16:  shorta
+@sx:    rts
+; local, a8: y = a slot offset; its line closed.  Preserves y.
+@close: lda     #$00
+        sta     OT6_LK_GR,y
+        jsr     Ot6HudLineBase
+        longa
+        lda     #$0000
+        sta     OT6_SHADOW,x
+        jsr     Ot6HudReplace   ; its neighbours may take their own rows
+        jsr     Ot6RasterStale
+        shorta
         rts
 .endproc
 

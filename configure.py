@@ -736,6 +736,10 @@ TEST_ENV = {
     # Falcon's flight and party_menu 3 first); one battle each
     "battle_alonerows": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # #593: party 1 paces Kefka's Tower's landing for a front attack of $10F (up to
+    # 40 encounters run from), then one battle
+    "battle_stackline": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-kt-atma-v1",
     "battle_runicmonster": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-narshe-cliffs-v1",
     # #427: one Morph a battle, four battles at least (11-16k frames on the
@@ -1270,6 +1274,17 @@ MUTANTS = {
     # #593: a held line keeps its old place after its body moved to another
     # row, as up to v0.61 (@rowmoved's beq a bra)
     "numshift": ("@rowmoved=80", None, None),
+    # #593: bodies of one kind on one spot share a line (Ot6StackHide): the line
+    # of the body drawn last, behind, not in front (the draw order walked from
+    # its end); the target cursor's state never matched; a gone body's line on
+    # the stack's place left standing when the next one's line comes up while a
+    # script runs (@gonedead's bne a bra)
+    "stackback": ("@ordstart+1=24 @ordstep=cacacaca", None, None),
+    "stackaim": ("@aimstate+1=ff", None, None),
+    "stackdead": ("@gonedead=80", None, None),
+    # and a stacked body's numeral not lifted over the stack's line (the
+    # lift's stack test a bra: vanilla's place, on the line's cells)
+    "stacklift": ("@numstack=80", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1757,6 +1772,10 @@ for tag, t, mutant, want in (
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
         ("numshift_numshift", "battle_numshift", "numshift", "RULE shift:"),
+        ("stackline_stackback", "battle_stackline", "stackback", "RULE top:"),
+        ("stackline_stackdead", "battle_stackline", "stackdead", "RULE death:"),
+        ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
+        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
         ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),

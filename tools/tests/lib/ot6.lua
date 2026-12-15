@@ -5375,6 +5375,51 @@ function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW e
 -- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
 -- check, wt/v058-pips)
 function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
+-- #593: bodies of one kind (OT6_SPECIES) with a gauge that stand on one spot share one
+-- line (Ot6StackHide), as they share one visible body: formation $10F's four Vectaurs (the
+-- Air Force's MissileBay stands on its body's spot, another picture, and keeps its line).  M.hudStacks(boxes): for each shown body
+-- k of the frame's boxes ({ k, column, last row, ... }), the others standing where it
+-- stands, by their sprites now (the column $800f and the last row $804b less $8057, the
+-- builder's quiet place) or by the places the builder last read them at (OT6_LK_POS,
+-- nonzero: while a script runs it holds the stack as it last stood quiet), or nil.
+-- M.hudLineOf(k, stacks): the slot whose line is k's: k's own when it has one, else a
+-- stacked body's that has one, else nil.
+M.HUD_LK_POS = 0xEF50
+function M.hudStacks(boxes)
+  local t = {}
+  for _, a in ipairs(boxes) do
+    for _, b in ipairs(boxes) do
+      if a[1] ~= b[1] then
+        local pa, pb = M.readWord(M.HUD_LK_POS + 2 * a[1]), M.readWord(M.HUD_LK_POS + 2 * b[1])
+        local kind = M.readWord(0x57C0 + 2 * a[1]) == M.readWord(0x57C0 + 2 * b[1])
+        if kind and not M.hudNoGauge(M.readWord(0x57C0 + 2 * a[1]))
+            and ((a[2] == b[2] and a[3] == b[3]) or (pa ~= 0 and pa == pb)) then
+          t[a[1]] = t[a[1]] or {}
+          table.insert(t[a[1]], b[1])
+        end
+      end
+    end
+  end
+  return t
+end
+-- M.hudStackYoung(k): another body on k's place (OT6_LK_POS) was shown, hidden or killed in
+-- the last M.HUD_FOLLOW frames: the stack's line is being handed over (the body in front
+-- died and went, the next one's line comes on the next tick), as M.hudYoung is for a body's own
+function M.hudStackYoung(k)
+  local p = M.readWord(M.HUD_LK_POS + 2 * k)
+  if p == 0 then return false end
+  for j = 0, 5 do
+    if j ~= k and M.readWord(M.HUD_LK_POS + 2 * j) == p and M.hudYoung(j) then return true end
+  end
+  return false
+end
+function M.hudLineOf(k, stacks)
+  if M.hudAt(k) ~= 0 and not M.hudOff(k) then return k end
+  for _, j in ipairs(stacks and stacks[k] or {}) do
+    if M.hudAt(j) ~= 0 and not M.hudOff(j) then return j end
+  end
+  return nil
+end
 -- M.hudExcused(k): a standing body may be without its line while a battle script runs
 -- only if the script has moved it off its place, as far as the ROM's own test has it
 -- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
@@ -5914,6 +5959,19 @@ function M.hudScreenCheck(buf, width)
       boxes[#boxes + 1] = { k, cx, (M.readByte(0x804b + 2 * k) - M.readByte(0x8057 + 2 * k)) & 0xFF, left, right }
     end
   end
+  -- #593: the bodies on one spot (M.hudStacks); a stacked body whose line is another's
+  -- of the stack (M.hudLineOf) has none of its own, and is not missing one
+  local stacks = M.hudStacks(boxes)
+  sum.stacks = stacks
+  -- (a stacked body without a line of its own while another of the stack has one, drawn
+  -- or blanked where it stands: a dead body's in front, while a script runs)
+  local function stackLined(k)
+    if M.hudAt(k) ~= 0 and not M.hudOff(k) then return false end
+    for _, j in ipairs(stacks[k] or {}) do
+      if M.hudAt(j) ~= 0 then return true end
+    end
+    return false
+  end
   -- #573 point 3: a body with no gauge (its Ot6ShieldTbl row 0 shields, no
   -- classes: Terra's flashback soldiers $179, Tritoch $114/$115 in the
   -- esper scene, the battle-event runner, the Whelk's shell-less body $100)
@@ -6148,8 +6206,10 @@ function M.hudScreenCheck(buf, width)
   for t = 0, 3 do
     local tg = M.readByte(0x631e + t)
     if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
-      local k = tg - 4
+      local k0 = tg - 4
       sum.numeral = true
+      -- (#593: a stacked body's numeral is judged by the stack's line, Ot6NumLift_ext's)
+      local k = M.hudLineOf(k0, stacks) or k0
       -- the line's lead as found on the screen: the found lead nearest its
       -- map cell (column*8, row*8), within a cell
       local cur = M.hudAt(k)
@@ -6233,7 +6293,7 @@ function M.hudScreenCheck(buf, width)
     local ok = (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(M.readWord(0x57c0 + 2 * k))
     if ok then sum.live = (sum.live or 0) + 1 end
     if ok and sum.found and sum.found[k] then sum.leadsOn = (sum.leadsOn or 0) + 1 end
-    if ok and not (sum.found and sum.found[k]) then
+    if ok and not (sum.found and sum.found[k]) and not stackLined(k) then
       local cur = M.hudAt(k)
       -- (a line not yet placed while a battle script runs is the builder's
       -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
@@ -6344,6 +6404,20 @@ function M.hudScreenCheck(buf, width)
         if M.readWord(M.HUD_SHADOW + 14 * k + 2) ~= 0 then dspans[k] = spans[k] end
       end
     end
+    -- #593: bodies on one spot show one line between them, as they are one body on the
+    -- screen (Ot6StackHide): two of a stack drawn at once is a violation
+    for _, b in ipairs(boxes) do
+      local k = b[1]
+      if dspans[k] and not M.hudOff(k) then
+        for _, j in ipairs(stacks[k] or {}) do
+          if j > k and dspans[j] and not M.hudOff(j) then
+            sum.stackTwo = (sum.stackTwo or 0) + 1
+            bad[#bad + 1] = string.format("monsters %d and %d stand on one spot and show two lines ($%04X, $%04X): "
+              .. "a stack shares one (#593)", k, j, M.hudAt(k), M.hudAt(j))
+          end
+        end
+      end
+    end
     for _, b in ipairs(boxes) do
       local k = b[1]
       local sp = M.readWord(0x57c0 + 2 * k)
@@ -6365,7 +6439,8 @@ function M.hudScreenCheck(buf, width)
         -- line as the script ends: falls_done's Piranhas, called in by the
         -- Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF and not stackLined(k)
+              and not (stacks[k] and M.hudStackYoung(k)) then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6722,7 +6797,8 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k)
+              and not (S.last and S.last.stacks and S.last.stacks[k] and M.hudStackYoung(k)) then
             if r == "map-blank" and sum.blankOk[k] then
               sum.blankOrder = sum.blankOrder or {}
               sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d blank, all under line %d's old place", k,

@@ -234,6 +234,18 @@ OT6_RVPEND_CLS       := $ed51   ; 12 bytes
 OT6_FUSE             := OT6_RVPEND_ELEM + 1     ; 6 bytes, stride 2
 OT6_FUSEPOLL         := OT6_RVPEND_CLS + 1
 .assert OT6_FUSE + 10 < OT6_RVPEND_CLS, error, "the fuse bytes must sit in the element stride's odd bytes"
+; #593: bit k, slot k's body stands on one spot with others and the line there
+; is another's (Ot6StackHide, ot6_hud.asm).  Written by the main loop's HUD
+; tick, read by the numeral lift in the NMI (a stacked body's numeral rests
+; above the stack's line).  The class stride's second odd byte, free: every
+; access to OT6_RVPEND_CLS is a byte at an even slot offset (ot6_break.asm's
+; seed, chip and commit, ot6_analyze.asm's Ot6AnalyzeOne), no symbol of the
+; build is at $ED53-$ED5C bar the stride's own, and a watch on its odd bytes
+; over a leg's every battle saw only InitBP's clear write them
+; (build/attempts/wt/v062-display/stack/).  InitBP's shadow clear zeroes it.
+OT6_STACKHIDE        := OT6_RVPEND_CLS + 3
+.assert OT6_STACKHIDE < OT6_SHADOW + $70, error, "the stack's bits must sit inside InitBP's shadow clear"
+.assert OT6_STACKHIDE < OT6_RVPEND_CLS + 12 && (OT6_STACKHIDE - OT6_RVPEND_CLS) & 1 = 1, error, "the stack's bits must sit in the class stride's odd bytes"
 .assert OT6_FUSEPOLL < OT6_SHADOW + $70, error, "the fuse poll byte must sit inside InitBP's shadow clear"
 ; wallet pseudo-line: current-MP display painted into the open costed
 ; list window every nmi.  CUR/PREV are the first cell's vram word address
@@ -932,7 +944,9 @@ OT6_RUNEADD          := $ef1f
 ; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
 ; tick compares the state the display is made from with the copies here and
 ; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
-; writes these (the raster's bytes between them apart).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; writes these (the raster's bytes between them apart; and the numeral lift
+; reads OT6_LK_POS, words the main loop writes whole, for a stacked body's
+; numeral, #593).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
 ; The range $ef20-$f11f is the rest of the free range named above.
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
