@@ -27,7 +27,11 @@
 --     (UpdateCharText, once a tick: while an attack's graphics are unpacked the loop
 --     stands still for some seven frames, and so does the arrow).  The call is counted,
 --     not the HUD's own work, so a HUD that has stopped is red; and thirty frames is the
---     most on any draw, so a loop that has stopped is too;
+--     most on any draw, so a loop that has stopped is too; and in the HUD's own key
+--     (#593): from its second staging after the choice (Ot6PipStage), while the
+--     window still stands, OT6_PK_PULSE names no pulsing character.  On the screen
+--     the key back can look like the real ROM (v0.62's kolts_cave, battle key $44:
+--     the loop stood still until the pulse's own turn), so it is read at the stage;
 --   RULE kept: every cell read is the arrows;
 --   RULE names: the names' buffer itself has them, from three frames after the choice
 --     (whether the nmi falls between the copy and the tick is the draw's: read on the
@@ -62,6 +66,17 @@ end
 local tick = H.sym("UpdateCharText")
 emu.addMemoryCallback(function() if C and C.at then C.ticks = C.ticks + 1 end end, emu.callbackType.exec, tick, tick)
 emu.addEventCallback(function() if C then C.shown = C.ticks end end, emu.eventType.startFrame)   -- the ticks this frame's nmi can show
+-- the HUD's pulse key at each staging after the choice: read as a staging begins, it is
+-- the one before's
+local PKP, stage = H.sym("OT6_PK_PULSE") & 0xFFFF, H.sym("Ot6PipStage")
+emu.addMemoryCallback(function()
+  if not C or not C.at or C.begun then return end
+  C.stages = (C.stages or 0) + 1
+  local open = H.readByte(0x7BCA) ~= 0 and (H.readByte(0x62CA) & 3) == seat
+  if C.stages >= 3 and open and H.readByte(PKP) & 7 == seat + 1 then
+    C.keyed = C.keyed or string.format("staging %d, +%d", C.stages - 1, H.frame - C.at)
+  end
+end, emu.callbackType.exec, stage, stage)
 local ec = H.sym("ExecCmd@battle_code")
 emu.addMemoryCallback(function()
   if C and emu.getState()["cpu.x"] & 0xFF == seat * 2 and H.readByte(0xB1) & 1 == 0 then C.begun = C.begun or H.frame end
@@ -125,6 +140,8 @@ for d = 0, 15 do
     H.assertEq((c.before or 0) & 0xFF, 0x68, "control: one point was up, its arrow on the screen")
     H.assertEq(c.late, 0, string.format("RULE calm: the command chosen %d frames on, its arrow is yellow after the HUD has been "
       .. "called %d times (frames of it)", d, TICKS))
+    H.assertEq(c.keyed, nil, string.format("RULE calm: the command chosen %d frames on, the HUD's pulse is off from its second "
+      .. "staging while the window stands", d))
     H.assertEq((c.last or 0) <= FRAMES, true, string.format("RULE calm: the command chosen %d frames on, its arrow is white within %d "
       .. "frames (yellow at +%s)", d, FRAMES, c.last or "-"))
     H.assertEq(c.white >= 10 and c.closed, true, "control: the arrow stood white, and the window closed, before the action began")
