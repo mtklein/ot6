@@ -1185,7 +1185,9 @@ function M.navTo(txIn, tyIn, opts)
       end
       -- control, and not inside LoadMap: the map being loaded is not yet
       -- the one BFS would read (#357, lib/ot6.lua M.mapLoading)
-      lostN = (M.hasControl() and not M.mapLoading()) and 0 or lostN + 1
+      -- (the walking rule, M.canWalk: an event that hands the party back runs on while it walks -- the dream's Doma,
+      -- gen_wor_doma; the arrival above still wants the scene over)
+      lostN = (M.canWalk() and not M.mapLoading()) and 0 or lostN + 1
       if tactical and battN == 0 then tactical.idle() end
       -- 1. battle: clear it, but never the goal formation
       if battN >= 3 then
@@ -5840,7 +5842,10 @@ function M.fieldCare(opts)
       end, 1800, {
         M.call(function()
           phase = (phase + 1) % 12
-          M.setPad(phase < 4 and { "x" } or {})
+          -- (X only when the menu can open: CheckMenu refuses it while an event runs, as in a scene that hands the
+          -- party back; on the world map its own reading, as careClose's)
+          local can = M.worldMode() and M.worldHasControl() or (not M.worldMode() and M.fieldControl())
+          M.setPad((phase < 4 and can) and { "x" } or {})
         end),
       }, K.tag .. ": field menu open"),
       M.release(),

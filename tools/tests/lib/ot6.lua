@@ -567,6 +567,7 @@ end
 -- canary stands down once).
 function M.expectTitle(why)
   M.titleExpected = true
+  if M.forgetPass then M.forgetPass() end   -- (the reset's machine has run no field pass yet)
   M.log(string.format("[reset] f%d the title is expected: %s", M.frame, tostring(why)))
 end
 
@@ -593,6 +594,7 @@ function M.requestLoadState(blob)
     req.fired = true
     M.pendingStateReqs = M.pendingStateReqs - 1
     local ok, err = pcall(function() emu.loadSavestate(blob) end)
+    if M.forgetPass then M.forgetPass() end
     if M.hudScreen then                -- (M.hudScreenWatch's NMI depth)
       M.hudScreen.nmiDepth = 0
       if M.hudScreen.nmiSpan then M.hudScreen.nmiSpan.reset() end
@@ -8144,9 +8146,10 @@ end
 -- dream's Doma does that: _cb96c3, its tile (28,36), plays Cyan's family's
 -- scene for 2,240 frames with the party walkable (UpdatePlayerMovement ran
 -- every fourth frame throughout, build/attempts/wt/v062-driver/doma/).  Up
--- to v0.61 M.hasControl also wanted no event running, and walked there only
--- because the event's bank was misread on the loan's frames (M.lent); read
--- truly, gen_wor_doma stood on (28,35) until the scene ended.
+-- to v0.61 navTo waited on M.hasControl, which also wants no event running,
+-- and walked there only because the event's bank was misread on the loan's
+-- frames (M.lent); read truly, gen_wor_doma stood on (28,35) until the scene
+-- ended.  navTo's steps now ask M.canWalk.
 --
 -- The movement type and the event are read as the field's last pass left
 -- them (at NoMapLoad, where its loop goes back to wait for the frame), not
@@ -8170,6 +8173,11 @@ do
       evIdle = not M.eventRunning()
     end, emu.callbackType.exec, loop, loop)
   end
+  -- (a load or a retry's restore is another machine: its pass has not run yet, and until it does the live cells
+  -- stand in.  Kept across a restore, the last attempt's type 2 read "control" on attempt 2's first frame, the run
+  -- canary took the boot for a game in progress, and the title screen after it for a game over: every
+  -- checkpoint-booted leg's attempt 2 died at f46, build/attempts/review-v062-driver/q5/)
+  function M.forgetPass() seen, move, evIdle = false, 2, true end
   -- (the movement type and "no event" as the last pass left them)
   function M.passMove() return seen and move or (M.readByte(0x087c + pobj()) & 0x0F) end
   function M.passEventIdle() if seen then return evIdle end return not M.eventRunning() end
@@ -8182,9 +8190,25 @@ function M.walkControl()
      and not M.battleLoadStarted()
 end
 
--- True only when the party can be walked this frame: the game's own rule
--- (M.walkControl), on a loaded map (M.mapLoaded).  Deliberately cheap: RAM
--- reads only, no screenshots (battleLoadStarted is the battle gate).
+-- Two answers, for two questions (docs/playing-headless.md):
+--
+-- M.canWalk(): the party can be walked this frame -- the game's walking rule
+-- (M.walkControl) on a loaded map.  Asked by the walkers that only move the
+-- party (navTo's steps): an event that hands the party back
+-- (`player_ctrl_on`) and runs on leaves it walkable.
+--
+-- M.hasControl() (= M.sceneOver()): the scene is over -- the party walks AND
+-- no event runs (as the last pass left it, M.passEventIdle), on a loaded map.
+-- FF6 refuses a step-on trigger, a door, a talk and the menu while $E5-$E7
+-- hold an event (field/event.asm CheckEventTriggers, field/player.asm,
+-- field/menu.asm CheckMenu), and about 80 of the 338 `player_ctrl_on` in the
+-- event scripts are not at their script's end, so "walkable" is not "done".
+-- This is what hasControl's callers were written for (a scene's end, a talk
+-- that took, a chest, a door, X), and up to v0.61 what it computed, misread
+-- at times (M.lent, M.walkControl).  v0.62's first cut made hasControl the
+-- walking rule alone; its review found talkToObj's poke, the inn keeper and
+-- the "scene done" waits reading a walkable scene as over
+-- (build/attempts/review-v062-driver/).
 --
 -- The loaded map: every flag reads "control" for most of the ~50 frames
 -- the field takes to reload the map after a menu closes: the menu returns,
@@ -8194,28 +8218,26 @@ end
 -- menu's bytes and BFS reaches nothing (Darill's Tomb B2 hub (29,26): no
 -- tile reachable from +11 to +48 frames after the main menu's B, then
 -- everything; build/attempts/wt/walker-after-menu/).
-function M.hasControl()
+function M.canWalk()
   return M.walkControl() and M.mapLoaded()
 end
+function M.sceneOver()
+  return M.walkControl() and M.passEventIdle() and M.mapLoaded()
+end
+M.hasControl = M.sceneOver
 
--- The menu can open: the walking rule and no event running (as the last
--- pass left it, M.passEventIdle), as CheckMenu (field/menu.asm) also wants
--- at the pass's end, without the loaded map.  What the menu
--- helpers wait on (lib/ot6_field.lua menuBack, menuHome, careClose): the
--- game reads a held X on the field's first live frame, so a person can
--- chain one menu into the next through the reload, and the helpers do too.
--- Nothing may plan a route on it; the step runner's reload gate
--- (M.menuStep) holds the next step that is not a menu helper until
--- M.mapLoaded.
+-- The scene is over, without the loaded map: what the menu helpers wait on
+-- (lib/ot6_field.lua menuBack, menuHome, careClose): the game reads a held X
+-- on the field's first live frame, so a person can chain one menu into the
+-- next through the reload, and the helpers do too.  Nothing may plan a
+-- route on it; the step runner's reload gate (M.menuStep) holds the next
+-- step that is not a menu helper until M.mapLoaded.
 function M.fieldControl()
   return M.walkControl() and M.passEventIdle()
 end
 
--- The party can be walked AND the menu opened: what a care stop settles on
--- before it presses X (an event that hands the party back refuses the menu).
-function M.menuOpenable()
-  return M.fieldControl() and M.mapLoaded()
-end
+-- (the menu can open and the party is on a loaded map: M.sceneOver, by the name a care stop asks it by)
+M.menuOpenable = M.sceneOver
 
 -- The field is past its map load: the field's own interrupt handler is
 -- installed and no same-map reload is pending.  A menu (and the battle
@@ -28941,6 +28963,7 @@ local function resetLibState()
   -- f4121, 'formation 0000': build/attempts/wt/v030-route/lab/tzen/t2)
   M.blsSeen = nil
   M.loadedFrame = nil
+  M.forgetPass()                     -- (the field's pass-end reads are the old attempt's)
   M.gameOverFired = 0
   M.thawPad()
   M.setPad(nil)

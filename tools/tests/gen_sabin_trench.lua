@@ -270,8 +270,12 @@ local function diveAttempt(n)
     H.navTo(25, 18, { maxFrames = 12000, playBattles = "tactical", arrive = function()
       return sw(0x41) == 1 or (H.fieldX() == 25 and H.fieldY() == 18
          and H.hasControl() and H.tileAligned()) end }),
+    -- (the scene runs on from $0041 through maps 167 and 168 into the dive, map 2, without handing the party back:
+    -- the dive's own start ends it too, so LEFT is what is held at the dive's first arrows.  Up to v0.61 the event's
+    -- misread bank read as control on map 168 and LEFT came in time; read truly, "up" rode the dive, took the other
+    -- branch and surfaced in the mid-cave 175: build/attempts/wt/v062-driver/round2/trench/)
     ride("up", function()
-      return sw(0x41) == 1 and H.hasControl() and H.tileAligned()
+      return sw(0x41) == 1 and (mapIdx() == 2 or (H.hasControl() and H.tileAligned()))
     end, "helmet scene a" .. n, 25000),
     H.call(function()
       H.assertEq(sw(0x41), 1, "$0041 -- the trench is open")
