@@ -1265,9 +1265,9 @@ MUTANTS = {
     # v0.59: a drawn line placed again while a damage numeral is up (the
     # numerals' test in Ot6BgHudTick @quiet masked to nothing)
     "numhold": ("@numhold+1=00", None, None),
-    # #593: a held line keeps its old place on any of its rows again, above
-    # its body's own too (@holdrow's bcs two nops)
-    "numshift": ("@holdrow=eaea", None, None),
+    # #593: a held line keeps its old place after its body moved to another
+    # row, as up to v0.61 (@rowmoved's beq a bra)
+    "numshift": ("@rowmoved=80", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),

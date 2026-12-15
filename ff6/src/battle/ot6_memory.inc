@@ -988,6 +988,11 @@ OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
                                         ;   (entry * 4; 0 = start a new one)
 OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
 OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
+; #593: bit k (Ot6HitBitTbl), slot k's body stood on another row at a quiet
+; tick (OT6_LK_POS's row changed) since its line was last placed: the numeral
+; hold (Ot6HudPlace) does not keep that line's place.  Main loop only
+OT6_LK_ROWMOVED      := OT6_LK+97
+.assert OT6_LK_ROWMOVED = OT6_HALO_Y + 1 && OT6_LK_ROWMOVED + 1 <= OT6_LK + OT6_LK_SIZE, error, "the moved rows' bits sit in the HUD keys' last byte, inside InitBP's clear"
 .assert OT6_HALO_Y + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear the halo's row"
 .assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"

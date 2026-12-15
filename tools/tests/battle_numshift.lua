@@ -7,8 +7,11 @@
 -- "one of its rows" was up to three rows below the body's own or up to three
 -- above it, so a body that moved one to three rows down on a quiet tick kept
 -- its line at the old place, now on the body's lower rows, for the rest of the
--- hold.  Now the hold keeps a place only on or below the body's own row
--- (Ot6HudPlace, @holdrow).
+-- hold.  Now a body that has stood on another row at a quiet tick since its
+-- line was placed has that line searched again (OT6_LK_ROWMOVED, Ot6HudPlace's
+-- @rowmoved); the band of three rows either way stands for the rest, so a line
+-- placed above its own row beside a lower slot's keeps its place when that
+-- line goes (formation $10F, build/attempts/review-v062-display/).
 --
 -- Nothing in the game was seen to move a body so; the move is staged
 -- (DECLARED): on the first quiet tick of the battle loop (OT6_SCRIPTBUSY clear)
@@ -24,8 +27,8 @@
 --   control: the builder took the new row while a numeral was up, and a
 --     numeral stayed up for at least 10 frames after the follow.
 -- The screen check (M.hudScreenWatch) runs throughout.  Mutant (configure.py):
--- numshift (@holdrow's bcs a bra: the old place kept whatever row it is on),
--- red at RULE shift.
+-- numshift (@rowmoved's beq a bra: the old place kept while it is within
+-- three rows of the body's new one, as up to v0.61), red at RULE shift.
 local H = dofile("tools/tests/lib/ot6.lua")
 local FORM, EDGAR = 0x00B, 0x04
 local LK_POS, SCRIPTBUSY = 0xEF50, 0x57BF

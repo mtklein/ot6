@@ -474,8 +474,7 @@
         longa
         cmp     OT6_LK_POS,y
         beq     :+
-        sta     OT6_LK_POS,y
-        jsr     Ot6HudReplace
+        jsr     @newpos
 :       shorta
 @next:  iny
         iny
@@ -607,6 +606,42 @@
         plx
         plp
         rtl
+; local, a16: a = the body's new place (row:column), taken (OT6_LK_POS) and
+; its lines searched again; preserves a, x.  #593: if its own row (its last
+; row rounded up to a whole row, as Ot6HudPlace takes it) changed, the numeral
+; hold lets its line go (OT6_LK_ROWMOVED); a pixel within the row does not
+@newpos:
+        .a16
+        pha                     ; [1,s] the new place
+        lda     OT6_LK_POS,y
+        jsr     @ownrow
+        pha                     ; [1,s] the old own row, [3,s] the new place
+        lda     $03,s
+        jsr     @ownrow
+        cmp     $01,s
+        beq     :+              ; the same row (its column, Ot6HudPlace sees)
+        phx
+        tya
+        lsr
+        tax
+        shorta
+        lda     f:Ot6HitBitTbl,x
+        tsb     OT6_LK_ROWMOVED
+        longa
+        plx
+:       pla
+        pla
+        sta     OT6_LK_POS,y
+        jmp     Ot6HudReplace
+; local, a16: a = a place (row:column) -> its own row * 8 (+7, whole rows)
+@ownrow:
+        xba
+        and     #$00ff
+        clc
+        adc     #$0007
+        and     #$01f8
+        rts
+        .a8
 .endproc
 
 ; [ a body faded out ]
@@ -1149,11 +1184,27 @@ Ot6LineBaseTbl:
         ; v0.59: with a damage numeral up (the caller's bit 7), a line that
         ; stands drawn tries its own place first, if it is still in its column
         ; and on one of its rows and the line has not grown or shrunk.
-        ; v0.62 (#593): one of its rows on or below the body's own: a body
-        ; that moved down a row or three on a quiet tick had its line kept on
-        ; its lower rows for the rest of the hold (battle_numshift).  A line
-        ; placed above its own row, its lower rows taken, is searched again:
-        ; the search finds it the same place while nothing else moved
+        ; v0.62 (#593): and its body has stood on no other row since the line
+        ; was placed (OT6_LK_ROWMOVED, as the column test below for its
+        ; column): a body that moved down a row or three on a quiet tick had
+        ; its line kept on its lower rows for the rest of the hold
+        ; (battle_numshift).  A line placed above its own row, its lower rows
+        ; taken by a lower slot's line, keeps that place when the lower line
+        ; goes (formation $10F, four Vectaurs: build/attempts/
+        ; review-v062-display/).  Every placing clears the slot's bit
+        phx
+        tya
+        lsr
+        tax
+        shorta
+        lda     f:Ot6HitBitTbl,x
+        trb     OT6_LK_ROWMOVED ; z clear: it was set
+        longa
+@rowmoved:                              ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+                      ; its body stood on no other row
+        plx
+        bra     @try                    ; it moved: another row
+:       plx
         shorta
         lda     OT6_LK_PLACE
         longa
@@ -1189,9 +1240,10 @@ Ot6LineBaseTbl:
         sbc     OT6_HUDSTAGE+0          ; less its own row * 8: the low byte
         and     #$00ff                  ;   wraps for a row up
         cmp     #24+1
-@holdrow:                               ; (mutant_rom.py's seam: +0 the bcs)
-        bcs     @try                    ; above it, or not one of its rows
-        lda     OT6_SHADOW,x            ; 0 to 3 rows down
+        bcc     @own                    ; 0 to 3 rows down
+        cmp     #$0100-24
+        bcc     @try                    ; not one of its rows
+@own:   lda     OT6_SHADOW,x
         sta     OT6_HUDSTAGE+6
         lda     #$fffe
         sta     OT6_HUDSTAGE+4
