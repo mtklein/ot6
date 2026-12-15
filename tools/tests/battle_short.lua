@@ -15,9 +15,11 @@
 --   RULE whole:  every cell of the window is what FF6 draws there: the four commands'
 --                letters where Short has them, blanks everywhere else;
 --   RULE points: but one: at the top right the cell of the character who is choosing,
---                the main list's own, shape and colour (it pulses with it), never
---                more than six frames behind (the list's four rows go first, one a
---                frame, when a press redraws them; then a pulse; then its turn);
+--                the face the HUD has staged for its row (OT6_PIPROWW), shape and
+--                colour (it pulses with it), never more than two frames behind
+--                (#593: while the window is up the rows wait, and this cell has every
+--                other turn of the flush; up to v0.61 the rows that changed went first,
+--                one a frame, and it trailed by up to 16 frames);
 --   RULE box:    with Row's or Def.'s box over it (the same window in the map at
 --                $7A00), every cell outside the box is the same, and Row's box has
 --                the points, never more than four frames behind;
@@ -26,8 +28,9 @@
 -- DECLARED: Config's setting is written in the field; the banks, MP, the party's HP
 -- and the monsters' are held, the monsters stopped.
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
--- whole, shortrow (the points of the next row) and shortbeam (no turn for
--- them while an attack has the lines' layer) at RULE points, pipdef (Row's and
+-- whole, shortrow (the points of the next row), shortbeam (no turn for
+-- them while an attack has the lines' layer) and shorthold (the rows that changed
+-- painted first again, #593) at RULE points, pipdef (Row's and
 -- Def.'s boxes taken for Window's) and shortlive (no points in Row's box) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
@@ -111,13 +114,15 @@ local function watch()
   seen.whole = seen.whole + 1
   local row
   for r = 0, 3 do if H.readByte(0x64D6 + r) == a then row = r end end
-  local main, got = cell(0x7800, 20, 1 + 2 * row), cell(0x7900, PX, PY)
+  -- (#593: the face the HUD has staged for the row, OT6_PIPROWW: while this window is up the list itself is not on
+  -- the screen, and its rows are painted in turn)
+  local main, got = H.readWord((H.sym("OT6_PIPROWW") & 0xFFFF) + 2 * row), cell(0x7900, PX, PY)
   pulses[main] = true
   lag = got == main and 0 or lag + 1
   if last ~= s then last, lag = s, math.min(lag, 1) end
   worst = math.max(worst, lag)
-  if lag > 6 then
-    wrong("points", string.format("frame %d, character %d: the window has $%04X and the list $%04X, %d frames now", H.frame,
+  if lag > 2 then
+    wrong("points", string.format("frame %d, character %d: the window has $%04X and the row's staged face $%04X, %d frames now", H.frame,
       a, got, main, lag))
   end
   seen.points = seen.points + 1

@@ -2969,7 +2969,8 @@ OT6_LR_BARE     = $80
         lda     $2f2e
         beq     @names
         lda     OT6_PIPMAP
-        bne     @names
+        lsr                     ; (bit 1 is Short's hold, below)
+        bcs     @names
         lda     $7bbf
         cmp     #$78            ; the last map drawn there was the names'?
         beq     @names
@@ -2993,7 +2994,12 @@ OT6_LR_BARE     = $80
         beq     :+
         jsr     Ot6PipAllies
 :       shorta0
-@out:   ply
+@out:   lda     OT6_PIPMAP      ; #593: Short's window shown: no name row is
+        and     #$02            ;   (Ot6ShortStage), and the flush's turns go
+@pipheld:                       ; (mutant_rom.py's seam: +0 the beq)
+        beq     :+              ;   to its corner and the rows in turn
+        stz     OT6_PIPDIRTY
+:       ply
         plx
         rts
 .endproc
@@ -3163,10 +3169,39 @@ OT6_SHORT_CELL = $7900 + 1*32 + 17
 @set:   sta     OT6_SHORTROW
 @shortmap:                      ; (mutant_rom.py's seam: +1 the map)
         lda     #$00
+        bne     @map
+        ; #593: while the window itself is on the screen (state $05, no box
+        ; over it) no name row is: the map at $7900 is shown, and of the
+        ; party list only this window's corner.  The rows' turns then go to
+        ; the corner and to the rows in turn, none to a row that changed
+        ; (Ot6PipStage's end clears OT6_PIPDIRTY): the corner trailed the
+        ; list by a row a frame for every row that changed, and up to twelve
+        ; frames in a busy fight.  Bit 1 of the map's factor says so; the
+        ; flush's second write then goes to $7a00 with its third, and every
+        ; row is painted again once the hold ends
+        lda     OT6_SHORTROW
+        lsr
+        bcc     @map0           ; no row's points
+        lda     $7bc2           ; (a box that has closed, its flag not
+        cmp     #$05            ;   cleared yet: Ot6PipDefGone, next)
+        bne     @map0
+        lda     #$02
+        bra     @map
+@map0:  lda     #$00
         bra     @map
 @wide:  stz     OT6_SHORTROW
         lda     #$01
-@map:   sta     OT6_PIPMAP
+@map:   pha
+        lda     OT6_PIPMAP
+        and     #$02
+        beq     :+              ; no hold
+        lda     $01,s
+        and     #$02
+        bne     :+              ; it holds on
+        lda     #$0f
+        tsb     OT6_PIPDIRTY    ; it ends: every row painted again
+:       pla
+        sta     OT6_PIPMAP
         rts
 .endproc
 
