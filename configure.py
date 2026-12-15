@@ -1671,7 +1671,13 @@ for tag, t, mutant, want in (
         ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:"),
         ("rideb_ridewait1", "field_rideb", "ridewait1", "RULE ride: paged with b, the ride stands still at wait 1"),
         ("rideb_ridewait2", "field_rideb", "ridewait2", "RULE ride: paged with b, the ride stands still at wait 2"),
-        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3")):
+        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3"),
+        # #593: bodies of one kind on one spot share one line (battle_stackline Continues wor-kt-atma-v1),
+        # each mutant red at its own rule
+        ("stackline_stackback", "battle_stackline", "stackback", "RULE top:"),
+        ("stackline_stackdead", "battle_stackline", "stackdead", "RULE death:"),
+        ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
+        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1772,10 +1778,6 @@ for tag, t, mutant, want in (
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
         ("numshift_numshift", "battle_numshift", "numshift", "RULE shift:"),
-        ("stackline_stackback", "battle_stackline", "stackback", "RULE top:"),
-        ("stackline_stackdead", "battle_stackline", "stackdead", "RULE death:"),
-        ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
-        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
         ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),

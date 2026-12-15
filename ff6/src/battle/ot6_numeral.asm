@@ -394,17 +394,17 @@ Ot6NumMultiSlot:
         and     f:$7e0000+OT6_STACKHIDE
         and     #$00ff
 @numstack:                      ; (mutant_rom.py's seam: +0 the beq)
-        beq     @alone
+        beq     @nsalone
         txa
         asl
         tax
         lda     f:$7e0000+OT6_LK_POS,x
-        beq     @alone          ; (never seen quiet)
+        beq     @nsalone          ; (never seen quiet)
         sta     f:$7e0000+OT6_NUMLIFT+0
         ldx     #$000a
-@stk:   lda     f:$7e0000+OT6_LK_POS,x
+@nsstk:   lda     f:$7e0000+OT6_LK_POS,x
         cmp     f:$7e0000+OT6_NUMLIFT+0
-        bne     @stknext
+        bne     @nsstknext
         txa
         sta     f:$7e0000+OT6_NUMLIFT+2
         lda     f:Ot6LineBaseTbl,x
@@ -413,11 +413,11 @@ Ot6NumMultiSlot:
         bne     @lift           ; the stack's line
         lda     f:$7e0000+OT6_NUMLIFT+2
         tax
-@stknext:
+@nsstknext:
         dex
         dex
-        bpl     @stk
-@alone: jmp     @out
+        bpl     @nsstk
+@nsalone: jmp     @out
 @lift:
         ; (this runs inside the battle NMI, BattleNMI -> UpdateSprites ->
         ; DrawDmgNumSprites, and so can land in the middle of the main

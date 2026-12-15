@@ -765,18 +765,18 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         lda     OT6_RT_ON
         beq     :+
         lda     OT6_STACKHIDE
-        jmp     @mask
+        jmp     @skmask
 :       ; the bodies the battle menu's target cursor is on
         stz     SK_AIM
         lda     $7bca           ; a menu window is up
-        beq     @aimed
+        beq     @skaimed
         lda     $7bc2
 @aimstate:                      ; (mutant_rom.py's seam: +1 the state)
         cmp     #$38            ; its target cursor (UpdateMenuState_38)
-        bne     @aimed
+        bne     @skaimed
         lda     $7b7e           ; the monsters with a cursor on them
         sta     SK_AIM
-@aimed: ; the groups stand as last made while nothing they are made from has
+@skaimed: ; the groups stand as last made while nothing they are made from has
         ; changed: the bodies shown, the cursor's, and the places (a body's
         ; new place, Ot6BgHud_ext's @newpos: bit 7 of OT6_STACKAIM; a stacked
         ; body's, which @newpos does not see, below).  A tick runs this for
@@ -784,22 +784,22 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         ; loop does not have (battle_framerate's six Vectaurs)
         lda     OT6_STACKAIM
 @regroup:                       ; (mutant_rom.py's seam: +0 the bmi)
-        bmi     @full
+        bmi     @skfull
         cmp     SK_AIM
-        bne     @full
+        bne     @skfull
         lda     OT6_LK_SHOWN
         cmp     OT6_STACKSEEN
-        bne     @full
+        bne     @skfull
         lda     OT6_STACKHIDE
-        beq     @same           ; nothing stacked
+        beq     @sksame           ; nothing stacked
         lda     OT6_SCRIPTBUSY
-        bne     @same
+        bne     @sksame
         lda     OT6_STACKHIDE   ; quiet: a stacked body that stands elsewhere
         and     OT6_LK_SHOWN    ;   now
         sta     SK_GRP
         ldy     #$0000
-@moved: lsr     SK_GRP
-        bcc     @mnext
+@skmoved: lsr     SK_GRP
+        bcc     @skmnext
         lda     $804b,y
         sec
         sbc     $8057,y
@@ -808,61 +808,61 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         longa
         cmp     OT6_LK_POS,y
         shorta
-        bne     @full
-@mnext: iny
+        bne     @skfull
+@skmnext: iny
         iny
         cpy     #$000c
-        bcc     @moved
-@same:  lda     OT6_STACKHIDE
-        jmp     @mask
-@full:  ; each shown body's place
+        bcc     @skmoved
+@sksame:  lda     OT6_STACKHIDE
+        jmp     @skmask
+@skfull:  ; each shown body's place
         lda     OT6_LK_SHOWN
         sta     SK_GRP          ; (shifted out)
         ldy     #$0000
-@pos:   lsr     SK_GRP
-        bcc     @none
+@skpos:   lsr     SK_GRP
+        bcc     @sknone
         lda     OT6_SHIELD_MAX+8,y      ; a body with no gauge has no line to
         bne     :+                      ;   share (Ot6BgHudLine @slots' test:
         lda     $3ea4,y                 ;   Chadarnook's painting stands on its
         and     #OT6_CLASSES            ;   demon's spot)
-        beq     @none
+        beq     @sknone
 :       lda     OT6_SCRIPTBUSY
-        bne     @rest
+        bne     @skrest
         lda     $804b,y         ; quiet: where it stands (the sprite's last
         sec                     ;   row, as Ot6BgHud_ext's @pos reads it)
         sbc     $8057,y
         xba
         lda     $800f,y         ; and its column
         longa
-        bra     @pset
-@rest:  longa                   ; a script runs: where it last stood quiet
+        bra     @skpset
+@skrest:  longa                   ; a script runs: where it last stood quiet
         lda     OT6_LK_POS,y
-        bra     @pset
-@none:  longa
+        bra     @skpset
+@sknone:  longa
         lda     #$0000
-@pset:  sta     SK_POS,y
+@skpset:  sta     SK_POS,y
         shorta
         iny
         iny
         cpy     #$000c
-        bcc     @pos
-@group: stz     SK_DONE
+        bcc     @skpos
+@skgroup: stz     SK_DONE
         stz     SK_HIDE
         ldy     #$0000          ; the group's first body
-@grp:   longa
+@skgrp:   longa
         lda     SK_POS,y
-        jeq     @gnext          ; not shown, or never seen quiet
+        jeq     @skgnext          ; not shown, or never seen quiet
         sta     SK_AT
         tyx
         lda     f:Ot6RasterBitTbl,x     ; its bit (1 << slot)
         shorta
         bit     SK_DONE
-        jne     @gnext          ; in a group already
+        jne     @skgnext          ; in a group already
         sta     SK_GRP
-@peer:  inx                     ; the bodies after it on its place
+@skpeer:  inx                     ; the bodies after it on its place
         inx
         cpx     #$000c
-        bcs     @grouped
+        bcs     @skgrouped
         longa
         lda     SK_POS,x
         cmp     SK_AT
@@ -871,16 +871,16 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         cmp     OT6_SPECIES,y   ;   is one body (the Air Force's MissileBay
 :       shorta                  ;   stands on its body's spot, another
 @kind:                          ;   picture: mutant_rom.py's seam, +0 the bne)
-        bne     @peer
+        bne     @skpeer
         lda     f:Ot6RasterBitTbl,x
         tsb     SK_GRP
-        bra     @peer
-@grouped:
+        bra     @skpeer
+@skgrouped:
         lda     SK_GRP
         tsb     SK_DONE
         dec     a
         and     SK_GRP
-        beq     @gnext          ; one body alone: its own line
+        beq     @skgnext          ; one body alone: its own line
         lda     SK_AIM
         and     SK_GRP
         bne     :+              ; the cursor is on some of them
@@ -888,13 +888,13 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
 :       sta     SK_CAND
 @ordstart:                      ; (mutant_rom.py's seams: +1 the start, and
         ldx     #$0000          ;   @ordstep the four inx: the list walked
-@ord:   longa                   ;   from its end, the body behind first)
+@skord:   longa                   ;   from its end, the body behind first)
         lda     $7a21,x         ; w7e7a1f+2: a body, 0-3 the characters
         and     #$00ff
         sec
         sbc     #$0004
         cmp     #$0006
-        bcs     @onext          ; a character
+        bcs     @skonext          ; a character
         asl
         phx
         tax
@@ -903,26 +903,26 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         shorta
 @front:                         ; (mutant_rom.py's seam: +0 the and)
         and     SK_CAND
-        bne     @rep
-@onext: shorta
+        bne     @skrep
+@skonext: shorta
 @ordstep:
         inx                     ; the draw order's first of them: the body
         inx                     ;   drawn in front
         inx
         inx
         cpx     #$0028          ; ten bodies
-        bcc     @ord
+        bcc     @skord
         lda     #$00            ; (never: every body is in the list)
-@rep:   eor     SK_GRP          ; the rest of the group
+@skrep:   eor     SK_GRP          ; the rest of the group
         tsb     SK_HIDE
-@gnext: shorta
+@skgnext: shorta
         iny
         iny
         cpy     #$000c
-        jcc     @grp
+        jcc     @skgrp
         lda     SK_HIDE
         eor     OT6_STACKHIDE
-        jeq     @keep
+        jeq     @skkeep
         ; the bodies whose line comes back, standing
         lda     SK_HIDE
         eor     #$ff
@@ -935,91 +935,91 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         and     SK_HIDE
         sta     SK_GRP
         ldy     #$0000
-@shut:  lsr     SK_GRP
-        bcc     @snext
+@skshut:  lsr     SK_GRP
+        bcc     @sksnext
         lda     OT6_LK_GR,y
-        beq     @snext          ; no line
+        beq     @sksnext          ; no line
         jsr     Ot6HudLineBase
         longa
         lda     OT6_SHADOW,x
         sta     SK_AT           ; where it stands
         shorta
-        jsr     @close
-        jsr     @seamless
-@snext: iny
+        jsr     @skclose
+        jsr     @skseamless
+@sksnext: iny
         iny
         cpy     #$000c
-        bcc     @shut
+        bcc     @skshut
         lda     SK_NEW
-        beq     @keep
+        beq     @skkeep
         lda     OT6_SCRIPTBUSY
-        beq     @keep           ; quiet: placed this tick, as any line coming up
+        beq     @skkeep           ; quiet: placed this tick, as any line coming up
         ; a script runs: placed now, from the resting places.  A line on one
         ; of their places whose body is not shown (the body that was in front,
         ; dead and gone this tick: its line blanks where it stands below, at
         ; @gone) goes first, or the new one would stand clear of it
         ldy     #$0000
-@back:  lsr     SK_NEW
-        bcc     @bnext
+@skback:  lsr     SK_NEW
+        bcc     @skbnext
         longa
         lda     OT6_LK_POS,y
-        beq     @bnext0         ; never seen quiet: the next quiet tick places it
+        beq     @skbnext0         ; never seen quiet: the next quiet tick places it
         sta     SK_AT
         shorta
         lda     #$08
         tsb     OT6_LK_PLACE
         phy
         ldy     #$0000
-@blank: lda     OT6_LK_GR,y
-        beq     @blnext         ; no line
+@skblank: lda     OT6_LK_GR,y
+        beq     @skblnext         ; no line
         tyx
         lda     f:Ot6RasterBitTbl,x
         and     OT6_LK_SHOWN
-        bne     @blnext         ; its body stands: its line is its own
+        bne     @skblnext         ; its body stands: its line is its own
         longa
         lda     OT6_LK_POS,y
         cmp     SK_AT
         shorta
 @gonedead:                      ; (mutant_rom.py's seam: +0 the bne)
-        bne     @blnext
-        jsr     @close
-@blnext:
+        bne     @skblnext
+        jsr     @skclose
+@skblnext:
         iny
         iny
         cpy     #$000c
-        bcc     @blank
+        bcc     @skblank
         ply
-@bnext0:
+@skbnext0:
         shorta
-@bnext: iny
+@skbnext: iny
         iny
         cpy     #$000c
-        bcc     @back
-@keep:  ; quiet: a stacked body's place is kept for it (it has no line, so
+        bcc     @skback
+@skkeep:  ; quiet: a stacked body's place is kept for it (it has no line, so
         ; Ot6BgHud_ext's @pos does not)
         lda     OT6_SCRIPTBUSY
-        bne     @hold
+        bne     @skhold
         lda     SK_HIDE
         sta     SK_GRP
         ldy     #$0000
-@kept:  lsr     SK_GRP
-        bcc     @knext
+@skkept:  lsr     SK_GRP
+        bcc     @skknext
         longa
         lda     SK_POS,y
         sta     OT6_LK_POS,y
         shorta
-@knext: iny
+@skknext: iny
         iny
         cpy     #$000c
-        bcc     @kept
-@hold:  lda     OT6_LK_SHOWN    ; what the groups were made from
+        bcc     @skkept
+@skhold:  lda     OT6_LK_SHOWN    ; what the groups were made from
         sta     OT6_STACKSEEN
         lda     SK_AIM
         and     #$3f
         sta     OT6_STACKAIM    ; (bit 7 clear: no place changed since)
         lda     SK_HIDE
         sta     OT6_STACKHIDE
-@mask:  eor     #$ff
+@skmask:  eor     #$ff
         and     OT6_LK_SHOWN
         sta     OT6_LK_SHOWN
         shorta0
@@ -1038,15 +1038,15 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
 ; tick (SK_NEW).  Its record of what the flush drew (OT6_SHADOW + 2) is made 0
 ; after its anchor: an NMI between the two stores blanks as ever.  Preserves
 ; x, y.
-@seamless:
+@skseamless:
         lda     OT6_LK_MARKS
-        bne     @sx
+        bne     @sksx
         longa
         lda     OT6_LINEW,y
         cmp     #OT6_LINE_MIN
-        bne     @sx16           ; wider than six cells
+        bne     @sksx16           ; wider than six cells
         lda     SK_AT
-        beq     @sx16
+        beq     @sksx16
         sec
         sbc     OT6_MAPBASE
         lsr
@@ -1065,32 +1065,32 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         bcs     :+
         lda     #OT6_FIELD_TOP*8
 :       cmp     SK_ROW
-        bne     @sx16           ; a row off its own
+        bne     @sksx16           ; a row off its own
         phx
         ldx     #$0000          ; each slot below this one
-@sxlow: stx     SK_ROW
+@sksxlow: stx     SK_ROW
         cpy     SK_ROW
-        beq     @sxno           ; none of them comes back on its place
+        beq     @sksxno           ; none of them comes back on its place
         lda     f:Ot6RasterBitTbl,x
         and     SK_NEW
         and     #$00ff
-        beq     @sxnext
+        beq     @sksxnext
         lda     OT6_LK_POS,x
         cmp     OT6_LK_POS,y
-        beq     @sxyes
-@sxnext:
+        beq     @sksxyes
+@sksxnext:
         inx
         inx
-        bra     @sxlow
-@sxyes: plx
+        bra     @sksxlow
+@sksxyes: plx
 @seamgap:                       ; (mutant_rom.py's seam: +0 the stz)
         stz     OT6_SHADOW+2,x  ; the flush leaves its cells to the new line
-        bra     @sx16
-@sxno:  plx
-@sx16:  shorta
-@sx:    rts
+        bra     @sksx16
+@sksxno:  plx
+@sksx16:  shorta
+@sksx:    rts
 ; local, a8: y = a slot offset; its line closed.  Preserves y.
-@close: lda     #$00
+@skclose: lda     #$00
         sta     OT6_LK_GR,y
         jsr     Ot6HudLineBase
         longa
