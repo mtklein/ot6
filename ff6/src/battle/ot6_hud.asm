@@ -729,16 +729,17 @@
 ; mark): the line of the one drawn in front (the first of the group in the
 ; sprites' draw order, w7e7a1f's list as UpdateDrawOrder sorts it: the
 ; sprites go to OAM in that order, and a lower OAM index is drawn over a
-; higher one), or, while the battle menu's target cursor is on one or more of
-; them (menu state $38, w7e7b7e), the first of those.  When the one in front
-; leaves (it dies and its body goes, it flees), the next one's line takes its
-; place.  The others' bits of OT6_LK_SHOWN go, so the tick treats them as not
-; shown: their lines close.
+; higher one; of the bodies vanilla draws, w7ee9e6, so not one under Vanish
+; while another is seen), or, while the battle menu's target cursor is on one
+; or more of them (menu state $38, w7e7b7e), the first of those.  When the one
+; in front leaves (it dies and its body goes, it flees), the next one's line
+; takes its place.  The others' bits of OT6_LK_SHOWN go, so the tick treats
+; them as not shown: their lines close.
 ; A place is the one the body stands on now on a quiet tick, and the last
 ; quiet tick's while a script runs (its coordinates may be an animation's).
 ; A stacked body has no line, so its OT6_LK_POS is kept here, on quiet ticks.
 ; When the change is only whose each stack's line is (the cursor came onto a
-; stack or left it), the line is not
+; stack or left it, a body went under Vanish or came out), the line is not
 ; closed: the other body takes it where it stands (@skswap) and the tick
 ; draws its cells there, in the raster's map too while an attack plays.
 ; Any other change waits while an attack's raster is up (OT6_RT_ON): a line
@@ -797,8 +798,9 @@ SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
         lda     OT6_STACKHIDE
         jmp     @skmask
 @skquiet: ; the groups stand as last made while nothing they are made from has
-        ; changed: the bodies shown, the cursor's, and the places (a body's
-        ; new place, Ot6BgHud_ext's @newpos: bit 7 of OT6_STACKAIM; a stacked
+        ; changed: the bodies shown, the cursor's, which of them vanilla draws
+        ; (w7ee9e6: a body under Vanish is not), and the places (a body's new
+        ; place, Ot6BgHud_ext's @newpos: bit 7 of OT6_STACKAIM; a stacked
         ; body's, which @newpos does not see, below).  A tick runs this for
         ; six enemies, and making the groups costs some scanlines the battle
         ; loop does not have (battle_framerate's six Vectaurs)
@@ -809,6 +811,9 @@ SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
         bne     @skfull
         lda     OT6_LK_SHOWN
         cmp     OT6_STACKSEEN
+        bne     @skfull
+        lda     $e9e6           ; (w7ee9e6)
+        cmp     OT6_STACKVIS
         bne     @skfull
         lda     OT6_STACKHIDE
         beq     @sksame           ; nothing stacked
@@ -906,6 +911,11 @@ SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
         bne     :+              ; the cursor is on some of them
         lda     SK_GRP
 :       sta     SK_CAND
+        and     $e9e6           ; of those, the ones vanilla draws (w7ee9e6:
+@skvisible:                     ;   a body under Vanish is not seen, and its
+        beq     @ordstart       ;   line would stand under an empty spot; none
+        sta     SK_CAND         ;   drawn: any of them.  mutant_rom.py's seam:
+                                ;   +0 the beq)
 @ordstart:                      ; (mutant_rom.py's seams: +1 the start, and
         ldx     #$0000          ;   @ordstep the four inx: the list walked
 @skord:   longa                   ;   from its end, the body behind first)
@@ -950,7 +960,7 @@ SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
         and     OT6_LK_SHOWN
         sta     SK_NEW
         ; only whose each stack's line is changed (the cursor came onto a
-        ; stack or left it)?  Then the line stays where it
+        ; stack or left it, a body under Vanish)?  Then the line stays where it
         ; stands and shows the other body: its cells drawn again in place
         lda     OT6_STACKHIDE
         eor     #$ff
@@ -1063,6 +1073,8 @@ SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
         bcc     @skkept
 @skhold:  lda     OT6_LK_SHOWN    ; what the groups were made from
         sta     OT6_STACKSEEN
+        lda     $e9e6           ; (w7ee9e6)
+        sta     OT6_STACKVIS
         lda     SK_AIM
         and     #$3f
         sta     OT6_STACKAIM    ; (bit 7 clear: no place changed since)

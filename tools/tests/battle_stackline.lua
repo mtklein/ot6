@@ -22,6 +22,10 @@
 --     OT6_RT_ON the lines stand as they are), within DEATH_BOUND HUD ticks (M.hudTicks: the ticks wait while
 --     the main loop does other work) the stack's line is the line of the next body in front, drawn on the place
 --     the stack's line stood;
+--   RULE vanish: the body in front made to vanish (DECLARED: its bit of $2F44 set, as Vanish's SetStatus_04
+--     does; the game then draws it no more, w7ee9e6): within VANISH_BOUND HUD ticks of its body going (an
+--     attack's raster aside, as for the death) the stack's line is the line of the body now drawn in front,
+--     on the place the stack's line stood; the bit cleared again, the first one's line is back as soon;
 --   RULE target: an ice spell, then a Fight, aimed where the cursor opens (a body behind the one in front);
 --     within TARGET_BOUND HUD ticks of the cursor coming onto that body (counted from the cursor's move, a
 --     raster up or not: the line stays where it stands and only whose it is changes, so nothing waits for an
@@ -39,7 +43,8 @@
 -- (the cursor's state never matched), red at RULE target; stackdead (a blanked line on the stack's place left
 -- standing when the next body's line comes up while a script runs), red at RULE death; stacklift (a stacked
 -- body's numeral left at vanilla's place, on the stack's line), red at the screen check; stackrthold (the
--- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target.
+-- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target;
+-- stackvanish (the body in front chosen among bodies under Vanish too), red at RULE vanish.
 -- @checkpoint wor-kt-atma-v1
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -52,7 +57,7 @@ local BUDGET = 40
 -- (the bounds count the HUD's ticks begun, M.hudTicks: the first tick to begin after the change makes it, and
 -- the NMI after that tick draws it; a tick waits while the battle's main loop does other work, so frames
 -- would measure that work)
-local DEATH_BOUND, TARGET_BOUND = 2, 2
+local DEATH_BOUND, TARGET_BOUND, VANISH_BOUND = 2, 2, 2
 -- the count's glyph after the line is the body's: its tile's upload (one slot an NMI, OT6_SHPEND) on the
 -- screen's map, and while an attack's raster is up the line's copy into the raster's map, one job an NMI with
 -- vblank to spare (the screen check's own bound for that copy, M.HUD_RTCOPY_MAX)
@@ -87,13 +92,16 @@ local function stack()
   for _, t in pairs(by) do if #t > #best then best = t end end
   return best
 end
--- the draw order's first of the bodies in set (w7e7a1f+2: 0-3 characters, 4-9 monsters)
+-- the bodies the game draws (w7ee9e6: not one under Vanish)
+local function drawn(k) return (H.readByte(0xE9E6) >> k) & 1 == 1 end
+-- the draw order's first of the bodies in set (w7e7a1f+2: 0-3 characters, 4-9 monsters), of those drawn
+-- if any is
 local function front(set)
-  local in_ = {}
-  for _, k in ipairs(set) do in_[k] = true end
+  local in_, any = {}, false
+  for _, k in ipairs(set) do in_[k] = true; any = any or drawn(k) end
   for e = 0, 9 do
     local n = H.readByte(0x7a21 + 4 * e) - 4
-    if n >= 0 and n < 6 and in_[n] then return n end
+    if n >= 0 and n < 6 and in_[n] and (drawn(n) or not any) then return n end
   end
   return nil
 end
@@ -202,6 +210,24 @@ emu.addEventCallback(function()
       D.shot = H.frame + 2
     end
     if D.shot and H.frame == D.shot then H.screenshot("stackline_after") end
+  end
+  -- the vanish: the frame the front body's leaves the screen (vanilla draws it no more), the frame the next
+  -- one's line is drawn; then the bit cleared, the frame it is drawn again and the frame its line is back
+  local V = R.vanish
+  if V then
+    if not V.gone and not drawn(V.k) then
+      V.gone, V.goneT, V.wanted = H.frame, H.hudTicks, front(set); note("the front body vanished")
+    end
+    if V.gone and not V.fromT and rasterClear() then V.fromT = H.hudTicks end
+    if V.gone and not V.got and #ls == 1 and ls[1] == front(set) and ls[1] ~= V.k then
+      V.got, V.gotT, V.at = H.frame, H.hudTicks, drawnOf(ls[1])
+      V.shot = H.frame + 2
+    end
+    if V.shot and H.frame == V.shot then H.screenshot("stackline_vanish") end
+    if V.cleared and not V.seen and drawn(V.k) then V.seen, V.seenT = H.frame, H.hudTicks end
+    if V.seen and not V.seenFromT and rasterClear() then V.seenFromT = H.hudTicks end
+    if V.seen and not V.back and #ls == 1 and ls[1] == V.k then V.back, V.backT, V.backAt = H.frame, H.hudTicks,
+      drawnOf(V.k) end
   end
   -- the cursor: each rest on a body behind, the frame its line came, and the frame the front one's came back
   local T = R.target
@@ -331,6 +357,42 @@ H.run({ maxFrames = 400000 }, {
       shields(f), w))
     R.stackAt = drawnOf(f)
     H.screenshot("stackline_before")
+    -- RULE vanish
+    R.vanish = { k = f }
+    H.writeByte(0x2F44, H.readByte(0x2F44) | (1 << f))
+    H.log(string.format("[stackline] f%d body %d (in front) made to vanish: $2F44 bit %d (DECLARED)", H.frame, f, f))
+  end),
+  H.waitUntil(function() return R.vanish.gone ~= nil and (R.vanish.got ~= nil or H.frame - R.vanish.gone > 600) end,
+    1200, "the front body vanished, and the next one's line or 600 frames", 1),
+  H.waitFrames(8),
+  H.call(function()
+    local V = R.vanish
+    H.writeByte(0x2F44, H.readByte(0x2F44) & ~(1 << V.k) & 0xFF)
+    V.cleared = H.frame
+    H.log(string.format("[stackline] f%d body %d drawn again: $2F44 bit %d clear (DECLARED)", H.frame, V.k, V.k))
+  end),
+  H.waitUntil(function() return R.vanish.seen ~= nil and (R.vanish.back ~= nil or H.frame - R.vanish.seen > 600) end,
+    1200, "the first body drawn again, and its line or 600 frames", 1),
+  H.call(function()
+    local V = R.vanish
+    H.log(string.format("[stackline] the vanish: body %d's gone f%s, body %s's line drawn f%s at $%04X; body %d "
+      .. "drawn again f%s, its line back f%s at $%04X (the stack's line stood at $%04X)", V.k, tostring(V.gone),
+      tostring(V.wanted), tostring(V.got), V.at or 0, V.k, tostring(V.seen), tostring(V.back), V.backAt or 0,
+      R.stackAt))
+    H.assertEq(V.gone ~= nil, true, "control: the body in front vanished (vanilla draws it no more)")
+    H.assertEq(V.wanted ~= nil and V.wanted ~= V.k, true, "control: another body of the stack is drawn")
+    H.assertEq(V.got ~= nil and V.fromT ~= nil and V.gotT - V.fromT <= VANISH_BOUND, true, string.format("RULE "
+      .. "vanish: the body now drawn in front has the stack's line within %d HUD ticks, an attack's raster aside "
+      .. "(%s)", VANISH_BOUND, V.got and V.fromT and string.format("%d ticks, %d frames", V.gotT - V.fromT,
+      V.got - V.gone) or "never"))
+    H.assertEq(V.at, R.stackAt, "RULE vanish: its line stands where the stack's stood")
+    H.assertEq(V.back ~= nil and V.seenFromT ~= nil and V.backT - V.seenFromT <= VANISH_BOUND, true, string.format(
+      "RULE vanish: the first body, drawn again, has the line back within %d HUD ticks, an attack's raster aside "
+      .. "(%s)", VANISH_BOUND, V.back and V.seenFromT and string.format("%d ticks, %d frames",
+      V.backT - V.seenFromT, V.back - V.seen) or "never"))
+    H.assertEq(V.backAt, R.stackAt, "RULE vanish: the first body's line stands where the stack's stood")
+    R.vanish = nil
+    local f = V.k
     victim = f
     H.writeWord(0x3BFC + 2 * f, 1)
     R.death = { k = f }

@@ -251,7 +251,12 @@ OT6_STACKHIDE        := OT6_RVPEND_CLS + 3
 ; the stride's third and fourth odd bytes, free as the second.
 OT6_STACKSEEN        := OT6_RVPEND_CLS + 5
 OT6_STACKAIM         := OT6_RVPEND_CLS + 7
+; and OT6_STACKVIS the bodies vanilla drew then (w7ee9e6: not under Vanish;
+; the one in front is the first of those).  The fifth odd byte, free as the
+; others (the review of the stacked line, build/attempts/review-v062-stack/)
+OT6_STACKVIS         := OT6_RVPEND_CLS + 9
 .assert (OT6_STACKSEEN - OT6_RVPEND_CLS) & 1 = 1 && (OT6_STACKAIM - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKAIM < OT6_RVPEND_CLS + 12, error, "the stack's keys must sit in the class stride's odd bytes"
+.assert (OT6_STACKVIS - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKVIS < OT6_RVPEND_CLS + 12 && OT6_STACKVIS < OT6_SHADOW + $70, error, "the stack's drawn bodies must sit in the class stride's odd bytes, inside InitBP's shadow clear"
 .assert OT6_STACKHIDE < OT6_SHADOW + $70, error, "the stack's bits must sit inside InitBP's shadow clear"
 .assert OT6_STACKHIDE < OT6_RVPEND_CLS + 12 && (OT6_STACKHIDE - OT6_RVPEND_CLS) & 1 = 1, error, "the stack's bits must sit in the class stride's odd bytes"
 .assert OT6_FUSEPOLL < OT6_SHADOW + $70, error, "the fuse poll byte must sit inside InitBP's shadow clear"
