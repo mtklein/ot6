@@ -1430,6 +1430,10 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
 ; comes at line 225, cannot fall inside the few stores the caller makes next
 ; (a battle IRQ there is short).  Waits at most the vblank, once a line is
 ; handed over.  Clobbers a (b too).
+; The latch through hSLHV works only while $4201 (hWRIO) bit 7 is set: with it
+; clear, reading $2137 latches nothing and the counters read stale.  Every
+; $4201 write stores $FF today (field/reset.asm, world/init.asm,
+; cutscene_main.asm, the_end.asm); a write that clears bit 7 breaks this wait.
 @vclear:
         lda     f:hSLHV         ; latch the counters
         lda     f:hSTAT78       ; (resets the read flip-flop)
