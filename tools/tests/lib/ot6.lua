@@ -5848,6 +5848,82 @@ function M.hudGraceSelftest()
   M.readByte, M.readWord, M.frame, M.hudWhyPrev = rb, rw, frame, prev
   if not ok then error("M.hudGraceSelftest: " .. tostring(err), 0) end
 end
+-- #572's cells rule, counted in HUD ticks (v0.62, wor_ancient_boxes): a line whose
+-- weakness cells are wrong (its body's count changed) must catch up within
+-- M.HUD_CELLS_TICKS HUD ticks of the change, and within M.HUD_CELLS_FRAMES frames
+-- whatever the ticks.  Why ticks and not frames: the line is rebuilt only by the
+-- HUD's tick, which only the battle's main loop calls (Ot6BgHud_ext), and the NMI
+-- only draws what a tick built.  When the main loop stands still the line cannot
+-- be earlier without NMI work, and the NMI is at its bound: in v0.62's
+-- wor_ancient_boxes the Master Pug's ($1E3) weaknesses changed on a quiet tick
+-- (f25192), the next tick began a frame on and the loop then ran ELEVEN frames
+-- with no tick (its own load work), so the line showed 2 cells for 3 for 13
+-- frames, rebuilt by the second tick after the change (build/attempts/wt/
+-- v062-display/stack/ab/ab-frames.log).  Until then the rule allowed 5 frames.
+-- The ticks counted are those this frame's NMI can show (M.hudTicksShown, taken
+-- at startFrame, as battle_arrowcalm's RULE calm counts them), begun after the
+-- first frame the line was seen wrong.  A HUD that has stopped ticking still
+-- fails, at the frame bound; one that ticks and builds the wrong line fails at
+-- its fourth tick.  Frames are the frames checked (M.hudScreenCheck's), as before.
+-- M.hudCellsStep(k, off): one checked frame of monster k's line (off: its cell
+-- count is wrong); true when that is a violation.
+M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES = 3, 30
+M.hudTicksShown = 0
+function M.hudCellsStep(k, off)
+  M.hudCellsOff = M.hudCellsOff or {}
+  if not off then M.hudCellsOff[k] = nil; return false end
+  local c = M.hudCellsOff[k]
+  if not c then c = { n = 0, t = M.hudTicks }; M.hudCellsOff[k] = c end
+  c.n = c.n + 1
+  c.ticks = M.hudTicksShown - c.t
+  return c.ticks > M.HUD_CELLS_TICKS or c.n > M.HUD_CELLS_FRAMES
+end
+-- the rule on synthetic frames: each frame's NMI shows the ticks begun before it,
+-- then the main loop may begin one, then the check
+function M.hudCellsSelftest()
+  local keep = { M.hudCellsOff, M.hudTicks, M.hudTicksShown }
+  local ok, err = pcall(function()
+    -- run(frames, tickAt): the line wrong on frames 1..frames, a tick begun on each
+    -- frame tickAt(f) says; returns the first frame red, or nil
+    local function run(frames, tickAt)
+      M.hudCellsOff, M.hudTicks, M.hudTicksShown = {}, 0, 0
+      local red
+      for f = 1, frames do
+        M.hudTicksShown = M.hudTicks
+        if tickAt(f) then M.hudTicks = M.hudTicks + 1 end
+        if M.hudCellsStep(0, true) and not red then red = f end
+      end
+      M.hudTicksShown = M.hudTicks
+      assert(not M.hudCellsStep(0, false) and M.hudCellsOff[0] == nil, "a right line ends the count")
+      return red
+    end
+    -- a tick every frame, the line still wrong: red once the NMI shows the fourth
+    -- tick begun after the first wrong frame (f1's own tick is the change's)
+    local r = run(40, function() return true end)
+    assert(r == 6, "a tick every frame, wrong for good: red at f6 (f" .. tostring(r) .. ")")
+    assert(run(5, function() return true end) == nil, "a tick every frame, right after five frames: green")
+    -- a tick every fourth frame: the fourth begins f16, shown f17
+    r = run(40, function(f) return f % 4 == 0 end)
+    assert(r == 17, "a tick every fourth frame, wrong for good: red at f17 (f" .. tostring(r) .. ")")
+    -- no tick at all (the HUD stopped): red past the frame bound
+    r = run(60, function() return false end)
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("no tick, wrong for good: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- ticks missing for most frames, one too few to count: still red at the bound
+    r = run(60, function(f) return f == 2 or f == 20 or f == 40 end)
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("two ticks in 30 frames, wrong: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- wor_ancient_boxes: wrong 13 frames, the tick after the change's on f2 and the
+    -- loop stalled until the tick that rebuilt it (f12, drawn f14): green
+    assert(run(13, function(f) return f == 1 or f == 2 or f == 12 end) == nil,
+      "a 13-frame stall with one tick in it: green")
+    -- the same stall with the line never rebuilt: red at the fourth tick shown
+    r = run(60, function(f) return f == 1 or f == 2 or f == 12 or f == 13 or f == 14 end)
+    assert(r == 15, "the stall, then ticks that leave the line wrong: red at f15 (f" .. tostring(r) .. ")")
+  end)
+  M.hudCellsOff, M.hudTicks, M.hudTicksShown = table.unpack(keep, 1, 3)
+  if not ok then error("M.hudCellsSelftest: " .. tostring(err), 0) end
+end
 function M.hudScreenCheck(buf, width)
   M.hudFollow()
   local vr = emu.memType.snesVideoRam
@@ -6467,10 +6543,10 @@ function M.hudScreenCheck(buf, width)
   end
   -- #572: every weakness has its cell.  A shown, living, gauged monster's
   -- line, where it stands in the map with its lead drawn, has as many weakness
-  -- cells as M.hudWeakCells counts.  The builder runs in the main loop and the
-  -- flush a frame after it, so a count is wrong only from its sixth such
-  -- frame running.
-  M.hudCellsOff = M.hudCellsOff or {}
+  -- cells as M.hudWeakCells counts.  The builder runs in the main loop's HUD
+  -- tick and the flush a frame after it, so a count may be wrong for up to
+  -- M.HUD_CELLS_TICKS ticks, at most M.HUD_CELLS_FRAMES frames (M.hudCellsStep:
+  -- the reason is beside it, a main loop that stood eleven frames with no tick)
   for k = 0, 5 do
     local off = false
     if not why and sum.found and sum.found[k] and not sum.hidden[k] then
@@ -6486,14 +6562,15 @@ function M.hudScreenCheck(buf, width)
         sum.cells[k] = { n, want }
         if n ~= want then
           off = true
-          if (M.hudCellsOff[k] or 0) >= 5 then
-            bad[#bad + 1] = string.format("monster %d, species $%03X, has %d weaknesses and its line shows %d", k, sp,
-              want, n)
-          end
         end
       end
     end
-    M.hudCellsOff[k] = off and (M.hudCellsOff[k] or 0) + 1 or 0
+    if M.hudCellsStep(k, off) then
+      local c = M.hudCellsOff[k]
+      bad[#bad + 1] = string.format("monster %d, species $%03X, has %d weaknesses and its line shows %d (%d HUD "
+        .. "tick(s) shown and %d frames since it was first wrong: at most %d and %d)", k, M.readWord(0x57c0 + 2 * k),
+        sum.cells[k][2], sum.cells[k][1], c.ticks, c.n, M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES)
+    end
   end
   return bad, sum
 end
@@ -6636,6 +6713,7 @@ function M.hudScreenWatch()
     S.nmiSpan = M.newNmiSpan()
     M.nmiSpanSelftest()
     M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest(); M.hudGraceSelftest(); M.hudRtCopySelftest()
+    M.hudCellsSelftest()
     do
       local at = M.sym("Ot6BgHud_ext")
       rawAddMemoryCallback(function() M.hudTickBegun(M.readByte(0x57BF) ~= 0) end, emu.callbackType.exec, at, at)
@@ -6667,6 +6745,7 @@ function M.hudScreenWatch()
     end, emu.callbackType.write, M.HUD_NUMLIFT, M.HUD_NUMLIFT + 7, emu.cpuType.snes, emu.memType.snesWorkRam)
   end
   rawAddEventCallback(function()
+    M.hudTicksShown = M.hudTicks      -- (the ticks this frame's NMI can show: M.hudCellsStep)
     if not M.battleActive() then return end
     M.requestRender()
   end, emu.eventType.startFrame)
@@ -6674,7 +6753,7 @@ function M.hudScreenWatch()
   rawAddEventCallback(function()
     local S = M.hudScreen
     if not M.battleActive() then
-      M.hudBlankReset(); M.hudRtCopyReset()
+      M.hudBlankReset(); M.hudRtCopyReset(); M.hudCellsOff = {}
       if inFight then
         inFight = false
         M.log(string.format("[hudscreen] fight ended f%d (formation $%03X): %d frames checked, "
@@ -6714,7 +6793,7 @@ function M.hudScreenWatch()
     if not inFight then
       inFight = true; fightBad, fightFrames, fightScr, fightShown = S.bad, S.frames, S.scrolled, S.shown
       S.form = M.readWord(0x11E0) & 0x3FF
-      M.hudBlankReset(); M.hudRtCopyReset()
+      M.hudBlankReset(); M.hudRtCopyReset(); M.hudCellsOff = {}
       M.hudWhyPrev = nil
     end
     M.hudBlankStep()        -- (#578: every frame, drawn and checked or not)
