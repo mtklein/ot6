@@ -5865,9 +5865,13 @@ end
 -- first frame the line was seen wrong.  A HUD that has stopped ticking still
 -- fails, at the frame bound; one that ticks and builds the wrong line fails at
 -- its fourth tick.  Frames are the frames checked (M.hudScreenCheck's), as before.
+-- The frame bound is 15, two more than that stall: the ticks alone would pass a
+-- HUD whose tick rate dropped (called every 8th frame, the line stays wrong 16
+-- frames and its ticks are in time; the review of the stacked line,
+-- build/attempts/review-v062-stack/cells.lua), and 30 frames let that through.
 -- M.hudCellsStep(k, off): one checked frame of monster k's line (off: its cell
 -- count is wrong); true when that is a violation.
-M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES = 3, 30
+M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES = 3, 15
 M.hudTicksShown = 0
 function M.hudCellsStep(k, off)
   M.hudCellsOff = M.hudCellsOff or {}
@@ -5902,9 +5906,13 @@ function M.hudCellsSelftest()
     local r = run(40, function() return true end)
     assert(r == 6, "a tick every frame, wrong for good: red at f6 (f" .. tostring(r) .. ")")
     assert(run(5, function() return true end) == nil, "a tick every frame, right after five frames: green")
-    -- a tick every fourth frame: the fourth begins f16, shown f17
+    -- a tick every fourth frame: the fourth begins f16, shown f17, past the frame bound
     r = run(40, function(f) return f % 4 == 0 end)
-    assert(r == 17, "a tick every fourth frame, wrong for good: red at f17 (f" .. tostring(r) .. ")")
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("a tick every fourth frame, wrong for good: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- a tick every second frame: the fourth begins f8, shown f9
+    r = run(40, function(f) return f % 2 == 0 end)
+    assert(r == 9, "a tick every second frame, wrong for good: red at f9 (f" .. tostring(r) .. ")")
     -- no tick at all (the HUD stopped): red past the frame bound
     r = run(60, function() return false end)
     assert(r == M.HUD_CELLS_FRAMES + 1, string.format("no tick, wrong for good: red at f%d (f%s)",
@@ -5920,6 +5928,44 @@ function M.hudCellsSelftest()
     -- the same stall with the line never rebuilt: red at the fourth tick shown
     r = run(60, function(f) return f == 1 or f == 2 or f == 12 or f == 13 or f == 14 end)
     assert(r == 15, "the stall, then ticks that leave the line wrong: red at f15 (f" .. tostring(r) .. ")")
+    -- the review's model of the ROM (build/attempts/review-v062-stack/cells.lua): the weakness changes on
+    -- frame 1 just after a tick's key check; the builder reads its keys every second tick, so the line is
+    -- rebuilt by the second tick begun after f1 (plus lag ticks a fault adds) and right from the frame after
+    -- it.  model(frames, tickAt, lag) -> the first frame red, or nil
+    local function model(frames, tickAt, lag)
+      M.hudCellsOff, M.hudTicks, M.hudTicksShown = {}, 0, 0
+      local red, seen, fixedAt = nil, 0, nil
+      for f = 1, frames do
+        M.hudTicksShown = M.hudTicks
+        local wrong = not (fixedAt and f > fixedAt)
+        if tickAt(f) then
+          M.hudTicks = M.hudTicks + 1
+          if f > 1 then
+            seen = seen + 1
+            if not fixedAt and seen >= 2 + lag then fixedAt = f end
+          end
+        end
+        if M.hudCellsStep(0, wrong) and not red then red = f end
+      end
+      return red
+    end
+    local every = function(k) return function(f) return f % k == 0 end end
+    for _, c in ipairs({ { "a tick every frame", every(1), 0 }, { "a tick every 2nd frame", every(2), 0 },
+        { "a tick every frame, +1 tick of lag", every(1), 1 }, { "a tick every frame, +2 ticks of lag", every(1), 2 },
+        { "a tick every 2nd frame, +1 tick of lag", every(2), 1 }, { "a tick every 3rd frame, +1 tick of lag",
+        every(3), 1 }, { "a tick every 4th frame", every(4), 0 } }) do
+      r = model(60, c[2], c[3])
+      assert(r == nil, string.format("the model, %s: green (red f%s)", c[1], tostring(r)))
+    end
+    -- a HUD whose tick rate dropped: its ticks keep their count in time, the frames do not
+    for _, c in ipairs({ { "the HUD called every 8th frame", every(8), 0 },
+        { "the HUD called every 8th frame, +1 tick of lag", every(8), 1 },
+        { "the HUD called every 12th frame", every(12), 0 },
+        { "the HUD skipping 25 frames", function(f) return f == 1 or f > 26 end, 0 } }) do
+      r = model(60, c[2], c[3])
+      assert(r == M.HUD_CELLS_FRAMES + 1, string.format("the model, %s: red at f%d (f%s)", c[1],
+        M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    end
   end)
   M.hudCellsOff, M.hudTicks, M.hudTicksShown = table.unpack(keep, 1, 3)
   if not ok then error("M.hudCellsSelftest: " .. tostring(err), 0) end
