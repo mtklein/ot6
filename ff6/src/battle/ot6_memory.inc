@@ -990,7 +990,14 @@ OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
 OT6_LK_PLACE         := OT6_LK+63       ; bit 0: the lines' rows are to be
                                         ;   searched on the next quiet tick;
                                         ;   bit 1: a line grew (#572), and that
-                                        ;   alone need not wait for one
+                                        ;   alone need not wait for one;
+                                        ;   bit 2: a line held its place for a
+                                        ;   numeral, searched again once the
+                                        ;   numerals are gone (bit 7: held this
+                                        ;   pass); bit 3: a stack's line was
+                                        ;   handed to another of its bodies
+                                        ;   while a script runs (#593,
+                                        ;   Ot6StackHide), placed at once
 OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
 OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
 OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage

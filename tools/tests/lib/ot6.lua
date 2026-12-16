@@ -5384,13 +5384,18 @@ function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
 -- nonzero: while a script runs it holds the stack as it last stood quiet), or nil.
 -- M.hudLineOf(k, stacks): the slot whose line is k's: k's own when it has one, else a
 -- stacked body's that has one, else nil.
-M.HUD_LK_POS = 0xEF50
+-- M.hudLkPos(k): slot k's OT6_LK_POS, by the build's own symbol
+local hudLkPosAt
+function M.hudLkPos(k)
+  hudLkPosAt = hudLkPosAt or (M.sym("OT6_LK_POS") & 0xFFFF)
+  return M.readWord(hudLkPosAt + 2 * k)
+end
 function M.hudStacks(boxes)
   local t = {}
   for _, a in ipairs(boxes) do
     for _, b in ipairs(boxes) do
       if a[1] ~= b[1] then
-        local pa, pb = M.readWord(M.HUD_LK_POS + 2 * a[1]), M.readWord(M.HUD_LK_POS + 2 * b[1])
+        local pa, pb = M.hudLkPos(a[1]), M.hudLkPos(b[1])
         local kind = M.readWord(0x57C0 + 2 * a[1]) == M.readWord(0x57C0 + 2 * b[1])
         if kind and not M.hudNoGauge(M.readWord(0x57C0 + 2 * a[1]))
             and ((a[2] == b[2] and a[3] == b[3]) or (pa ~= 0 and pa == pb)) then
@@ -5402,16 +5407,17 @@ function M.hudStacks(boxes)
   end
   return t
 end
--- M.hudStackYoung(k): another body on k's place (OT6_LK_POS) was shown, hidden or killed in
+-- M.hudStackYoung(k): another body of k's kind on k's place (OT6_LK_POS) was shown, hidden or killed in
 -- the last M.HUD_FOLLOW frames: the stack's line is being handed over (the body in front
 -- died and went, the next one's line comes on the next tick), as M.hudYoung is for a body's own.
 -- Whether k stands with others still or alone now (wor_kt_factory's $10F: the last body's line
 -- came the tick after the one in front left, f22955, the other two dead already)
 function M.hudStackYoung(k)
-  local p = M.readWord(M.HUD_LK_POS + 2 * k)
+  local p = M.hudLkPos(k)
   if p == 0 then return false end
+  local kind = M.readWord(0x57C0 + 2 * k)
   for j = 0, 5 do
-    if j ~= k and M.readWord(M.HUD_LK_POS + 2 * j) == p and M.hudYoung(j) then return true end
+    if j ~= k and M.hudLkPos(j) == p and M.readWord(0x57C0 + 2 * j) == kind and M.hudYoung(j) then return true end
   end
   return false
 end

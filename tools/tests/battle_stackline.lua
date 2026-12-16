@@ -65,10 +65,11 @@ local GLYPH_FRAMES, GLYPH_FRAMES_RT = 3, H.HUD_RTCOPY_MAX
 local SHIELD_CUR = 0x3E40
 local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
 -- (OT6_STACKHIDE, logged only: a ROM before v0.62 has none)
+-- (H.sym must be called with the name written out: compose.py injects only the names it finds so)
 local STACKHIDE = false
 local function stackHide()
   if STACKHIDE == false then
-    local ok, a = pcall(H.sym, "OT6_STACKHIDE")
+    local ok, a = pcall(function() return H.sym("OT6_STACKHIDE") end)
     STACKHIDE = ok and (a & 0xFFFF) or nil
   end
   return STACKHIDE and H.readByte(STACKHIDE) or 0
