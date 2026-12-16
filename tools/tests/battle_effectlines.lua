@@ -22,7 +22,8 @@
 --   RULE shown: the lines are there (the two differ in a line's cells) on so much
 --     of the animation, on the target's and on all;
 --   RULE steady: a line the effect has hidden comes back once at most;
---   RULE length: the animation, InitAnimType to its last end (_c1b085), takes no
+--   RULE length: the attack runs as long as its twin, frame for frame (the lines cost
+--     it no frame), and the animation, InitAnimType to its last end (_c1b085), takes no
 --     longer than v0.57's, which hid the lines and did nothing else (LENGTH:
 --     measured on v0.57's code from this same stage; a few frames to spare, for
 --     it varies by that with the frame the command comes on);
@@ -44,7 +45,7 @@
 --     asked for, OT6_LINEW, raised by three cells for the length of each copy, and
 --     every slot's asked for, OT6_RT_COPY).
 -- DECLARED too: the cave's formation, and both sides' HP and MP held.
--- Controls: both runs are as long, and 40 frames or more; the lines' rows were cut
+-- Controls: the attack ran 40 frames or more; the lines' rows were cut
 -- out of the effect on some frame of each case; the twin has no line then.
 -- Mutants (configure.py): rasteroff red at RULE shown, rastercut and rasterblack
 -- at RULE same, rasterblink at RULE steady, rasterslow at RULE length, rasterwide
@@ -432,7 +433,11 @@ for _, s in ipairs(STAGES) do
         H.assertEq(len <= c.length + 8 + (c.shadow or 0), true, string.format("RULE length: %s: %d frames, v0.57's %d%s", c[2], len,
           c.length, c.shadow and string.format(" (and %d for the shadow fix)", c.shadow) or ""))
       end
-      H.assertEq(#A.fr, #B.fr, c[2] .. ": control: the twin is as long")
+      -- (#593: the twin is the attack to the cycle but for the lines, so an attack longer than its twin is the lines
+      -- costing it frames, RULE length's own property: rasterslow, the nmi's raster work slowed, made Bolt Beam three
+      -- frames longer than its twin on v0.62's tip before any case with a length of v0.57's came, 748 and 745,
+      -- build/attempts/wt/v062-display/stack/; a case with no such length is held to its twin)
+      H.assertEq(#A.fr, #B.fr, "RULE length: " .. c[2] .. ": as long as its twin, the same to the cycle but for the lines")
       H.assertEq(off, 0, "RULE same: " .. c[2] .. ": outside the lines it is the picture it has without them")
       if c.shown then
         H.assertEq(pt >= c.shown, true, string.format("RULE shown: %s: the target's line is up on %d%% of it or more (%.0f%%)", c[2], c.shown, pt))

@@ -736,6 +736,10 @@ TEST_ENV = {
     # Falcon's flight and party_menu 3 first); one battle each
     "battle_alonerows": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # #593: party 1 paces Kefka's Tower's landing for a front attack of $10F (up to
+    # 40 encounters run from), then one battle
+    "battle_stackline": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-kt-atma-v1",
     "battle_runicmonster": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-narshe-cliffs-v1",
     # #427: one Morph a battle, four battles at least (11-16k frames on the
@@ -973,6 +977,10 @@ MUTANTS = {
     "shortlive": ("@pboxcell+1=3179", None, None),          # Row's box without them
     "shortbeam": ("@prtidle=8007", None, None),             # ... no turn under an attack
     "shortrow": ("Ot6ShortStage..Ot6PipAllies_ext/8a382a=e88a2a", None, None),
+    # #593: the rows that changed painted first while Short's window is up (Ot6PipStage's @pipheld a bra)
+    "shorthold": ("@pipheld=80", None, None),
+    # #593: no row marked again when Short's window goes (@holdend's rows none)
+    "shortstale": ("@holdend+1=00", None, None),
     # the SwdTech page (menu_swdtechpage): "Automatic" whoever picked; the help
     # line of the automatic set always; no icon; the help line not typed anew
     # when L or R changes the tech under the cursor
@@ -1263,6 +1271,26 @@ MUTANTS = {
     # v0.59: a drawn line placed again while a damage numeral is up (the
     # numerals' test in Ot6BgHudTick @quiet masked to nothing)
     "numhold": ("@numhold+1=00", None, None),
+    # #593: a held line keeps its old place after its body moved to another
+    # row, as up to v0.61 (@rowmoved's beq a bra)
+    "numshift": ("@rowmoved=80", None, None),
+    # #593: bodies of one kind on one spot share a line (Ot6StackHide): the line
+    # of the body drawn last, behind, not in front (the draw order walked from
+    # its end); the target cursor's state never matched; a gone body's line on
+    # the stack's place left standing when the next one's line comes up while a
+    # script runs (@gonedead's bne a bra)
+    "stackback": ("@ordstart+1=24 @ordstep=cacacaca", None, None),
+    "stackaim": ("@aimstate+1=ff", None, None),
+    "stackdead": ("@gonedead=80", None, None),
+    # and a stacked body's numeral not lifted over the stack's line (the
+    # lift's stack test a bra: vanilla's place, on the line's cells)
+    "stacklift": ("@numstack=80", None, None),
+    # the review of the stacked line: the lines held for an attack's raster
+    # whatever the target cursor did (v0.62's first cut: @rtaimheld's beq a
+    # bra), and the body in front chosen among bodies under Vanish too
+    # (@skvisible's beq a bra)
+    "stackrthold": ("@rtaimheld=80", None, None),
+    "stackvanish": ("@skvisible=80", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1307,6 +1335,11 @@ MUTANTS = {
     # battle_shadowpin_immune: the Ghost Train blocks neither Slow nor Stop
     # (its MonsterProp +22, blocked status 3, zeroed)
     "fuse_never": ("Ot6FuseCancel+3=80", None, None),
+    # #593, battle_atmaweapon: the cancel keeps monster switches 0 and 1
+    # (Ot6FuseTbl's AtmaWeapon row, +5 the switches it keeps, $fc a $ff), and
+    # in the last phase switch 2 (its low row's, $fb a $ff)
+    "fuse_no_trigger": ("@atmahigh+5=ff", None, None),
+    "atma_low_keeps": ("@atmalow+5=ff", None, None),
     "immunelift": ("MonsterProp+8406=00", None, None),
     # #593: a Mug that fells an arm of Inferno: no steal line queued before the
     # arm's (Ot6ArmFell's bcs a bra)
@@ -1644,7 +1677,15 @@ for tag, t, mutant, want in (
         ("battledialogb_dlgbbheld", "battle_dialogb", "dlgbbheld", "RULE b-held: whelk:"),
         ("rideb_ridewait1", "field_rideb", "ridewait1", "RULE ride: paged with b, the ride stands still at wait 1"),
         ("rideb_ridewait2", "field_rideb", "ridewait2", "RULE ride: paged with b, the ride stands still at wait 2"),
-        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3")):
+        ("rideb_ridewait3", "field_rideb", "ridewait3", "RULE ride: paged with b, the ride stands still at wait 3"),
+        # #593: bodies of one kind on one spot share one line (battle_stackline Continues wor-kt-atma-v1),
+        # each mutant red at its own rule
+        ("stackline_stackback", "battle_stackline", "stackback", "RULE top:"),
+        ("stackline_stackdead", "battle_stackline", "stackdead", "RULE death:"),
+        ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
+        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
+        ("stackline_stackrthold", "battle_stackline", "stackrthold", "RULE target:"),
+        ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1744,6 +1785,7 @@ for tag, t, mutant, want in (
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
+        ("numshift_numshift", "battle_numshift", "numshift", "RULE shift:"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
         ("effectlines_line39", "battle_effectlines", "line39", "RULE line39:"),
@@ -1764,6 +1806,12 @@ for tag, t, mutant, want in (
         ("wavepoints_noora", "battle_wavepoints", "noora", "RULE wave: sink"),
         ("fightover_noora", "battle_fightover", "noora", "RULE wave: hidden"),
         ("airforce_fuse_never", "battle_airforce", "fuse_never", "the break during the fuse cancels it"),
+        ("atmaweapon_fuse_never", "battle_atmaweapon", "fuse_never",
+         "atmaweapon: the break by Break spell during the fuse cancels it"),
+        ("atmaweapon_fuse_no_trigger", "battle_atmaweapon", "fuse_no_trigger",
+         "atmaweapon: monster switches 0 and 1 are clear after the cancel"),
+        ("atmaweapon_atma_low_keeps", "battle_atmaweapon", "atma_low_keeps",
+         "atmaweapon_low: monster switch 2 is clear after the cancel"),
         ("shadowpinimmune_immunelift", "battle_shadowpin_immune", "immunelift",
          "throw 1: the train holds neither Slow nor Stop"),
         ("infernotake_stealmsg", "battle_infernotake", "stealmsg", "RULE stole: mug"),
@@ -1858,6 +1906,8 @@ for tag, t, mutant, want in (
         ("short_shortmap", "battle_short", "shortmap", "RULE whole:"),
         ("short_shortrow", "battle_short", "shortrow", "RULE points:"),
         ("short_shortbeam", "battle_short", "shortbeam", "RULE points:"),
+        ("short_shorthold", "battle_short", "shorthold", "RULE points:"),
+        ("short_shortstale", "battle_short", "shortstale", "RULE fresh:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
         ("short_shortlive", "battle_short", "shortlive", "RULE box:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),

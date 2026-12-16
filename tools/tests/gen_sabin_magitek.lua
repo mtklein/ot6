@@ -184,11 +184,15 @@ H.run({ maxFrames = 120000 }, {
 
   -- Finale: up the x=37 column into the y=14 row -> _cb1a23 dismount cutscene
   -- -> world (179,71).  holdCross UP rides it (tap-A the dialogs) onto the
-  -- world map; done when the world module owns the party.
+  -- world map; Up is let go as soon as the party's map is the world's ($1f64), before
+  -- the world module gives control: held until control, the world map took it as a
+  -- step north on the frame control came, on v0.62's ROM (179,70, where the save is
+  -- made at (179,71): build/attempts/wt/v062-display/rv/, camp_escaped).
   seg(37, 16, "finale approach"),
   holdCross("up", function()
-    return H.worldMode() and H.worldHasControl()
+    return H.worldMode()
   end, "ride the finale cutscene onto the world map", 40000),
+  H.call(function() H.setPad({}) end),
 
   -- settle on the world map: control + full brightness + 30f margin
   H.waitWorldSettled("world control", 3000),

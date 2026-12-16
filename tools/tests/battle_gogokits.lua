@@ -742,6 +742,10 @@ local ROUNDS = {
         H.assertEq(hx(keys(g.lore)), hx(keys(g.loreWant)), "R2: GOGO's Lore rows are STRAGO's loadout and Aqua Rake")
       end },
     { tag = "study", e = { cmd = CMD.MAGIC, spell = SCAN, boost = 3 },
+      -- (done at the victory that teaches the lore; played in this battle once the Study has resolved, so the plan
+      -- is spent and the fight driver wins it: v0.62's gate dealt formation $13F, whose last body outlived every
+      -- other entry, and with the plan waiting on the victory and everyone Defending the battle never ended)
+      playedHere = function() return got.confirmed.study ~= nil and H.frame - got.confirmed.study >= 900 end,
       done = function() return got.studyLearned ~= nil end, check = function()
         local a = lastAct(CMD.MAGIC, SCAN, 3)
         H.assertEq(a.want ~= 0, true, string.format("R2 precondition: a present species could teach a lore "

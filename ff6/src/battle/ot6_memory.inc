@@ -234,6 +234,36 @@ OT6_RVPEND_CLS       := $ed51   ; 12 bytes
 OT6_FUSE             := OT6_RVPEND_ELEM + 1     ; 6 bytes, stride 2
 OT6_FUSEPOLL         := OT6_RVPEND_CLS + 1
 .assert OT6_FUSE + 10 < OT6_RVPEND_CLS, error, "the fuse bytes must sit in the element stride's odd bytes"
+; #593: bit k, slot k's body stands on one spot with others and the line there
+; is another's (Ot6StackHide, ot6_hud.asm).  Written by the main loop's HUD
+; tick, read by the numeral lift in the NMI (a stacked body's numeral rests
+; above the stack's line).  The class stride's second odd byte, free: every
+; access to OT6_RVPEND_CLS is a byte at an even slot offset (ot6_break.asm's
+; seed, chip and commit, ot6_analyze.asm's Ot6AnalyzeOne), no symbol of the
+; build is at $ED53-$ED5C bar the stride's own, and a watch on its odd bytes
+; over a leg's every battle saw only InitBP's clear write them
+; (build/attempts/wt/v062-display/stack/).  InitBP's shadow clear zeroes it.
+OT6_STACKHIDE        := OT6_RVPEND_CLS + 3
+; and what those groups were made from, so a tick with nothing new makes them
+; again only when a place changed: OT6_STACKSEEN the bodies shown
+; (OT6_LK_SHOWN), OT6_STACKAIM the target cursor's (w7e7b7e) in bits 0-5 and
+; in bit 7 a body's new place since (Ot6BgHud_ext's @newpos).  Main loop only;
+; the stride's third and fourth odd bytes, free as the second.
+OT6_STACKSEEN        := OT6_RVPEND_CLS + 5
+OT6_STACKAIM         := OT6_RVPEND_CLS + 7
+; and OT6_STACKVIS the bodies vanilla drew then (w7ee9e6: not under Vanish;
+; the one in front is the first of those).  The fifth odd byte, free as the
+; others (the review of the stacked line, build/attempts/review-v062-stack/)
+OT6_STACKVIS         := OT6_RVPEND_CLS + 9
+; and OT6_STACKSWAP the bodies to take a stack's line where it stands, their
+; cells built this tick and their anchor to come (Ot6StackSwap): set and
+; cleared in one tick.  The sixth odd byte, free as the others
+OT6_STACKSWAP        := OT6_RVPEND_CLS + 11
+.assert (OT6_STACKSWAP - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKSWAP < OT6_RVPEND_CLS + 12 && OT6_STACKSWAP < OT6_SHADOW + $70, error, "the stack's hand-overs must sit in the class stride's odd bytes, inside InitBP's shadow clear"
+.assert (OT6_STACKSEEN - OT6_RVPEND_CLS) & 1 = 1 && (OT6_STACKAIM - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKAIM < OT6_RVPEND_CLS + 12, error, "the stack's keys must sit in the class stride's odd bytes"
+.assert (OT6_STACKVIS - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKVIS < OT6_RVPEND_CLS + 12 && OT6_STACKVIS < OT6_SHADOW + $70, error, "the stack's drawn bodies must sit in the class stride's odd bytes, inside InitBP's shadow clear"
+.assert OT6_STACKHIDE < OT6_SHADOW + $70, error, "the stack's bits must sit inside InitBP's shadow clear"
+.assert OT6_STACKHIDE < OT6_RVPEND_CLS + 12 && (OT6_STACKHIDE - OT6_RVPEND_CLS) & 1 = 1, error, "the stack's bits must sit in the class stride's odd bytes"
 .assert OT6_FUSEPOLL < OT6_SHADOW + $70, error, "the fuse poll byte must sit inside InitBP's shadow clear"
 ; wallet pseudo-line: current-MP display painted into the open costed
 ; list window every nmi.  CUR/PREV are the first cell's vram word address
@@ -932,7 +962,9 @@ OT6_RUNEADD          := $ef1f
 ; enemies leave it, and a tick that misses its vblank drops a frame.  Now a
 ; tick compares the state the display is made from with the copies here and
 ; redoes only what moved.  Main loop only: nothing in the battle NMI reads or
-; writes these (the raster's bytes between them apart).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
+; writes these (the raster's bytes between them apart; and the numeral lift
+; reads OT6_LK_POS, words the main loop writes whole, for a stacked body's
+; numeral, #593).  Zeroed by InitBP; 0 in a slot's OT6_LK_GR is "no line".
 ; The range $ef20-$f11f is the rest of the free range named above.
 OT6_LK               := $ef20
 OT6_LK_GR            := OT6_LK+0        ; 6 words, by slot offset: the gauge
@@ -963,7 +995,14 @@ OT6_LK_PAINT         := OT6_LK+60       ; 3 bytes: OT6_STILLMARK, _STILLHELD,
 OT6_LK_PLACE         := OT6_LK+63       ; bit 0: the lines' rows are to be
                                         ;   searched on the next quiet tick;
                                         ;   bit 1: a line grew (#572), and that
-                                        ;   alone need not wait for one
+                                        ;   alone need not wait for one;
+                                        ;   bit 2: a line held its place for a
+                                        ;   numeral, searched again once the
+                                        ;   numerals are gone (bit 7: held this
+                                        ;   pass); bit 3: a stack's line was
+                                        ;   handed to another of its bodies
+                                        ;   while a script runs (#593,
+                                        ;   Ot6StackHide), placed at once
 OT6_LK_SHOWN         := OT6_LK+64       ; the tick's shift copies of $201e and
 OT6_LK_HELD          := OT6_LK+65       ;   OT6_HOLD, and whether any line may
 OT6_LK_MARKS         := OT6_LK+66       ;   have a mark to stage
@@ -988,6 +1027,11 @@ OT6_HALO_AT          := OT6_HALO+4      ; word: where the running count stands
                                         ;   (entry * 4; 0 = start a new one)
 OT6_HALO_NEW         := OT6_HALO+6      ; the sprites as it began
 OT6_HALO_Y           := OT6_LK_LATE+4   ; the body's row as its count began
+; #593: bit k (Ot6HitBitTbl), slot k's body stood on another row at a quiet
+; tick (OT6_LK_POS's row changed) since its line was last placed: the numeral
+; hold (Ot6HudPlace) does not keep that line's place.  Main loop only
+OT6_LK_ROWMOVED      := OT6_LK+97
+.assert OT6_LK_ROWMOVED = OT6_HALO_Y + 1 && OT6_LK_ROWMOVED + 1 <= OT6_LK + OT6_LK_SIZE, error, "the moved rows' bits sit in the HUD keys' last byte, inside InitBP's clear"
 .assert OT6_HALO_Y + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear the halo's row"
 .assert OT6_HALO_NEW + 1 <= OT6_LK_LATE && OT6_LK_LATE + 4 <= OT6_LK + OT6_LK_SIZE, error, "the HUD's late marks must follow the halo's budget, inside InitBP's clear"
 .assert OT6_HALO_NEW + 1 <= OT6_LK + OT6_LK_SIZE, error, "InitBP must clear every HUD key and the halo's budget"

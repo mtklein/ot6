@@ -28,15 +28,14 @@
 --             it waited, and the fuse lights and fires as in the first case.
 -- The ROM before the cancel (f3f644c7) is red at "the move does not fire when the boss recovers": there Flare Star
 -- came on its second turn back with no new line (build/attempts/wt/v051-fuse/measure/atmaweapon.log).  Mutants
--- (build/attempts/wt/v051-fuse/mutants-review/): fuse_never is red at "the break by Break spell during the fuse
--- cancels it",
--- fuse_no_trigger at "monster switches 0 and 1 are clear after the cancel".
+-- (configure.py, tagged since v0.62): fuse_never is red at "the break by Break spell during the fuse cancels it",
+-- fuse_no_trigger (@atmahigh+5 = $FF) at "monster switches 0 and 1 are clear after the cancel".
 -- The last phase (wt/v052-tg-wob3, bosses-wob.md block 21): under 6,144 HP vanilla's rotation (Battle/Quartr, then
 -- Rasp/W.Wind/Blaze) no longer reaches Mind Blast; its second turn now arms a second fuse (monster switch 2): "Vast
 -- energy focused" (the same line) and a glow, and Flare Star on its next turn, one turn of warning.  Its three cases
 -- (tag atmaweapon_low) open on a snapshot of their own, its HP held at 5,000: unbroken, broken (switch 2 clear after
--- the cancel, the line on its turn 3 back), outside.  Mutant atma_low_keeps (the second row keeps switch 2: +5 =
--- $FF; build/attempts/wt/v052-tg-wob3/mutants/) is red at "monster switch 2 is clear after the cancel".
+-- the cancel, the line on its turn 3 back), outside.  Mutant atma_low_keeps (the second row keeps switch 2: @atmalow+5 =
+-- $FF; configure.py) is red at "monster switch 2 is clear after the cancel".
 -- Crossing (wt/v052-tg-wob3's review): with the first fuse lit its held HP is moved from 12,000 to 5,000, and with the
 -- last phase's lit from 5,000 to 7,000 (DECLARED, at the line); Flare Star comes on each fuse's schedule.
 -- A mechanism test, not play.
@@ -46,6 +45,28 @@ local WRITE = { byte = function(a, v) H.writeByte(a, v) end, word = function(a, 
 local STATE = "build/states/atmaweapon_entry.mss.lua"
 
 local ATMAWEAPON, INTRO = 0x117, 0x85
+
+-- (DECLARED, v0.62: the party's statuses that end a case kept off it.  The suite asks the boss's lines and fuses,
+-- not whether the party lives, and the pin holds HP only: on v0.62's first ROM, key $90, the cross-up case began
+-- with LOCKE and SHADOW felled, EDGAR petrified and TERRA Condemned, and her count ran out before the boss's line
+-- (build/attempts/wt/v062-display/atma/).  So, on every battle frame, each member's Petrify and Death (status 1
+-- $40, $80) and Condemned (status 2 $01) are cleared through the suite's writer, and a member so revived is set
+-- to 9,999 HP, as the pin holds the others.  The boss, its statuses and its fuse are left alone.)
+local KEEPOFF1, KEEPOFF2 = 0xC0, 0x01
+emu.addEventCallback(function()
+  if not H.battleActive() then return end
+  for i = 0, 3 do
+    local e = 2 * i
+    if H.readByte(0x3ED8 + e) ~= 0xFF then
+      local s1, s2 = H.readByte(0x3EE4 + e), H.readByte(0x3EE5 + e)
+      if s2 & KEEPOFF2 ~= 0 then WRITE.byte(0x3EE5 + e, s2 & ~KEEPOFF2 & 0xFF) end
+      if s1 & KEEPOFF1 ~= 0 then
+        WRITE.byte(0x3EE4 + e, s1 & ~KEEPOFF1 & 0xFF)
+        if s1 & 0x80 ~= 0 or H.readWord(0x3BF4 + e) == 0 then WRITE.word(0x3BF4 + e, 9999) end
+      end
+    end
+  end
+end, emu.eventType.endFrame)
 
 -- crossing: a fuse lit, its HP moved across 6,144 (DECLARED: the held HP changed at the line), and the move still
 -- comes on its schedule.  hi: the 12,800 rotation's fuse (switch 0), held at 12,000, then at 5,000 from its line (the

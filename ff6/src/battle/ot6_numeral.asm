@@ -381,7 +381,43 @@ Ot6NumMultiSlot:
         beq     @noline         ; no line drawn: vanilla's place
         bra     @lift
 @noline:
-        jmp     @out
+        ; #593: or a body stacked with others under one line (OT6_STACKHIDE,
+        ; Ot6StackHide): that line, the one standing on the body's place
+        ; (OT6_LK_POS: the stack's bodies have one), as the stack's numerals
+        ; are the screen's one body's.  The scratch is the lift's own
+        lda     $3a
+        and     #$00ff
+        sec
+        sbc     #$0004
+        tax                     ; the slot
+        lda     f:Ot6ShownBitTbl,x
+        and     f:$7e0000+OT6_STACKHIDE
+        and     #$00ff
+@numstack:                      ; (mutant_rom.py's seam: +0 the beq)
+        beq     @nsalone
+        txa
+        asl
+        tax
+        lda     f:$7e0000+OT6_LK_POS,x
+        beq     @nsalone          ; (never seen quiet)
+        sta     f:$7e0000+OT6_NUMLIFT+0
+        ldx     #$000a
+@nsstk:   lda     f:$7e0000+OT6_LK_POS,x
+        cmp     f:$7e0000+OT6_NUMLIFT+0
+        bne     @nsstknext
+        txa
+        sta     f:$7e0000+OT6_NUMLIFT+2
+        lda     f:Ot6LineBaseTbl,x
+        tax
+        lda     f:$7e0000+OT6_SHADOW,x
+        bne     @lift           ; the stack's line
+        lda     f:$7e0000+OT6_NUMLIFT+2
+        tax
+@nsstknext:
+        dex
+        dex
+        bpl     @nsstk
+@nsalone: jmp     @out
 @lift:
         ; (this runs inside the battle NMI, BattleNMI -> UpdateSprites ->
         ; DrawDmgNumSprites, and so can land in the middle of the main

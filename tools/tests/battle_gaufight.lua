@@ -90,6 +90,7 @@ local classWrites, cmd10Hits, gauDispatches, gauMenus = {}, 0, 0, 0
 local swingEntity, gauClassWrites = nil, {}
 -- the foil (header, arm 2): the bench member whose own Fight, on himself, gives the swing filter's mutant something to read
 local foil, foilQueued, foilPending, foilSide = nil, false, false, false
+local foilTaps = 0    -- the foil's target cursor: taps toward the party's side so far, this way
 -- every swing's class write with the entity that swung, and which entities are Gau's (a function of its own so
 -- the mutant below can switch it).  The HP and shield baseline is taken at Gau's own first class write, so the
 -- damage the arm reads is what came after his swing began (#524 review: an HP drop from any body passed it)
@@ -765,8 +766,12 @@ add({
           local lit = H.readByte(0x7B7D)
           if lit == (1 << foil.slot) then H.setPad({ a = true }); foilPending = true
           elseif lit == 0 then                                                -- to the party side: on the right, or
-            foilSide = not foilSide                                            -- on the left in a back attack
-            H.setPad(foilSide and { right = true } or { left = true })
+            -- on the left in a back attack.  A tap every other frame, one way for eight taps (the cursor
+            -- may stand on the far monster of five: v0.62's gate, formation $045), then the other way; a
+            -- press each frame, the ways alternating, rocked the cursor between two monsters for good
+            foilTaps = foilTaps + 1
+            if foilTaps > 16 then foilTaps, foilSide = 1, not foilSide end
+            H.setPad(foilTaps % 2 == 1 and (foilSide and { left = true } or { right = true }) or {})
           else H.setPad({ down = true }) end
         else
           H.setPad({ b = true })

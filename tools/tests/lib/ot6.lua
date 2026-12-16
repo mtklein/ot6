@@ -598,6 +598,7 @@ function M.requestLoadState(blob)
       M.hudScreen.nmiDepth = 0
       if M.hudScreen.nmiSpan then M.hudScreen.nmiSpan.reset() end
       if M.hudBlankReset then M.hudBlankReset() end   -- (#578: RULE blank-order's snapshot)
+      if M.hudRtCopyReset then M.hudRtCopyReset() end -- (#593: RULE rt-copy's episodes)
       M.hudWhyPrev = nil
     end
     req.ok = ok
@@ -5374,6 +5375,79 @@ function M.hudYoung(k) return M.frame - (M.hudSince[k] or -99) <= M.HUD_FOLLOW e
 -- twenty frames before $201e; with $201e alone a fled Doberman's line passed this
 -- check, wt/v058-pips)
 function M.hudBodies() return M.readByte(0x201e) & M.readByte(0x61ab) end
+-- #593: bodies of one kind (OT6_SPECIES) with a gauge that stand on one spot share one
+-- line (Ot6StackHide), as they share one visible body: formation $10F's four Vectaurs (the
+-- Air Force's MissileBay stands on its body's spot, another picture, and keeps its line).  M.hudStacks(boxes): for each shown body
+-- k of the frame's boxes ({ k, column, last row, ... }), the others standing where it
+-- stands, by their sprites now (the column $800f and the last row $804b less $8057, the
+-- builder's quiet place) or by the places the builder last read them at (OT6_LK_POS,
+-- nonzero: while a script runs it holds the stack as it last stood quiet), or nil.
+-- M.hudLineOf(k, stacks): the slot whose line is k's: k's own when it has one, else a
+-- stacked body's that has one, else nil.
+-- M.hudLkPos(k): slot k's OT6_LK_POS, by the build's own symbol
+local hudLkPosAt
+function M.hudLkPos(k)
+  hudLkPosAt = hudLkPosAt or (M.sym("OT6_LK_POS") & 0xFFFF)
+  return M.readWord(hudLkPosAt + 2 * k)
+end
+function M.hudStacks(boxes)
+  local t = {}
+  for _, a in ipairs(boxes) do
+    for _, b in ipairs(boxes) do
+      if a[1] ~= b[1] then
+        local pa, pb = M.hudLkPos(a[1]), M.hudLkPos(b[1])
+        local kind = M.readWord(0x57C0 + 2 * a[1]) == M.readWord(0x57C0 + 2 * b[1])
+        if kind and not M.hudNoGauge(M.readWord(0x57C0 + 2 * a[1]))
+            and ((a[2] == b[2] and a[3] == b[3]) or (pa ~= 0 and pa == pb)) then
+          t[a[1]] = t[a[1]] or {}
+          table.insert(t[a[1]], b[1])
+        end
+      end
+    end
+  end
+  return t
+end
+-- M.hudStackYoung(k): another body of k's kind on k's place (OT6_LK_POS) was shown, hidden or killed in
+-- the last M.HUD_FOLLOW frames: the stack's line is being handed over (the body in front
+-- died and went, the next one's line comes on the next tick), as M.hudYoung is for a body's own.
+-- Whether k stands with others still or alone now (wor_kt_factory's $10F: the last body's line
+-- came the tick after the one in front left, f22955, the other two dead already)
+function M.hudStackYoung(k)
+  local p = M.hudLkPos(k)
+  if p == 0 then return false end
+  local kind = M.readWord(0x57C0 + 2 * k)
+  for j = 0, 5 do
+    if j ~= k and M.hudLkPos(j) == p and M.readWord(0x57C0 + 2 * j) == kind and M.hudYoung(j) then return true end
+  end
+  return false
+end
+-- M.hudHandExcuse(k, cur): #593, a stack's line handed over (Ot6StackSwap): line k has its
+-- anchor (cur) and the flush has not drawn it yet (its record, OT6_SHADOW + 2, is 0),
+-- and on the frame before, another body of k's kind had its line drawn on that anchor
+-- and has none now.  The map there holds that line's cells until the next nmi draws
+-- k's: an empty line when that body was dead and still shown (wor_kt_poltergeist
+-- f255439, the cursor coming onto the stack while the line was the dead body's).  One
+-- frame only: on the next the flush has drawn line k, or the other line's record is
+-- two frames old.  Counted with RULE blank-order (the slot returned), not fatal.
+function M.hudHandExcuse(k, cur)
+  if M.readWord(M.HUD_SHADOW + 14 * k + 2) ~= 0 then return nil end
+  local kind = M.readWord(0x57C0 + 2 * k)
+  for j = 0, 5 do
+    local w = M.hudWas[j]
+    if j ~= k and w and w[1] == cur and w[2] == M.frame - 1 and M.hudAt(j) == 0
+        and M.readWord(0x57C0 + 2 * j) == kind then
+      return j
+    end
+  end
+  return nil
+end
+function M.hudLineOf(k, stacks)
+  if M.hudAt(k) ~= 0 and not M.hudOff(k) then return k end
+  for _, j in ipairs(stacks and stacks[k] or {}) do
+    if M.hudAt(j) ~= 0 and not M.hudOff(j) then return j end
+  end
+  return nil
+end
 -- M.hudExcused(k): a standing body may be without its line while a battle script runs
 -- only if the script has moved it off its place, as far as the ROM's own test has it
 -- (Ot6BgHud_ext's @away: more than 10 lines or 18 columns), or brought it on.  Its place
@@ -5698,6 +5772,79 @@ function M.hudVeilGrace()
   local p = M.hudWhyPrev
   return M.hudVeiled() and p ~= nil and p.f == M.frame - 1 and p.why ~= nil and p.why ~= "veiled"
 end
+-- RULE rt-copy (#593, the coordinator's decision of 2026-12-15: counted, not fatal).
+-- While an attack's raster is on (OT6_RT_ON) the screen shows the lines' own map
+-- ($7c00, #590), which the nmi rewrites a job at a time (Ot6RasterCopy, one job a
+-- frame and only with vblank to spare).  When a body leaves its place in a script
+-- (wor_relm $146: a body hopping off the top, f338913) the HUD blanks its line at
+-- once (OT6_LK_GR = OT6_LK_BLANK) and queues the line's copy (its bit of
+-- OT6_RT_COPY), but the nmi can find no time for it for several frames (six there:
+-- build/attempts/wt/v062-display/final2/relm/hop3-trace.log.gz), and the old
+-- line stands in the raster's map where the body was.  No raster redesign for that:
+-- the check excuses exactly this, the HUD's map blank, the raster on, the copy
+-- queued and not yet run, for at most M.HUD_RTCOPY_MAX frames from the first such
+-- frame, and one episode a line in M.HUD_RTCOPY_GAP frames.  M.hudRtCopyExcuse(k)
+-- answers "excused" (true), "no" (nil: not this case) or a string (this case, over
+-- its bounds: a violation).
+M.HUD_RT_COPY, M.HUD_RTCOPY_MAX, M.HUD_RTCOPY_GAP = 0xEF41, 12, 60
+M.hudRtCopyAt, M.hudRtCopyEnd = {}, {}
+function M.hudRtCopyReset() M.hudRtCopyAt, M.hudRtCopyEnd = {}, {} end
+-- once a frame, before the leads are judged: each line's episode starts or ends
+function M.hudRtCopyStep()
+  for k = 0, 5 do
+    local on = M.readByte(M.HUD_RT_ON) ~= 0 and M.readByte(M.HUD_LK_GR + 2 * k) == 2
+      and (M.readByte(M.HUD_RT_COPY) >> k) & 1 == 1
+    if on and not M.hudRtCopyAt[k] then
+      M.hudRtCopyAt[k] = { f = M.frame, after = M.hudRtCopyEnd[k] }
+    elseif not on and M.hudRtCopyAt[k] then
+      M.hudRtCopyAt[k], M.hudRtCopyEnd[k] = nil, M.frame
+    end
+  end
+end
+function M.hudRtCopyExcuse(k)
+  local e = M.hudRtCopyAt[k]
+  if not e then return nil end
+  if M.frame - e.f > M.HUD_RTCOPY_MAX then
+    return string.format("line %d's copy to the raster's map queued %d frames ago and not run (RULE rt-copy: %d at most)",
+      k, M.frame - e.f, M.HUD_RTCOPY_MAX)
+  end
+  if e.after and e.f - e.after < M.HUD_RTCOPY_GAP then
+    return string.format("line %d excused again %d frames after its last episode (RULE rt-copy: one in %d)", k,
+      e.f - e.after, M.HUD_RTCOPY_GAP)
+  end
+  return true
+end
+function M.hudRtCopySelftest()
+  local rb, frame, at, en = M.readByte, M.frame, M.hudRtCopyAt, M.hudRtCopyEnd
+  local mem = {}
+  local ok, err = pcall(function()
+    M.readByte = function(a) return (mem[a] or 0) & 0xFF end
+    M.hudRtCopyReset()
+    local function step(f) M.frame = f; M.hudRtCopyStep() end
+    mem[M.HUD_RT_ON], mem[M.HUD_LK_GR + 4], mem[M.HUD_RT_COPY] = 126, 2, 0x04
+    step(100)
+    assert(M.hudRtCopyExcuse(2) == true, "blank, raster on, copy queued: excused")
+    assert(M.hudRtCopyExcuse(3) == nil, "another line: not this case")
+    step(112)
+    assert(M.hudRtCopyExcuse(2) == true, "12 frames queued: excused")
+    step(113)
+    assert(type(M.hudRtCopyExcuse(2)) == "string", "13 frames queued: red")
+    mem[M.HUD_RT_COPY] = 0; step(114)
+    assert(M.hudRtCopyExcuse(2) == nil, "the copy ran: not this case")
+    mem[M.HUD_RT_COPY] = 0x04; step(150)
+    assert(type(M.hudRtCopyExcuse(2)) == "string", "again 36 frames after: red")
+    mem[M.HUD_RT_COPY] = 0; step(151); mem[M.HUD_RT_COPY] = 0x04; step(300)
+    assert(M.hudRtCopyExcuse(2) == true, "again 149 frames after: excused")
+    M.hudRtCopyReset(); mem[M.HUD_RT_COPY] = 0; step(400)
+    assert(M.hudRtCopyExcuse(2) == nil, "no copy queued: not excused")
+    M.hudRtCopyReset(); mem[M.HUD_RT_COPY], mem[M.HUD_LK_GR + 4] = 0x04, 0xFD; step(500)
+    assert(M.hudRtCopyExcuse(2) == nil, "the HUD's map not blank: not excused")
+    M.hudRtCopyReset(); mem[M.HUD_LK_GR + 4], mem[M.HUD_RT_ON] = 2, 0; step(600)
+    assert(M.hudRtCopyExcuse(2) == nil, "the raster off: not excused")
+  end)
+  M.readByte, M.frame, M.hudRtCopyAt, M.hudRtCopyEnd = rb, frame, at, en
+  if not ok then error("M.hudRtCopySelftest: " .. tostring(err), 0) end
+end
 function M.hudGraceSelftest()
   local rb, rw, frame, prev = M.readByte, M.readWord, M.frame, M.hudWhyPrev
   local mem = {}
@@ -5726,6 +5873,128 @@ function M.hudGraceSelftest()
   end)
   M.readByte, M.readWord, M.frame, M.hudWhyPrev = rb, rw, frame, prev
   if not ok then error("M.hudGraceSelftest: " .. tostring(err), 0) end
+end
+-- #572's cells rule, counted in HUD ticks (v0.62, wor_ancient_boxes): a line whose
+-- weakness cells are wrong (its body's count changed) must catch up within
+-- M.HUD_CELLS_TICKS HUD ticks of the change, and within M.HUD_CELLS_FRAMES frames
+-- whatever the ticks.  Why ticks and not frames: the line is rebuilt only by the
+-- HUD's tick, which only the battle's main loop calls (Ot6BgHud_ext), and the NMI
+-- only draws what a tick built.  When the main loop stands still the line cannot
+-- be earlier without NMI work, and the NMI is at its bound: in v0.62's
+-- wor_ancient_boxes the Master Pug's ($1E3) weaknesses changed on a quiet tick
+-- (f25192), the next tick began a frame on and the loop then ran ELEVEN frames
+-- with no tick (its own load work), so the line showed 2 cells for 3 for 13
+-- frames, rebuilt by the second tick after the change (build/attempts/wt/
+-- v062-display/stack/ab/ab-frames.log).  Until then the rule allowed 5 frames.
+-- The ticks counted are those this frame's NMI can show (M.hudTicksShown, taken
+-- at startFrame, as battle_arrowcalm's RULE calm counts them), begun after the
+-- first frame the line was seen wrong.  A HUD that has stopped ticking still
+-- fails, at the frame bound; one that ticks and builds the wrong line fails at
+-- its fourth tick.  Frames are the frames checked (M.hudScreenCheck's), as before.
+-- The frame bound is 15, two more than that stall: the ticks alone would pass a
+-- HUD whose tick rate dropped (called every 8th frame, the line stays wrong 16
+-- frames and its ticks are in time; the review of the stacked line,
+-- build/attempts/review-v062-stack/cells.lua), and 30 frames let that through.
+-- M.hudCellsStep(k, off): one checked frame of monster k's line (off: its cell
+-- count is wrong); true when that is a violation.
+M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES = 3, 15
+M.hudTicksShown = 0
+function M.hudCellsStep(k, off)
+  M.hudCellsOff = M.hudCellsOff or {}
+  if not off then M.hudCellsOff[k] = nil; return false end
+  local c = M.hudCellsOff[k]
+  if not c then c = { n = 0, t = M.hudTicks }; M.hudCellsOff[k] = c end
+  c.n = c.n + 1
+  c.ticks = M.hudTicksShown - c.t
+  return c.ticks > M.HUD_CELLS_TICKS or c.n > M.HUD_CELLS_FRAMES
+end
+-- the rule on synthetic frames: each frame's NMI shows the ticks begun before it,
+-- then the main loop may begin one, then the check
+function M.hudCellsSelftest()
+  local keep = { M.hudCellsOff, M.hudTicks, M.hudTicksShown }
+  local ok, err = pcall(function()
+    -- run(frames, tickAt): the line wrong on frames 1..frames, a tick begun on each
+    -- frame tickAt(f) says; returns the first frame red, or nil
+    local function run(frames, tickAt)
+      M.hudCellsOff, M.hudTicks, M.hudTicksShown = {}, 0, 0
+      local red
+      for f = 1, frames do
+        M.hudTicksShown = M.hudTicks
+        if tickAt(f) then M.hudTicks = M.hudTicks + 1 end
+        if M.hudCellsStep(0, true) and not red then red = f end
+      end
+      M.hudTicksShown = M.hudTicks
+      assert(not M.hudCellsStep(0, false) and M.hudCellsOff[0] == nil, "a right line ends the count")
+      return red
+    end
+    -- a tick every frame, the line still wrong: red once the NMI shows the fourth
+    -- tick begun after the first wrong frame (f1's own tick is the change's)
+    local r = run(40, function() return true end)
+    assert(r == 6, "a tick every frame, wrong for good: red at f6 (f" .. tostring(r) .. ")")
+    assert(run(5, function() return true end) == nil, "a tick every frame, right after five frames: green")
+    -- a tick every fourth frame: the fourth begins f16, shown f17, past the frame bound
+    r = run(40, function(f) return f % 4 == 0 end)
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("a tick every fourth frame, wrong for good: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- a tick every second frame: the fourth begins f8, shown f9
+    r = run(40, function(f) return f % 2 == 0 end)
+    assert(r == 9, "a tick every second frame, wrong for good: red at f9 (f" .. tostring(r) .. ")")
+    -- no tick at all (the HUD stopped): red past the frame bound
+    r = run(60, function() return false end)
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("no tick, wrong for good: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- ticks missing for most frames, one too few to count: still red at the bound
+    r = run(60, function(f) return f == 2 or f == 20 or f == 40 end)
+    assert(r == M.HUD_CELLS_FRAMES + 1, string.format("two ticks in 30 frames, wrong: red at f%d (f%s)",
+      M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    -- wor_ancient_boxes: wrong 13 frames, the tick after the change's on f2 and the
+    -- loop stalled until the tick that rebuilt it (f12, drawn f14): green
+    assert(run(13, function(f) return f == 1 or f == 2 or f == 12 end) == nil,
+      "a 13-frame stall with one tick in it: green")
+    -- the same stall with the line never rebuilt: red at the fourth tick shown
+    r = run(60, function(f) return f == 1 or f == 2 or f == 12 or f == 13 or f == 14 end)
+    assert(r == 15, "the stall, then ticks that leave the line wrong: red at f15 (f" .. tostring(r) .. ")")
+    -- the review's model of the ROM (build/attempts/review-v062-stack/cells.lua): the weakness changes on
+    -- frame 1 just after a tick's key check; the builder reads its keys every second tick, so the line is
+    -- rebuilt by the second tick begun after f1 (plus lag ticks a fault adds) and right from the frame after
+    -- it.  model(frames, tickAt, lag) -> the first frame red, or nil
+    local function model(frames, tickAt, lag)
+      M.hudCellsOff, M.hudTicks, M.hudTicksShown = {}, 0, 0
+      local red, seen, fixedAt = nil, 0, nil
+      for f = 1, frames do
+        M.hudTicksShown = M.hudTicks
+        local wrong = not (fixedAt and f > fixedAt)
+        if tickAt(f) then
+          M.hudTicks = M.hudTicks + 1
+          if f > 1 then
+            seen = seen + 1
+            if not fixedAt and seen >= 2 + lag then fixedAt = f end
+          end
+        end
+        if M.hudCellsStep(0, wrong) and not red then red = f end
+      end
+      return red
+    end
+    local every = function(k) return function(f) return f % k == 0 end end
+    for _, c in ipairs({ { "a tick every frame", every(1), 0 }, { "a tick every 2nd frame", every(2), 0 },
+        { "a tick every frame, +1 tick of lag", every(1), 1 }, { "a tick every frame, +2 ticks of lag", every(1), 2 },
+        { "a tick every 2nd frame, +1 tick of lag", every(2), 1 }, { "a tick every 3rd frame, +1 tick of lag",
+        every(3), 1 }, { "a tick every 4th frame", every(4), 0 } }) do
+      r = model(60, c[2], c[3])
+      assert(r == nil, string.format("the model, %s: green (red f%s)", c[1], tostring(r)))
+    end
+    -- a HUD whose tick rate dropped: its ticks keep their count in time, the frames do not
+    for _, c in ipairs({ { "the HUD called every 8th frame", every(8), 0 },
+        { "the HUD called every 8th frame, +1 tick of lag", every(8), 1 },
+        { "the HUD called every 12th frame", every(12), 0 },
+        { "the HUD skipping 25 frames", function(f) return f == 1 or f > 26 end, 0 } }) do
+      r = model(60, c[2], c[3])
+      assert(r == M.HUD_CELLS_FRAMES + 1, string.format("the model, %s: red at f%d (f%s)", c[1],
+        M.HUD_CELLS_FRAMES + 1, tostring(r)))
+    end
+  end)
+  M.hudCellsOff, M.hudTicks, M.hudTicksShown = table.unpack(keep, 1, 3)
+  if not ok then error("M.hudCellsSelftest: " .. tostring(err), 0) end
 end
 function M.hudScreenCheck(buf, width)
   M.hudFollow()
@@ -5839,6 +6108,19 @@ function M.hudScreenCheck(buf, width)
       -- shift $8057, a sorting bias: the Gold Bear's $48, v0.56 Gold Bear)
       boxes[#boxes + 1] = { k, cx, (M.readByte(0x804b + 2 * k) - M.readByte(0x8057 + 2 * k)) & 0xFF, left, right }
     end
+  end
+  -- #593: the bodies on one spot (M.hudStacks); a stacked body whose line is another's
+  -- of the stack (M.hudLineOf) has none of its own, and is not missing one
+  local stacks = M.hudStacks(boxes)
+  sum.stacks = stacks
+  -- (a stacked body without a line of its own while another of the stack has one, drawn
+  -- or blanked where it stands: a dead body's in front, while a script runs)
+  local function stackLined(k)
+    if M.hudAt(k) ~= 0 and not M.hudOff(k) then return false end
+    for _, j in ipairs(stacks[k] or {}) do
+      if M.hudAt(j) ~= 0 then return true end
+    end
+    return false
   end
   -- #573 point 3: a body with no gauge (its Ot6ShieldTbl row 0 shields, no
   -- classes: Terra's flashback soldiers $179, Tritoch $114/$115 in the
@@ -5973,6 +6255,20 @@ function M.hudScreenCheck(buf, width)
             and math.abs(x - ((was[1] - 1) & 31) * 8) <= 8
             and math.abs(y - M.hudRowY(was[1] - 1, base)) <= 8 then left = true end
       end
+      -- (#593: RULE rt-copy, above M.hudGraceSelftest: a blanked line's old copy in the raster's map, its
+      -- copy queued, within its bounds; over them it is a violation of its own)
+      if not home and not left then
+        for k = 0, 5 do
+          local was = M.hudWas[k]
+          local cur = M.hudAt(k)
+          local at = cur ~= 0 and cur or (was and was[1])
+          if at and math.abs(x - ((at - 1) & 31) * 8) <= 8 and math.abs(y - M.hudRowY(at - 1, base)) <= 8 then
+            local e = M.hudRtCopyExcuse(k)
+            if e == true then left = true; sum.rtCopy = sum.rtCopy or {}; sum.rtCopy[#sum.rtCopy + 1] = k
+            elseif e then bad[#bad + 1] = e; left = true end
+          end
+        end
+      end
       if not home and not left and not (#boxes == 0 and M.hudNoBoxRun <= 2) then
         local near = {}
         for _, b in ipairs(boxes) do near[#near + 1] = string.format("%d@x%d-%d,by%d", b[1], b[4], b[5], b[3]) end
@@ -6060,8 +6356,10 @@ function M.hudScreenCheck(buf, width)
   for t = 0, 3 do
     local tg = M.readByte(0x631e + t)
     if (M.readByte(0x631a + t) & 0x7F) ~= 0 and tg >= 4 and tg < 10 then
-      local k = tg - 4
+      local k0 = tg - 4
       sum.numeral = true
+      -- (#593: a stacked body's numeral is judged by the stack's line, Ot6NumLift_ext's)
+      local k = M.hudLineOf(k0, stacks) or k0
       -- the line's lead as found on the screen: the found lead nearest its
       -- map cell (column*8, row*8), within a cell
       local cur = M.hudAt(k)
@@ -6145,7 +6443,7 @@ function M.hudScreenCheck(buf, width)
     local ok = (M.readByte(0x3eec + 2 * k) & 0xC2) == 0 and not M.hudNoGauge(M.readWord(0x57c0 + 2 * k))
     if ok then sum.live = (sum.live or 0) + 1 end
     if ok and sum.found and sum.found[k] then sum.leadsOn = (sum.leadsOn or 0) + 1 end
-    if ok and not (sum.found and sum.found[k]) then
+    if ok and not (sum.found and sum.found[k]) and not stackLined(k) then
       local cur = M.hudAt(k)
       -- (a line not yet placed while a battle script runs is the builder's
       -- hold, Ot6BgHudLine's OT6_SCRIPTBUSY test: a body a script brings on
@@ -6169,7 +6467,7 @@ function M.hudScreenCheck(buf, width)
           -- span; the watch counts it instead of failing it)
           local cells = {}
           for i = -1, M.hudLast(k) do cells[#cells + 1] = cur + i end
-          local by = M.hudBlankExcuse(k, cells)
+          local by = M.hudBlankExcuse(k, cells) or M.hudHandExcuse(k, cur)
           if by then sum.blankOk[k] = by end
         end
       end
@@ -6256,6 +6554,20 @@ function M.hudScreenCheck(buf, width)
         if M.readWord(M.HUD_SHADOW + 14 * k + 2) ~= 0 then dspans[k] = spans[k] end
       end
     end
+    -- #593: bodies on one spot show one line between them, as they are one body on the
+    -- screen (Ot6StackHide): two of a stack drawn at once is a violation
+    for _, b in ipairs(boxes) do
+      local k = b[1]
+      if dspans[k] and not M.hudOff(k) then
+        for _, j in ipairs(stacks[k] or {}) do
+          if j > k and dspans[j] and not M.hudOff(j) then
+            sum.stackTwo = (sum.stackTwo or 0) + 1
+            bad[#bad + 1] = string.format("monsters %d and %d stand on one spot and show two lines ($%04X, $%04X): "
+              .. "a stack shares one (#593)", k, j, M.hudAt(k), M.hudAt(j))
+          end
+        end
+      end
+    end
     for _, b in ipairs(boxes) do
       local k = b[1]
       local sp = M.readWord(0x57c0 + 2 * k)
@@ -6277,7 +6589,8 @@ function M.hudScreenCheck(buf, width)
         -- line as the script ends: falls_done's Piranhas, called in by the
         -- Rizopas, 12 frames each time)
         if not sk then
-          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF then
+          if not M.hudYoung(k) and not M.hudExcused(k) and sp ~= 0xFFFF and not stackLined(k)
+              and not M.hudStackYoung(k) then
             bad[#bad + 1] = string.format("monster %d, species $%03X, shown with a gauge, has no line", k, sp)
           end
         elseif sk[3] >= M.HUD_FIELD_ROWS then
@@ -6302,10 +6615,10 @@ function M.hudScreenCheck(buf, width)
   end
   -- #572: every weakness has its cell.  A shown, living, gauged monster's
   -- line, where it stands in the map with its lead drawn, has as many weakness
-  -- cells as M.hudWeakCells counts.  The builder runs in the main loop and the
-  -- flush a frame after it, so a count is wrong only from its sixth such
-  -- frame running.
-  M.hudCellsOff = M.hudCellsOff or {}
+  -- cells as M.hudWeakCells counts.  The builder runs in the main loop's HUD
+  -- tick and the flush a frame after it, so a count may be wrong for up to
+  -- M.HUD_CELLS_TICKS ticks, at most M.HUD_CELLS_FRAMES frames (M.hudCellsStep:
+  -- the reason is beside it, a main loop that stood eleven frames with no tick)
   for k = 0, 5 do
     local off = false
     if not why and sum.found and sum.found[k] and not sum.hidden[k] then
@@ -6321,14 +6634,15 @@ function M.hudScreenCheck(buf, width)
         sum.cells[k] = { n, want }
         if n ~= want then
           off = true
-          if (M.hudCellsOff[k] or 0) >= 5 then
-            bad[#bad + 1] = string.format("monster %d, species $%03X, has %d weaknesses and its line shows %d", k, sp,
-              want, n)
-          end
         end
       end
     end
-    M.hudCellsOff[k] = off and (M.hudCellsOff[k] or 0) + 1 or 0
+    if M.hudCellsStep(k, off) then
+      local c = M.hudCellsOff[k]
+      bad[#bad + 1] = string.format("monster %d, species $%03X, has %d weaknesses and its line shows %d (%d HUD "
+        .. "tick(s) shown and %d frames since it was first wrong: at most %d and %d)", k, M.readWord(0x57c0 + 2 * k),
+        sum.cells[k][2], sum.cells[k][1], c.ticks, c.n, M.HUD_CELLS_TICKS, M.HUD_CELLS_FRAMES)
+    end
   end
   return bad, sum
 end
@@ -6470,7 +6784,8 @@ function M.hudScreenWatch()
     -- inside the NMI, which also enters at BattleIRQ, does not end it
     S.nmiSpan = M.newNmiSpan()
     M.nmiSpanSelftest()
-    M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest(); M.hudGraceSelftest()
+    M.hudBlankSelftest(); M.hudFollowSelftest(); M.hudNumTilesSelftest(); M.hudGraceSelftest(); M.hudRtCopySelftest()
+    M.hudCellsSelftest()
     do
       local at = M.sym("Ot6BgHud_ext")
       rawAddMemoryCallback(function() M.hudTickBegun(M.readByte(0x57BF) ~= 0) end, emu.callbackType.exec, at, at)
@@ -6502,6 +6817,7 @@ function M.hudScreenWatch()
     end, emu.callbackType.write, M.HUD_NUMLIFT, M.HUD_NUMLIFT + 7, emu.cpuType.snes, emu.memType.snesWorkRam)
   end
   rawAddEventCallback(function()
+    M.hudTicksShown = M.hudTicks      -- (the ticks this frame's NMI can show: M.hudCellsStep)
     if not M.battleActive() then return end
     M.requestRender()
   end, emu.eventType.startFrame)
@@ -6509,7 +6825,7 @@ function M.hudScreenWatch()
   rawAddEventCallback(function()
     local S = M.hudScreen
     if not M.battleActive() then
-      M.hudBlankReset()
+      M.hudBlankReset(); M.hudRtCopyReset(); M.hudCellsOff = {}
       if inFight then
         inFight = false
         M.log(string.format("[hudscreen] fight ended f%d (formation $%03X): %d frames checked, "
@@ -6549,10 +6865,11 @@ function M.hudScreenWatch()
     if not inFight then
       inFight = true; fightBad, fightFrames, fightScr, fightShown = S.bad, S.frames, S.scrolled, S.shown
       S.form = M.readWord(0x11E0) & 0x3FF
-      M.hudBlankReset()
+      M.hudBlankReset(); M.hudRtCopyReset(); M.hudCellsOff = {}
       M.hudWhyPrev = nil
     end
     M.hudBlankStep()        -- (#578: every frame, drawn and checked or not)
+    M.hudRtCopyStep()       -- (#593: likewise)
     if not M.frameDrawn() then return end
     if (emu.getState()["ppu.screenBrightness"] or 15) < 15 then return end
     local width = emu.getScreenSize().width
@@ -6633,7 +6950,8 @@ function M.hudScreenWatch()
           -- #573 round three: a line the map shows blank (or the builder
           -- switched off) while its fellows show is the builder's rebuild
           -- met by the flush, not a reason to hide: a violation
-          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k) then
+          if (r == "map-blank" or r == "line-off") and not M.hudYoung(k) and not M.hudExcused(k)
+              and not M.hudStackYoung(k) then
             if r == "map-blank" and sum.blankOk[k] then
               sum.blankOrder = sum.blankOrder or {}
               sum.blankOrder[#sum.blankOrder + 1] = string.format("line %d blank, all under line %d's old place", k,
@@ -6653,6 +6971,13 @@ function M.hudScreenWatch()
           .. " (of " .. sum.live .. " living lines)") or "together again"))
       end
       S.splitCur = split
+    end
+    if sum.rtCopy then
+      S.rtCopy = (S.rtCopy or 0) + 1
+      if S.rtCopy <= 200 then
+        print(string.format("[hudscreen] f%d $%03X RULE rt-copy (#593, counted, not fatal): line(s) %s blank in the HUD's "
+          .. "map, their old copy in the raster's map, its copy queued", M.frame, S.form or 0, table.concat(sum.rtCopy, ",")))
+      end
     end
     if sum.blankOrder then
       S.blankOrder = (S.blankOrder or 0) + 1
@@ -29707,6 +30032,9 @@ function M.run(opts, steps)
           .. "map-blank and line-off among them are violations", an, #al > 0 and (": " .. table.concat(al, ", ")) or ""))
         M.log(string.format("[hudscreen] run total: %d frame(s) with a line's cells blanked by a higher line's "
           .. "move in the same nmi (RULE blank-order, #578: a ROM fault left for the flush, not fatal)", S.blankOrder or 0))
+        M.log(string.format("[hudscreen] run total: %d frame(s) with a blanked line's old copy in the raster's map, its "
+          .. "copy queued (RULE rt-copy, #593: counted, not fatal; %d frames and one a line in %d at most)", S.rtCopy or 0,
+          M.HUD_RTCOPY_MAX, M.HUD_RTCOPY_GAP))
         M.log(string.format("[hudscreen] run total: %d NMI writes to the numeral lift's scratch, %d to the hud "
           .. "builder's stage, %d frames with a line off the field map; %d BattleIRQ runs that closed no open NMI "
           .. "(an IRQ's, or an NMI's begun before a load or the watch)", S.nmiLift or 0, S.nmiStage or 0, S.fatal or 0, S.nmiSpan and S.nmiSpan.unpaired or 0))

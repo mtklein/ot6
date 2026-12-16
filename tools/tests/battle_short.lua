@@ -15,19 +15,27 @@
 --   RULE whole:  every cell of the window is what FF6 draws there: the four commands'
 --                letters where Short has them, blanks everywhere else;
 --   RULE points: but one: at the top right the cell of the character who is choosing,
---                the main list's own, shape and colour (it pulses with it), never
---                more than six frames behind (the list's four rows go first, one a
---                frame, when a press redraws them; then a pulse; then its turn);
+--                the face the HUD has staged for its row (OT6_PIPROWW), shape and
+--                colour (it pulses with it), never more than two frames behind
+--                (#593: while the window is up the rows wait, and this cell has every
+--                other turn of the flush; up to v0.61 the rows that changed went first,
+--                one a frame, and it trailed by up to 16 frames);
 --   RULE box:    with Row's or Def.'s box over it (the same window in the map at
 --                $7A00), every cell outside the box is the same, and Row's box has
 --                the points, never more than four frames behind;
 --   RULE list:   the party list, when the window has gone, shows everyone's points as
---                the banks and boosts have them.
+--                the banks and boosts have them;
+--   RULE fresh:  out of the window, each row of the party list ($7800) shows the face the
+--                HUD staged for it, never more than four frames behind (#593: the rows
+--                wait while the window is up, every row is marked again when it goes,
+--                and the flush paints them one a frame).
 -- DECLARED: Config's setting is written in the field; the banks, MP, the party's HP
 -- and the monsters' are held, the monsters stopped.
 -- Mutants (configure.py): shortmap (the rows painted into $7900 too) red at RULE
--- whole, shortrow (the points of the next row) and shortbeam (no turn for
--- them while an attack has the lines' layer) at RULE points, pipdef (Row's and
+-- whole, shortrow (the points of the next row), shortbeam (no turn for
+-- them while an attack has the lines' layer) and shorthold (the rows that changed
+-- painted first again, #593) at RULE points, shortstale (the rows not marked again
+-- when the window goes, #593) at RULE fresh, pipdef (Row's and
 -- Def.'s boxes taken for Window's) and shortlive (no points in Row's box) at RULE box.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
@@ -56,7 +64,7 @@ end
 local function st() return H.readByte(STATE) end
 local function cell(map, x, y) return emu.readWord((map + y * 32 + x) * 2, vr) end
 
-local bad, seen = {}, { whole = 0, points = 0, box = 0, list = 0 }
+local bad, seen = {}, { whole = 0, points = 0, box = 0, list = 0, fresh = 0 }
 local function wrong(r, text)
   bad[r] = bad[r] or {}
   if #bad[r] < 5 then H.log("[short] WRONG RULE " .. r .. ": " .. text) end
@@ -86,9 +94,26 @@ local function window(map, a, skip0, skip1)
 end
 -- every frame it is up
 local lag, worst, pulses, last = 0, 0, {}, nil
+local FRESH = 4
 local boxes, since, under, quick, boxlag = {}, 0, 0, 0, 0
+local fresh, freshWorst = { [0] = 0, 0, 0, 0 }, 0
 local function watch()
   local a, s = H.readByte(ACTOR) & 3, st()
+  -- RULE fresh (#593): out of the window, each row of the party list ($7800) has the face the HUD staged for it
+  -- within FRESH frames (the rows wait while the window is up, then go one a frame)
+  local hid = H.readByte(MENU) ~= 0 and s == CMD
+  for r = 0, 3 do
+    local w = H.readWord((H.sym("OT6_PIPROWW") & 0xFFFF) + 2 * r)
+    if w ~= 0 and w ~= 0x21FF and H.readByte(0x2F2E) ~= 0 then
+      fresh[r] = (hid or cell(0x7800, 20, 1 + 2 * r) == w) and 0 or fresh[r] + 1
+      freshWorst = math.max(freshWorst, fresh[r])
+      if fresh[r] > FRESH then
+        wrong("fresh", string.format("frame %d, row %d: the list has $%04X and the row's staged face $%04X, %d frames now",
+          H.frame, r, cell(0x7800, 20, 1 + 2 * r), w, fresh[r]))
+      end
+      if not hid then seen.fresh = seen.fresh + 1 end
+    end
+  end
   since = s == last and since + 1 or 0
   if H.readByte(MENU) ~= 0 and (s == ROW or s == DEF) and since > 2 then
     local r = window(0x7A00, a, s == ROW and 2 or 13, s == ROW and 8 or 19)
@@ -111,13 +136,15 @@ local function watch()
   seen.whole = seen.whole + 1
   local row
   for r = 0, 3 do if H.readByte(0x64D6 + r) == a then row = r end end
-  local main, got = cell(0x7800, 20, 1 + 2 * row), cell(0x7900, PX, PY)
+  -- (#593: the face the HUD has staged for the row, OT6_PIPROWW: while this window is up the list itself is not on
+  -- the screen, and its rows are painted in turn)
+  local main, got = H.readWord((H.sym("OT6_PIPROWW") & 0xFFFF) + 2 * row), cell(0x7900, PX, PY)
   pulses[main] = true
   lag = got == main and 0 or lag + 1
   if last ~= s then last, lag = s, math.min(lag, 1) end
   worst = math.max(worst, lag)
-  if lag > 6 then
-    wrong("points", string.format("frame %d, character %d: the window has $%04X and the list $%04X, %d frames now", H.frame,
+  if lag > 2 then
+    wrong("points", string.format("frame %d, character %d: the window has $%04X and the row's staged face $%04X, %d frames now", H.frame,
       a, got, main, lag))
   end
   seen.points = seen.points + 1
@@ -331,10 +358,13 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 120000 }, {
     for _ in pairs(pulses) do n = n + 1 end
     H.log(string.format("[short] read: %d frames of the window, %d cells of the list; the points %d frames behind at most, "
       .. "%d faces seen", seen.whole, seen.list, worst, n))
-    for _, r in ipairs({ "whole", "points", "box", "list" }) do
+    H.log(string.format("[short] fresh: %d row-frames of the list out of the window, %d frames behind at most",
+      seen.fresh, freshWorst))
+    for _, r in ipairs({ "whole", "points", "box", "list", "fresh" }) do
       H.assertEq(bad[r] and bad[r][1] or "none", "none", string.format("RULE %s: (%d wrong)", r, bad[r] and #bad[r] or 0))
     end
     H.assertEq((boxes[ROW] or 0) > 10 and (boxes[DEF] or 0) > 10, true, "control: Row's box and Def.'s were up")
-    H.assertEq(seen.whole > 1000 and seen.list >= 3 and n >= 8, true, "control: the window, the list, the points' faces")
+    H.assertEq(seen.whole > 1000 and seen.list >= 3 and n >= 8 and seen.fresh > 1000, true,
+      "control: the window, the list, the points' faces, the list out of the window")
   end),
 })
