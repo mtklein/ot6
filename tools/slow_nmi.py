@@ -23,10 +23,10 @@ elsewhere:
                   before the frame starts (the Equip pages), as the unmodified
                   game does, so the pictures themselves break: Config's at 2
     w8, wj8:1     on the field, at its NMI's end, and on the world map as its
-                  main loop wakes.  This one tries the library's walking,
-                  which reads the game at the frame's start: at 4 to 8 lines
-                  some suites never arrive (control looks lost on a tile whose
-                  trigger runs every frame), at 12 and 20 they do
+                  main loop wakes.  This one tries the library's walking:
+                  up to v0.61, at 4 to 8 lines some suites never arrived
+                  (control read inside a save point's pass); v0.62 reads it
+                  as the pass left it
 The stub is in an empty bank and each site's `jsl` is repointed, so every
 symbol stays where ff6-en.dbg has it and every saved state still loads.
 

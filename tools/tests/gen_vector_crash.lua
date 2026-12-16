@@ -315,6 +315,10 @@ H.run({ maxFrames = 260000 }, {
   -- (event_main.asm:36118-36127).  300 frames of LEFT+A edges must therefore
   -- open nothing.
   H.navTo(14, 6, { playBattles = "tactical", maxFrames = 6000, calmFrames = 8 }),
+  -- (the presses are meant to move nothing: the no-effect watchdog stands down for them.  Up to v0.61 the wheel's
+  -- script, which returns at once, read as running on some frame starts and passed for an effect; v0.62's replay
+  -- read it on none: build/attempts/wt/v062-driver/legs/vector_crash.log)
+  H.call(function() H.watchQuiet(420, "300 frames of LEFT+A on the dead wheel, which must open nothing") end),
   (function() local n = 0
     return H.driveUntil(function() n = n + 1; return n >= 300 end, 400, {
       H.call(function()

@@ -101,7 +101,25 @@ Addresses (from the vendored disassembly):
 | `$1500`-`$1503` | the running module's NMI jump; `JML FieldNMI` once the field has the machine back |
 
 Events can walk the party while `$1EB9`/`$0084`/`$0059` all read normal, so
-`H.hasControl()` tests the movement type and event PC too. After a menu
+the walking rule tests the movement type too, as the game does
+(`H.walkControl()`: an event's trigger sets it to 4, `player_ctrl_on` back
+to 2). Walkable is not the same as "the scene is over": an event that hands
+the party back can run on while the party walks (the dream's Doma), and
+while `$E5`-`$E7` hold an event FF6 answers no step-on trigger, door, talk
+or menu (`CheckEventTriggers`, `CheckMenu`). About 80 of the event scripts'
+338 `player_ctrl_on` are not at their script's end. So there are two
+questions:
+
+- `H.canWalk()`: can the party be walked? The walking rule on a loaded map.
+  navTo's steps ask this.
+- `H.hasControl()` (also `H.sceneOver()`): is the scene over? The walking
+  rule, no event running, and the map loaded. Everything that waits for a
+  scene's end, talks, opens a chest, takes a door or presses X asks this.
+
+The movement type and the event PC are read as the field's last pass left
+them (at `NoMapLoad`), since a step at scanline 0 can land inside a pass (a
+save point's script sets the type to 4 and back inside one); a load or a
+retry's restore forgets that reading until the field's next pass. After a menu
 every one of those reads clear for most of the ~40-50 frames the field
 takes to reload the map (a battle hands back through the same reload),
 while the object map at `$7E2000` still holds the menu's scratch bytes, so
@@ -136,8 +154,11 @@ compose inlines both, so scripts see one `H`):
 - `H.tileAligned()` — at rest exactly on a tile: `$0869`, `$086C` and the
   low 4 bits of both pixel words all zero. Position samples are only valid
   here.
-- `H.hasControl()` — true only when the party can be walked this frame
-  (the map loaded); `H.fieldControl()` — the control flags alone.
+- `H.hasControl()` / `H.sceneOver()` — the scene is over: the party can
+  be walked, no event runs, the map is loaded; `H.canWalk()` — walkable
+  only (an event may still run); `H.fieldControl()` — the scene is over,
+  without the loaded map (the menu helpers'); `H.menuOpenable()` — the
+  same as `H.sceneOver()`, what a care stop settles on before X.
 - `H.eventRunning()`, `H.dialogWaiting()` — the checks above.
 - `H.canStep(x, y, move)` — true passability for one step, from RAM.
   `move` is one of `up right down left upright downright downleft upleft`.

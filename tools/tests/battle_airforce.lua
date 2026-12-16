@@ -31,11 +31,16 @@
 --   killed    (below) with the bay's fuse lit, the bay is killed (its HP staged to 1, DECLARED, and an aimed Fight,
 --             its next turn held until the Fight has landed, DECLARED, M.turnHold): no Launcher comes, and the lit
 --             bit and the "!" clear.
--- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wob3/mutants-*/): fuse_never (Ot6FuseCancel+3=80,
--- wired in configure.py) is red at "the break during the fuse cancels it"; bay_row_keeps (its row keeps switch 0: +5 = $FF) at "monster switch
--- 0 is clear after the cancel"; bay_launcher_back (a Missile of its rotation fires the Launcher again) at "the
--- Launcher comes only announced"; bay_no_gate (its gate at 3,584 HP) at "high: no line above 1,536 HP".  A mechanism
--- test, not play.
+-- Mutants (tools/build/mutant_rom.py, configure.py MUTANTS; each red at its own rule, build/attempts/wt/v062-driver/
+-- airforce/): fuse_never (Ot6FuseCancel's bpl a bra) at "the break during the fuse cancels it"; bayonce (the rotation's
+-- Missile above the gate a Launcher) at "the Launcher comes only announced"; baygate (the gate at 3,584 HP) at "high:
+-- no line above 1,536 HP"; bayhigh (that Missile Shrapnel) at "high: ... Missiles only"; bayline ("Missiles lack on!")
+-- at the line's text; bayrow (the row names $0148) at "the lit-fuse mark stands"; baykeep (the row keeps switch 0) at
+-- "monster switch 0 is clear after the cancel"; bayarm (the arming turn's Missile Shrapnel) at "another Missile turn
+-- came between the cancel and the second line"; snuffunlit (Ot6FuseCancel snuffs unlit) at "a break outside the fuse
+-- cancels nothing"; bodysnuff (any break snuffs every lit fuse on the field) at "the body case: breaking the body
+-- cancelled no fuse of the bay's"; baydeath (its death counter fires the Launcher) at "killed: no Launcher came";
+-- deadlit (Ot6FusePoll reads a dead body's fuse) at "killed: the lit bit".  A mechanism test, not play.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row and held HP through them; the high, body and
 -- killed cases stage HP and gauges through the same pair; nothing else)
@@ -221,6 +226,7 @@ H.run({ maxFrames = 60000 }, {
       if H.readByte(0x3AA8 + s * 2) & 1 == 1 and (sp == AIRFORCE or sp == BAY) then present = present + 1 end
     end
     H.assertEq(present, 2, "the Air Force and its MissileBay stand at the open (airforce_entry)")
+    H.log(string.format("[airforce] battle key $%02X, formation $%03X", H.readByte(0xBE), H.readWord(0x11E0) & 0x3FF))
   end),
   -- (not in a damage run, FUSE_DMG: its party pin at 9,999 would stand under the run's own and read as damage)
   H.cond(function() return rawget(_G, "FUSE_DMG") ~= true end, { highCase() }, {}),
