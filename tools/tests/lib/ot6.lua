@@ -5421,6 +5421,26 @@ function M.hudStackYoung(k)
   end
   return false
 end
+-- M.hudHandExcuse(k, cur): #593, a stack's line handed over (Ot6StackSwap): line k has its
+-- anchor (cur) and the flush has not drawn it yet (its record, OT6_SHADOW + 2, is 0),
+-- and on the frame before, another body of k's kind had its line drawn on that anchor
+-- and has none now.  The map there holds that line's cells until the next nmi draws
+-- k's: an empty line when that body was dead and still shown (wor_kt_poltergeist
+-- f255439, the cursor coming onto the stack while the line was the dead body's).  One
+-- frame only: on the next the flush has drawn line k, or the other line's record is
+-- two frames old.  Counted with RULE blank-order (the slot returned), not fatal.
+function M.hudHandExcuse(k, cur)
+  if M.readWord(M.HUD_SHADOW + 14 * k + 2) ~= 0 then return nil end
+  local kind = M.readWord(0x57C0 + 2 * k)
+  for j = 0, 5 do
+    local w = M.hudWas[j]
+    if j ~= k and w and w[1] == cur and w[2] == M.frame - 1 and M.hudAt(j) == 0
+        and M.readWord(0x57C0 + 2 * j) == kind then
+      return j
+    end
+  end
+  return nil
+end
 function M.hudLineOf(k, stacks)
   if M.hudAt(k) ~= 0 and not M.hudOff(k) then return k end
   for _, j in ipairs(stacks and stacks[k] or {}) do
@@ -6447,7 +6467,7 @@ function M.hudScreenCheck(buf, width)
           -- span; the watch counts it instead of failing it)
           local cells = {}
           for i = -1, M.hudLast(k) do cells[#cells + 1] = cur + i end
-          local by = M.hudBlankExcuse(k, cells)
+          local by = M.hudBlankExcuse(k, cells) or M.hudHandExcuse(k, cur)
           if by then sum.blankOk[k] = by end
         end
       end
