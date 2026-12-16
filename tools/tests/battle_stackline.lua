@@ -305,11 +305,12 @@ local function rested(diff, rt)
   end
 end
 -- the Fight's window opened as an enemy's attack has just put its raster up, so the cursor comes onto the stack
--- inside it (or after 3600 frames without one: the control then fails)
+-- inside it (or after 30000 frames without one: the control then fails).  A Vectaur's attack seldom takes bg3:
+-- on some draws none comes for 4000 frames and more (build/attempts/wt/v062-display/rv/, s0 h1 and h4)
 local openRt = nil
 local function rasterFresh()
   openRt = openRt or H.frame
-  return (not rasterClear() and rtRun >= 2 and rtRun <= 12) or H.frame - openRt > 3600
+  return (not rasterClear() and rtRun >= 2 and rtRun <= 12) or H.frame - openRt > 30000
 end
 
 local caster
@@ -433,7 +434,7 @@ H.run({ maxFrames = 400000 }, {
     return c == nil or c.n == nil or (shields(c.k) ~= c.n and not held(c.k))
   end, 2400, "the ice on the body behind took a shield, its hit shown", 1),
   H.kitBattle({ { who = EDGAR, cmd = 0x00, boost = 0, openWhen = rasterFresh, confirmWhen = rested(true, true) } },
-    { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true }),
+    { idle = "defend", care = false, maxFrames = 40000, untilPlanDone = true }),
   H.waitUntil(function() return R.target.cur == nil end, 1200, "the cursor gone, the front body's line back", 1),
   H.call(function()
     local T = R.target
