@@ -737,8 +737,12 @@
 ; A place is the one the body stands on now on a quiet tick, and the last
 ; quiet tick's while a script runs (its coordinates may be an animation's).
 ; A stacked body has no line, so its OT6_LK_POS is kept here, on quiet ticks.
-; While an attack's raster is up (OT6_RT_ON) the lines stand as they are: a
-; line closed then lays the raster out again (Ot6RasterStale), and for those
+; When the change is only whose each stack's line is (the cursor came onto a
+; stack or left it), the line is not
+; closed: the other body takes it where it stands (@skswap) and the tick
+; draws its cells there, in the raster's map too while an attack plays.
+; Any other change waits while an attack's raster is up (OT6_RT_ON): a line
+; closed then lays the raster out again (Ot6RasterStale), and for those
 ; frames no other enemy has a line either (v0.60's note at @gone).  Otherwise
 ; a line handed over while a script runs is placed at once (OT6_LK_PLACE bit
 ; 3), from the resting places, and a line at the stack's place whose body is
@@ -757,16 +761,13 @@ SK_CAND = OT6_HUDSTAGE+16       ; those of it the line may be
 SK_NEW  = OT6_HUDSTAGE+17       ; bodies whose line comes back
 SK_AT   = OT6_HUDSTAGE+18       ; word: the group's place, a line's anchor
 SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
-.assert SK_ROW + 2 <= OT6_HUDSTAGE + OT6_LINE_MAX, error, "the stack's scratch must fit the builder's stage"
+SK_MODE = OT6_HUDSTAGE+22       ; @skpairs: 0 to look, else to hand over
+SK_USED = OT6_HUDSTAGE+23       ; @skpairs: the bodies whose line came back
+.assert SK_USED + 1 <= OT6_HUDSTAGE + OT6_LINE_MAX, error, "the stack's scratch must fit the builder's stage"
 .proc Ot6StackHide
         .a8
         .i16
-        ; while an attack's raster is up, the lines stand as they are
-        lda     OT6_RT_ON
-        beq     :+
-        lda     OT6_STACKHIDE
-        jmp     @skmask
-:       ; the bodies the battle menu's target cursor is on
+        ; the bodies the battle menu's target cursor is on
         stz     SK_AIM
         lda     $7bca           ; a menu window is up
         beq     @skaimed
@@ -776,7 +777,26 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         bne     @skaimed
         lda     $7b7e           ; the monsters with a cursor on them
         sta     SK_AIM
-@skaimed: ; the groups stand as last made while nothing they are made from has
+@skaimed: ; while an attack's raster is up, the lines stand as they are (a
+        ; line closed lays the raster out again, Ot6RasterStale), but for whose
+        ; a stack's line is: the cursor may move on or off a stack then, and
+        ; the line shows the body it rests on at once, its cells redrawn where
+        ; the line stands (@skswap).  So the groups are made again then only
+        ; when the cursor's changed; any other change waits for the raster's end
+        lda     OT6_RT_ON
+        beq     @skquiet
+        lda     OT6_STACKHIDE
+        beq     @skheld         ; nothing stacked
+        lda     OT6_STACKAIM
+        and     #$3f
+        cmp     SK_AIM
+@rtaimheld:                     ; (mutant_rom.py's seam: +0 the beq; a bra
+        beq     @skheld         ;   is v0.62's first cut, the lines held for
+        jmp     @skfull         ;   the raster whatever the cursor did)
+@skheld:
+        lda     OT6_STACKHIDE
+        jmp     @skmask
+@skquiet: ; the groups stand as last made while nothing they are made from has
         ; changed: the bodies shown, the cursor's, and the places (a body's
         ; new place, Ot6BgHud_ext's @newpos: bit 7 of OT6_STACKAIM; a stacked
         ; body's, which @newpos does not see, below).  A tick runs this for
@@ -924,6 +944,35 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
         eor     OT6_STACKHIDE
         jeq     @skkeep
         ; the bodies whose line comes back, standing
+        lda     SK_HIDE
+        eor     #$ff
+        and     OT6_STACKHIDE
+        and     OT6_LK_SHOWN
+        sta     SK_NEW
+        ; only whose each stack's line is changed (the cursor came onto a
+        ; stack or left it)?  Then the line stays where it
+        ; stands and shows the other body: its cells drawn again in place
+        lda     OT6_STACKHIDE
+        eor     #$ff
+        and     SK_HIDE
+        sta     SK_CAND         ; the bodies whose line goes
+        stz     SK_MODE
+        jsr     @skpairs
+        bcc     @sknopair
+        inc     SK_MODE
+        jsr     @skpairs
+        jmp     @skkeep
+@sknopair:
+        lda     OT6_RT_ON
+        beq     @skreopen
+        ; the raster is up: the lines stand as they are until it is over, when
+        ; the groups are made again (bit 7)
+        lda     SK_AIM
+        ora     #$80
+        sta     OT6_STACKAIM
+        lda     OT6_STACKHIDE
+        jmp     @skmask
+@skreopen:
         lda     SK_HIDE
         eor     #$ff
         and     OT6_STACKHIDE
@@ -1089,6 +1138,202 @@ SK_ROW  = OT6_HUDSTAGE+20       ; word: a row * 8, a slot offset
 @sksxno:  plx
 @sksx16:  shorta
 @sksx:    rts
+; local, a8: is the change only whose each stack's line is?  Each body whose
+; line goes (SK_CAND) has a line standing where the flush last drew it (or has
+; yet to draw it), and is
+; paired with a body on its place (SK_POS) whose line comes back (SK_NEW) and
+; that has no line, none drawn either; and every body of SK_NEW is paired so.
+; SK_MODE nonzero: each pair's line is handed over (@skswap).  Out: carry set =
+; every body paired (with SK_MODE 0, nothing written).  Clobbers a/x/y, SK_GRP,
+; SK_AT, SK_USED.
+@skpairs:
+        stz     SK_USED
+        lda     SK_CAND
+        sta     SK_GRP          ; (shifted out)
+        ldy     #$0000          ; a body whose line goes
+@sppa:  lsr     SK_GRP
+        bcc     @sppnext
+        lda     OT6_LK_GR,y
+        jeq     @spfail         ; no line
+        cmp     #OT6_LK_BLANK
+        jeq     @spfail         ; blanked where it stands
+        jsr     Ot6HudLineBase
+        longa
+        lda     OT6_SHADOW+2,x
+        beq     :+              ; not drawn yet (under a veil, as while an
+        cmp     OT6_SHADOW,x    ;   attack's raster is up, the flush draws
+        bne     @spfail16       ;   none): or moved, its old place not
+:       lda     OT6_SHADOW,x    ;   blanked yet
+        beq     @spfail16       ; (no place)
+        lda     SK_POS,y
+        sta     SK_AT           ; its place
+        shorta
+        ldx     #$0000          ; a body of SK_NEW on it
+@sppb:  lda     f:Ot6RasterBitTbl,x
+        and     SK_NEW
+        beq     @sppbnext
+        and     SK_USED
+        bne     @sppbnext       ; paired already
+        lda     OT6_LK_GR,x
+        bne     @sppbnext       ; a line of its own
+        longa
+        lda     SK_POS,x
+        cmp     SK_AT
+        bne     @sppb16
+        phx
+        lda     f:Ot6LineBaseTbl,x
+        tax
+        lda     OT6_SHADOW,x
+        ora     OT6_SHADOW+2,x
+        plx
+        and     #$ffff
+        bne     @sppb16         ; a line drawn, or its blank to come
+        shorta
+        lda     f:Ot6RasterBitTbl,x
+        tsb     SK_USED
+        lda     SK_MODE
+        beq     @sppnext
+        jsr     @skswap
+        bra     @sppnext
+@sppb16:
+        shorta
+@sppbnext:
+        inx
+        inx
+        cpx     #$000c
+        bcc     @sppb
+        bra     @spfail         ; none to take its line
+@sppnext:
+        iny
+        iny
+        cpy     #$000c
+        jcc     @sppa
+        lda     SK_USED
+        cmp     SK_NEW
+        bne     @spfail         ; a body whose line comes back has none to take
+        sec
+        rts
+@spfail16:
+        shorta
+@spfail:
+        clc
+        rts
+; local, a8: the line of the body at y (a slot offset) handed to the body at x
+; where it stands: no line closed, none searched for, the raster's rows as
+; they are.  The new body's line takes the old one's cells, place and width
+; first, so a flush between any two stores draws the same picture, and the old
+; one's anchor and the flush's record of it go last, so its cells are not
+; blanked (an nmi between those two stores blanks them for a frame, as at
+; @skseamless).  The tick then rebuilds the new line's cells (OT6_LK_GR $01:
+; no gauge reads $fe), and its copy in the raster's map follows (OT6_RT_COPY).
+; Preserves x, y; clobbers a, SK_AT.
+@skswap:
+        phx                     ; the new body's slot offset
+        phy                     ; the old one's
+        longa
+        lda     f:Ot6LineBaseTbl,x
+        pha                     ; [1,s] the new line's base, [3,s] the old
+        tyx                     ;   body, [5,s] the new
+        lda     f:Ot6LineBaseTbl,x
+        tax                     ; x = the old line's base
+        lda     $01,s
+        tay                     ; y = the new line's
+        .repeat 5, i
+        lda     OT6_SHADOW+4+2*i,x
+        sta     OT6_SHADOW+4+2*i,y
+        .endrepeat
+        txa                     ; a wide line's record, at twice the bases
+        asl
+        tax
+        tya
+        asl
+        tay
+        lda     #OT6_WIDE_STRIDE/2
+        sta     SK_AT
+:       lda     OT6_WIDECELLS,x
+        sta     OT6_WIDECELLS,y
+        inx
+        inx
+        iny
+        iny
+        dec     SK_AT
+        bne     :-
+        lda     $03,s
+        tax                     ; by slot offset
+        lda     $05,s
+        tay
+        lda     OT6_HUDLEAD,x
+        sta     OT6_HUDLEAD,y
+        lda     OT6_LK_POS,x
+        sta     OT6_LK_POS,y
+        lda     OT6_LINEW,x
+        sta     OT6_LINEW,y
+        lda     OT6_WPREV,x
+        sta     OT6_WPREV,y
+        shorta
+        lda     #$01
+        sta     OT6_LK_GR,y     ; (rebuilt this tick)
+        longa
+        txa
+        lsr
+        tax                     ; by slot
+        tya
+        lsr
+        tay
+        shorta
+        lda     OT6_MARKCELL,x
+        sta     OT6_MARKCELL,y
+        longa
+        lda     $01,s
+        tay                     ; the new line's base
+        lda     $03,s
+        tax
+        lda     f:Ot6LineBaseTbl,x
+        tax                     ; the old line's
+        lda     OT6_SHADOW,x
+        sta     OT6_SHADOW,y    ; the new line stands where the old one did
+        stz     OT6_SHADOW,x    ; and the old one is gone, its cells left to
+        stz     OT6_SHADOW+2,x  ;   the new one
+        lda     $03,s
+        tax
+        stz     OT6_WPREV,x
+        shorta
+        lda     #$00
+        sta     OT6_LK_GR,x
+        longa
+        lda     $05,s
+        lsr
+        tax
+        shorta
+        lda     f:Ot6HitBitTbl,x
+        sta     SK_AT           ; the new body's bit
+        tsb     OT6_RT_COPY     ; its line into the raster's map (tsb, trb:
+        longa                   ;   the nmi writes these bytes too, and never
+        lda     $03,s           ;   inside an instruction)
+        lsr
+        tax
+        shorta
+        lda     f:Ot6HitBitTbl,x
+        and     OT6_MARKSHOWN   ; a mark the flush drew before the old line:
+        beq     :+              ;   the new one's to keep or blank
+        lda     SK_AT
+        tsb     OT6_MARKSHOWN
+        lda     f:Ot6HitBitTbl,x
+        trb     OT6_MARKSHOWN
+:       lda     f:Ot6HitBitTbl,x
+        and     OT6_LK_ROWMOVED ; and whether the numeral hold may let it go
+        beq     :+
+        lda     SK_AT
+        tsb     OT6_LK_ROWMOVED
+        bra     :++
+:       lda     SK_AT
+        trb     OT6_LK_ROWMOVED
+:       longa
+        pla
+        ply
+        plx
+        shorta
+        rts
 ; local, a8: y = a slot offset; its line closed.  Preserves y.
 @skclose: lda     #$00
         sta     OT6_LK_GR,y

@@ -23,9 +23,14 @@
 --     the main loop does other work) the stack's line is the line of the next body in front, drawn on the place
 --     the stack's line stood;
 --   RULE target: an ice spell, then a Fight, aimed where the cursor opens (a body behind the one in front);
---     while the cursor rests there, within TARGET_BOUND HUD ticks (from the raster's end, as above) the line is that body's and its count shows
---     that body's shields (after the spell, one fewer than the body in front's: a different glyph); once
---     the cursor is gone, within TARGET_BOUND HUD ticks the line is the front body's again.
+--     within TARGET_BOUND HUD ticks of the cursor coming onto that body (counted from the cursor's move, a
+--     raster up or not: the line stays where it stands and only whose it is changes, so nothing waits for an
+--     attack's raster) the line is that body's, and within GLYPH_FRAMES its count shows that body's shields
+--     (after the spell, one fewer than the body in front's: a different glyph), on the screen's map, or
+--     while an attack's raster is up in the raster's own map, where the screen takes the line's row from;
+--     once the cursor is gone, within TARGET_BOUND HUD ticks the line is the front body's again.  The
+--     Fight's window is opened and its target confirmed while an enemy's attack has the raster up (the
+--     cursor's move onto the stack and off it, both inside a raster: control asserts).
 -- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
 -- screen check (M.hudScreenWatch) runs throughout, with its rule that a stack shows one line (#593).
 -- Screenshots: stackline_before (the stack, its front body standing), stackline_after (the next one's line
@@ -33,7 +38,8 @@
 -- Mutants (configure.py): stackback (the line of the body drawn last, behind), red at RULE top; stackaim
 -- (the cursor's state never matched), red at RULE target; stackdead (a blanked line on the stack's place left
 -- standing when the next body's line comes up while a script runs), red at RULE death; stacklift (a stacked
--- body's numeral left at vanilla's place, on the stack's line), red at the screen check.
+-- body's numeral left at vanilla's place, on the stack's line), red at the screen check; stackrthold (the
+-- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target.
 -- @checkpoint wor-kt-atma-v1
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -47,6 +53,10 @@ local BUDGET = 40
 -- the NMI after that tick draws it; a tick waits while the battle's main loop does other work, so frames
 -- would measure that work)
 local DEATH_BOUND, TARGET_BOUND = 2, 2
+-- the count's glyph after the line is the body's: its tile's upload (one slot an NMI, OT6_SHPEND) on the
+-- screen's map, and while an attack's raster is up the line's copy into the raster's map, one job an NMI with
+-- vblank to spare (the screen check's own bound for that copy, M.HUD_RTCOPY_MAX)
+local GLYPH_FRAMES, GLYPH_FRAMES_RT = 3, H.HUD_RTCOPY_MAX
 local SHIELD_CUR = 0x3E40
 local vr, rom = emu.memType.snesVideoRam, emu.memType.snesPrgRom
 -- (OT6_STACKHIDE, logged only: a ROM before v0.62 has none)
@@ -90,14 +100,14 @@ end
 local function aiming()
   return H.readByte(0x7bca) ~= 0 and H.readByte(0x7bc2) == 0x38
 end
--- the line the stack shows: the members' drawn lines (the flush's record, OT6_SHADOW + 2)
-local function drawnOf(k) return H.readWord(H.HUD_SHADOW + 14 * k + 2) end
+-- the line the stack shows: the members' lines in the map (M.hudAt: the flush's record, OT6_SHADOW + 2, or
+-- the builder's anchor for a line not drawn yet; under a veil, as while an attack's raster is up, the flush
+-- draws nothing into the field's map and its record stands still, and the line is the raster's map's)
+local function drawnOf(k) return H.hudAt(k) end
 local function lines(set)
   local t = {}
   for _, k in ipairs(set) do
-    if drawnOf(k) ~= 0 and H.readWord(H.HUD_SHADOW + 14 * k) == drawnOf(k) and not H.hudOff(k) then
-      t[#t + 1] = k
-    end
+    if drawnOf(k) ~= 0 and not H.hudOff(k) then t[#t + 1] = k end
   end
   return t
 end
@@ -110,9 +120,23 @@ local function want(set)
   end
   return front(set), false
 end
--- the glyph the count cell of line k shows (its font cell's 16 bytes in VRAM) against the ROM's for n
+-- line k's count cell in the raster's map (#590: the n-th field row with a line on the n-th of its rows),
+-- whether or not the effect lets its row be seen this frame, or nil
+local function rtCell(k)
+  local cur = drawnOf(k)
+  if cur == 0 then return nil end
+  local row = (((cur - ((H.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) - H.HUD_FIELD_TOP
+  for b = 0, H.readByte(H.HUD_RT_ROWS) - 1 do
+    if H.readByte(H.HUD_RT_ROW + b) >> 4 == row then return H.HUD_RT_MAP + 32 * b + (cur & 31) end
+  end
+  return nil
+end
+-- the glyph the count cell of line k shows (its font cell's 16 bytes in VRAM) against the ROM's for n: in
+-- the screen's map, or while an attack's raster is up in the raster's map
 local function glyphOk(k, n)
-  local w = emu.readWord(drawnOf(k) * 2, vr)
+  local at = drawnOf(k)
+  if H.readByte(H.HUD_RT_ON) ~= 0 then at = rtCell(k) or at end
+  local w = emu.readWord(at * 2, vr)
   local base = (H.sym("Ot6ShieldGlyphs") & 0x3FFFFF) + (n - 1) * 16
   for i = 0, 15 do
     if emu.read(0xB000 + (w & 0xFF) * 16 + i, vr) ~= emu.read(base + i, rom) then return false, w end
@@ -126,6 +150,7 @@ local function held(k) return (H.readByte(H.sym("OT6_HOLD") & 0xFFFF) >> k) & 1 
 -- line closed then lays the raster out again, and every line goes for those frames), so the bounds count from
 -- the first tick after it
 local function rasterClear() return H.readByte(H.HUD_RT_ON) == 0 end
+local rtRun = 0   -- frames the raster has been up
 local function shields(k)
   if held(k) then return H.readByte((H.sym("OT6_SHOWN") & 0xFFFF) + 2 * k) & 0x3F end
   return H.readByte(SHIELD_CUR + 2 * k)
@@ -157,6 +182,7 @@ local lastSig
 emu.addEventCallback(function()
   if not R.on or not H.battleActive() then return end
   R.frames = R.frames + 1
+  rtRun = rasterClear() and 0 or rtRun + 1
   local set = stack()
   local ls = lines(set)
   local w, aimed = want(set)
@@ -182,31 +208,37 @@ emu.addEventCallback(function()
   if T then
     if aimed and w ~= front(set) then
       if not T.cur then
-        T.cur = { f = H.frame, t = H.hudTicks, k = w, freeF = 0 }
+        T.cur = { f = H.frame, t = H.hudTicks, k = w, rt = not rasterClear() }
         T.rests[#T.rests + 1] = T.cur
-        note(string.format("the cursor on body %d, behind body %d", w, front(set)))
+        note(string.format("the cursor on body %d, behind body %d%s", w, front(set),
+          T.cur.rt and " (an attack's raster up)" or ""))
       end
       local c = T.cur
-      if rasterClear() then c.fromT = c.fromT or H.hudTicks; c.freeF = c.freeF + 1 end
       if not c.got and #ls == 1 and ls[1] == w then
-        local ok, word = glyphOk(w, shields(w))
-        c.got, c.gotT, c.glyph, c.word, c.n, c.frontN = H.frame, H.hudTicks, ok, word, shields(w), shields(front(set))
-        local shows = "?"
-        for n = 1, 9 do if glyphOk(w, n) then shows = tostring(n) end end
-        note(string.format("body %d's line, its count %d (%s; the cell shows %s; want %d have %d, the shown "
-          .. "gauge $%02X, held $%02X), the front body's %d", w, c.n,
-          ok and "its glyph" or string.format("cell $%04X not its glyph", word), shows,
+        c.got, c.gotT, c.n, c.frontN, c.gotRt = H.frame, H.hudTicks, shields(w), shields(front(set)), not rasterClear()
+        note(string.format("body %d's line, its count %d (want %d have %d, the shown gauge $%02X, held $%02X), the "
+          .. "front body's %d", w, c.n,
           H.readByte((H.sym("OT6_SHWANT") & 0xFFFF) + w), H.readByte((H.sym("OT6_SHHAVE") & 0xFFFF) + w),
           H.readByte((H.sym("OT6_SHOWN") & 0xFFFF) + 2 * w), H.readByte(H.sym("OT6_HOLD") & 0xFFFF), c.frontN))
-        if T.shoot and ok and c.n ~= c.frontN then T.shoot = false; c.shot = H.frame + 2 end
       end
-      if c.shot and H.frame == c.shot then H.screenshot("stackline_target") end
+      if c.got and not c.glyphF and H.frame - c.got <= GLYPH_FRAMES_RT + 1 then
+        local ok, word = glyphOk(w, shields(w))
+        if ok then
+          c.glyphF, c.glyphRt, c.n = H.frame, not rasterClear(), shields(w)
+          note(string.format("body %d's count %d in its line's cell ($%04X, %s map)", w, c.n, word,
+            c.glyphRt and "the raster's" or "the screen's"))
+          if T.shoot and c.n ~= c.frontN then T.shoot = false; c.shot = H.frame + 2 end
+        end
+      end
+      if c.shot and H.frame == c.shot then H.screenshot(c.glyphRt and "stackline_target_raster" or "stackline_target") end
     elseif aimed then
       T.onFront = (T.onFront or 0) + 1
     elseif T.cur then
       local c = T.cur
-      if not c.left then c.left, c.leftT = H.frame, H.hudTicks end
-      if not c.leftFromT and rasterClear() then c.leftFromT = H.hudTicks end
+      if not c.left then
+        c.left, c.leftT, c.leftRt = H.frame, H.hudTicks, not rasterClear()
+        note(string.format("the cursor gone%s", c.leftRt and " (an attack's raster up)" or ""))
+      end
       if #ls == 1 and ls[1] == front(set) then c.back, c.backT = H.frame, H.hudTicks; T.cur = nil
       elseif H.frame - c.left > 600 then T.cur = nil end
     end
@@ -231,16 +263,26 @@ local function encounter()
   })
 end
 
--- the cursor's rest done: its body's line came 8 frames ago (and, with diff, its count differs from the front
--- body's), or 120 frames have passed (the rule then fails), or it never rested behind (the control fails)
-local function rested(diff)
+-- the cursor's rest done: its body's line came and its count was seen 8 frames ago (and, with diff, its count
+-- differs from the front body's; with rt, an attack's raster is up), or 240 frames have passed (the rule then
+-- fails), or it never rested behind (the control fails)
+local function rested(diff, rt)
   return function()
     local T = R.target
     if not T.cur then return (T.onFront or 0) > 30 end
     local c = T.cur
-    if c.got and H.frame >= c.got + 8 and (not diff or c.n ~= c.frontN) then return true end
-    return c.freeF > 120 or H.frame - c.f > 1200
+    if c.glyphF and H.frame >= c.glyphF + 8 and (not diff or c.n ~= c.frontN) and (not rt or not rasterClear()) then
+      return true
+    end
+    return H.frame - c.f > (rt and 1200 or 240)
   end
+end
+-- the Fight's window opened as an enemy's attack has just put its raster up, so the cursor comes onto the stack
+-- inside it (or after 3600 frames without one: the control then fails)
+local openRt = nil
+local function rasterFresh()
+  openRt = openRt or H.frame
+  return (not rasterClear() and rtRun >= 2 and rtRun <= 12) or H.frame - openRt > 3600
 end
 
 local caster
@@ -270,8 +312,10 @@ H.run({ maxFrames = 400000 }, {
   -- RULE top: the lines placed, a quiet tick, no cursor
   H.waitUntil(function()
     local set = stack()
-    return #set >= 2 and H.readByte(0x57BF) == 0 and not aiming() and #lines(set) >= 1
-  end, 3000, "the stack's line drawn, no script running", 1),
+    local ls = lines(set)
+    return #set >= 2 and H.readByte(0x57BF) == 0 and not aiming() and #ls >= 1 and not H.hudVeiled()
+      and H.readWord(H.HUD_SHADOW + 14 * ls[1]) == H.readWord(H.HUD_SHADOW + 14 * ls[1] + 2)
+  end, 3000, "the stack's line drawn in the field's map, no script running", 1),
   H.waitFrames(H.HUD_FOLLOW + 2),
   H.call(function()
     local set = stack()
@@ -325,7 +369,7 @@ H.run({ maxFrames = 400000 }, {
     local c = R.target.rests[1]
     return c == nil or c.n == nil or (shields(c.k) ~= c.n and not held(c.k))
   end, 2400, "the ice on the body behind took a shield, its hit shown", 1),
-  H.kitBattle({ { who = EDGAR, cmd = 0x00, boost = 0, confirmWhen = rested(true) } },
+  H.kitBattle({ { who = EDGAR, cmd = 0x00, boost = 0, openWhen = rasterFresh, confirmWhen = rested(true, true) } },
     { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true }),
   H.waitUntil(function() return R.target.cur == nil end, 1200, "the cursor gone, the front body's line back", 1),
   H.call(function()
@@ -333,23 +377,32 @@ H.run({ maxFrames = 400000 }, {
     H.assertEq(T.onFront or 0, 0, "control: the target cursor opens on a body behind the one in front (a front "
       .. "attack's right-most list)")
     H.assertEq(#T.rests >= 2, true, string.format("control: the cursor rested on a body behind twice (%d)", #T.rests))
-    local differs = false
+    local differs, rtMove, rtLeave = false, false, false
     for i, c in ipairs(T.rests) do
-      H.log(string.format("[stackline] cursor rest %d: body %d from f%d, its line f%s (count %s, the front's %s, "
-        .. "glyph %s), the cursor gone f%s, the front body's line back f%s", i, c.k, c.f, tostring(c.got),
-        tostring(c.n), tostring(c.frontN), tostring(c.glyph), tostring(c.left), tostring(c.back)))
-      H.assertEq(c.got ~= nil and c.fromT ~= nil and c.gotT - c.fromT <= TARGET_BOUND, true, string.format("RULE "
-        .. "target: rest %d, body %d's line within %d HUD ticks of the cursor resting on it, an attack's raster aside "
-        .. "(%s)", i, c.k, TARGET_BOUND, c.got and c.fromT and string.format("%d ticks, %d frames",
-        c.gotT - c.fromT, c.got - c.f) or "never"))
-      H.assertEq(c.glyph, true, string.format("RULE target: rest %d, the line's count shows body %d's %d shields",
-        i, c.k, c.n or -1))
-      H.assertEq(c.back ~= nil and c.leftFromT ~= nil and c.backT - c.leftFromT <= TARGET_BOUND, true, string.format(
-        "RULE target: rest %d, the front body's line within %d HUD ticks of the cursor leaving, an attack's raster "
-        .. "aside (%s)", i, TARGET_BOUND, c.back and c.leftFromT and string.format("%d ticks, %d frames",
-        c.backT - c.leftFromT, c.back - c.left) or "never"))
+      H.log(string.format("[stackline] cursor rest %d: body %d from f%d%s, its line f%s (count %s, the front's %s, "
+        .. "its glyph f%s%s), the cursor gone f%s%s, the front body's line back f%s", i, c.k, c.f,
+        c.rt and " (raster up)" or "", tostring(c.got), tostring(c.n), tostring(c.frontN), tostring(c.glyphF),
+        c.glyphRt and " in the raster's map" or "", tostring(c.left), c.leftRt and " (raster up)" or "",
+        tostring(c.back)))
+      H.assertEq(c.got ~= nil and c.gotT - c.t <= TARGET_BOUND, true, string.format("RULE target: rest %d, body "
+        .. "%d's line within %d HUD ticks of the cursor coming onto it%s (%s)", i, c.k, TARGET_BOUND,
+        c.rt and ", an attack's raster up" or "", c.got and string.format("%d ticks, %d frames", c.gotT - c.t,
+        c.got - c.f) or "never"))
+      local gb = c.gotRt and GLYPH_FRAMES_RT or GLYPH_FRAMES
+      H.assertEq(c.glyphF ~= nil and c.glyphF - c.got <= gb, true, string.format("RULE target: rest %d, the line's "
+        .. "count shows body %d's %d shields within %d frames of its line (%s)", i, c.k, c.n or -1, gb,
+        c.glyphF and string.format("%d frames", c.glyphF - c.got) or "never"))
+      H.assertEq(c.back ~= nil and c.backT - c.leftT <= TARGET_BOUND, true, string.format(
+        "RULE target: rest %d, the front body's line within %d HUD ticks of the cursor leaving%s (%s)", i,
+        TARGET_BOUND, c.leftRt and ", an attack's raster up" or "", c.back and string.format("%d ticks, %d frames",
+        c.backT - c.leftT, c.back - c.left) or "never"))
       differs = differs or c.n ~= c.frontN
+      rtMove = rtMove or (c.rt and c.got ~= nil and c.gotRt)
+      rtLeave = rtLeave or c.leftRt
     end
+    H.assertEq(rtMove, true, "control: on a rest the cursor came onto the stack, and its line was the body's, "
+      .. "while an attack's raster was up")
+    H.assertEq(rtLeave, true, "control: on a rest the cursor left the stack while an attack's raster was up")
     H.assertEq(differs, true, "control: on a rest the body behind had other shields than the front one (the ice "
       .. "took one)")
     H.log(string.format("[stackline] %d frames of the stack recorded; the screen check: %d frames, %d with a "

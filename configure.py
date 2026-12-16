@@ -1285,6 +1285,10 @@ MUTANTS = {
     # and a stacked body's numeral not lifted over the stack's line (the
     # lift's stack test a bra: vanilla's place, on the line's cells)
     "stacklift": ("@numstack=80", None, None),
+    # the review of the stacked line: the lines held for an attack's raster
+    # whatever the target cursor did (v0.62's first cut: @rtaimheld's beq a
+    # bra)
+    "stackrthold": ("@rtaimheld=80", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1677,7 +1681,8 @@ for tag, t, mutant, want in (
         ("stackline_stackback", "battle_stackline", "stackback", "RULE top:"),
         ("stackline_stackdead", "battle_stackline", "stackdead", "RULE death:"),
         ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
-        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation")):
+        ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
+        ("stackline_stackrthold", "battle_stackline", "stackrthold", "RULE target:")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
