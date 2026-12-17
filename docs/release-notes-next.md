@@ -6,8 +6,6 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- Enemies standing on the same spot share one shield bar. It shows the one in front, or the one your cursor is on.
-
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44
