@@ -12,15 +12,15 @@
     }
   },
   "size": 32768,
-  "sha256": "92cf264e4dfd75ffe9f6764ed3b611d599f81ffc25da240e4f1ec3c76e4381f9",
+  "sha256": "a9170913eedd75c8b0f47c3e7a118ab8108312f39d7e5c6807bc619105eb91b0",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "92cf264e4dfd75ffe9f6764ed3b611d599f81ffc25da240e4f1ec3c76e4381f9",
-    "generator_sig": "96360d0fe9718feb20e638c9635cb41d0f2d22f0640dd69af124caacb0f47c07 gen_narshe_mission build/checkpoints/terra-returned-v1/manifest.json build/checkpoints/terra-returned-v1/terra-returned.sram",
+    "payload_sha256": "a9170913eedd75c8b0f47c3e7a118ab8108312f39d7e5c6807bc619105eb91b0",
+    "generator_sig": "68a3ef405da9e36c2fc2053d918b6fa0f67ea383d140476537220a84bdba8de7 gen_narshe_mission build/checkpoints/terra-returned-v1/manifest.json build/checkpoints/terra-returned-v1/terra-returned.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/terra-returned-v1/manifest.json",
-        "sha256": "260c96dcb243a2a927acec1962b633ad4ff09dd772ae8083c395c3261edc7c6c"
+        "sha256": "5608a5e6ba7363889ade5bd97750d04ea12b35522fb88dced459c813c1959508"
       }
     ]
   }

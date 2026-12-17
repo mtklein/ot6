@@ -13,15 +13,15 @@
     }
   },
   "size": 32768,
-  "sha256": "103e186ce96071c387e7a82c7b945050339440246cc9b03be4f78d58c2e4ba54",
+  "sha256": "8378b689ba89d545e70016be4b6615a5bb59eedadbf1a3cbebefb40516aa0009",
   "provenance": {
     "format": "ot6-provenance/v2",
-    "payload_sha256": "103e186ce96071c387e7a82c7b945050339440246cc9b03be4f78d58c2e4ba54",
-    "generator_sig": "c1444d91d21029f47ebc59ea7d9d9604ba54d2ade800cded4b64c486e9dd571e gen_ultros build/checkpoints/esper-mtn-save-v1/manifest.json build/checkpoints/esper-mtn-save-v1/esper-mtn-save.sram",
+    "payload_sha256": "8378b689ba89d545e70016be4b6615a5bb59eedadbf1a3cbebefb40516aa0009",
+    "generator_sig": "b6fc2947924f49f08946d66ca25e1f65b31de9dc51133ebcccf6355748030e6e gen_ultros build/checkpoints/esper-mtn-save-v1/manifest.json build/checkpoints/esper-mtn-save-v1/esper-mtn-save.sram",
     "ancestors": [
       {
         "path": "build/checkpoints/esper-mtn-save-v1/manifest.json",
-        "sha256": "f15385751199bf3da736ee5f9f25cf28d231f6039c6fc47aebe156f1331eaa94"
+        "sha256": "c7dfbe8ea5330bba6150082ebdb02c66fb5b7d408e6704ec09e17b57890c659d"
       }
     ]
   }
