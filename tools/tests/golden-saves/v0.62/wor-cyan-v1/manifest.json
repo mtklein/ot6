@@ -1,0 +1,12 @@
+{
+  "schema": "ot6.sram-checkpoint/v1",
+  "payload": "battery.sram",
+  "slot": 3,
+  "persistent_layout": "ot6-codex-o8-v1",
+  "size": 32768,
+  "sha256": "b3b76fb8a093a4b1b9e4ada9b01e7a9b38bc0a565eda2ced90a65453c37ba064",
+  "provenance": "v0.62 release zip ot6-v0.62.zip (sha256 7b1c4ecb233508237ea31dd1461962a637fd528cc8ce80db4c2b4434c39317fe), saves/42 - The Falcon, after the Storm Dragon.srm, as published; a release artifact, not a capture",
+  "golden": {
+    "esper": "signed"
+  }
+}
