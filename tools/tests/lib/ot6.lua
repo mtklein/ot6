@@ -17420,6 +17420,26 @@ function Driver:scanPlan(actor, plan)
   if M.r565Off("SCAN_OFF") or cmdRow(actor, BATTLE.CMD_MAGIC) == nil or spellCell(actor, M.STUDY_SPELL, true) == nil then
     return plan
   end
+  -- The narrow gate (the coordinator, 2026-12-17): the Scan is information the party can use only when it holds
+  -- something the line could show and does not: a weapon type in a standing member's hand (M.partyHandMask), or
+  -- an element a standing member can cast now (a damaging spell in its list, its MP paid: spellCell).  Doom Gaze's
+  -- Spear and Ranged, which no hand in its party holds, are not worth STRAGO's turn.
+  local hands, casts = M.partyHandMask(), nil
+  local function castElems()
+    if casts then return casts end
+    casts = 0
+    local MP = M.sym("MagicProp") & 0x3FFFFF
+    for e = 0, 3 do
+      local hp = M.readWord(0x3BF4 + e * 2)
+      if hp > 0 and hp ~= 0xFFFF and M.readByte(BATTLE.BCHID + e * 2) < 16 and cmdRow(e, BATTLE.CMD_MAGIC) then
+        for id = 0x00, 0x35 do
+          local el = M.readRomByte(MP + id * 14 + 1)
+          if el ~= 0 and (casts & el) ~= el and spellCell(e, id, true) ~= nil then casts = casts | el end
+        end
+      end
+    end
+    return casts
+  end
   local want, species = {}, {}
   for s = 0, 5 do
     local sp = M.readWord(0x57C0 + s * 2)
@@ -17428,7 +17448,8 @@ function Driver:scanPlan(actor, plan)
       local row, weak = M.readByte(0x3EA4 + s * 2) & 0x3F, M.shownWeakElems(s)
       local rvc, rve = M.readByte(BATTLE.RV_CLASS + s * 2), M.readByte(BATTLE.RV_ELEM + s * 2)
       if row == 0x3F then row = 0 end    -- a body every class breaks: one cell for all six, shown already
-      if (row & ~rvc) & 0x3F ~= 0 or (weak & ~rve) & 0xFF ~= 0 then
+      local uc, ue = (row & ~rvc) & 0x3F, (weak & ~rve) & 0xFF
+      if (uc & hands) ~= 0 or (ue ~= 0 and (ue & castElems()) ~= 0) then
         want[#want + 1] = s
         species[sp] = true
       end
