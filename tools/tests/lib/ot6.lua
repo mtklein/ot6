@@ -13595,7 +13595,7 @@ function Driver:relmLine(actor, have)
   -- line shows a key her Fight lands and no other standing member's Fight does, her support rows (all but
   -- Masterpiece and Still Life, which spend a break) give way to her Fight, which the keyed line aims there.  The
   -- Face's eight shields were Blunt's alone in the line's last party, and she painted while it died unbroken.
-  if d.id ~= R.MASTER and d.id ~= R.STILL and not M.RELM_SOLO_OFF and cmdRow(actor, BATTLE.CMD_FIGHT) then
+  if d.id ~= R.MASTER and d.id ~= R.STILL and not M.r565Off("RELM_SOLO_OFF") and cmdRow(actor, BATTLE.CMD_FIGHT) then
     for m = 0, 5 do
       if monAlive(m) and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0 and M.readByte(BATTLE.SH_CUR + m * 2) > 0
          and M.readByte(BATTLE.SH_MAX + m * 2) >= M.SCAN_SHIELDS and fightChips(actor, m, 0) > 0 then
@@ -16412,6 +16412,7 @@ function Driver:makePlan(actor)
     self._racePred = nil
   end
   self._race = nil
+  plan = self:scanPlan(actor, plan)     -- #565, ahead of the counter and dodge guards
   plan = self:lockeMug(actor, plan)
   plan = self:absorbWeaponPlan(actor, plan)
   plan = self:dodgePlan(actor, plan)
@@ -16429,7 +16430,6 @@ function Driver:makePlan(actor)
   plan = self:aimedBoostPlan(actor, plan)
   plan = self:zingerPlan(actor, plan)
   plan = self:studyHoldPlan(actor, plan)
-  plan = self:scanPlan(actor, plan)
   plan = self:fusePlan(actor, plan)
   plan = self:celesBlade(actor, plan)
   plan = self:policyPlan(actor, plan)
@@ -17348,59 +17348,87 @@ Driver.FUSE_KINDS = { fight = true, magic = true, lore = true, skill = true, thr
 -- driver's keys are the line's revealed cells (hitChips), so a boss met for the first time is fought with no key
 -- at all: the Tentacles, the Dirt Dragon and the Face were never broken on the line.  A person who knows the
 -- game Scans a new boss (Analyze, ot6_analyze.asm: every weak class and element onto the line and into the
--- codex; boosted, every body on the field) and then hits what the line shows.  So in an event battle, while a
--- standing body with M.SCAN_SHIELDS or more shields has a weakness the line does not show yet and vanilla lets it
--- be scanned ($3c80 bit 4), the first member with Scan in its list and a Fight row (the tower's magic-only fights,
--- which have no Fight row, keep their own lines) Scans it in place of an attack: at one point when another such
--- species stands too and the bank has one.  One Scan a body a battle.  M.SCAN_OFF = true is the driver before.
+-- codex for good; boosted, every body on the field) and then hits what the line shows.  So in an event battle,
+-- while a standing body with M.SCAN_SHIELDS or more shields shows fewer keys than its line shows once read --
+-- its weak classes, and its weak elements less what it absorbs, with a Debilitator's addition not yet drawn
+-- (OT6_WEAKLATE): the cells M.hudWeakCells counts -- the first member with Scan in its list and a Fight row (the
+-- tower's magic-only fights, which have no Fight row, keep their own lines) Scans it in place of an attack: at
+-- one point when another such species stands too and the bank has one.  One Scan a species a battle (the reveal
+-- is the species' for good, so a retry or a later battle reads it off the line, not off a memory of ours).
+--
+-- Two reads here are not on the screen: whether vanilla lets the body be Scanned at all ($3c80 bit 4,
+-- MonsterProp+19), and (in the probe below) whether the body absorbs the hand's element (M.absorbedHand).  A
+-- player learns both only by trying -- "can't scan" on the screen, a heal numeral -- and an informed player
+-- knows them; here they choose between the Scan and the probe and keep a probe from healing the body.
+--
+-- The levers (OT6_LEVERS, or the M fields of the same names for a suite): SCAN_OFF, PROBE_OFF, KEYED_ANY_OFF,
+-- RELM_SOLO_OFF, and R565_OFF for all four: the driver before #565.
 M.SCAN_SHIELDS = 5
+-- every Scan and probe the rule plans, for a suite: { kind = "scan" | "probe", actor, slot, species, frame }
+M.r565Log = {}
+function M.r565Off(name)
+  return M[name] == true or M.lever(name) or M.lever("R565_OFF")
+end
+-- the weak elements monster slot `s`'s line shows once every cell is read (M.hudWeakCells' elements)
+function M.shownWeakElems(s)
+  local o = 2 * s
+  return ((M.readByte(0x3BE8 + o) & ~M.readByte(0x3BD4 + o) & 0xFF) ~ M.readByte(M.HUD_WEAKLATE + o)) & 0xFF
+end
 Driver.SCAN_OVER = { fight = true, magic = true, lore = true, skill = true, throw = true, summon = true,
   slot = true, rage = true, runic = true }
 function Driver:scanPlan(actor, plan)
-  if M.SCAN_OFF or plan == nil or not Driver.SCAN_OVER[plan.kind] or plan.ally or plan.all or plan.target ~= nil
+  if plan == nil or not Driver.SCAN_OVER[plan.kind] or plan.ally or plan.all or plan.target ~= nil
      or plan.reason == "spend" or plan.reason == "press" or plan.reason == "finish" or plan.reason == "fuse_break"
      or plan.reason == "study" or plan.exactBoost or plan.boostWant ~= nil then
     return plan
   end
   if M.readByte(M.RANDBTL) ~= 0 or cmdRow(actor, BATTLE.CMD_FIGHT) == nil then return plan end
-  -- A body vanilla will not let anyone Scan (the final battle's tiers: MonsterProp+19 bit 4) shows its keys only to
-  -- a hit that lands one, so a person tries each weapon on it once: this actor's Fight at no points, when its hands
-  -- hold a class the line shows neither as a key nor as tried on that body.  (The Face: RELM's brush is its one
-  -- key in the line's last party, and no Blunt hit ever reached it.)
-  self.probed = self.probed or {}
-  if plan.kind ~= "fight" or plan.aim == nil or (plan.boostLeft or 0) == 0 then
+  self.scanned, self.probed = self.scanned or {}, self.probed or {}
+  local standing = 0
+  for s = 0, 5 do if monAlive(s) then standing = standing + 1 end end
+  -- A body vanilla will not let anyone Scan (the final battle's tiers, Kefka on the Floating Continent) shows its
+  -- keys only to a hit that lands one, so a person tries a weapon on it: this actor's Fight at no points, once a
+  -- battle for each member, on a body it can reach and see (Driver:focusReachable, M.dodges), when its hands hold
+  -- a class the line shows neither as a key nor as tried there, and only while one or two bodies stand: a tier
+  -- of three or more is the kill order's (its probes cost the second tier a quarter more ticks and more deaths,
+  -- the review of 83557ee4e).  (The Face's one key in the line's last party is RELM's brush.)
+  if not M.r565Off("PROBE_OFF") and not self.probed[actor] and standing <= 2 then
     local r, l = handsOf(actor)
     local ch = M.readByte(BATTLE.BCHID + actor * 2)
     local cls = M.handClass(ch, r, false) | (l and M.handClass(ch, l, false) or 0)
     for s = 0, 5 do
       if cls ~= 0 and monAlive(s) and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0
          and M.readByte(BATTLE.SH_MAX + s * 2) >= M.SCAN_SHIELDS and M.readByte(BATTLE.SH_CUR + s * 2) > 0
-         and (M.readByte(0x3C80 + 8 + s * 2) & 0x10) ~= 0 then
+         and (M.readByte(0x3C80 + 8 + s * 2) & 0x10) ~= 0 and self:focusReachable(s)
+         and not M.dodges({ s1 = M.readByte(0x3EE4 + (4 + s) * 2), s2 = M.readByte(0x3EE5 + (4 + s) * 2) }) then
         local row, rvc = M.readByte(0x3EA4 + s * 2) & 0x7F, M.readByte(BATTLE.RV_CLASS + s * 2)
-        local key = string.format("%d:%03X", s, M.readWord(0x57C0 + s * 2))
-        local tried = self.probed[key] or 0
+        local sp = M.readWord(0x57C0 + s * 2)
+        local tried = self.probed[sp] or 0
         if (row & ~rvc) & 0x7F ~= 0 and (cls & rvc) == 0 and (cls & ~tried) ~= 0
            and not M.absorbedHand(s, r) then
-          self.probed[key] = tried | cls
+          self.probed[sp], self.probed[actor] = tried | cls, true
+          M.r565Log[#M.r565Log + 1] = { kind = "probe", actor = actor, slot = s, species = sp, frame = M.frame }
           M.log(string.format("[%s] actor=%d probe: slot %d ($%03X) cannot be Scanned and its line shows no key "
             .. "this actor's hands hold (class $%02X untried): Fight at 0 BP there in place of its %s (#565)",
-            self.tag or "fight", actor, s, M.readWord(0x57C0 + s * 2), cls, tostring(plan.kind)))
+            self.tag or "fight", actor, s, sp, cls, tostring(plan.kind)))
           return { kind = "fight", row = cmdRow(actor, BATTLE.CMD_FIGHT), boostLeft = 0, aim = s, aimHard = s,
                    reason = "probe" }
         end
       end
     end
   end
-  if cmdRow(actor, BATTLE.CMD_MAGIC) == nil or spellCell(actor, M.STUDY_SPELL, true) == nil then return plan end
-  self.scanned = self.scanned or {}
+  if M.r565Off("SCAN_OFF") or cmdRow(actor, BATTLE.CMD_MAGIC) == nil or spellCell(actor, M.STUDY_SPELL, true) == nil then
+    return plan
+  end
   local want, species = {}, {}
   for s = 0, 5 do
-    if monAlive(s) and not self.scanned[s] and M.readByte(BATTLE.SH_MAX + s * 2) >= M.SCAN_SHIELDS
+    local sp = M.readWord(0x57C0 + s * 2)
+    if monAlive(s) and not self.scanned[sp] and M.readByte(BATTLE.SH_MAX + s * 2) >= M.SCAN_SHIELDS
        and (M.readByte(0x3C80 + 8 + s * 2) & 0x10) == 0 then
-      local row, weak = M.readByte(0x3EA4 + s * 2) & 0x7F, M.readByte(0x3BE0 + 8 + s * 2)
+      local row, weak = M.readByte(0x3EA4 + s * 2) & 0x3F, M.shownWeakElems(s)
       local rvc, rve = M.readByte(BATTLE.RV_CLASS + s * 2), M.readByte(BATTLE.RV_ELEM + s * 2)
-      local sp = M.readWord(0x57C0 + s * 2)
-      if (row & ~rvc) & 0x7F ~= 0 or (weak & ~rve) & 0xFF ~= 0 then
+      if row == 0x3F then row = 0 end    -- a body every class breaks: one cell for all six, shown already
+      if (row & ~rvc) & 0x3F ~= 0 or (weak & ~rve) & 0xFF ~= 0 then
         want[#want + 1] = s
         species[sp] = true
       end
@@ -17414,11 +17442,16 @@ function Driver:scanPlan(actor, plan)
   for _, s in ipairs(want) do
     if M.readByte(BATTLE.SH_MAX + s * 2) > M.readByte(BATTLE.SH_MAX + aim * 2) then aim = s end
   end
+  local function mark(list)
+    for _, s in ipairs(list) do self.scanned[M.readWord(0x57C0 + s * 2)] = true end
+  end
   if self:castVetoed(M.STUDY_SPELL, "Scan") then
-    for _, s in ipairs(want) do self.scanned[s] = true end
+    mark(want)
     return plan
   end
-  for _, s in ipairs(bp > 0 and want or { aim }) do self.scanned[s] = true end
+  mark(bp > 0 and want or { aim })
+  M.r565Log[#M.r565Log + 1] = { kind = "scan", actor = actor, slot = aim, species = M.readWord(0x57C0 + aim * 2),
+    frame = M.frame, boost = bp }
   M.log(string.format("[%s] actor=%d Scan at %d BP on slot %d ($%03X): %d gauged bod%s with keys the line does "
     .. "not show yet, in place of its %s (#565)", self.tag or "fight", actor, bp, aim, M.readWord(0x57C0 + aim * 2),
     #want, #want == 1 and "y" or "ies", tostring(plan.kind)))
@@ -17454,35 +17487,6 @@ function Driver:fusePlan(actor, plan)
         M.log(string.format("[%s] [fuse] actor=%d breaks slot %d inside its fuse: Fight at %d BP (%d shield(s)) in "
           .. "place of the planned %s", self.tag or "fight", actor, s, need, sh, tostring(plan.kind)))
         return { kind = "fight", row = fight, boostLeft = need, aim = s, reason = "fuse_break" }
-      end
-      -- Working the gauge down inside the fuse (#565): the announce is the time to strike, so a member who cannot
-      -- break it alone but whose Fight keys the lit body (a revealed cell) hits it with the bank's points (at most
-      -- three, one action's), in place of an attack that chips nothing there.  An attack that already chips it (a
-      -- keyed Fight at it, a spell or lore on a revealed weak element, a keyed Blitz or Tool) is left alone.
-      -- M.FUSE_CHIP_OFF = true is the driver before.
-      local bp = math.min(3, bank)
-      if need == nil and not M.FUSE_CHIP_OFF and not rawget(_G, "FUSE_PLAN_OFF") and fight ~= nil and not broken
-         and sh > 0 and plan ~= nil and Driver.FUSE_KINDS[plan.kind] and not plan.ally and plan.target == nil
-         and not plan.exactBoost and plan.boostWant == nil and plan.reason ~= "spend" and plan.reason ~= "scan"
-         and fightChips(actor, s, bp) > 0 then
-        local chips = 0
-        if plan.kind == "fight" and (plan.aim == nil or plan.aim == s) then
-          chips = fightChips(actor, s, math.min(3, plan.boostLeft or 0))
-        elseif plan.kind == "magic" and plan.spell then
-          chips = hitChips(s, 0, M.spellElement(plan.spell))
-        elseif plan.kind == "lore" and plan.lore then
-          chips = hitChips(s, 0, M.spellElement(0x8B + plan.lore))
-        elseif plan.kind == "skill" and plan.cmd == BATTLE.CMD_BLITZ and plan.skill and BATTLE.BLITZ_SHAPE[plan.skill] then
-          chips = M.blitzChips(s, plan.skill)
-        elseif plan.kind == "skill" and plan.cmd == BATTLE.CMD_TOOLS and plan.skill then
-          chips = toolChips(s, plan.skill)
-        end
-        if chips == 0 then
-          M.log(string.format("[%s] [fuse] actor=%d chips slot %d inside its fuse: Fight at %d BP (%d of %d "
-            .. "shield(s)) in place of the planned %s", self.tag or "fight", actor, s, bp, fightChips(actor, s, bp), sh,
-            tostring(plan.kind)))
-          return { kind = "fight", row = fight, boostLeft = bp, aim = s, reason = "fuse_chip" }
-        end
       end
     end
   end
@@ -19748,14 +19752,14 @@ function Driver:makePlanRules(actor)
     -- With no kill order and several bodies (#565), an event battle's keyed line looks at every standing body, not
     -- only the first: the one this actor's best line chips, a lit fuse first, then the one its chips bring nearest
     -- its break (the fewest shields left after them), then the lower slot.  The Tentacles' four bodies each show
-    -- their own keys, and the first of them was the one EDGAR's blade did not key.  M.KEYED_ANY_OFF = true is the
-    -- driver before (the first standing body).
+    -- their own keys, and the first of them was the one EDGAR's blade did not key.  The KEYED_ANY_OFF lever
+    -- (M.r565Off) is the driver before (the first standing body).
     -- (and with a kill order whose body this actor's lines key nothing on, the body it does key: a member who
     -- cannot touch the focus's gauge works the gauge it can, as RELM's brush on the Face while the arms fall)
     -- (and a boss-band body whose line shows a key this actor's Fight alone holds in the party comes first: no one
     -- else can work that gauge -- RELM's brush on the Face, beside arms the others' blades key)
     self.soleKey = nil
-    if not M.KEYED_ANY_OFF and M.readByte(M.RANDBTL) == 0 and cmdRow(actor, BATTLE.CMD_FIGHT) then
+    if not M.r565Off("KEYED_ANY_OFF") and M.readByte(M.RANDBTL) == 0 and cmdRow(actor, BATTLE.CMD_FIGHT) then
       for m = 0, 5 do
         if monAlive(m) and m ~= slot and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0
            and M.readByte(BATTLE.SH_CUR + m * 2) > 0 and M.readByte(BATTLE.SH_MAX + m * 2) >= M.SCAN_SHIELDS
@@ -19776,7 +19780,7 @@ function Driver:makePlanRules(actor)
     end
     local focusDry = slot ~= nil and M.readByte(BATTLE.SH_CUR + slot * 2) > 0
       and M.readByte(BATTLE.BRK_TICKS + slot * 2) == 0 and (bestLine(actor, slot, boost) or { chips = 0 }).chips == 0
-    if (slot == nil or focusDry) and not M.KEYED_ANY_OFF and M.readByte(M.RANDBTL) == 0 then
+    if (slot == nil or focusDry) and not M.r565Off("KEYED_ANY_OFF") and M.readByte(M.RANDBTL) == 0 then
       local keep = slot
       local bestS, bestLit, bestLeft = nil, false, nil
       for s = 0, 5 do
@@ -21612,6 +21616,7 @@ function Driver:idle()
   self.raiseQueued, self.cureQueued, self.healQueued = {}, {}, {}
   self.statusSaid, self.cureSaid, self.freeRoundSaid = {}, nil, false
   self.wallWait, self.wallBusyAt = nil, nil     -- a wait's clock is one battle's (#493)
+  self.scanned, self.probed = {}, {}           -- #565: one battle's Scans and probes (a retry's too)
   execActor, execActorCmd, execDone = nil, nil, {}
   execParty, execSkipped = nil, {}
   execMon, execMonDone = nil, nil
