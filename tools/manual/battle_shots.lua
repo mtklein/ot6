@@ -57,7 +57,8 @@ end
 
 H.run({ maxFrames = 40000 }, {
   H.loadState("build/states/wor_umaro_hunt.mss.lua"),
-  H.waitFrames(60),     -- this wait draws a normal formation; 30 drew a side attack on v0.61's line
+  H.waitFrames(47),     -- this wait draws a normal formation and a quiet Runic list (v0.62; on v0.61's line 30 drew a side
+                        -- attack and 60 was taken, which on v0.62's flashes the screen with a spell)
   H.paceToEncounter("manual", 0),
   H.call(function() F = H.newFightDriver("manual_battle", H.fightByMenuOpts()) end),
   H.driveUntil(function() return not H.battleLoadStarted() end, 30000,
