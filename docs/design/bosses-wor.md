@@ -2728,7 +2728,7 @@ key, before and after.
 | F (**built**, block 18) | Dirt Drgn (SrBehemoth and Hidon stay vanilla) | 50 Gs announces Quake; its shields by lab | `battle_dirtdrgn` |
 | G (**built**, block 21) | Blue Drgn (the Stooges and Wrexsoul stay vanilla) | its Slow announces Rippler; its shields by lab | `battle_bluedrgn` |
 | H (**built**, blocks 24 and 27) | Inferno, Skull Drgn (Guardian stays vanilla) | the arms whose breaks count; the Skull Dragon's line, its MP pool and shields by lab | `battle_inferno`, `battle_infernotake`, `battle_skulldrgn` |
-| I | none (Doom, Goddess and Poltrgeist stay vanilla) | shield counts only, settled by lab (section 3.2, 3) | the row suites |
+| I (**settled**, 2026-12-17) | none (Doom, Goddess and Poltrgeist stay vanilla) | counts kept as they are: Doom 10, Goddess 8, Poltrgeist 8. A lab of 8, 10 and 12 shields on each statue's own leg (12-20 distinct keys each, `build/attempts/wt/v063-statues/`) found every count won 90-100% of the time with no significant change in wins; higher counts only lengthened the Goddess and Poltrgeist fights and raised the Goddess's deaths (28, 43, 61 over 20 keys at 8, 10, 12). The curve's band alone was no reason to make them longer | the row suites |
 | J | none (KatanaSoul, Master Pug, Pugs and the Presenter stay vanilla) | nothing | none |
 | K | the CzarDragon, if wanted | section 6 | `battle_czardragon` |
 
