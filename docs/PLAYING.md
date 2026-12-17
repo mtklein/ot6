@@ -595,8 +595,6 @@ one:
   have five or more. A Debilitator's new weakness gets its own cell.
 - An enemy that any weapon can break shows a single cell for that, which
   turns into a sparkle once a weapon has hit it.
-- Enemies of the same kind standing on the same spot share one line. It
-  shows the one in front, or the one your cursor is on.
 
 ### Who can use which weapon type
 
