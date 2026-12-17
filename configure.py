@@ -1359,7 +1359,7 @@ MUTANTS = {
     "bayrow": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4801c83301feff00", None, None),
     "baykeep": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4701c83301ffff00", None, None),
     "snuffunlit": ("Ot6FuseCancel+12=eaea", None, None),
-    "bodysnuff": ("Ot6FuseCancel=2084f7 Ot6SplashMapAddr+32=08c2105adaa00800b93eed100820{Ot6FuseLit}"
+    "bodysnuff": ("Ot6FuseCancel=20{Ot6SplashMapAddr+32} Ot6SplashMapAddr+32=08c2105adaa00800b93eed100820{Ot6FuseLit}"
                   "900320{Ot6FuseSnuff}c8c8c0140090ecfa7a28b93eed60", None, None),
     "deadlit": ("Ot6FusePoll+42=eaea Ot6FusePoll+49=eaea", None, None),
     "immunelift": ("MonsterProp+8406=00", None, None),

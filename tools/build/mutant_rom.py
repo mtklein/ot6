@@ -10,7 +10,8 @@ and SlotAt), or SYMBOL+OFF=HEX, OFF bytes past SYMBOL (decimal or $hex:
 an operand inside a routine, e.g. Ot6LeoBattleRow+4=E0FFFF).  SYMBOL is a name in DBG (ff6-en.dbg).  HEX may
 hold {NAME}: that symbol's address, low word, little-endian (a jsr's or a
 jmp's operand: LoadEnsure=20{Ot6CodexSix} calls another routine of the
-same bank).  SYMBOL..END/OLD=NEW replaces every occurrence of the bytes OLD
+same bank), or {NAME+OFF}, OFF bytes past it (decimal or $hex: a jsr to
+code a mutant puts in free bytes after a symbol, which moves with the build).  SYMBOL..END/OLD=NEW replaces every occurrence of the bytes OLD
 from SYMBOL up to END (another symbol) with NEW, the same length, and
 fails when there is none: an operand a routine names many times
 (Ot6NumLift_ext..@liftend/09ee7e=aaed7e, its scratch's address).  Only for the
@@ -67,9 +68,11 @@ def main(argv):
             t = re.search(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(g.group(1)), text)
             if not t:
                 raise SystemExit(f"mutant_rom: no symbol {g.group(1)} in {dbg}")
-            return (int(t.group(1), 16) & 0xFFFF).to_bytes(2, "little").hex()
+            k = g.group(2) or ""
+            k = int(k[1:], 16) if k.startswith("$") else int(k or "0")
+            return ((int(t.group(1), 16) + k) & 0xFFFF).to_bytes(2, "little").hex()
 
-        hx = re.sub(r"\{(\w+)\}", addr, hx)
+        hx = re.sub(r"\{(\w+)(?:\+(\$?[0-9A-Fa-f]+))?\}", addr, hx)
         new = bytes.fromhex(hx) if hx else b"\x60"
         print(f"mutant_rom: {e.partition('=')[0]} at ROM ${off:06X}: {rom[off:off + len(new)].hex()} -> {new.hex()}")
         rom[off:off + len(new)] = new
