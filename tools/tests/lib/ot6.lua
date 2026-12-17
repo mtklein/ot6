@@ -10630,6 +10630,105 @@ function M.keysWatch()
     M.log(ok2 and line or ("[battle] [keys] unread: " .. tostring(line)))
   end
 end
+-- #565's instrument: every gauged body's breaks, its window's end, its lit fuses and the cancels a break makes,
+-- in every battle, whoever drives it ([brkw] lines; log only, nothing reads them back into play).  A cancel is
+-- Ot6FuseSnuff's run (the ROM's own word for it); the HUD's lit bit is OT6_FUSE's bit 0 ($7EED46 + 2 x slot).  At
+-- the battle's end one line a body: its shields at the open, the fewest it showed, its breaks, fuses and cancels.
+-- The bosses of #565 also have their actions said ([brkw] act), so a fight's opening move can be read off the log.
+M.BRKW_SPECIES = { [0x11B] = true, [0x13C] = true, [0x13D] = true, [0x13E] = true, [0x153] = true, [0x14C] = true,
+  [0x11D] = true, [0x024] = true, [0x166] = true, [0x157] = true, [0x158] = true, [0x159] = true }
+M.brkwState = { live = false, slots = {}, hooked = false, last = "-" }
+function M.breakWatchHook()
+  local W = M.brkwState
+  if W.hooked then return end
+  W.hooked = true
+  local okS, snuff = pcall(function() return M.sym("Ot6FuseSnuff") end)
+  if okS then
+    emu.addMemoryCallback(function()
+      if not W.live then return end
+      local y = emu.getState()["cpu.y"] & 0xff
+      local s = (y >= 8 and y < 20 and y % 2 == 0) and (y - 8) // 2 or nil
+      local b = s and W.slots[s]
+      if b then b.cancels = b.cancels + 1 end
+      M.log(string.format("[brkw] f%d cancel: Ot6FuseSnuff on slot %s ($%03X), the last party action %s", M.frame,
+        tostring(s), s and M.readWord(0x57C0 + s * 2) or 0, W.last))
+    end, emu.callbackType.exec, snuff, snuff)
+  end
+  local okE, a = pcall(function() return M.sym("ExecCmd@battle_code") end)
+  if okE then
+    emu.addMemoryCallback(function()
+      if not W.live then return end
+      local x = emu.getState()["cpu.x"] & 0xffff
+      local cmd, atk = M.readByte(0xB5), M.readByte(0xB6)
+      if x < 8 and x % 2 == 0 then
+        W.last = string.format("entity %d cmd $%02X atk $%02X", x // 2, cmd, atk)
+      elseif x >= 8 and x < 20 and x % 2 == 0 and cmd ~= 0x2E and cmd ~= 0x2F then
+        local s = (x - 8) // 2
+        local sp = M.readWord(0x57C0 + s * 2)
+        if M.BRKW_SPECIES[sp] then
+          M.log(string.format("[brkw] f%d act: slot %d $%03X cmd $%02X atk $%02X", M.frame, s, sp, cmd, atk))
+        end
+      end
+    end, emu.callbackType.exec, a, a)
+  end
+end
+function M.breakWatch()
+  local W = M.brkwState
+  local ok, live = pcall(M.battleActive)
+  live = ok and live
+  if not live then
+    if W.live then
+      for s = 0, 5 do
+        local b = W.slots[s]
+        if b then
+          M.log(string.format("[brkw] end form=$%03X slot %d $%03X: shields %d at the open, fewest %d, %d break(s), "
+            .. "%d fuse(s) lit, %d cancel(s), HP %d; row $%02X, revealed class $%02X elem $%02X", W.form, s, b.sp,
+            b.open, b.least, b.breaks, b.fuses, b.cancels, b.hp, b.row, b.rvc, b.rve))
+        end
+      end
+    end
+    W.live, W.slots = false, {}
+    return
+  end
+  if not W.live then
+    M.breakWatchHook()
+    W.live, W.slots, W.form, W.last = true, {}, M.readWord(0x11E0) & 0x3FF, "-"
+  end
+  for s = 0, 5 do
+    local mx = M.readByte(0x3E41 + s * 2)
+    local present = (M.readByte(0x3AA8 + s * 2) & 1) == 1
+    local b = W.slots[s]
+    if b == nil and present and mx > 0 and mx ~= 0xFF then
+      b = { sp = M.readWord(0x57C0 + s * 2), open = M.readByte(0x3E40 + s * 2), least = 99, breaks = 0, fuses = 0,
+            cancels = 0, broken = false, lit = false, since = 0, hp = 0 }
+      W.slots[s] = b
+    end
+    if b and present then
+      local cur, ticks = M.readByte(0x3E40 + s * 2), M.readByte(0x3E90 + s * 2)
+      local hp = M.readWord(0x3BFC + s * 2)
+      b.hp, b.row = hp, M.readByte(0x3EA4 + s * 2) & 0x7F
+      b.rvc, b.rve = M.readByte(0x3EA5 + s * 2), M.readByte(0x3E91 + s * 2)
+      if cur < b.least then b.least = cur end
+      local broken = ticks ~= 0
+      if broken and not b.broken then
+        b.breaks, b.since = b.breaks + 1, M.frame
+        M.log(string.format("[brkw] f%d break: slot %d $%03X (0 of %d shields) at HP %d, the last party action %s",
+          M.frame, s, b.sp, mx, hp, W.last))
+      elseif b.broken and not broken then
+        M.log(string.format("[brkw] f%d window over: slot %d $%03X after %d frames, shields %d of %d, HP %d", M.frame,
+          s, b.sp, M.frame - b.since, cur, mx, hp))
+      end
+      b.broken = broken
+      local lit = hp > 0 and (M.readByte(0x7EED46 + 2 * s) & 1) == 1
+      if lit and not b.lit then
+        b.fuses = b.fuses + 1
+        M.log(string.format("[brkw] f%d fuse lit: slot %d $%03X, %d of %d shields, HP %d", M.frame, s, b.sp, cur, mx,
+          hp))
+      end
+      b.lit = lit
+    end
+  end
+end
 --   hands  the classes of the weapons in the seated members' hands (an empty
 --          main hand is a fist; a member in Magitek armor swings none)
 --   kit    hands, plus the class-bearing skills they could use now: Pummel
@@ -13492,6 +13591,32 @@ function Driver:relmLine(actor, have)
   if o.inRandoms then s.event = true end   -- (a lab's lever: random battles too)
   local d = M.relmPolicy(s, o)
   if d == nil then return nil end
+  -- A boss gauge only her hands key (#565): while a body with M.SCAN_SHIELDS or more shields stands unbroken, its
+  -- line shows a key her Fight lands and no other standing member's Fight does, her support rows (all but
+  -- Masterpiece and Still Life, which spend a break) give way to her Fight, which the keyed line aims there.  The
+  -- Face's eight shields were Blunt's alone in the line's last party, and she painted while it died unbroken.
+  if d.id ~= R.MASTER and d.id ~= R.STILL and not M.RELM_SOLO_OFF and cmdRow(actor, BATTLE.CMD_FIGHT) then
+    for m = 0, 5 do
+      if monAlive(m) and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0 and M.readByte(BATTLE.SH_CUR + m * 2) > 0
+         and M.readByte(BATTLE.SH_MAX + m * 2) >= M.SCAN_SHIELDS and fightChips(actor, m, 0) > 0 then
+        local other = false
+        for e = 0, 3 do
+          if e ~= actor and M.readWord(0x3BF4 + e * 2) > 0 and M.readByte(BATTLE.BCHID + e * 2) < 16
+             and fightChips(e, m, 0) > 0 then other = true end
+        end
+        if not other then
+          local key = "relmsolo:" .. m
+          if not self.statusSaid[key] then
+            self.statusSaid[key] = true
+            M.log(string.format("[%s] actor=%d RELM: slot %d ($%03X) shows a key only her Fight holds (%d shields): "
+              .. "her %s gives way to the Fight (#565)", self.tag or "fight", actor, m, M.readWord(0x57C0 + m * 2),
+              M.readByte(BATTLE.SH_CUR + m * 2), R.NAME[d.id]))
+          end
+          return nil
+        end
+      end
+    end
+  end
   M.log(string.format("[%s] actor=%d RELM %s at %d BP%s: %s (%d MP of %d)", self.tag or "fight", actor,
     R.NAME[d.id], d.boost, d.slot and (" on slot " .. d.slot) or (d.seat and (" on seat " .. d.seat) or ""), d.why,
     R.PRICE[d.id], s.mp))
@@ -16304,6 +16429,7 @@ function Driver:makePlan(actor)
   plan = self:aimedBoostPlan(actor, plan)
   plan = self:zingerPlan(actor, plan)
   plan = self:studyHoldPlan(actor, plan)
+  plan = self:scanPlan(actor, plan)
   plan = self:fusePlan(actor, plan)
   plan = self:celesBlade(actor, plan)
   plan = self:policyPlan(actor, plan)
@@ -17217,6 +17343,89 @@ end
 -- FUSE_PLAN_OFF (a global) turns the rule off, the control arm; the lighting
 -- is still said.
 Driver.FUSE_KINDS = { fight = true, magic = true, lore = true, skill = true, throw = true, summon = true }
+
+-- Read the line first (#565): a boss's shield line shows a '?' for every key no hit has found yet, and the
+-- driver's keys are the line's revealed cells (hitChips), so a boss met for the first time is fought with no key
+-- at all: the Tentacles, the Dirt Dragon and the Face were never broken on the line.  A person who knows the
+-- game Scans a new boss (Analyze, ot6_analyze.asm: every weak class and element onto the line and into the
+-- codex; boosted, every body on the field) and then hits what the line shows.  So in an event battle, while a
+-- standing body with M.SCAN_SHIELDS or more shields has a weakness the line does not show yet and vanilla lets it
+-- be scanned ($3c80 bit 4), the first member with Scan in its list and a Fight row (the tower's magic-only fights,
+-- which have no Fight row, keep their own lines) Scans it in place of an attack: at one point when another such
+-- species stands too and the bank has one.  One Scan a body a battle.  M.SCAN_OFF = true is the driver before.
+M.SCAN_SHIELDS = 5
+Driver.SCAN_OVER = { fight = true, magic = true, lore = true, skill = true, throw = true, summon = true,
+  slot = true, rage = true, runic = true }
+function Driver:scanPlan(actor, plan)
+  if M.SCAN_OFF or plan == nil or not Driver.SCAN_OVER[plan.kind] or plan.ally or plan.all or plan.target ~= nil
+     or plan.reason == "spend" or plan.reason == "press" or plan.reason == "finish" or plan.reason == "fuse_break"
+     or plan.reason == "study" or plan.exactBoost or plan.boostWant ~= nil then
+    return plan
+  end
+  if M.readByte(M.RANDBTL) ~= 0 or cmdRow(actor, BATTLE.CMD_FIGHT) == nil then return plan end
+  -- A body vanilla will not let anyone Scan (the final battle's tiers: MonsterProp+19 bit 4) shows its keys only to
+  -- a hit that lands one, so a person tries each weapon on it once: this actor's Fight at no points, when its hands
+  -- hold a class the line shows neither as a key nor as tried on that body.  (The Face: RELM's brush is its one
+  -- key in the line's last party, and no Blunt hit ever reached it.)
+  self.probed = self.probed or {}
+  if plan.kind ~= "fight" or plan.aim == nil or (plan.boostLeft or 0) == 0 then
+    local r, l = handsOf(actor)
+    local ch = M.readByte(BATTLE.BCHID + actor * 2)
+    local cls = M.handClass(ch, r, false) | (l and M.handClass(ch, l, false) or 0)
+    for s = 0, 5 do
+      if cls ~= 0 and monAlive(s) and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0
+         and M.readByte(BATTLE.SH_MAX + s * 2) >= M.SCAN_SHIELDS and M.readByte(BATTLE.SH_CUR + s * 2) > 0
+         and (M.readByte(0x3C80 + 8 + s * 2) & 0x10) ~= 0 then
+        local row, rvc = M.readByte(0x3EA4 + s * 2) & 0x7F, M.readByte(BATTLE.RV_CLASS + s * 2)
+        local key = string.format("%d:%03X", s, M.readWord(0x57C0 + s * 2))
+        local tried = self.probed[key] or 0
+        if (row & ~rvc) & 0x7F ~= 0 and (cls & rvc) == 0 and (cls & ~tried) ~= 0
+           and not M.absorbedHand(s, r) then
+          self.probed[key] = tried | cls
+          M.log(string.format("[%s] actor=%d probe: slot %d ($%03X) cannot be Scanned and its line shows no key "
+            .. "this actor's hands hold (class $%02X untried): Fight at 0 BP there in place of its %s (#565)",
+            self.tag or "fight", actor, s, M.readWord(0x57C0 + s * 2), cls, tostring(plan.kind)))
+          return { kind = "fight", row = cmdRow(actor, BATTLE.CMD_FIGHT), boostLeft = 0, aim = s, aimHard = s,
+                   reason = "probe" }
+        end
+      end
+    end
+  end
+  if cmdRow(actor, BATTLE.CMD_MAGIC) == nil or spellCell(actor, M.STUDY_SPELL, true) == nil then return plan end
+  self.scanned = self.scanned or {}
+  local want, species = {}, {}
+  for s = 0, 5 do
+    if monAlive(s) and not self.scanned[s] and M.readByte(BATTLE.SH_MAX + s * 2) >= M.SCAN_SHIELDS
+       and (M.readByte(0x3C80 + 8 + s * 2) & 0x10) == 0 then
+      local row, weak = M.readByte(0x3EA4 + s * 2) & 0x7F, M.readByte(0x3BE0 + 8 + s * 2)
+      local rvc, rve = M.readByte(BATTLE.RV_CLASS + s * 2), M.readByte(BATTLE.RV_ELEM + s * 2)
+      local sp = M.readWord(0x57C0 + s * 2)
+      if (row & ~rvc) & 0x7F ~= 0 or (weak & ~rve) & 0xFF ~= 0 then
+        want[#want + 1] = s
+        species[sp] = true
+      end
+    end
+  end
+  if #want == 0 then return plan end
+  local kinds = 0
+  for _ in pairs(species) do kinds = kinds + 1 end
+  local bp = (kinds > 1 and M.readByte(BATTLE.BP + actor * 2) >= 1) and 1 or 0
+  local aim = want[1]
+  for _, s in ipairs(want) do
+    if M.readByte(BATTLE.SH_MAX + s * 2) > M.readByte(BATTLE.SH_MAX + aim * 2) then aim = s end
+  end
+  if self:castVetoed(M.STUDY_SPELL, "Scan") then
+    for _, s in ipairs(want) do self.scanned[s] = true end
+    return plan
+  end
+  for _, s in ipairs(bp > 0 and want or { aim }) do self.scanned[s] = true end
+  M.log(string.format("[%s] actor=%d Scan at %d BP on slot %d ($%03X): %d gauged bod%s with keys the line does "
+    .. "not show yet, in place of its %s (#565)", self.tag or "fight", actor, bp, aim, M.readWord(0x57C0 + aim * 2),
+    #want, #want == 1 and "y" or "ies", tostring(plan.kind)))
+  return { kind = "magic", spell = M.STUDY_SPELL, row = cmdRow(actor, BATTLE.CMD_MAGIC), boostLeft = bp,
+           aimHard = aim, monsterOnly = true, bounceHarmless = true, reason = "scan" }
+end
+
 function Driver:fusePlan(actor, plan)
   self.fuseSaid = self.fuseSaid or {}
   local fight = cmdRow(actor, BATTLE.CMD_FIGHT)
@@ -17245,6 +17454,35 @@ function Driver:fusePlan(actor, plan)
         M.log(string.format("[%s] [fuse] actor=%d breaks slot %d inside its fuse: Fight at %d BP (%d shield(s)) in "
           .. "place of the planned %s", self.tag or "fight", actor, s, need, sh, tostring(plan.kind)))
         return { kind = "fight", row = fight, boostLeft = need, aim = s, reason = "fuse_break" }
+      end
+      -- Working the gauge down inside the fuse (#565): the announce is the time to strike, so a member who cannot
+      -- break it alone but whose Fight keys the lit body (a revealed cell) hits it with the bank's points (at most
+      -- three, one action's), in place of an attack that chips nothing there.  An attack that already chips it (a
+      -- keyed Fight at it, a spell or lore on a revealed weak element, a keyed Blitz or Tool) is left alone.
+      -- M.FUSE_CHIP_OFF = true is the driver before.
+      local bp = math.min(3, bank)
+      if need == nil and not M.FUSE_CHIP_OFF and not rawget(_G, "FUSE_PLAN_OFF") and fight ~= nil and not broken
+         and sh > 0 and plan ~= nil and Driver.FUSE_KINDS[plan.kind] and not plan.ally and plan.target == nil
+         and not plan.exactBoost and plan.boostWant == nil and plan.reason ~= "spend" and plan.reason ~= "scan"
+         and fightChips(actor, s, bp) > 0 then
+        local chips = 0
+        if plan.kind == "fight" and (plan.aim == nil or plan.aim == s) then
+          chips = fightChips(actor, s, math.min(3, plan.boostLeft or 0))
+        elseif plan.kind == "magic" and plan.spell then
+          chips = hitChips(s, 0, M.spellElement(plan.spell))
+        elseif plan.kind == "lore" and plan.lore then
+          chips = hitChips(s, 0, M.spellElement(0x8B + plan.lore))
+        elseif plan.kind == "skill" and plan.cmd == BATTLE.CMD_BLITZ and plan.skill and BATTLE.BLITZ_SHAPE[plan.skill] then
+          chips = M.blitzChips(s, plan.skill)
+        elseif plan.kind == "skill" and plan.cmd == BATTLE.CMD_TOOLS and plan.skill then
+          chips = toolChips(s, plan.skill)
+        end
+        if chips == 0 then
+          M.log(string.format("[%s] [fuse] actor=%d chips slot %d inside its fuse: Fight at %d BP (%d of %d "
+            .. "shield(s)) in place of the planned %s", self.tag or "fight", actor, s, bp, fightChips(actor, s, bp), sh,
+            tostring(plan.kind)))
+          return { kind = "fight", row = fight, boostLeft = bp, aim = s, reason = "fuse_chip" }
+        end
       end
     end
   end
@@ -19507,6 +19745,58 @@ function Driver:makePlanRules(actor)
   end
   if self.opts.keyed ~= false then
     local slot = self:pressTarget()
+    -- With no kill order and several bodies (#565), an event battle's keyed line looks at every standing body, not
+    -- only the first: the one this actor's best line chips, a lit fuse first, then the one its chips bring nearest
+    -- its break (the fewest shields left after them), then the lower slot.  The Tentacles' four bodies each show
+    -- their own keys, and the first of them was the one EDGAR's blade did not key.  M.KEYED_ANY_OFF = true is the
+    -- driver before (the first standing body).
+    -- (and with a kill order whose body this actor's lines key nothing on, the body it does key: a member who
+    -- cannot touch the focus's gauge works the gauge it can, as RELM's brush on the Face while the arms fall)
+    -- (and a boss-band body whose line shows a key this actor's Fight alone holds in the party comes first: no one
+    -- else can work that gauge -- RELM's brush on the Face, beside arms the others' blades key)
+    self.soleKey = nil
+    if not M.KEYED_ANY_OFF and M.readByte(M.RANDBTL) == 0 and cmdRow(actor, BATTLE.CMD_FIGHT) then
+      for m = 0, 5 do
+        if monAlive(m) and m ~= slot and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0
+           and M.readByte(BATTLE.SH_CUR + m * 2) > 0 and M.readByte(BATTLE.SH_MAX + m * 2) >= M.SCAN_SHIELDS
+           and fightChips(actor, m, 0) > 0 then
+          local other = false
+          for e = 0, 3 do
+            if e ~= actor and M.readWord(0x3BF4 + e * 2) > 0 and M.readByte(BATTLE.BCHID + e * 2) < 16
+               and fightChips(e, m, 0) > 0 then other = true end
+          end
+          if not other and (slot == nil or M.readByte(BATTLE.SH_MAX + slot * 2) < M.SCAN_SHIELDS
+              or M.readByte(BATTLE.SH_MAX + m * 2) > M.readByte(BATTLE.SH_MAX + slot * 2)) then
+            slot = m
+            self.soleKey = m
+            break
+          end
+        end
+      end
+    end
+    local focusDry = slot ~= nil and M.readByte(BATTLE.SH_CUR + slot * 2) > 0
+      and M.readByte(BATTLE.BRK_TICKS + slot * 2) == 0 and (bestLine(actor, slot, boost) or { chips = 0 }).chips == 0
+    if (slot == nil or focusDry) and not M.KEYED_ANY_OFF and M.readByte(M.RANDBTL) == 0 then
+      local keep = slot
+      local bestS, bestLit, bestLeft = nil, false, nil
+      for s = 0, 5 do
+        if monAlive(s) and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0 then
+          local sh = M.readByte(BATTLE.SH_CUR + s * 2)
+          local l = sh > 0 and bestLine(actor, s, boost) or nil
+          if l and l.chips > 0 then
+            local lit = (M.readByte(0x7EED46 + 2 * s) & 0x01) ~= 0
+            local left = math.max(0, sh - l.chips)
+            if bestS == nil or (lit and not bestLit) or (lit == bestLit and left < bestLeft) then
+              bestS, bestLit, bestLeft = s, lit, left
+            end
+          end
+        end
+      end
+      slot = bestS or keep
+      self.keyedAny = bestS
+    else
+      self.keyedAny = nil
+    end
     if slot == nil then
       for s = 0, 5 do if monAlive(s) then slot = s; break end end
     end
@@ -19527,6 +19817,10 @@ function Driver:makePlanRules(actor)
         end
         local line = lines[useBp]
         line.reason = "keyed"
+        -- (aimed at the body it was priced on: a Fight with no aim goes to the first standing body)
+        if line.kind == "fight" and line.aim == nil and (self.keyedAny == slot or self.soleKey == slot) then
+          line.aim, line.aimHard = slot, slot
+        end
         M.log(string.format("[%s] actor=%d KEYED: %s lands %d chip(s) on slot %d's %d "
           .. "shield(s) -- %s%s (#174)", self.tag or "fight", actor, line.what, line.chips,
           slot, sh, self.opts.keyBoost == true and "the bank's boost (keyBoost)" or why,
@@ -29897,6 +30191,7 @@ function M.run(opts, steps)
     end
     M.frame = M.frame + 1
     M.keysWatch()       -- #566: one [keys] line a battle, whoever drives it
+    M.breakWatch()      -- #565: breaks, fuses and cancels, every battle
     if M.frame == 20 or M.frame % LIVE_IVL == 0 or M.inShotWindow(M.frame) then M.liveShot() end
     if M.frame % M.PROG_IVL == 0 then M.progressSample() end
     -- The run's heartbeat (docs/TOOLING.md "The run's heartbeat"): the
