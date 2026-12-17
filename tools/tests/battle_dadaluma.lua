@@ -169,6 +169,13 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 60000 }, {
     arm = armByMagic, aim = true,
     bossHp = 3000,
     onOpen = function() casts, evals, rises, lastSw = {}, {}, {}, nil end,
+    -- the arm rule judged where the fuse first fires, in the unbroken case: its tests are all in by then, and a
+    -- mutant's wrong count shows there at once, not only after the broken case's Fight has to land in time
+    -- (v0.62's replay: dada3's Dadaluma leapt, his fuse unbroken, while LOCKE's target select was still on its way)
+    fired = function(C, W, n)
+      if C.name == "unbroken" and n == 1 then armCount("unbroken case", H.frame) end
+      return nil
+    end,
     -- one spell's tally counted, no fuse armed
     partway = function(W)
       local c = W.cells()
