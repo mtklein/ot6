@@ -59,6 +59,8 @@ CODE_EXT_INC = 1
 .global Ot6RunePageOpens         ;   the Skills list's RuneKnt row: white or grey
 .global Ot6RuneName              ;   the list's 12-tile names
 .global Ot6RunePageDescPtrs, Ot6RunePageDescStr  ;   its help lines (kit_pages.py)
+.global Ot6BlitzPageDescPtrs, Ot6BlitzPageDescStr  ; the Blitz page's locked lines (kit_pages.py)
+.global Ot6BlitzPageDesc_ext     ;   and its help line, learned or not (ot6_blitzpage.asm)
 .global Ot6PaintListOpen         ; #538 relm's kit: sketch -> tools-shell list
 .global Ot6PaintExec             ;   Cmd_0d's execute-side dispatch (the rows)
 .global Ot6KitConfirm            ;   the tools-shell confirm in modes 4-6

@@ -169,6 +169,10 @@
 ; B goes on with a text box as A does (v0.59), appended for the same reason.
         .include "ot6_dlgkey.asm"
 
+; the field Blitz page's help line, a locked row's included (the v0.62 opening
+; audit), appended for the same reason.
+        .include "ot6_blitzpage.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.
