@@ -407,6 +407,11 @@ local G3 = {
         when = patient(function() return freeArm() ~= nil end, "6. a free arm") },
       { who = SHADOW, cmd = 0x08, row = KNIFE_ITEM, boost = 0, slotFn = slowedArm },
       { who = CYAN, cmd = 0x02, spell = SPELL_STOP, boost = 0, slotFn = unstoppedArm },
+      -- the Stop again at CYAN's next window when the first never landed: the kit counts an entry done at its
+      -- confirm, and once the plan is spent its care stops, so a Stop lost in the queue (CYAN Petrified between
+      -- the confirm and the cast, every try of the replay of 7e8c2ab57; or a miss) was never cast again and
+      -- the try played out its 9,000 frames.  With this entry pending the care Softs her, as a player would.
+      { who = CYAN, cmd = 0x02, spell = SPELL_STOP, boost = 0, slotFn = unstoppedArm, skip = stopSpellSeen },
     }
   end,
   done = function() return stopSpellSeen() and pinOver(spellPin()) end,
