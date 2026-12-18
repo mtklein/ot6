@@ -780,7 +780,9 @@ Ot6ClassGlyphTbl:
                                 ;   bow, in FF6's shuriken cell (the shuriken
                                 ;   read as an X after a name): the arrow
                                 ;   points to the top right, past the bow's
-                                ;   curve (owner, 2026-12-18; weapon-classes.md)
+                                ;   curve; column 7 blank, so a name after it
+                                ;   has its gap (owner, 2026-12-18;
+                                ;   weapon-classes.md)
         .byte   $db             ; katana: the katana icon, mirrored (axe)
         .byte   $da             ; spear: the lance icon (polearm)
 

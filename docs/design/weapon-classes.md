@@ -184,9 +184,12 @@ bow (owner, 2026-12-18), drawn as a bow is drawn: the tips at the top left
 and bottom right, the grey string the straight diagonal between them, the
 bow curving away to the top right, and the arrow crossing the string's
 middle at right angles, its head in the top-right corner past the curve.
-White like the other five. (A first bow had the arrow pointing back at the
-archer; the three drawn variants tried after it, and the one kept, A:
-build/attempts/wt/v063-opening/ranged-icon/bows/.) The throwing stars wear it too, being Ranged. The old
+White like the other five, its arrowhead wide. Column 7 is blank: an item's
+name follows its icon, and a head drawn into the last column ran into the
+first letter. (A first bow had the arrow pointing back at the archer; three
+drawn variants followed, build/attempts/wt/v063-opening/ranged-icon/bows/,
+and the owner picked C, the wide head, redrawn in seven columns:
+ranged-icon/bow-c7/.) The throwing stars wear it too, being Ranged. The old
 and new icon on each surface: build/attempts/wt/v063-opening/ranged-icon/.
 
 The first hit on a hidden weakness names it: "Weak against straight swords",

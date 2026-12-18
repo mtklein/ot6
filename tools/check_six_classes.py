@@ -163,14 +163,14 @@ ART = {
         " o.#    ",
         "#. .    "],
     RANGED: [  # $DE, a drawn bow and arrow (owner, 2026-12-18): FF6's shuriken read as a
-        "####  ##",  # letter X after a name ("TekMissileX", "AutoCrossbowX"; the v0.62 opening
-        " o..####",  # audit).  The tips at the top left and bottom right, the grey string the
-        "  o  ##.",  # straight diagonal between them, the bow curving away to the top right,
-        "   o# #.",  # and the arrow from the lower left through the string's middle, square
-        "   #o. #",  # to it, its head in the top-right corner past the curve
-        "  # .o #",
-        " # .  o#",
-        "# .    #"],
+        "### ### ",  # letter X after a name ("TekMissileX", "AutoCrossbowX"; the v0.62 opening
+        " o.# ## ",  # audit).  The tips at the top left and bottom right, the grey string the
+        "  o # # ",  # straight diagonal between them, the bow curving away to the top right,
+        "   # #  ",  # and the arrow from the lower left through the string, square to it, its
+        "  # o # ",  # wide head in the top-right corner past the curve (the owner's pick of three).
+        " # . o# ",  # Column 7 is blank: an item's name follows the icon, and the head
+        "# .   # ",  # ran into its first letter
+        "#.      "],
     BLUNT: [  # $DC, the rod: vanilla's drew it in grey alone, the '?' grey; its head is raised to the white
         " ###    ",  # stroke the other five are drawn in, so a revealed Blunt does not read as an unrevealed
         "####    ",  # weakness (#397's rule: the gauge and the types white, the '?' grey)
