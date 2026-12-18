@@ -23,7 +23,9 @@ local function candidate(st)return {kind='attack',boost=0,delay=0,line=st.party[
 local function rp()
  local st=state();return {st=st,raceCandidate=candidate(st),rulesCandidate=candidate(st)}
 end
-local function driver()return H.newFightDriver('shadow wiring',{}).driver end
+-- the #565 Scan and probe rule reads the ROM's item and spell data (battle_readline covers it)
+local function driver()local d=H.newFightDriver('shadow wiring',{}).driver
+ d.scanPlan=function(_,_,p)return p end;return d end
 local plan={kind='fight',boostLeft=0}
 local function traceLifecycle(x)
  local events={}
