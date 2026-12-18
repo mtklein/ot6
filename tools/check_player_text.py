@@ -25,9 +25,9 @@ Rules.  Each is a list below; add to the list, not to the code.
             A difference from FF6 is written "Unlike in FF6, ...".
   version   An OT6 version number ("v0.44").  Allowed only where the text
             is for someone who has a save from an earlier release: the
-            guide's "## Saves" section, the README's "### Saves from an
-            earlier release" and the booklet's saves note (between the
-            <!-- saves-note --> markers).
+            guide's "## Saves" section and the README's "### Saves from an
+            earlier release".  The booklet has no such place: it is written
+            for a first-time player (owner, 2026-12-18).
   internal  The project's own words, which a player has never been taught:
             divine (say ultimate), key and lock for a weakness, chip (say
             "removes a shield"), body (enemy, target), tier, kit, bank,
@@ -174,8 +174,7 @@ def strip_html(text):
     """manual.html as the words a reader sees, line numbers kept: comments and tags blanked, entities decoded."""
     def blank(m):
         return re.sub(r"[^\n]", " ", m.group(0))
-    keep = re.sub(r"<!--\s*/?saves-note\s*-->", lambda m: "\x01" * len(m.group(0)), text)
-    keep = re.sub(r"<!--.*?-->", blank, keep, flags=re.S)
+    keep = re.sub(r"<!--.*?-->", blank, text, flags=re.S)
     keep = re.sub(r"<svg.*?</svg>", blank, keep, flags=re.S)
     # headings stay findable: mark where a section starts, then drop the tags
     keep = re.sub(r"<(h[123]|section)\b", lambda m: "\x02" + " " * (len(m.group(0)) - 1), keep)
@@ -200,9 +199,7 @@ def load(root=ROOT):
     for n, line in enumerate(strip_html(open(os.path.join(root, BOOKLET), encoding="utf8").read()).split("\n"), 1):
         if "\x02" in line:
             sec += 1
-        if "\x01" in line:
-            saves = not saves
-        lines.append((n, line.replace("\x01", " ").replace("\x02", " "), sec, saves))
+        lines.append((n, line.replace("\x02", " "), sec, saves))
     out[BOOKLET] = lines
     # the school: one string a line, each its own section
     texts = json.load(open(os.path.join(root, SCHOOL), encoding="utf8"))["text"]
