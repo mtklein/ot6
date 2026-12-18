@@ -858,6 +858,10 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 150000 }, {
           H.cond(function()
             return liveBattle() and H.readByte(MSTATE) == ST_TOOLS
           end, {
+            -- (no `covers`: an action that ends while CYAN's turn comes round redraws the party window's text with
+            -- the pin before his list opens, so on some draws the waiver covers nothing (shifts 0-7: it covered 0 of the
+            -- list's checked frames; build/attempts/wt/v063-576/waiver/); it is logged, and it
+            -- must end)
             H.mpLineBack("CYAN's list on the pinned pool"),
             H.call(function()
               local aD, aR = rowAttr(0), rowAttr(1)

@@ -292,6 +292,35 @@ local function dressParty(p)
 end
 
 local function recruited(mask, ch) return (mask >> ch) & 1 == 1 end
+-- #576: a Spear party 3 can hold.  Its lane's machines and Inferno take Ranged and Spear, and on v0.55's RC draw,
+-- with no Spear in its hands, the Scullion below Doom stood unbroken and the Doom leg wiped at every retry
+-- (route-wor-kefka-tower.md, "Party 3 without a Spear").  Of the spears the party owns (the bag and every hand),
+-- those a member of party 3 can wear (ItemProp's equip word); the line's is the Imp Halberd, the one spear on
+-- CYAN's, SHADOW's, SABIN's and GOGO's lists, which no shop sells: gen_wor_dino's forest fights on until a
+-- Tyranosaur has dropped one.
+local function spearsForParty3()
+  local spear = H.weaponClass(0x1D)          -- the Mithril Pike's class: Spear
+  local owned, out = {}, {}
+  for slot = 0, 255 do
+    local id = H.readByte(0x1869 + slot)
+    if id ~= 0xFF and H.readByte(0x1969 + slot) > 0 then owned[id] = (owned[id] or 0) + H.readByte(0x1969 + slot) end
+  end
+  for ch = 0, 13 do
+    for o = 0x1F, 0x20 do
+      local id = H.readByte(0x1600 + 37 * ch + o)
+      if id ~= 0xFF then owned[id] = (owned[id] or 0) + 1 end
+    end
+  end
+  for id, n in pairs(owned) do
+    if id <= 0x5A and (H.weaponClass(id) & spear) ~= 0 then
+      for _, ch in ipairs(SPLIT[3]) do
+        if H.wearsItem(ch, id) then out[#out + 1] = string.format("$%02X x%d (%s)", id, n, NAMES[ch]); break end
+      end
+    end
+  end
+  table.sort(out)
+  return out
+end
 local GIL_FLOOR = 60000
 
 H.run({ maxFrames = 2400000 }, {
@@ -299,7 +328,8 @@ H.run({ maxFrames = 2400000 }, {
   watches(),
   -- ---- 0. what the plan depends on (#480) -------------------------------------------------------------------
   -- Hard, asserted here: every member the seating names recruited (the party menu's mask $1EDE: the arcs up to
-  -- gen_wor_colosseum), and gil for a top-up (the line's purse).  Soft, fixed in the leg as a player would: the
+  -- gen_wor_colosseum), gil for a top-up (the line's purse), and a Spear party 3 can hold (gen_wor_dino's Imp
+  -- Halberd).  Soft, fixed in the leg as a player would: the
   -- bag (Kohlingen's counter, when it is short of the band), each party's stones and relics (dressParty), HP (the
   -- care).
   H.call(function()
@@ -317,6 +347,10 @@ H.run({ maxFrames = 2400000 }, {
       .. "gen_wor_colosseum)")
     H.assertEq(H.gil() >= GIL_FLOOR, true, string.format("gil for a top-up at Kohlingen: %d GP, the floor %d (the "
       .. "line's purse)", H.gil(), GIL_FLOOR))
+    local sp = spearsForParty3()
+    H.log("[deps] spears party 3 can hold: " .. (#sp > 0 and table.concat(sp, ", ") or "none"))
+    H.assertEq(#sp > 0, true, "a Spear party 3 can hold, for its lane's machines and Inferno (the Imp Halberd: "
+      .. "gen_wor_dino's forest fights on until a Tyranosaur drops one)")
   end),
   -- @@setup-end
 

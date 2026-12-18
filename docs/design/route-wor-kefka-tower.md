@@ -772,6 +772,25 @@ line's logs (`tools/tests` legs' `[key]`, `[death]` and care `fenix=` lines;
   hold someone as far behind as SABIN, since only a seated member earns and the
   tower asks for twelve; but a player who does not train here meets the
   Scullion about twice. So the route has no lap since v0.60.
+- **Party 3's Spear, made dependable (v0.63, #576).** The lap's kit keys
+  aside, party 3's one Spear is still the Imp Halberd: the other spears
+  are EDGAR's and MOG's (weapon-classes.md), and no shop or chest has one.
+  The line's two come from the dinosaur forest (`gen_wor_dino`), where the
+  Tyranosaur drops one on its 1-in-8 roll (MonsterItems `$027`: rare drop
+  `$24`; the Mantodea's rare steal is the only other source). v0.62's line
+  killed 15 Tyranosaurs there for two, and at 15 a draw drops none about
+  one time in seven (7/8^15), which reaches the tower as v0.55's RC did.
+  So the forest now fights on until an Imp Halberd is owned, as a player
+  who knows the drop stays for it, and `gen_wor_kt_factory` asserts at its
+  start a Spear party 3 can hold ("[deps] spears party 3 can hold: $24 x2
+  (CYAN)"; red on wor-desert-v1 with the bag's two taken out, a lab-only
+  battery). On the line's draw the rule changes nothing: the forest ends on
+  the same battle. Each leg from the forest to Kefka, booted from its
+  stored v0.62 parent, passes; the forest, the desert, the factory, Inferno,
+  Atma, Doom, the Goddess and the plates save v0.62's battery byte for
+  byte, and the Guardian, the Poltergeist and Kefka move only by #565's
+  driver. With three wanted (`DINO_HALBERDS = 3`) the same draw takes 15
+  forest battles instead of 9 (`build/attempts/wt/v063-576/legs/`).
 
 Labbed from the line's `wor-kt-atma-v1` capture (62a8b621), the Guardian
 leg at shifts 0-15, one attempt a run (`b1/g*`, `gtally.txt`,

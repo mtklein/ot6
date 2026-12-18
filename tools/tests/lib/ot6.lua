@@ -7289,7 +7289,9 @@ function M.kitListCheck()
   -- still showed the true one, and the line then shows the write later
   -- (battle_densekits, build/attempts/wt/v057-playtest/logs/densekits_red.log:
   -- settled at once, then 20/228 for 8 frames))
-  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow then
+  -- (lab levers, #576's negatives: MPWAIVE_STUCK never ends a waiver, MPWAIVE_OFF waives nothing)
+  if M.kitList.mpWaive == "settle" and mpIs(mpNow, mpMax) and M.readWord(0x2E88 + a0 * 2) == mpNow
+     and not M.lever("MPWAIVE_STUCK") then
     M.kitList.mpWaive = nil
   end
   -- (an action's MP shows with its animation: the line is drawn from the party text's own copy, $2EB9, which the graphics
@@ -7303,8 +7305,12 @@ function M.kitListCheck()
     C = M.kitMpCopy
   end
   local playing = (M.readByte(0x57BF) ~= 0 and mpIs(copy, mpMax)) or (M.frame - C.at <= 3 and mpIs(C.was, mpMax))
-  if not M.kitList.mpWaive and not (mpIs(mpNow, mpMax) or playing or (prev.mp and mpIs(prev.mp, prev.max))
-      or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))) then
+  local lineOk = mpIs(mpNow, mpMax) or playing or (prev.mp and mpIs(prev.mp, prev.max))
+      or (M.kitSidePrev2.mp and mpIs(M.kitSidePrev2.mp, M.kitSidePrev2.max))
+  if not lineOk and M.kitList.mpWaive and not M.lever("MPWAIVE_OFF") then
+    -- a frame the waiver covers: the line is not the written pool (#576: M.mpLineRule counts them)
+    sum.mpWaived = string.format("%s on the screen, the pool %d/%d", table.concat(mpLine, "/"), mpNow, mpMax)
+  elseif not lineOk then
     bad[#bad + 1] = string.format("the side window's MP line reads %s on the screen (words %s), not the caster's "
       .. "%d/%d", table.concat(mpLine, "/"), mpWords, mpNow, mpMax)
   end
@@ -7622,6 +7628,11 @@ function M.kitListWatch()
     K.frames = K.frames + 1
     K.lines = math.max(K.lines, sum.lines); K.named = math.max(K.named or 0, sum.named)
     if sum.checkedNeed then K.needs = (K.needs or 0) + 1 end
+    if sum.mpWaived then
+      K.mpCovered = (K.mpCovered or 0) + 1
+      K.mpCoveredFirst = K.mpCoveredFirst or string.format("f%d %s", M.frame, sum.mpWaived)
+      K.mpCoveredLast = M.frame
+    end
     if #bad > 0 then
       K.bad = K.bad + 1
       if not K.first then K.first = M.frame end
@@ -7633,21 +7644,35 @@ function M.kitListWatch()
   end, emu.eventType.endFrame)
 end
 
--- #576: a waiver ends.  With the list open, up to `max` frames (600) for the side window's MP line to show the pool
--- again, and the rule: it did.  Every suite that sets M.kitList.mpWaive ends it here; a run that passes with a waiver
--- still standing fails at its end.
-function M.mpLineBack(tag, max)
+-- #576: a waiver ends.  With the list open, up to opts.max frames (600) for the side window's MP line to show the
+-- pool again, and the rule: it did.  Every suite that sets M.kitList.mpWaive ends it here; a run that passes with a
+-- waiver still standing fails at its end.  opts.covers: the suite's write is on the screen while the list is open
+-- (a pool written away from the one the party window's text shows), so the waiver must also have taken effect: it
+-- covered at least one checked frame whose line was not the written pool.  A waiver that covers nothing is one whose
+-- write never reached the battle's pool, or one the check no longer reads.
+function M.mpLineBack(tag, opts)
+  local max = opts and opts.max or 600
   return M.seqStep({
     M.lazy(function()
       local t0 = M.frame
-      return M.driveUntil(function() return not M.kitList.mpWaive or M.frame - t0 >= (max or 600) end, (max or 600) + 60,
+      return M.driveUntil(function() return not M.kitList.mpWaive or M.frame - t0 >= max end, max + 60,
         { M.waitFrames(1) }, "the side window's MP line shows the pool (" .. tag .. ")")
     end),
-    M.call(function() M.mpLineRule(tag) end),
+    M.call(function() M.mpLineRule(tag, opts) end),
   })
 end
-function M.mpLineRule(tag)
-  M.assertEq(M.kitList.mpWaive, nil, "RULE mp-line: " .. tag .. ": the side window's MP line on the screen shows the "
+function M.mpLineRule(tag, opts)
+  local K = M.kitList
+  local n = K.mpCovered or 0
+  M.log(string.format("[kitlist] mp-line: %s: the waiver covered %d checked frame(s)%s; %s", tag, n,
+    n > 0 and string.format(" (first %s, last f%d)", K.mpCoveredFirst, K.mpCoveredLast) or "",
+    K.mpWaive and "it still stands" or "it is over"))
+  K.mpCovered, K.mpCoveredFirst, K.mpCoveredLast = 0, nil, nil
+  if opts and opts.covers then
+    M.assertEq(n > 0, true, "RULE mp-line: " .. tag .. ": the waiver took effect: it covered a frame whose MP "
+      .. "line on the screen was not the written pool")
+  end
+  M.assertEq(K.mpWaive, nil, "RULE mp-line: " .. tag .. ": the side window's MP line on the screen shows the "
     .. "caster's pool again, so its waiver is over")
 end
 

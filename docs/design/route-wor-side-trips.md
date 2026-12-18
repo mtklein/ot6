@@ -182,7 +182,9 @@ death in 120 (`dn4_*`: "the plain by Maranda: 20 battles (won 13F x16, won
 
 **Kohlingen, then the forest.** The bag to the band at Kohlingen's counter,
 the Falcon down at (195,46), and the forest until the lowest of the four
-stands at L52, Kefka's Tower's target: 23-25 battles (two Tyranosaurs about
+stands at L52, Kefka's Tower's target, and an Imp Halberd is owned (party
+3's one Spear in Kefka's Tower, the Tyranosaur's 1-in-8 drop; #576,
+route-wor-kefka-tower.md "Party 3's Spear"): 23-25 battles (two Tyranosaurs about
 one in three), about 100,000 frames. The care between the forest's battles
 tops everyone up to full and casts first (`H.careThreshold = 1.0`,
 `H.careMagic`, `H.careCastFirst`; TERRA's Cure costs 1 MP). The leg leaves

@@ -874,7 +874,7 @@ H.run({ whole = function(a, v) H.writeByte(a, v) end, maxFrames = 620000 }, {
   end),
   parkOn(function() return locke end, 0, "steal", function() return THIEF_STEAL end,
     "LOCKE's thief submenu on his real pool"),
-  H.mpLineBack("LOCKE's list on his real pool"),
+  H.mpLineBack("LOCKE's list on his real pool", { covers = true }),  -- the pinned pool stood with his list open
   H.call(function()
     want.mode, want.row, want.press = "idle", nil, false
     H.log("PASSED: an unaffordable kit row is refused at the confirm on all "

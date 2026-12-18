@@ -517,7 +517,7 @@ local function danceArm(slot)
     setMp(mp0)
     H.kitList.mpWaive = "settle"       -- until the screen's MP line shows the pool again
     for _ = 1, 600 do if H.kitList.mpWaive then idle(1) end end
-    H.mpLineRule("MOG's list, the pool put back after entry " .. e)
+    H.mpLineRule("MOG's list, the pool put back after entry " .. e, { covers = true })  -- price-1 and price stood with the list open: one is not the pool
   end
   raiseAt(2)
   raiseAt(6)

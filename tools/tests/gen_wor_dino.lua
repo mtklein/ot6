@@ -3,8 +3,9 @@
 -- the plan depends on, the cabin (EDGAR takes CELES's seat: the leveling plan's move 2, level-curve.md), the plain
 -- by Maranda, Kohlingen's counter for the grind's supplies, the Falcon down beside the forest north of
 -- Gau's father's house (world group 54: Tyranosaur, two Tyranosaurs, Brachosaur), the forest fought until every
--- seated member stands at GOAL_LEVEL (Kefka's Tower's target, level-curve.md), with a trip back to Kohlingen
--- when the bag runs short, and the save on the Falcon's tile: the `wor-dino-v1` battery, the desert's boot.
+-- seated member stands at GOAL_LEVEL (Kefka's Tower's target, level-curve.md) and the party owns an Imp Halberd,
+-- with a trip back to Kohlingen when the bag runs short, and the save on the Falcon's tile: the `wor-dino-v1`
+-- battery, the desert's boot.
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -112,7 +113,26 @@ local function tally(from, what)
   table.sort(keys)
   say("wor", string.format("%s: %d battles (%s)", what, #H.outcomes - from, table.concat(keys, ", ")))
 end
-local function done() return lowest() >= GOAL_LEVEL end
+-- #576: the forest is also where party 3's Spear comes from.  Kefka's Tower's machines and Inferno take Ranged and
+-- Spear, and of party 3 (CYAN, SHADOW, SABIN, GOGO) only the Imp Halberd fits a hand: it is a Spear on every equip
+-- list but UMARO's (weapon-classes.md), the other spears are EDGAR's and MOG's.  No shop sells it and no chest holds
+-- it; the Tyranosaur drops it (MonsterItems $027: rare drop $24, the 1-in-8 roll; the Mantodea's rare steal is the
+-- other source, and nobody here steals).  On v0.55's RC draw the line reached the tower without one and the Doom leg
+-- wiped at every retry (route-wor-kefka-tower.md, "Party 3 without a Spear"); at 15 Tyranosaurs, v0.62's line, a
+-- draw drops none about one time in seven (7/8 ^ 15).  So the forest is fought until one has dropped, as a player
+-- who knows the drop stays for it.  DINO_HALBERDS (a lab's global) overrides the count.
+local IMP_HALBERD = 0x24
+local HALBERDS = DINO_HALBERDS or 1
+local function halberds()
+  local n = H.invCountOf(IMP_HALBERD)
+  for ch = 0, 13 do
+    for o = 0x1F, 0x20 do
+      if H.readByte(0x1600 + 37 * ch + o) == IMP_HALBERD then n = n + 1 end
+    end
+  end
+  return n
+end
+local function done() return lowest() >= GOAL_LEVEL and halberds() >= HALBERDS end
 -- on foot on the world, settled between battles: a grind's stop is read only here, never inside a battle or its
 -- hand-back (a level or a Potion counted mid-battle ended a pace there, and the walk after it stalled)
 local function onWorld()
@@ -146,8 +166,8 @@ H.run({ maxFrames = 3000000 }, {
     H.assertEq(#ice > 0, true, "one of the four knows Ice (TERRA's natural magic, or a stone the line gave)")
     H.assertEq(H.gil() >= GIL_FLOOR, true, string.format("gil for Kohlingen's top-ups: %d GP, the floor %d (the "
       .. "line's purse, gen_wor_colosseum's boot holds the arcs' gil)", H.gil(), GIL_FLOOR))
-    H.log(string.format("[grind] the forest until the lowest of the four stands at L%d (now L%d)", GOAL_LEVEL,
-      lowest()))
+    H.log(string.format("[grind] the forest until the lowest of the four stands at L%d (now L%d) and %d Imp "
+      .. "Halberd(s) owned (now %d)", GOAL_LEVEL, lowest(), HALBERDS, halberds()))
   end),
   -- @@setup-end
 
@@ -213,7 +233,9 @@ H.run({ maxFrames = 3000000 }, {
     }, {}),
   }),
   H.call(function()
-    H.assertEq(done(), true, string.format("the four at L%d within %d trips", GOAL_LEVEL, TRIPS))
+    H.log(string.format("[grind] the forest done: the lowest at L%d, %d Imp Halberd(s) owned", lowest(), halberds()))
+    H.assertEq(done(), true, string.format("the four at L%d and %d Imp Halberd(s) owned within %d trips", GOAL_LEVEL,
+      HALBERDS, TRIPS))
     tally(n0, "the forest")
     H.log("[kit] " .. kitLine(FOUR))
   end),
