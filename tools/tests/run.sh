@@ -811,6 +811,10 @@ fi
 # Checkpoint creation is intentionally a separate, explicit operation.  Mesen
 # flushes battery SRAM only while shutting down, so the complete 32 KiB file
 # becomes available here, after the Lua script has exercised the real Save UI.
+# A capture that fails turns a PASS into exit 2: say why in the run's log as
+# well as on stdout, which a lab or a wrapper may discard (#576: two lab copies
+# of gen_wor_dino logged PASS and exited 2 with no line in the log saying why).
+capture_fail() { echo "$*"; printf '[ot6] FAIL: capture: %s\n' "$*" >> "$RUN_LOG"; }
 if [ "$verdict" -eq 0 ] && [ -n "${OT6_CAPTURE_SRM:-}" ]; then
   captured="$TEST_SAVES/$(basename "$ROM" .sfc).srm"
   if [ -f "$captured" ] && [ "$(wc -c < "$captured" | tr -d ' ')" -eq 32768 ]; then
@@ -848,14 +852,14 @@ $ancestors"
       python3 "$ROOT/tools/tests/lib/sram_checkpoint.py" capture "$ROOT" \
         "$OT6_CAPTURE_SRM.provenance.json" "$OT6_CAPTURE_SRM" \
         "$generator_sig" $ancestors ||
-        { echo "capture provenance sidecar failed for $OT6_CAPTURE_SRM"; verdict=2; }
+        { capture_fail "capture provenance sidecar failed for $OT6_CAPTURE_SRM"; verdict=2; }
     else
-      echo "capture refused: cannot derive a provenance signature for $SCRIPT" \
+      capture_fail "capture refused: cannot derive a provenance signature for $SCRIPT" \
            "(a capture must run a tools/tests generator; issue #75)"
       verdict=2
     fi
   else
-    echo "Mesen did not flush a complete 32768-byte SRAM image: $captured"
+    capture_fail "Mesen did not flush a complete 32768-byte SRAM image: $captured"
     verdict=2
   fi
 fi
