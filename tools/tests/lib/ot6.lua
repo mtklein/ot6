@@ -19779,10 +19779,18 @@ function Driver:makePlanRules(actor)
     -- cannot touch the focus's gauge works the gauge it can, as RELM's brush on the Face while the arms fall)
     -- (and a boss-band body whose line shows a key this actor's Fight alone holds in the party comes first: no one
     -- else can work that gauge -- RELM's brush on the Face, beside arms the others' blades key)
+    -- (Where three or more bodies stand, only a body with its fuse lit: Kefka's tiers, the kill order's fights,
+    -- lost 1.13 members more a fight with the any-body choice than without it, 95% [+0.50, +1.84] over 14 battle
+    -- keys, the pre-registered comparison of round 3, build/attempts/wt/v063-breaks/round3/; the Tentacles'
+    -- announced Seize stays breakable.)
     self.soleKey = nil
+    local standing, litOnly = 0, false
+    for m = 0, 5 do if monAlive(m) then standing = standing + 1 end end
+    litOnly = standing >= 3
+    local function litAt(m) return (M.readByte(0x7EED46 + 2 * m) & 0x01) ~= 0 end
     if not M.r565Off("KEYED_ANY_OFF") and M.readByte(M.RANDBTL) == 0 and cmdRow(actor, BATTLE.CMD_FIGHT) then
       for m = 0, 5 do
-        if monAlive(m) and m ~= slot and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0
+        if monAlive(m) and m ~= slot and (not litOnly or litAt(m)) and M.readByte(BATTLE.BRK_TICKS + m * 2) == 0
            and M.readByte(BATTLE.SH_CUR + m * 2) > 0 and M.readByte(BATTLE.SH_MAX + m * 2) >= M.SCAN_SHIELDS
            and fightChips(actor, m, 0) > 0 then
           local other = false
@@ -19805,7 +19813,7 @@ function Driver:makePlanRules(actor)
       local keep = slot
       local bestS, bestLit, bestLeft = nil, false, nil
       for s = 0, 5 do
-        if monAlive(s) and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0 then
+        if monAlive(s) and (not litOnly or litAt(s)) and M.readByte(BATTLE.BRK_TICKS + s * 2) == 0 then
           local sh = M.readByte(BATTLE.SH_CUR + s * 2)
           local l = sh > 0 and bestLine(actor, s, boost) or nil
           if l and l.chips > 0 then
