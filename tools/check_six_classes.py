@@ -170,7 +170,7 @@ ART = {
         "  # o # ",  # wide head in the top-right corner past the curve (the owner's pick of three).
         " # . o# ",  # Column 7 is blank: an item's name follows the icon, and the head
         "# .   # ",  # ran into its first letter
-        "#.      "],
+        " .      "],
     BLUNT: [  # $DC, the rod: vanilla's drew it in grey alone, the '?' grey; its head is raised to the white
         " ###    ",  # stroke the other five are drawn in, so a revealed Blunt does not read as an unrevealed
         "####    ",  # weakness (#397's rule: the gauge and the types white, the '?' grey)

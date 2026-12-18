@@ -82,7 +82,7 @@ local ART = {
   spear  = { "#o      ", "o##     ", ".#o #   ", " ..#    ", "  #.o   ", " ...oo  ", "    .oo ", "     .oo" },
   dagger = { "        ", "        ", "  #o    ", "  .#o   ", "   .#o  ", "    ..o ", "    .ooo", "     .oo" },
   katana = { "       #", "      o#", "     o#.", "    o#. ", " # o#.  ", "  #..   ", " o.#    ", "#. .    " },
-  ranged = { "### ### ", " o.# ## ", "  o # # ", "   # #  ", "  # o # ", " # . o# ", "# .   # ", "#.      " },
+  ranged = { "### ### ", " o.# ## ", "  o # # ", "   # #  ", "  # o # ", " # . o# ", "# .   # ", " .      " },
   blunt  = { " ###    ", "####    ", "##.##   ", ".#.##   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
 }
 local ANYWEAPON = 0xDF                  -- the design: the mark for a body every class breaks
