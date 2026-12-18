@@ -19,6 +19,8 @@ local function driver()
   -- the counter rules read the ROM's AI scripts (counter_selftest covers them)
   d.counterAimPlan=function(_,_,plan) return plan end
   d.counterPartyPlan=function(_,_,plan) return plan end
+  -- the #565 Scan and probe rule reads the ROM's item and spell data (battle_readline covers it)
+  d.scanPlan=function(_,_,plan) return plan end
   return d
 end
 local function attack(d) return assert(d:racePlan(0,{kind='attack',target=1,boost=0,line={plan={kind='fight',row=0}}})) end

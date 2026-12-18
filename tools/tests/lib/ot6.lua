@@ -17401,12 +17401,15 @@ function M.shownWeakElems(s)
 end
 Driver.SCAN_OVER = { fight = true, magic = true, lore = true, skill = true, throw = true, summon = true,
   slot = true, rage = true, runic = true }
-function Driver:scanPlan(actor, plan)
-  if plan == nil or not Driver.SCAN_OVER[plan.kind] or plan.ally or plan.all or plan.target ~= nil
+-- a plan the Scan and the probe leave alone (a care spend, a press, a finish, an aimed or ally plan: the rule's
+-- turns are the plain attacks); battle_readline reads it to judge that the Scan came at the first turn it could
+function Driver.scanSkips(plan)
+  return plan == nil or not Driver.SCAN_OVER[plan.kind] or plan.ally or plan.all or plan.target ~= nil
      or plan.reason == "spend" or plan.reason == "press" or plan.reason == "finish" or plan.reason == "fuse_break"
-     or plan.reason == "study" or plan.exactBoost or plan.boostWant ~= nil then
-    return plan
-  end
+     or plan.reason == "study" or plan.exactBoost or plan.boostWant ~= nil
+end
+function Driver:scanPlan(actor, plan)
+  if Driver.scanSkips(plan) then return plan end
   if M.readByte(M.RANDBTL) ~= 0 or cmdRow(actor, BATTLE.CMD_FIGHT) == nil then return plan end
   self.scanned, self.probed = self.scanned or {}, self.probed or {}
   local standing = 0
