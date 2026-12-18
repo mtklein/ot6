@@ -74,7 +74,7 @@ hold. An empty hand is a fist, which is Blunt.
 | Spear | FF6's lance | spears and lances | Edgar's Drill |
 | Dagger | FF6's dagger | daggers, ninja blades, claws | Locke's Trickshot and Dismantle |
 | Curved | FF6's katana, leaning the other way from the sword | curved swords: Cyan's katanas, and the RegalCutlass, Flame Sabre, Falchion, Soul Sabre and Scimitar | Cyan's Dispatch, Slash, Quadra Slam, Stunner and Cleave |
-| Ranged | FF6's shuriken | anything thrown or shot: stars, darts, cards, dice, boomerangs | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
+| Ranged | a bow and arrow | anything thrown or shot: stars, darts, cards, dice, boomerangs | Edgar's AutoCrossbow and Air Anchor; TekMissile; Shadow's skeans; Setzer's Coin Toss |
 | Blunt | FF6's rod | bare fists, knuckles, rods, brushes, the Flail, Morning Star and Bone Club | Sabin's Pummel, Suplex and Bum Rush; Umaro's Charge and Throw |
 
 A skill has its own type, whatever its user holds: Edgar's AutoCrossbow is

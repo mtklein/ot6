@@ -156,7 +156,7 @@ The HUD draws the same six glyphs for a revealed weakness, 8×8 and
 white. Since #571 each is FF6's own item-type icon, the one nearest
 Octopath's (owner, 2026-11-28: "use the preexisting game weapon type icon
 that most closely resembles the octopath one"; Ranged: "let's stick with
-shuriken"):
+shuriken", since drawn as a bow and arrow, below):
 
 | Class | Cell | Glyph (Octopath's) |
 |---|---|---|
@@ -164,7 +164,7 @@ shuriken"):
 | Spear | $da | vanilla's lance (polearm) |
 | Dagger | $d8 | vanilla's dagger (dagger) |
 | Katana | $db | vanilla's katana, mirrored left to right (axe) |
-| Ranged | $de | vanilla's shuriken (bow) |
+| Ranged | $de | a bow and arrow, drawn in the shuriken's cell (bow) |
 | Blunt | $dc | vanilla's rod, its head raised from grey to white (staff) |
 
 Vanilla's rod is drawn in grey alone, the unrevealed '?''s grey, so its
@@ -177,6 +177,13 @@ item menu. v0.51-v0.53 redrew the spear upright, the dagger level and blunt a
 mallet, and mirrored the katana, so each blade had its own axis
 (`tools/six_classes/font.py`; build/attempts/wt/v051-six-classes/glyphs-v3.png).
 The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new.png.
+FF6's own shuriken, an X of four diagonal blades filling the cell, read as
+the letter X right after a name ("TekMissileX", "AutoCrossbowX"; the v0.62
+opening audit), so the Ranged cell holds a bow and arrow, Octopath's own
+bow (owner, 2026-12-18): the bow's belly to the lower right with its string
+in grey, the arrow on the sword's diagonal, its head at the top left. White
+like the other five. The throwing stars wear it too, being Ranged. The old
+and new icon on each surface: build/attempts/wt/v063-opening/ranged-icon/.
 
 The first hit on a hidden weakness names it: "Weak against straight swords",
 "spears", "daggers", "katanas", "ranged" or "blunt".

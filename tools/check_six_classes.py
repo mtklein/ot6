@@ -162,15 +162,15 @@ ART = {
         "  #..   ",
         " o.#    ",
         "#. .    "],
-    RANGED: [  # $DE, the shuriken
-        "#oo.  #.",
-        ".#o. #o.",
-        " .###oo.",
-        "  # #...",
-        "oo###   ",
-        "o#..o#  ",
-        "#.  oo# ",
-        ".   ...."],
+    RANGED: [  # $DE, a bow and arrow (owner, 2026-12-18): FF6's shuriken read as a letter X
+        "##   ## ",  # after a name ("TekMissileX", "AutoCrossbowX"; the v0.62 opening audit).
+        "##. o .#",  # Octopath's bow: the bow's belly to the lower right, its string grey, the
+        " .#o . #",  # arrow on the same diagonal as the sword, its head at the top left
+        "  o#.  #",
+        " o .#  #",
+        "o .  ## ",
+        " #   #..",
+        "  ### . "],
     BLUNT: [  # $DC, the rod: vanilla's drew it in grey alone, the '?' grey; its head is raised to the white
         " ###    ",  # stroke the other five are drawn in, so a revealed Blunt does not read as an unrevealed
         "####    ",  # weakness (#397's rule: the gauge and the types white, the '?' grey)
