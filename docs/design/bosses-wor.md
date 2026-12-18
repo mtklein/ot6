@@ -2837,9 +2837,22 @@ Each can be answered in a sentence.
 7. **The eight dragons: one shield count or a ladder?** And is the Storm
    Dragon's 14 the dragons' number, or its own hook (the gauge that
    grows)?
+   **Settled by lab (2026-12-17): counts kept as they are.** Ice, White,
+   Dirt, Blue, Gold and Skull won every key at both 6 and 8; 8 only made
+   the fights longer and let fewer breaks cancel a telegraph. The Red
+   Dragon wins 14 of 14 at 6 and at 8, 6 being about 6% shorter; it keeps
+   its 8. The Storm Dragon's growing gauge is its own hook, not the
+   dragons' number: it is the one dragon with teeth (0.89 a key, 0.99
+   within two tries), and flat 14 is the longest dragon fight and no
+   safer. Evidence: `build/attempts/wt/v063-dragons/`.
 8. **Atma under the AtmaWeapon's 11:** raise the rematch to 12?
+   **Settled by lab (2026-12-17): no, Atma keeps 10.** At 12 he wins 4 of
+   15 keys against 12 of 15 at 10 (sign test p=0.008), with three times the
+   falls and almost no breaks; at 10 he already matches "lose once, win the
+   second time" (0.80 a key, 0.96 within two). Evidence as above.
 9. **The three statues: one count for the Triad (10, or 12), or 10, 8, 8
    as the lanes have them?**
+   **Settled by lab (2026-12-17): 10, 8, 8 as they are** (unit I, section 7).
 10. **Hooks that need new code, borrowed from Octopath:** the growing
     gauge (Storm Drgn) and the guarding arms (Inferno). Welcome, or
     should every hook be vanilla's? (The guarding arms were tried and
