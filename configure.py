@@ -986,6 +986,9 @@ MUTANTS = {
     # when L or R changes the tech under the cursor
     "swdwords": ("Ot6LoadoutMode+3=80", None, None),
     "swdhelp": ("@ownline+1=00", None, None),
+    # the Blitz page's locked rows say nothing again (the v0.62 audit's blank
+    # help window): the row's line is read as $ff, the empty line
+    "blitzhelp": ("@blitzlock=a9ffeaea", None, None),
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
     "swdone": ("@one=80", None, None),
@@ -1943,6 +1946,7 @@ for tag, t, mutant, want in (
         ("short_shortstale", "battle_short", "shortstale", "RULE fresh:"),
         ("short_pipdef", "battle_short", "pipdef", "RULE box:"),
         ("short_shortlive", "battle_short", "shortlive", "RULE box:"),
+        ("blitzpage_blitzhelp", "menu_blitzpage", "blitzhelp", "RULE help:"),
         ("swdpage_swdwords", "menu_swdtechpage", "swdwords", "RULE words:"),
         ("swdpage_swdhelp", "menu_swdtechpage", "swdhelp", "RULE help:"),
         ("swdpage_swdicon", "menu_swdtechpage", "swdicon", "RULE slot:"),

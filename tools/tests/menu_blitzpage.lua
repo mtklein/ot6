@@ -19,6 +19,14 @@
 -- fight, found in zCharID and entered by walking the character cursor onto
 -- his slot.  The learned mask $1d28 is whatever the save holds.
 --
+--   RULE help:  the help window's line is the row's own: a learned Blitz's
+--               vanilla line (BlitzDesc), a row not learned yet the line that
+--               says how it is learned (tools/kit_pages.py's BLITZ table,
+--               Ot6BlitzPageDescStr), compared byte for byte in the help
+--               buffer ($7e9ec9) at every row of the real mask.  Mutant
+--               blitzhelp (configure.py: a locked row reads the empty line,
+--               the v0.62 opening audit's blank window) is red here.
+--
 -- Two labeled isolation arms write $1d28 directly, to reach two states no
 -- real save can produce: all eight Blitzes learned (Sabin's eighth Blitz is
 -- level 70) and none learned (Pummel is learned at level 1, so every real
@@ -284,6 +292,44 @@ end
 
 local function teach(mask) H.writeByte(BLITZES, mask) end
 
+-- ---- the help window (RULE help) ----
+local function romLine(ptrs, strs, idx)
+  local tp, ts = ptrs & 0x3FFFFF, strs & 0x3FFFFF
+  local off = H.readRomByte(tp + idx * 2) | (H.readRomByte(tp + idx * 2 + 1) << 8)
+  local t, k = {}, 0
+  while true do
+    local b = H.readRomByte(ts + off + k)
+    if b == 0 then break end
+    t[#t + 1] = b
+    k = k + 1
+  end
+  return t
+end
+local function helpWalk(isLearned, shotRows)
+  local steps = {}
+  for i = 0, 7 do
+    steps[#steps + 1] = H.driveUntil(function() return st() == ST_BLITZ and H.readByte(ZCURSOR) == i end, 900,
+      { H.call(function() H.setPad({ [H.readByte(ZCURSOR) < i and "down" or "up"] = true }) end),
+        H.waitFrames(2), H.call(function() H.setPad({}) end), H.waitFrames(8) }, "RULE help: cursor to row " .. i)
+    steps[#steps + 1] = H.waitFrames(150)   -- the window types its line out, one letter a frame
+    steps[#steps + 1] = H.call(function()
+      local lrn = isLearned(i)
+      local want = lrn and romLine(H.sym("BlitzDescPtrs"), H.sym("BlitzDesc"), i)
+        or romLine(H.sym("Ot6BlitzPageDescPtrs"), H.sym("Ot6BlitzPageDescStr"), i)
+      H.assertEq(#want > 0, true, string.format("RULE help: row %d has a line in the table", i))
+      for k, b in ipairs(want) do
+        H.assertEq(H.readByte(0x9ec9 + k - 1), b, string.format(
+          "RULE help: row %d (%s): the help window shows its %s line, byte %d", i,
+          lrn and "learned" or "locked", lrn and "BlitzDesc" or "how-it-is-learned", k))
+      end
+      H.assertEq(H.readByte(0x9ec9 + #want), 0, string.format("RULE help: row %d: the line ends there", i))
+      if shotRows(i) then H.screenshot(string.format("blitz_page_help_row%d", i)) end
+    end)
+  end
+  steps[#steps + 1] = H.call(function() H.log("HELP OK: every row's help line, learned and locked") end)
+  return H.seqStep(steps)
+end
+
 local learnedMask = nil                 -- $1d28 as read off the save
 local sabinSlot = nil                   -- SABIN's menu slot, found not assumed
 
@@ -407,6 +453,15 @@ H.run({ maxFrames = 30000 }, {
     H.log("CURSOR WALK: the sprite is on Blitz 2 and columns 1-2 are still empty "
       .. "on every row -- the gutter is a property of the page, not of which row "
       .. "happens to be selected")
+  end),
+
+  -- (the mask is read off the save as the run starts, so both are asked then)
+  helpWalk(function(i) return (learnedMask >> i) & 1 == 1 end, function(i)
+    local first
+    for k = 0, 7 do
+      if (learnedMask >> k) & 1 == 0 and first == nil then first = k end
+    end
+    return i == 0 or i == first or i == 7     -- a learned row, the first locked one, Bum Rush
   end),
 
   -- Isolation arm 1: all eight Blitzes learned, no locked row anywhere.

@@ -323,8 +323,8 @@ Ot6PlateGlyphs:
         .byte   $f8,$70,$fc,$f0,$fc,$d8,$fe,$58
         .byte   $f3,$0c,$19,$06,$0c,$03,$07,$00
 ; type 3, edged
-        .byte   $9f,$e2,$dd,$66,$f9,$3e,$ff,$28
-        .byte   $3e,$f8,$77,$cc,$f3,$8e,$df,$00
+        .byte   $ff,$ee,$bf,$56,$df,$2a,$7f,$14
+        .byte   $f7,$2a,$fb,$46,$ef,$82,$c7,$00
 ; type 4, edged
         .byte   $07,$01,$0d,$03,$1b,$06,$f7,$0c
         .byte   $ee,$58,$fc,$20,$b8,$50,$f8,$80

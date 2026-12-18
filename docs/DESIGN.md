@@ -62,8 +62,9 @@ Blunt (fists, knuckles, rods, brushes, flails, clubs; Octopath's staff),
 v0.51's, which saves keep); `Ot6WeapClassTbl` gives
 every weapon one. Each type's icon is FF6's own item-type icon nearest
 Octopath's (#571): the sword, the lance, the dagger, the katana (mirrored,
-so it leans the other way from the sword; owner, 2026-11-30), the shuriken
-and the rod. The column
+so it leans the other way from the sword; owner, 2026-11-30) and the rod,
+with a bow and arrow for Ranged in place of FF6's shuriken, which read as the
+letter X after a name (owner, 2026-12-18). The column
 above is the class each character really holds (signature weapon or
 command); [weapon-classes.md](design/weapon-classes.md) has every class
 each can equip into. Through v0.50 there were four (slash, pierce,

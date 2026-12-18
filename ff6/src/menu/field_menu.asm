@@ -2660,10 +2660,11 @@ MenuState_33:
         jsr     InitDMA1BG1ScreenA
 .if LANG_EN
         jsr     UpdateBlitzCursor       ; one column of eight, not Dance's 2x4
-.else
+        jsr     Ot6BlitzPageDesc        ; a locked row says its level
+.else                                   ;   (ot6_runeknt_page.asm)
         jsr     UpdateAbilityCursor
-.endif
         jsr     LoadBlitzDesc
+.endif
         lda     z08+1
         bit     #>JOY_B
         beq     @298d

@@ -233,7 +233,7 @@ runs past four lines, measured in game (`tools/tests/school.lua`, below;
 >
 > *(next box)*
 >
-> Boost a Blitz, Tool, Dance, Lore, Esper or damage spell and it does 2x damage for 1 point, 4x for 2, and 8x for 3.
+> Boost a Blitz, Tool, Dance, Lore, Esper, or a damage spell with no stronger form: 2x damage for 1 point, 4x for 2, 8x for 3.
 >
 > *(next box)*
 >

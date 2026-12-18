@@ -219,4 +219,12 @@ Ot6RuneKntPageDesc:
         sta     $ed
         jmp     LoadBigText
 
+; ---- the Blitz page's help line (MenuState_33, field_menu.asm) ----
+; A locked row says how it is learned, a learned one keeps vanilla's line:
+; Ot6BlitzPageDesc_ext (bank F0, ot6_blitzpage.asm) does LoadBlitzDesc's work
+; itself, since this bank has no room for it.  Called every frame.
+Ot6BlitzPageDesc:
+        jsl     Ot6BlitzPageDesc_ext
+        rts
+
 .endif
