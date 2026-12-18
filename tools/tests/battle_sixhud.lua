@@ -24,7 +24,7 @@
 --      cells are six different tiles; each tile's pixels in VRAM (the battle
 --      font, byte $B000 + cell*16) are the ROM font's, differ from the other
 --      five's, and are FF6's own item-type icons (ART: the sword, the lance,
---      the dagger, the katana mirrored left to right, a bow and arrow (in
+--      the dagger, the katana mirrored left to right, a drawn bow and arrow (in
 --      place of FF6's shuriken, which read as an X after a name; the owner,
 --      2026-12-18; check_six_classes's ART), the rod;
 --      #571, the owner's; the katana leans the other way from the sword, the
@@ -82,7 +82,7 @@ local ART = {
   spear  = { "#o      ", "o##     ", ".#o #   ", " ..#    ", "  #.o   ", " ...oo  ", "    .oo ", "     .oo" },
   dagger = { "        ", "        ", "  #o    ", "  .#o   ", "   .#o  ", "    ..o ", "    .ooo", "     .oo" },
   katana = { "       #", "      o#", "     o#.", "    o#. ", " # o#.  ", "  #..   ", " o.#    ", "#. .    " },
-  ranged = { "##   ## ", "##. o .#", " .#o . #", "  o#.  #", " o .#  #", "o .  ## ", " #   #..", "  ### . " },
+  ranged = { "####  ##", " o..####", "  o  ##.", "   o# #.", "   #o. #", "  # .o #", " # .  o#", "# .    #" },
   blunt  = { " ###    ", "####    ", "##.##   ", ".#.##   ", " ...oo  ", "    .oo ", "     .oo", "      .." },
 }
 local ANYWEAPON = 0xDF                  -- the design: the mark for a body every class breaks

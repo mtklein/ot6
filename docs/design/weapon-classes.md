@@ -180,9 +180,13 @@ The old and new rows side by side: build/attempts/wt/v054-octopath/icons/old-new
 FF6's own shuriken, an X of four diagonal blades filling the cell, read as
 the letter X right after a name ("TekMissileX", "AutoCrossbowX"; the v0.62
 opening audit), so the Ranged cell holds a bow and arrow, Octopath's own
-bow (owner, 2026-12-18): the bow's belly to the lower right with its string
-in grey, the arrow on the sword's diagonal, its head at the top left. White
-like the other five. The throwing stars wear it too, being Ranged. The old
+bow (owner, 2026-12-18), drawn as a bow is drawn: the tips at the top left
+and bottom right, the grey string the straight diagonal between them, the
+bow curving away to the top right, and the arrow crossing the string's
+middle at right angles, its head in the top-right corner past the curve.
+White like the other five. (A first bow had the arrow pointing back at the
+archer; the three drawn variants tried after it, and the one kept, A:
+build/attempts/wt/v063-opening/ranged-icon/bows/.) The throwing stars wear it too, being Ranged. The old
 and new icon on each surface: build/attempts/wt/v063-opening/ranged-icon/.
 
 The first hit on a hidden weakness names it: "Weak against straight swords",

@@ -776,10 +776,11 @@ Ot6ClassGlyphTbl:
         .byte   $d9             ; sword: the sword icon (Octopath's sword)
         .byte   $d8             ; dagger: the dagger icon (dagger)
         .byte   $dc             ; blunt: the rod icon (staff)
-        .byte   $de             ; ranged: a bow and arrow, Octopath's bow,
-                                ;   drawn into FF6's shuriken cell: the
-                                ;   shuriken read as an X after a name
-                                ;   (owner, 2026-12-18; weapon-classes.md)
+        .byte   $de             ; ranged: a drawn bow and arrow, Octopath's
+                                ;   bow, in FF6's shuriken cell (the shuriken
+                                ;   read as an X after a name): the arrow
+                                ;   points to the top right, past the bow's
+                                ;   curve (owner, 2026-12-18; weapon-classes.md)
         .byte   $db             ; katana: the katana icon, mirrored (axe)
         .byte   $da             ; spear: the lance icon (polearm)
 
