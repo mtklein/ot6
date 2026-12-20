@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
   "payload_sha256": "e1ed2bbe35a8ac6f8d1aa56ad9351ae6b6240bb7547728030be04ee9234b7783",
-  "generator_sig": "8796381a6cf8e31b3c3a327c32da214e31bf99025723cc049737b357a765bd87 gen_scenario",
+  "generator_sig": "a9ca14c2be4f9384b82caa2950b0237babaa18d95a2d7e109331302601543508 gen_scenario",
   "ancestors": [
     {
       "path": "build/states/lete_river.stamp",
-      "sha256": "3aadfd6e4835de62f444f013b352ea2d0ec380eba38d18d9b3f05e0c7fa325be"
+      "sha256": "c186902b113067b004e3f7ef27152b0faa089e21db4111aaeb59e171509d1b4d"
     }
   ]
 }

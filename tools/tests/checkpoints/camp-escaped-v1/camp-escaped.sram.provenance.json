@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
   "payload_sha256": "947357ea10e5642bb596ec72c6bcf8e5323fdc895dfd26956b123501f498c880",
-  "generator_sig": "388335a670b9d1f85384e5ca502df763f6f5cd79ccf27cf6d169cecfcd607466 gen_sabin_magitek",
+  "generator_sig": "ddca63f979c98be04d76508a226d3de1d22ebe090751a116ba8ab2935fd9a8f4 gen_sabin_magitek",
   "ancestors": [
     {
       "path": "build/states/doma_defended.stamp",
-      "sha256": "73c2d8ab7000589907e48b0d47e566bfe1f787ec4e69555f870f2dce6448c355"
+      "sha256": "674ed967f0a9a7218a0211edb04882a36e8bf2ddf7fc0ae6721e75bd1489d7d5"
     }
   ]
 }

@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "a2b581ce5212cc94d4695d6d522a7bf74f1f563742cd1c3f9abedc378b704d8f",
-  "generator_sig": "cb37b17cb8080ec8fcd2c76b435ca750492d11d3ea8ff19e133a5e5bae4c3800 gen_wor_kohlingen build/checkpoints/wor-figaro-sweep-v1/manifest.json build/checkpoints/wor-figaro-sweep-v1/wor-figaro-sweep.sram",
+  "payload_sha256": "340a3b6a17ef65130213b2acee29a2ea329a671d4eb9993010a73200cc5d447f",
+  "generator_sig": "f532bf8ad6dd63129287d315e74f687594ef3a9d814f26d96fa58237689e28e9 gen_wor_kohlingen build/checkpoints/wor-figaro-sweep-v1/manifest.json build/checkpoints/wor-figaro-sweep-v1/wor-figaro-sweep.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-figaro-sweep-v1/manifest.json",
-      "sha256": "420f0d7c2f26349c3236c7191480ef8b7798911bab97db719af0a1179720c627"
+      "sha256": "9570381d924b3cefed739d2be6a011a7ed097d42d0c43aa0b69cd17a55821fd6"
     }
   ]
 }

@@ -17,11 +17,11 @@
   "provenance": {
     "format": "ot6-provenance/v2",
     "payload_sha256": "60eedff14bf1094f3cda9c47d0e37d084696ef7d4df751e59ff12a44e34db058",
-    "generator_sig": "2c3d1c5efd47c7f8577123bb116ad8ba92e02125a2274a008de42a6341ed2d98 gen_tunnelarmr",
+    "generator_sig": "f4dbc22037c09763757e3a07ad8c5091480c70ca8527fee1ff2ce99f4449430c gen_tunnelarmr",
     "ancestors": [
       {
         "path": "build/states/celes_freed.stamp",
-        "sha256": "74a8e80167b9c1f4fec3ece6ce4a3967125bd3937cbe1483f9299e201e8334b3"
+        "sha256": "cfa5eed20b25110872ea2649c66669818c808f4d5b20bafc6c784ce432bba0aa"
       }
     ]
   }
