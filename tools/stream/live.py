@@ -279,6 +279,8 @@ async function tick(){ try{
   const w = Math.max(0, ...ms.map(m=>m.name.length)) + 1;
   $('machines').innerHTML = ms.map(m=>{
     const nm = '<b>'+esc(m.name.padEnd(w))+'</b>';
+    if(!m.up && m.away) return '<div style="white-space:pre">'+nm
+      + '<span style="color:#687">away</span></div>';
     if(!m.up) return '<div style="white-space:pre">'+nm+'<span style="color:#d9a24b">'
       + (m.err==='connecting' ? 'connecting…' : 'offline since '+hm(m.down_since))
       + '</span></div>';
@@ -1148,13 +1150,22 @@ class Board:
             pass
         self.pngs[name].discard(wid)
 
+    def _away(self, name):
+        """Why tools/machines.txt excludes this machine (it is expected to be
+        offline, and nothing warns about it), or None."""
+        for mc in (self.cfg or {}).get("machines", []):
+            if mc["name"] == name:
+                return mc["excluded"]
+        return None
+
     def down(self, name, err):
         with self.lock:
             st = self.m[name]
             if st["down_since"] is None:
                 st["down_since"] = st["ok_ts"] or time.time()
-                print(f"live: {time.strftime('%H:%M:%S')} {name} down: {err}",
-                      file=sys.stderr, flush=True)
+                if not self._away(name):   # an excluded machine is expected to be off
+                    print(f"live: {time.strftime('%H:%M:%S')} {name} down: {err}",
+                          file=sys.stderr, flush=True)
             st.update(snap=None, progress=None, err=err)
         for wid in list(self.pngs[name]):
             self._drop_png(name, wid)
@@ -1199,6 +1210,7 @@ class Board:
                 "name": n, "local": n == HOST, "up": snap is not None,
                 "up_since": None if n == HOST else st.get("up_since"),
                 "down_since": st["down_since"], "err": st["err"],
+                "away": self._away(n),
                 "load": (snap or {}).get("load"), "ncpu": (snap or {}).get("ncpu"),
                 "fps": (snap or {}).get("fps"), "slots": (snap or {}).get("slots"),
                 "power": (snap or {}).get("power"),
