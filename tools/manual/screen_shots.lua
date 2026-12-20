@@ -4,8 +4,9 @@
 --
 -- Boots vargas_won (EDGAR, LOCKE, TERRA and SABIN on a Kolts ledge) and paces
 -- into a battle.  It writes how many Boost Points each character holds, a
--- different number for each (an illustration, staged: nothing here is
--- evidence), then waits for LOCKE's command window and presses the R Button
+-- different number for each, and shows the Trilium's two weapon weaknesses
+-- found (an illustration, staged: nothing here is evidence), then waits for
+-- LOCKE's command window and presses the R Button
 -- twice, so that he alone is boosting: his arrows and glow are the real ones,
 -- and the other three show their dots.  Takes "screen_<k>" every 4 frames,
 -- k = 1..16, as the glow pulses.
@@ -33,6 +34,14 @@ H.run({ maxFrames = 40000 }, {
   H.waitUntil(function() return H.battleActive() end, 900, "battle armed", 5),
   H.call(function()
     for slot, n in pairs(HOLDS) do H.writeByte(bp(slot), n) end
+    -- the Trilium's two weapon weaknesses shown found (staged, as the holds are): the page's marker 2, "A weakness
+    -- you have found", points at the second cell of its line.  v0.61's play had found both by vargas_won; since
+    -- v0.62 the line has found one ($01 of its row $03), and the cell read "?"
+    for m = 0, 5 do
+      if H.readWord(0x57C0 + 2 * m) == 0x032 then
+        H.writeByte(0x3EA5 + 2 * m, H.readByte(0x3EA5 + 2 * m) | (H.readByte(0x3EA4 + 2 * m) & 0x7F))
+      end
+    end
   end),
   -- X passes the turn to the next character whose gauge is full
   H.driveUntil(function()

@@ -7,7 +7,7 @@
 -- real menu (H.kitBattle; Ultros 2's row is Sword and Ranged, and the crossbow
 -- is Ranged), the others Defending.  Each time the number of Ultros's weaknesses on show grows,
 -- it takes "boss_rev<N>" (N = weaknesses revealed), and "boss_rev<N>_late"
--- 40 frames on, once the hit's message and numbers have settled.  Ultros's HP is held (a declared write, for
+-- 30 frames on, once the hit's message and numbers have settled.  Ultros's HP is held (a declared write, for
 -- the picture) until the cover's frame is taken: the menu driver's Fights killed it before any reveal on
 -- #571's draw and again on v0.53's numbers ("[boss] done: 0 weaknesses shown at most",
 -- build/attempts/wt/v055-order-icons/figures/boss_shots.log).
@@ -32,7 +32,7 @@ local function watch()
   end
   -- the hold (declared staging for a picture, not play; #571 review): the party's unkeyed Fights kill Ultros
   -- before it reveals a weakness ("[boss] done: 0 weaknesses shown at most"), so its HP is held at its value as
-  -- the fight opened until the cover's frame (one revealed, 40 frames on) is taken
+  -- the fight opened until the cover's frame (one revealed, 30 frames on) is taken
   holdHp = holdHp or H.readWord(0x3BFC + slot * 2)
   if not covered and H.readWord(0x3BFC + slot * 2) < holdHp then H.writeWord(0x3BFC + slot * 2, holdHp) end
   local n = bits(H.readByte(RVE(slot))) + bits(H.readByte(RVC(slot)))
@@ -40,7 +40,7 @@ local function watch()
     best = n
     H.log(string.format("[boss] f%d: %d weaknesses shown, %d shields", H.frame, n, H.readByte(SH(slot))))
     H.screenshot("boss_rev" .. n)
-    late = { at = H.frame + 40, tag = "boss_rev" .. n .. "_late" }
+    late = { at = H.frame + 30, tag = "boss_rev" .. n .. "_late" }   -- (v0.63: at 40 EDGAR shows red, as he did at 50-70)
   end
   if late and H.frame >= late.at then
     H.screenshot(late.tag)
