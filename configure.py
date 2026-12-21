@@ -547,6 +547,10 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
     "battle_setzeraim": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
+    # #594: SETZER's row lost before it runs returns to the plan (two arms
+    # from one window: the Continue, a walk, one battle played twice)
+    "battle_setzerlost": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
     "battle_passside": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
     # #451: SABIN's Pummel and EDGAR's Overclock refused for MP at resolve;
