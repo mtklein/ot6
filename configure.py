@@ -704,6 +704,16 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
     "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # gap 16: Battle Speed and Message Speed at their extremes, Gauge off, on the
+    # world map by Figaro (the opening hours); Controller Multiple with a second
+    # pad connected (OT6_PORT2, lib/pin_test_saves.py)
+    "battle_configspeed": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/world-figaro-v1",
+    "battle_multipad": "OT6_PORT2=1 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/world-figaro-v1",
+    # gap 20: NUMBER 024 lost once, the game over and the reload, the rematch won
+    "battle_bossrematch": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/n024-entry-save-v1",
     # #559: GOGO's 3-BP Mimic of an owner's plain action buys its divine
     # (Overclock, RunicBlade, Assassinate, Ultima, Study); the cabin seats
     # him with each round's owners beside the Falcon by Maranda
@@ -1576,6 +1586,12 @@ MUTANTS = {
     "selltotal": ("_c3bbd7+4=9d", None, None),
     # Reequip Empty (field_reequip): menu state $6E's EquipRemoveAll skipped
     "noempty": ("MenuState_6e+3=eaeaea", None, None),
+    # Controller Multiple (battle_multipad): the battle reads controller 1 whatever the Config says
+    "multisingle": ("UpdateCtrlBattle+3=80", None, None),
+    # the Colosseum (battle_colosseumbets): the prize read from the record's second byte
+    "colprize": ("LoadColosseumProp+19=01", None, None),
+    # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
+    "reloadcodex": ("Ot6CodexLoaded=6b", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1777,7 +1793,11 @@ for tag, t, mutant, want in (
         ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
         ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
         ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
-        ("reequip_noempty", "field_reequip", "noempty", "RULE empty")):
+        ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
+        ("configspeed_pipgone", "battle_configspeed", "pipgone", "RULE pips"),
+        ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
+        ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
+        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

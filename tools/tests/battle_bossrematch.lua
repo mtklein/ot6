@@ -101,11 +101,7 @@ end
 local function throughGameOver(what)
   local ph = 0
   return H.seqStep({
-    H.call(function()
-      H.scriptedLossAnswered(what)
-      H.thawPad()
-      loaded = 0
-    end),
+    H.call(function() loaded = 0 end),
     H.withReset(H.driveUntil(function()
       return loaded > 0 and not H.worldMode() and H.hasControl() and H.tileAligned() and not H.battleLoadStarted()
     end, 30000, {
@@ -113,6 +109,9 @@ local function throughGameOver(what)
     }, what .. ": through the game over to the reloaded save"), function() ph = 0 end),
     H.release(),
     H.waitFrames(60),
+    -- the game answered the loss itself (the GameOver script, then the last save loaded): the canary's counts of
+    -- it are cleared and the pad thawed (H.gameOverReloadAnswered), the reload judged by the body after
+    H.call(function() H.gameOverReloadAnswered(what) end),
   })
 end
 

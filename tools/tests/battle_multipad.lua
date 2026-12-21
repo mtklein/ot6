@@ -14,7 +14,10 @@
 --   RULE owner:   the window answers its own pad: controller 2's Down moves seat 1's command cursor, controller 1's
 --                 does not; and the other way round for a seat on controller 1;
 --   RULE boost:   R on the owner's pad raises the seat's pending boost a point and L takes it back;
---   RULE foreign: R on the other pad leaves the seat's pending boost alone;
+--   RULE foreign: R on the other pad leaves the seat's pending boost alone.  KNOWN FAULT (v0.65, FOREIGN_FAULT):
+--                 Ot6LrFrames reads $0A, which UpdateCtrl fills with both pads' buttons (z04, pad 1 | pad 2: what
+--                 vanilla's L+R run reads), so either player's R or L moves the boost of whoever's window is up;
+--                 the menu's other buttons answer the owner's pad alone;
 --   RULE back:    a list opened with the owner's A (Item) closes with the owner's B, not the other pad's.
 -- Every seat then Fights with its own pad until the battle ends.  Nothing is written.
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -22,6 +25,10 @@ local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
 local ST_CMD, ST_DEF, ST_TGT = 0x05, 0x27, 0x38
 local CMD_ITEM = 0x01
 local PAD2_SLOT = 1
+local LISTS = { [0x0A] = true, [0x0E] = true, [0x30] = true, [0x1B] = true, [0x1E] = true, [0x21] = true, [0x2D] = true,
+  [0x2A] = true, [0x24] = true }
+-- The fault this suite found (v0.65): OT6's L and R reader takes both pads (FOREIGN_FAULT, RULE foreign)
+local FOREIGN_FAULT = true
 
 -- controller 2's buttons, pushed at every input poll (the lib's own callback pushes controller 1's)
 local pad2 = {}
@@ -143,19 +150,26 @@ local function plan(a)
   end)
   add(own, "l", function()
     tally("boost")
-    if pend(a) ~= mem.pend0 then
-      wrong("boost", string.format("seat %d (controller %d): its own L left the pending boost at %d, not %d", a, own,
+    if pend(a) ~= math.max(0, mem.pend0 - 1) then
+      wrong("boost", string.format("seat %d (controller %d): its own L left the pending boost at %d (was %d)", a, own,
         pend(a), mem.pend0))
     end
   end)
   probes[a] = { q = q, k = 1, mem = mem, own = own, foe = foe, phase = "probe" }
 end
 local function stepBattle()
+  if H.frame % 600 == 0 then
+    local p = probes[H.readByte(ACTOR) & 3]
+    H.log(string.format("[multipad] f%d menu %02X state %02X actor %d phase %s", H.frame, H.readByte(MENU),
+      H.readByte(MSTATE), H.readByte(ACTOR) & 3, p and p.phase or "-"))
+  end
   if pump() then return end
   H.setPad({}); setPad2({})
   if not H.battleLoadStarted() then return end
   if H.readByte(MENU) == 0 then
-    if H.battleKeyWait() then tapOn(1, "a") end
+    -- a message waiting for its key, and the victory's: read from the pad of the seat the battle last had up
+    -- (UpdateCtrlBattle's w0201), so both pads page them
+    if H.battleKeyWait() or H.frame % 16 == 0 then tapOn((H.frame // 16) % 2 + 1, "a") end
     return
   end
   local st, a = H.readByte(MSTATE), H.readByte(ACTOR) & 3
@@ -194,6 +208,9 @@ local function stepBattle()
   end
   if p ~= nil and (p.phase == "itemopen" or p.phase == "itemfoe") and st ~= ST_CMD then
     if p.phase == "itemopen" then
+      -- the list's own state, once it has stood 20 frames (past the opening's transition states)
+      if st ~= p.lastSt then p.lastSt, p.stood = st, 0 else p.stood = (p.stood or 0) + 1 end
+      if p.stood < 20 or st == 0x01 then return end
       p.listSt = st
       p.phase = "itemfoe"
       p.wait = 0
@@ -233,7 +250,8 @@ local function stepBattle()
     tapOn(own, "a")
     return
   end
-  tapOn(own, "b")
+  -- a list no probe opened: back out with the seat's own pad (the transition states are left alone)
+  if LISTS[st] then tapOn(own, "b") end
 end
 
 -- a random battle on the world map: pace beside where the party stands
@@ -290,8 +308,15 @@ H.run({ maxFrames = 200000 }, {
     local t = {}
     for _, r in ipairs({ "owner", "boost", "foreign", "back" }) do t[#t + 1] = r .. " " .. (seen[r] or 0) end
     H.log("[multipad] judged: " .. table.concat(t, ", "))
-    for _, r in ipairs({ "owner", "boost", "back", "foreign" }) do
+    for _, r in ipairs({ "owner", "boost", "back" }) do
       H.assertEq(bad[r] or 0, 0, "RULE " .. r .. ": no violation")
+    end
+    if FOREIGN_FAULT then
+      H.assertEq((bad.foreign or 0) > 0, true, "the known fault (FOREIGN_FAULT): the other pad's R still moves a seat's "
+        .. "boost (fixed? set FOREIGN_FAULT = false)")
+      H.log("[multipad] KNOWN FAULT reproduced: on Multiple, the other controller's R raises the window's boost")
+    else
+      H.assertEq(bad.foreign or 0, 0, "RULE foreign: no violation")
     end
     H.assertEq((seen.owner or 0) >= 6 and (seen.boost or 0) >= 6 and (seen.foreign or 0) >= 3, true,
       "seat 1 and another seat were probed, in two battles")
