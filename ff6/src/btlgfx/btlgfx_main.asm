@@ -8028,10 +8028,10 @@ one_mon_obj_set:
         stx     $2e
         lda     w7e88b9,y
         sta     $2c
-        lda     w7e80db,x
-        ora     w7e80db+1,x
-        and     w7e80e7+1,x
-        sta     $3d
+        jsl     Ot6MonObjPal    ; ot6 v0.64: same size, was `lda w7e80db,x /
+        bra     @3946           ;   ora w7e80db+1,x / and w7e80e7+1,x`: that,
+        .res    3, $ea          ;   with a live break flash's white drawn here
+@3946:  sta     $3d             ;   (ot6_break.asm), not parked in w7e80db
         stz     $3c
         lda     #^MonsterSpriteDataPtrs
         sta     $38

@@ -346,8 +346,11 @@ OT6_PIPPEND          := $ed74   ; a deferred pip paint: character slot
 ;              waiting for the damage frame (Ot6BreakArm, off Ot6RevealPoll's
 ;              numeral edge / Ot6ActionEnd's backstop, the OT6_PIPPEND shape)
 ;   1..$18     a live flash, counting down one per main-loop frame
-; OT6_BRKPAL banks the monster's own sprite-palette bits (w7e80db & $0e) for
-; the frame the flash hands the sprite back.
+; OT6_BRKPAL banked the monster's own sprite-palette bits (w7e80db & $0e) for
+; the frame the flash handed the sprite back, up to v0.63.  Since v0.64 the
+; flash never writes w7e80db (Ot6MonObjPal draws its white in the NMI), and
+; nothing reads OT6_BRKPAL: its 12 bytes are spare (still zeroed with the
+; ticks).
 ; Both live past InitBP's shadow clear; InitBP zeroes them with the rest of
 ; $ed6d-$ed8e, and Ot6SeedShields zeroes both per slot at every seed (fresh
 ; battle and Cmd_20 reload), the clearing contract OT6_RVPEND_* runs on.

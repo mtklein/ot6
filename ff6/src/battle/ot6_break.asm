@@ -1529,7 +1529,6 @@ Ot6ClassMsgTbl:
         and     #$0e            ;   obj palette number, and vanilla only ever
         cmp     #$06            ;   assigns 0/1/2 to a monster (:4917-4921), so
         beq     @sound          ;   3 here means an animation owns the sprite
-        sta     OT6_BRKPAL,y    ; bank the real palette bits for the hand-back
         lda     #OT6_BREAK_FLASH
         sta     OT6_BRKTICK,y
         sta     OT6_BRKLIVE     ; wake the painter (any nonzero will do; it
@@ -1554,9 +1553,9 @@ Ot6ClassMsgTbl:
 ; ever assigned palettes 0/1/2 (:4917-4921).
 ;
 ; The PPU update DMAs sprite palettes as one unconditional fixed $100-byte
-; block from w7e7e00::_8 every frame (btlgfx_main.asm:1512-1518), so the whole
-; effect (the palette and the w7e80db repoint the OAM builder reads) is WRAM
-; writes that ride transfers the engine was making anyway: no extra vblank
+; block from w7e7e00::_8 every frame (btlgfx_main.asm:1512-1518), so the
+; palette rides a transfer the engine was making anyway, and the objects'
+; palette number is set as the NMI builds them (Ot6MonObjPal): no extra vblank
 ; traffic.
 ;
 ; $7fff is white in BGR555; colour 0 stays transparent by the PPU's own rule,
@@ -1594,9 +1593,16 @@ Ot6ClassMsgTbl:
 ; :23400-23410) with a third pulse, because a break is a bigger event than a
 ; monster taking its turn and has to be distinguishable from it.
 ;
-; The hand-back is guarded: it only rewrites w7e80db if the palette bits are
-; still the 3 this proc wrote.  If the engine took the sprite over mid-flash
-; the proc leaves it alone rather than restoring stale bits over its work.
+; v0.64: this walk only counts.  The white is drawn by Ot6MonObjPal below, as
+; the NMI builds the monster's sprite, and w7e80db is never written: up to
+; v0.63 this walk parked the monster there on palette 3 for its white phases
+; and handed its own bits back at each dark one, and vanilla saves w7e80db and
+; writes the save back later (PushMonsterPalID/PopMonsterPalID at nearly every
+; animation's start and end, the attacker flash's w7e7af0, the palette
+; numbers w7e616e that AnimCmd_80_35's wash restores, AnimCmd_80_35/36's +/-
+; $0a).  A save made in a white phase put the monster back on palette 3 after
+; the flash had ended, for the rest of the fight: v0.63's Kefka at Narshe,
+; Celes's Runic pushed inside a white phase and its pop came after the flash.
 ;
 ; It is not called at all when nothing is flashing; the gate lives inline at
 ; the call site rather than at the top of this proc, since the cycle margin
@@ -1626,28 +1632,12 @@ Ot6ClassMsgTbl:
         pla
         dec     a
         sta     OT6_BRKTICK,y
-        beq     @off            ; the flash is over: hand the sprite back
+        beq     @next           ; the flash is over
         sta     OT6_BRKLIVE     ; still counting: keep the painter awake
-                                ;   (nonzero, and it leaves n/z alone for the
-                                ;   phase test below)
-        and     #$04
-        beq     @off
-        lda     $80db,y         ; on: point the monster at the white palette
-        and     #$f1
-        ora     #$06
-        sta     $80db,y
         bra     @next
 @drop:  pla                     ; discard the counter and stop driving
         lda     #$00
         sta     OT6_BRKTICK,y
-@off:   lda     $80db,y
-        and     #$0e
-        cmp     #$06
-        bne     @next           ; not ours any more: do not touch it
-        lda     $80db,y
-        and     #$f1
-        ora     OT6_BRKPAL,y
-        sta     $80db,y
 @next:  iny
         iny
         cpy     #$000c
@@ -1655,6 +1645,44 @@ Ot6ClassMsgTbl:
         ply
         rts
 .endproc
+
+; [ the break flash's white, drawn as the monster's sprite is built ]
+;
+; jsl from one_mon_obj_set (btlgfx_main.asm @3935), in place of its `lda
+; w7e80db,x / ora w7e80db+1,x / and w7e80e7+1,x`, the attribute bits every
+; object of the monster takes: that, with the obj palette 3 (Ot6BreakPal's
+; white) while the slot's flash is live on a white phase (the tick's bit 2,
+; as Ot6BreakFlash counts it: 4 frames white, 4 not, three times).  So the
+; white reaches the screen and w7e80db keeps the monster's own palette, and
+; every save vanilla makes of it saves that (Ot6BreakFlash's header).
+;
+; In the battle NMI (UpdateSprites, after the screen is on).  Reads the main
+; loop's OT6_BRKTICK, writes nothing: no scratch.  Cost, from the opcode
+; table: 25 cycles more a monster drawn with no flash live (jsl, rtl, the bra
+; past the old bytes, the tick's load and branch), 39 on a white frame; at
+; most 6 monsters a frame, against an NMI of ~21,000-24,500 (ot6_aura.asm).
+; a8 (b = 0)/i16, db=$7e, x = the slot offset 0,2..10.  out: A (b = 0);
+; preserves x/y.
+.proc Ot6MonObjPal
+        .a8
+        .i16
+        lda     OT6_BRKTICK,x
+        beq     @own            ; idle
+        cmp     #$ff
+        beq     @own            ; pending: the damage frame is still to come
+        and     #$04            ; (mutant_rom.py's seam: Ot6MonObjPal+10, the
+        beq     @own            ;   phase bit) a dark phase
+        lda     $80db,x
+        and     #$f1
+        ora     #$06            ; obj palette 3
+        bra     @rest
+@own:   lda     $80db,x
+@rest:  ora     $80dc,x         ; w7e80db+1: the priority bits
+        and     $80e8,x         ; w7e80e7+1
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
 
 ; [ the damage-frame trigger: poll the numeral counter, main loop ]
 ;
