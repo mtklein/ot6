@@ -1156,6 +1156,9 @@ MUTANTS = {
     # (GetMPCost's `cmp #$17` made `cmp #$16`)
     "gemone": ("GetMPCost+25=16", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
+    # v0.65 ability fixes: Retort's riposte priced as the stance again
+    # (Ot6SwdTechCost's stance test, `bcc @priced`, made `bra`: battle_swdtech)
+    "ripostecost": ("Ot6SwdTechCost+6=80", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1897,7 +1900,9 @@ for tag, t, mutant, want in (
         ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
         ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
         ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
-        ("gembox_gemone", "battle_gembox", "gemone", "RULE price")):
+        ("gembox_gemone", "battle_gembox", "gemone", "RULE price"),
+        # v0.65 ability fixes
+        ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

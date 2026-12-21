@@ -6,6 +6,8 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- Retort's counters cost no MP; only taking the stance does.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

@@ -649,12 +649,22 @@ H.run({ maxFrames = 20000 }, {
       .. "really does pay 2.5x.  Dance and Rage sharing a base price is what "
       .. "makes this pair the test of the rule rather than of a habit")
 
-    local cHit, cN = armEscalates("Ot6CostFor")
+    local _ = H.sym("Ot6SwdTechCost")   -- (named literally, so compose resolves it)
+    local cHit, cN = armEscalates("Ot6SwdTechCost")
     H.assertEq(cN, 1,
-      "one Ot6CostFor call in Ot6AbilityCost: @swdtech (@boosted's blitz row is "
+      "one Ot6SwdTechCost call in Ot6AbilityCost: @swdtech (@boosted's blitz row is "
       .. "priced by its leaf, Ot6BlitzPrice, as @tools' by Ot6ToolPrice)")
     H.assertEq(cHit, 0,
       "@swdtech ($07, inside Ot6BoostDmg's gate) does not escalate")
+    -- Ot6SwdTechCost: the row's table price, flat (a tail jump to Ot6CostFor,
+    -- no Ot6BoostPriceFor), or 0 for Retort's riposte (v0.65, F1)
+    do
+      local stLo = romOfs(H.sym("Ot6SwdTechCost"))
+      local cf = H.sym("Ot6CostFor")
+      local jml = { 0x5c, cf & 0xff, (cf >> 8) & 0xff, (cf >> 16) & 0xff }
+      H.assertEq(#sites(stLo, stLo + 16, jml), 1, "Ot6SwdTechCost prices the row by Ot6CostFor (jml)")
+      H.assertEq(#sites(stLo, stLo + 16, PRICE), 0, "Ot6SwdTechCost does not reach Ot6BoostPriceFor")
+    end
     local _ = H.sym("Ot6BlitzPrice")   -- (named literally, so compose resolves it)
     local bN = #sites(acLo, acHi, jsl(H.sym("Ot6BlitzPrice")))
     H.assertEq(bN, 1, "one Ot6BlitzPrice call in Ot6AbilityCost (the @boosted arm, blitz $0a)")

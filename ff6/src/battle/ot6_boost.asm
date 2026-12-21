@@ -3391,9 +3391,11 @@ OT6_LIFE3_ID = $35
         ; what should be charged.  So no escalation here -- BP buys the tier,
         ; MP prices the cast, and the ladder is already monotonic in the tech
         ; index (#219: "unchanged, already escalating by tier").
+        ; (Retort's riposte, the counter its stance answers a hit with, is
+        ; free: the stance paid for it, Ot6SwdTechCost)
         pla                     ; drop the parked cost (it is 0 for these)
         lda     $3a7b           ; the resolved attack id
-        jsl     Ot6CostFor      ; pure table scan: id -> cost in A
+        jsl     Ot6SwdTechCost  ; id -> cost in A (the table's, or 0)
         plp
         rtl
 @tools: ; a Tool is the @boosted price, twice when Edgar's Overclock fires

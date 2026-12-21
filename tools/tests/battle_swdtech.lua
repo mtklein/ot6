@@ -32,16 +32,19 @@
 --   RULE effect: what the tech does -- Retort toggles his counter stance
 --     ($3E4C bit 0); Stunner strikes every standing body; Cleave fells every
 --     body it strikes that is not immune to death; each other tech takes HP
---     from a body (Empowerer also its drain); Quadra Slam and Quadra Slice
+--     from a body (Empowerer also its drain, which vanilla caps at the HP he
+--     is missing: at full HP it takes none); Quadra Slam and Quadra Slice
 --     strike four times.
--- Fault F1 (recorded, build/attempts/wt/v065-abilities/HANDOVER.md): Retort's
--- riposte, the counter its stance answers a hit with ($B1 bit 0), is charged
--- Retort's 10 MP again each time (CreateRetalAction prices it through
--- Ot6AbilityCost's @swdtech arm).  The suite logs each charge outside a
--- measured firing and does not assert it, pending the owner's fix.
+-- And whenever an enemy's hit finds him in the stance:
+--   RULE riposte: the counter it answers with ($B1 bit 0, Cmd_07 $B6 $56) is
+--     charged nothing: the stance paid for it (F1 in
+--     build/attempts/wt/v065-abilities/HANDOVER.md, fixed in v0.65:
+--     Ot6SwdTechCost).  Whether a hit comes before his next turn ends the
+--     stance is the draw's; the count is logged at the end.
 -- Mutant swdmult (SwdTech multiplied: Ot6BoostDmg's gate loses command $07) is
 -- red at "RULE nomult"; mutant swdprice (the row priced as escalated) is red
--- at "RULE price".
+-- at "RULE price"; mutant ripostecost (the stance test dropped) is red at
+-- "RULE riposte".
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -69,6 +72,7 @@ local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __
 local done = {}                     -- done[tech][row] = true
 local misses = 0                    -- firings in a row whose damage tech took no HP
 local nextBattle = false            -- this battle is fought out, the firing taken in the next
+local ripostes = 0                  -- counters Retort's stance answered with
 
 local function jslReturn()
   local s = emu.getState()
@@ -85,10 +89,14 @@ local function arm()
       H.readByte(0xB6), H.readByte(0xB1), H.readWord(0x3C08 + e), H.readByte(0x3E9C + e), H.readByte(0x3E9D + e),
       rec ~= nil and " (not counted: a firing is being measured)" or ""))
     -- (a counter -- Retort's riposte, $B1 bit 0 -- is not a firing)
-    if rec ~= nil or (H.readByte(0xB1) & 0x01) ~= 0 then return end
+    if (H.readByte(0xB1) & 0x01) ~= 0 then
+      if H.readByte(0xB6) == 0x56 then ripostes = ripostes + 1 end
+      return
+    end
+    if rec ~= nil then return end
     rec = { f = H.frame, b6 = H.readByte(0xB6), bank0 = H.readByte(0x3E9C + e), pend = H.readByte(0x3E9D + e),
-      mp0 = H.readWord(0x3C08 + e), hp0 = H.readWord(0x3BF4 + e), stance0 = H.readByte(0x3E4C + e) & 1,
-      mons0 = {}, calcs = {} }
+      mp0 = H.readWord(0x3C08 + e), hp0 = H.readWord(0x3BF4 + e), hpmax = H.readWord(0x3C1C + e),
+      stance0 = H.readByte(0x3E4C + e) & 1, mons0 = {}, calcs = {} }
     for s = 0, 5 do rec.mons0[s] = live(s) and H.readWord(0x3BFC + s * 2) or nil end
   end, emu.callbackType.exec, H.sym("Cmd_07"), H.sym("Cmd_07"))
   local armed = {}
@@ -125,6 +133,10 @@ local function arm()
   emu.addMemoryCallback(function()
     if seat == nil or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
     local cost = H.readWord(0x3A4C)
+    if (H.readByte(0xB1) & 0x01) ~= 0 and H.readByte(0xB5) == CMD then
+      H.assertEq(cost, 0, string.format("RULE riposte: f%d Retort's counter is charged nothing (the stance paid for it)",
+        H.frame))
+    end
     if cost == 0 then return end
     if rec ~= nil and not rec.ended then
       rec.charged = (rec.charged or 0) + cost
@@ -193,6 +205,12 @@ local function judge(row)
         H.assertEq(r.mons1[s], 0, string.format("RULE effect: Cleave fells body %d (not immune to death)", s))
       end
     end
+  elseif tech == 4 and lost == 0 and r.hp0 == r.hpmax then
+    -- Empowerer drains: vanilla caps a character's drain at the HP he is
+    -- missing (FixDrainDmg), so at full HP it takes nothing.  The firing's
+    -- price and points are checked above; the draw left him unhurt
+    H.log(string.format("[swdtech] Empowerer at full HP (%d): its drain is capped at the HP he is missing, so it "
+      .. "takes none (FixDrainDmg)", r.hp0))
   else
     if lost == 0 then
       -- (a miss: Slash and the rest can be evaded) the firing's price and
@@ -402,6 +420,7 @@ H.run({ maxFrames = 2500000 }, {
       "back on the world map", 5),
   }, "the eight rounds"),
   H.call(function()
+    H.log(string.format("[swdtech] Retort's stance answered %d hit(s) with its counter, each charged nothing", ripostes))
     for t = 0, 7 do
       local rows = {}
       for r = 1, 3 do if done[t] and done[t][r] then rows[#rows + 1] = tostring(r) end end
