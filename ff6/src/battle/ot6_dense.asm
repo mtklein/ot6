@@ -1115,4 +1115,79 @@ ot6_dense_list "Lore",  OT6_LIST_LORE,  $891f
 @none:  rtl
 .endproc
 
+; ------------------------------------------------------------------------------
+; [ the Magic list's esper row: the side window's price ]
+;
+; Up from the Magic list's first row opens the esper's summon window (menu
+; state $16), which covers the side window's first two lines, the caster's MP
+; and the price, and leaves the label under them: the box read "Needed" alone
+; (the v0.63 World of Balance audit).  While it is up the price line goes to
+; the label's row instead ($6b37, where FF6's Japanese layout kept it) and
+; shows the esper's price; back in the Magic list (state $0e) the label is
+; written there again.
+; ------------------------------------------------------------------------------
+
+; UpdateMenuState_16's tail (`lda #$38 / sta w7e88e3+1`, the cursor's x): first
+; w7e6178 = the esper row's price (row 0 of the caster's Magic list, +3, the
+; number the row shows), for Ot6NeedLine.  a8/i16, db = $7e.  preserves x, y.
+.proc Ot6SummonNeed
+        .a8
+        .i16
+        phx
+        lda     $62ca
+        and     #$03
+        asl
+        longa
+        and     #$00ff
+        tax
+        lda     f:CharSpellListPtrs,x
+        tax
+        shorta
+        lda     $2091,x         ; row 0's price
+        sta     $6178
+        plx
+        lda     #$38
+        sta     $88e4           ; w7e88e3+1
+        rtl
+.endproc
+
+; _c2ab8a's second line's address (nmi): $6af7, the price's own row, or $6b37
+; under the summon window; in the Magic list "Needed" goes back on $6b37 first,
+; over a price the summon window left there.  db = 0, a8/i16; in: a = the
+; DMA-enable bit, y = the line's size (the caller's next two stores).
+; Preserves a and y; clobbers x.
+.proc Ot6NeedDest
+        .a8
+        .i16
+        pha
+        lda     f:$7e7bc2
+        cmp     #$16
+        beq     @summon
+        cmp     #$0e
+        bne     @plain
+@needed:                        ; (mutant_rom.py's seam: a bra to @plain)
+        ldx     #$6b37          ; the Magic list: "Needed" on its row
+        stx     hVMADDL
+        sty     hDMA7::SIZE
+        ldx     #.loword(Ot6NeededLine)
+        stx     hDMA7::ADDR
+        lda     #^Ot6NeededLine
+        sta     hDMA7::ADDR_B
+        lda     #$80
+        sta     hMDMAEN
+        lda     #$7e
+        sta     hDMA7::ADDR_B
+@plain: ldx     #$6af7
+        bra     @set
+@summon:
+        ldx     #$6b37
+@set:   stx     hVMADDL
+        pla
+        rtl
+.endproc
+
+; the label's seven words at $6b37, as the Magic window draws them
+Ot6NeededLine:
+        .word   $00ff, $0216, $0217, $0217, $0218, $0217, $0218
+
 .segment "ot6_code"

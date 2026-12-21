@@ -1535,6 +1535,7 @@ MUTANTS = {
     "runicbounce": ("@bounce=80", None, None),         # Runic's line without the bounce's
     "runepageopen": ("@pageopen=18", None, None),      # Celes's page shut (the Skills row grey)
     "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
+    "summonbox": ("Ot6NeedDest+5=c9ff", None, None),   # the esper row's price under the summon window
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2008,7 +2009,8 @@ for tag, t, mutant, want in (
         ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
-        ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads")):
+        ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads"),
+        ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

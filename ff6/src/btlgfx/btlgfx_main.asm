@@ -19988,8 +19988,13 @@ UpdateMenuState_16:
         sta     w7e7a84
         jmp     _c17795
 @82f8:  inc     $95         ; play cursor sound effect (select)
+.if LANG_EN
+@82fa:  jsl     Ot6SummonNeed ; ot6: the side window's price is the esper's
+        nop                 ;   (w7e6178), then `lda #$38 / sta w7e88e3+1`
+.else
 @82fa:  lda     #$38        ; set main cursor position
         sta     w7e88e3+1
+.endif
         lda     #$a8
         sta     w7e88e3+2
         inc     w7e88e3       ; activate main cursor
@@ -39377,11 +39382,13 @@ _c2ab8a:
         lda     #BIT_7
         sta     hMDMAEN
 .if LANG_EN
-        ldx     #$6af7
+        jsl     Ot6NeedDest     ; ot6: $6af7, or under the summon window $6b37
+        nop2                    ;   (the line it leaves showing), and
+                                ;   "Needed" put back there in the Magic list
 .else
         ldx     #$6b37
-.endif
         stx     hVMADDL
+.endif
         sty     hDMA7::SIZE
         ldx     #w7e5d15+14
         stx     hDMA7::ADDR

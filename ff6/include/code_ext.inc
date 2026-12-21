@@ -161,6 +161,7 @@ CODE_EXT_INC = 1
 .global DrawDanceListText, _c18269, ListCursorYPosTbl
 .global Ot6RageRowBuild, Ot6RageOpenTop, Ot6RageCursorIn, Ot6RageMove ; the Rage list
 .global Ot6RageEntryX, Ot6RageCursorOut, DrawRageListText ;   in Lore's window too
+.global Ot6SummonNeed, Ot6NeedDest, CharSpellListPtrs ; the esper row's price
 .global Ot6RestageGate_ext, Ot6FramePost_ext, Ot6NmiScratchRestore_ext
 .global Ot6FontRestoreMark_ext
 .global Ot6DangerStep, Ot6MarkRandom, Ot6AllowSubBattle

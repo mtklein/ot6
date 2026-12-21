@@ -27,7 +27,9 @@
 --   * past the last entry Right and Down move nothing, and the scroll is never
 --     past the packed list's top;
 --   * Up from the first cell opens the stone's summon window when one is worn,
---     and Down closes it onto the list;
+--     the side box then reading the esper's price (on the label's row, the
+--     two above under the summon window), and Down closes it onto the list,
+--     the label "Needed" back;
 --   * A on each enabled row stages that row's spell (or lore, or rage) as the
 --     action ($7a85), backed out with B (a row that commits at once, with
 --     nothing to target, ends the walk for that member).
@@ -57,6 +59,22 @@ local MAGICNAME = H.sym("MagicName") & 0x3FFFFF
 local ATTACKNAME = H.sym("AttackName") & 0x3FFFFF
 
 local function st() return H.readByte(MSTATE) end
+-- the side window's rows as video memory has them (seven map words from w0): the number on one, and its words
+local VR = emu.memType.snesVideoRam
+local function sideWords(w0)
+  local t = {}
+  for i = 0, 6 do t[#t + 1] = string.format("%04X", emu.readWord((w0 + i) * 2, VR)) end
+  return table.concat(t, " ")
+end
+local function sideRow(w0)
+  local cur = nil
+  for i = 0, 6 do
+    local lo = emu.readWord((w0 + i) * 2, VR) & 0xFF
+    if lo >= 0x08 and lo <= 0x11 then cur = (cur or 0) * 10 + (lo - 0x08) end
+  end
+  return cur
+end
+local NEEDED = "00FF 0216 0217 0217 0218 0217 0218"   -- the Magic window's "Needed"
 local function hx(t)
   local s = {}
   for _, v in ipairs(t) do s[#s + 1] = string.format("%02x", v) end
@@ -377,9 +395,17 @@ local function walk(kindName, slot, want, tag)
       frame({})
     end
     H.assertEq(st(), ST_ESPER, tag .. ": Up from the first cell opens the worn stone's summon")
+    -- the summon window covers the side window's MP and price lines; the price goes to the label's row
+    -- ($6B37) and is the esper row's (row 0's +3), and "Needed" comes back there in the list (v0.63 WoB audit)
+    idle(12)
+    local want = H.readByte(LISTPTR[slot] + 3)
+    H.assertEq(sideRow(0x6B37), want, string.format("%s: under the summon window the side box reads the esper's "
+      .. "price (%d MP)", tag, want))
     press("down")             -- the summon window closes with Down or Right
     for _ = 1, 60 do if st() == k.st then break end frame({}) end
     H.assertEq(st(), k.st, tag .. ": Down from the summon returns to the list")
+    idle(12)
+    H.assertEq(sideWords(0x6B37), NEEDED, tag .. ": back in the list, the label under the price reads \"Needed\"")
   end
   -- A on each enabled row stages that row's entry
   local confirmed = 0
