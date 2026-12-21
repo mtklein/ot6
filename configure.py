@@ -1549,6 +1549,9 @@ MUTANTS = {
     # (its idle test a no-op, the phase test an `ora`)
     "palnowhite": ("Ot6MonObjPal+10=00", None, None),
     "palstuck": ("Ot6MonObjPal+4=00 Ot6MonObjPal+9=09", None, None),
+    # and a pending tick ($ff, the damage frame still to come) drawn white: the
+    # pending test gone
+    "palpend": ("Ot6MonObjPal+5=eaeaeaea", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1737,7 +1740,8 @@ for tag, t, mutant, want in (
         ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:"),
         # v0.64: the break flash's white, drawn in the sprite (battle_palpush), each mutant red at its own rule
         ("palpush_palnowhite", "battle_palpush", "palnowhite", "RULE flash:"),
-        ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:")):
+        ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:"),
+        ("palpush_palpend", "battle_palpush", "palpend", "RULE own:")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
