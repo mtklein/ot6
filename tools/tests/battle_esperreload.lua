@@ -16,7 +16,7 @@
 --      until the party falls (a loss is this run's entry, allowed and answered once), and through the game over
 --      to the reloaded save: asserted, Ot6CodexLoaded ran, the live page is slot 3's word for word and not the
 --      page before the loss.
--- Nothing is written.
+-- Nothing is written but the declared whole start (#569, below).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -83,7 +83,10 @@ local function earn(tag)
   }, tag)
 end
 
-H.run({ maxFrames = 600000, allowGameOver = true }, {
+-- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569.  v0.64's line
+-- saved post-opera-v1 with LOCKE and EDGAR Imps and SABIN Blind, no Remedy in the bag, and the Imped party lost
+-- step 2's paying battle, so the game over came in the wrong step)
+H.run({ maxFrames = 600000, allowGameOver = true, whole = function(a, v) H.writeByte(a, v) end }, {
   H.bootCheckpoint("post-opera-v1"),
   H.call(function()
     arm()
