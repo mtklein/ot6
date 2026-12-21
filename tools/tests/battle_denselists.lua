@@ -208,7 +208,7 @@ end
 local KIND = {
   magic = { st = ST_MAGIC, cmd = CMD_MAGIC, scroll = 0x8913, cols = 2, step = "right" },
   lore = { st = ST_LORE, cmd = CMD_LORE, scroll = 0x891F, cols = 1, step = "down" },
-  rage = { st = ST_RAGE, cmd = CMD_RAGE, scroll = 0x892B, cols = 2, step = "right" },
+  rage = { st = ST_RAGE, cmd = CMD_RAGE, scroll = 0x892B, cols = 1, step = "down" },   -- one a row, Lore's window
 }
 local function cursorIndex(k, slot)
   local sc, col, row = H.readByte(k.scroll + slot), H.readByte(k.scroll + 4 + slot), H.readByte(k.scroll + 8 + slot)

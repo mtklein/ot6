@@ -1533,6 +1533,7 @@ MUTANTS = {
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
     "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
     "runicbounce": ("@bounce=80", None, None),         # Runic's line without the bounce's
+    "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2004,7 +2005,8 @@ for tag, t, mutant, want in (
         ("cleave_cleavemp", "battle_cleave", "cleavemp", "row 2 (3 BP) is no Cleave"),
         ("bushidoloadout_cleavemp", "battle_bushidoloadout", "cleavemp", "max MP 96: row 0"),
         ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
-        ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11")):
+        ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
+        ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

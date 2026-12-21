@@ -7,6 +7,7 @@ has never seen an earlier version (see the audience rule in
 ## What's changed
 
 - Cleave is Cyan's 3 BP tech once his max MP reaches its 99.
+- Gau's Rage list shows one rage a row, with its 8 MP in the box beside it.
 
 ## Saves
 

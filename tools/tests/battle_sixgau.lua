@@ -237,18 +237,16 @@ local function battle(i)
       H.kitBattle({ { who = GAU, cmd = CMD_RAGE, boost = 0 } }, { idle = "defend", care = false, maxFrames = 20000,
         giveUp = function() return H.readByte(MSTATE) == ST_RAGE or raging(seatOf(GAU) or 0)
           or cannotAct(seatOf(GAU) or 0) end }),
-      -- the list's cursor to the chosen rage (scroll $892B, column $892F, row $8933, by seat)
+      -- the list's cursor to the chosen rage (one a row: scroll $892B + row $8933, by seat; H.rageEntry)
       H.driveUntil(function()
         local g = seatOf(GAU)
-        return H.readByte(MSTATE) ~= ST_RAGE or (H.readByte(0x892B + g) + H.readByte(0x8933 + g) == RAGE.k // 2
-          and H.readByte(0x892F + g) == RAGE.k % 2)
+        return H.readByte(MSTATE) ~= ST_RAGE or H.rageEntry(g) == RAGE.k
       end, 3000, {
         H.call(function()
           local g = seatOf(GAU)
           if H.readByte(MSTATE) ~= ST_RAGE then H.setPad({}); return end
-          local absRow, col = H.readByte(0x892B + g) + H.readByte(0x8933 + g), H.readByte(0x892F + g)
-          if col ~= RAGE.k % 2 then H.setPad({ [col < RAGE.k % 2 and "right" or "left"] = true })
-          elseif absRow ~= RAGE.k // 2 then H.setPad({ [absRow < RAGE.k // 2 and "down" or "up"] = true })
+          local at = H.rageEntry(g)
+          if at ~= RAGE.k then H.setPad({ [at < RAGE.k and "down" or "up"] = true })
           else H.setPad({}) end
         end),
         H.waitFrames(2),

@@ -434,7 +434,7 @@ ScrollTbl:
 
 ot6_dense_list "Magic", OT6_LIST_MAGIC, $8913
 ot6_dense_list "Lore",  OT6_LIST_LORE,  $891f
-ot6_dense_list "Rage",  OT6_LIST_RAGE,  $892b
+; (the Rage list's are its own, one column in Lore's window: Ot6RageClamp below)
 
 ; OpenMagicWindow's head (`lda #$0d / sta w7e7bc2`), then the Magic clamp for
 ; the active slot, so a remembered cursor past the packed list's end is moved
@@ -841,3 +841,278 @@ ot6_dense_list "Rage",  OT6_LIST_RAGE,  $892b
         ply
 @none:  rtl
 .endproc
+
+.segment "ot6_code_f1"          ; bank $f1: ot6_code's bank is full (cfg)
+
+; ------------------------------------------------------------------------------
+; [ the Rage window: one rage per row, in Lore's window ]
+;
+; Dance's shape (above), for Gau's eight (the v0.63 World of Balance audit:
+; the two-column Rage window showed no price, and every name went grey under
+; 8 MP with nothing to say why).  The list opens in Lore's window (w7e7bf0
+; $11/$12): one column of names, Lore's cursor (x=8, three blanks before each
+; name), and vanilla's side window beside it with GAU's MP and "8 MP Needed"
+; (Ot6RageCost, the flat price a start pays).  A rage he cannot pay for
+; greys.  Four rows show; Down at the last row scrolls while rages lie below,
+; Up at the first scrolls back.  The slot's rage cursor keeps vanilla's three
+; bytes: w7e892b the list's scroll, w7e8933 the row, w7e892f (vanilla's
+; column) held at 0; the entry is scroll + row.  The rages listed are
+; $257e's cells up to the first empty one, $3a9a of them (Ot6RageList).
+; ------------------------------------------------------------------------------
+
+; [ the rages listed: n, at most the eight cells ]  out: A = n, flags.  a8/i16,
+; db=$7e.  preserves x and y.
+.proc Ot6RageListN
+        .a8
+        .i16
+        lda     $3a9a
+        cmp     #9
+        bcc     :+
+        lda     #8
+:       cmp     #0
+        rts
+.endproc
+
+; [ the furthest scroll: n - 4, or 0 ]
+.proc Ot6RageMaxScroll
+        .a8
+        .i16
+        jsr     Ot6RageListN
+        sec
+        sbc     #$04
+        bcs     :+
+        lda     #$00
+:       rts
+.endproc
+
+; [ the cursor kept on a listed rage ]  in: y = the slot.  a8/i16, db=$7e.
+; preserves a, x, y, P.
+.proc Ot6RageClamp
+        .a8
+        .i16
+        php
+        pha
+        lda     #$00
+        sta     $892f,y         ; one column
+        jsr     Ot6RageMaxScroll
+        cmp     $892b,y
+        bcs     :+
+        sta     $892b,y         ; past the end: the furthest scroll
+:       jsr     Ot6RageListN
+        beq     @done           ; nothing listed
+        dec                     ; the last entry, n - 1
+        sec
+        sbc     $892b,y         ; its row at this scroll
+        cmp     $8933,y
+        bcs     @done           ; the row is on a rage
+        sta     $8933,y
+@done:  pla
+        plp
+        rts
+.endproc
+
+; OpenRageWindow's first frame: the cursor clamped, the rows drawn from the
+; list's scroll, the staging byte w7e7ba5 armed, and the side window's price
+; set (the flat one).  a8/i16, db = $7e.  clobbers a.
+.proc Ot6RageOpenTop
+        .a8
+        .i16
+        phx
+        phy
+        ldy     $62ca
+        jsr     Ot6RageClamp
+        lda     $892b,y
+        sta     $7ba6
+        lda     #$80
+        sta     $7ba5
+        jsr     Ot6RageNeedSet
+        ply
+        plx
+        rtl
+.endproc
+
+; [ UpdateMenuState_1e: GetCursorInput's inputs, one column ]  in: y = the slot.
+.proc Ot6RageCursorIn
+        .a8
+        .i16
+        stz     $36             ; the one column
+        lda     $8933,y
+        sta     $37             ; the row
+        lda     $892b,y
+        sta     $38             ; the scroll
+        stz     $39             ; one column: x runs 0..0
+        rtl
+.endproc
+
+; [ UpdateMenuState_1e: the move ]  Ot6DanceMove's, on the rage cells: the
+; scroll states $17/$18 return to $1e.  in: y = the slot.  preserves y.
+.proc Ot6RageMove
+        .a8
+        .i16
+        lda     $3c
+        bne     @move
+        lda     $37             ; no scroll: the row as GetCursorInput left it
+        sta     $8933,y
+@done:  jsr     Ot6RageClamp
+        rtl
+@move:  bpl     @down
+        jmp     @up
+@down:  jsr     Ot6RageMaxScroll
+        cmp     $892b,y
+        beq     @done           ; the list's end: the cursor stays
+        bcc     @done
+        lda     $892b,y
+        inc
+        sta     $892b,y
+        inc     $94             ; the cursor's sound
+        clc
+        adc     #$03            ; the entry coming into view at the bottom
+        jsr_c1  DrawRageListText
+        lda     #$17
+        sta     $7bc2
+        phy
+        jsr_c1  _c18269
+        ply
+        lda     $7afd
+        cmp     #$04
+        beq     :+
+        inc
+        bra     :++
+:       lda     #$00
+:       sta     $7afd
+        jmp     @back
+@up:    lda     $892b,y
+        bne     :+
+        jmp     @done           ; the top: the cursor stays
+:
+        dec
+        sta     $892b,y
+        inc     $94
+        jsr_c1  DrawRageListText ; the entry coming into view at the top
+        lda     #$18
+        sta     $7bc2
+        phy
+        jsr_c1  _c18269
+        ply
+        lda     $7afd
+        beq     :+
+        dec
+        bra     :++
+:       lda     #$04
+:       sta     $7afd
+@back:  lda     #$03
+        sta     $7ba8
+        lda     #$1e            ; the scroll states return to the Rage list
+        sta     $7bc3
+        jmp     @done
+.endproc
+
+; [ the highlighted rage's cell ]  out: x = scroll + row of the active slot.
+.proc Ot6RageEntryX
+        .a8
+        .i16
+        phy
+        ldy     $62ca
+        lda     $892b,y
+        clc
+        adc     $8933,y
+        longa
+        and     #$00ff
+        tax
+        shorta
+        ply
+        rtl
+.endproc
+
+; [ one Rage row: Lore's layout ]
+; DrawRageListText (C1) jsl's here with a = the entry (0-7); the row is built
+; into w7e5755 as Dance's is: three blanks (the cursor's place), the font
+; (white, or grey when GAU cannot pay the price, Ot6RageRowGrey), the rage's
+; name ($18), the end.  An empty cell ($ff) draws blanks.
+; a8/i16, db = $7e.  clobbers a.
+.proc Ot6RageRowBuild
+        php
+        sep     #$20
+        rep     #$10
+        .a8
+        .i16
+        phx
+        longa
+        and     #$0007
+        tax
+        shorta
+        lda     #$05
+        sta     $5755           ; +0: blanks
+        lda     #$03
+        sta     $5756           ; +1: three (Lore's)
+        lda     #$04
+        sta     $5757           ; +2: font command
+        lda     #$18
+        sta     $5759           ; +4: the rage's name
+        lda     a:$257e,x
+        sta     $575a           ; +5: its id
+        stz     $575b           ; +6: end
+        jsl     Ot6RageRowGrey  ; -> $04 grey / $00 white ($ff: white)
+        ora     #$21
+        sta     $5758           ; +3: the font
+        plx
+        plp
+        rtl
+.endproc
+
+; [ the side window's price: the flat one on a rage, 0 on an empty cell ]
+; a8/i16, db = $7e.  preserves x and y.
+.proc Ot6RageNeedSet
+        .a8
+        .i16
+        phx
+        jsl     Ot6RageEntryX
+        lda     a:$257e,x
+        cmp     #$ff
+        beq     @zero
+@ragecost:                      ; (mutant_rom.py's seam)
+        jsl     Ot6RageCost
+        bra     @set
+@zero:  lda     #$00
+@set:   sta     $6178
+        plx
+        rts
+.endproc
+
+; [ UpdateMenuState_1e's end: the cursor, the scroll bar, the price ]
+; Lore's cursor x ($08), the row's y (ListCursorYPosTbl), the scroll bar as
+; the kit window draws it, and the side window's price.  in: y = the slot.
+; a8/i16, db = $7e.  preserves y.
+.proc Ot6RageCursorOut
+        .a8
+        .i16
+        jsr     Ot6RageNeedSet
+        lda     #$08
+        sta     $88e4           ; w7e88e3+1: x
+        lda     $8933,y
+        longa
+        and     #$0003
+        tax
+        shorta
+        lda     f:ListCursorYPosTbl,x
+        sta     $88e5           ; w7e88e3+2: y
+        inc     $88e3
+        jsr     Ot6RageMaxScroll
+        beq     @none           ; the list fits the window: no bar
+        sta     $36
+        dec
+        asl
+        longa
+        and     #$00ff
+        tax
+        lda     f:Ot6KitBarStep,x
+        sta     $2e
+        shorta
+        phy
+        lda     $892b,y
+        jsr_c1  _c1898f
+        ply
+@none:  rtl
+.endproc
+
+.segment "ot6_code"
