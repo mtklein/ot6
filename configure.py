@@ -1538,9 +1538,9 @@ MUTANTS = {
     # ... and its Ot6FuseTbl row ($0152): the row names another species
     # ($0151), so no fuse of its is lit; the cancel keeps monster switch 2
     # (mask $FF for $FB), or clears switch 1 with it ($F9)
-    "bluerow": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=51019b3701fbff00", None, None),
-    "bluekeep2": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701ffff00", None, None),
-    "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701f9ff00", None, None),
+    "bluerow": ("Ot6FuseTbl..Ot6FuseLineTbl/52019e3701fbff00=51019e3701fbff00", None, None),
+    "bluekeep2": ("Ot6FuseTbl..Ot6FuseLineTbl/52019e3701fbff00=52019e3701ffff00", None, None),
+    "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019e3701fbff00=52019e3701f9ff00", None, None),
     # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
     "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
