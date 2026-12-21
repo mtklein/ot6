@@ -21,7 +21,9 @@ Two steps, so that no draw is in the table:
                 markers: every formation the built ROM's pools hold for that ground (each group's four words, variants
                 included; both formations of an event battle; the battles a boss's script changes to), and their
                 species.  A leg's dress prepares for the leg and the one after it in the line's order (a save's dress at a
-                leg's end arms the next), so each entry is the union of the leg's species and its successor's.  The Veldt
+                leg's end arms the next), so each entry is the union of the leg's species and its successor's -- the next
+                run ON THE LINE (the chain from power-on to the graph's end), never a branch leg nothing boots, so the
+                line's dress does not move for a branch (wt/v065-nextleg); a branch takes the line leg after it.  The Veldt
                 is left out: it deals any formation met before, which is every class, so it says nothing about what to
                 wear, and it would drown the ground around it.
 
@@ -268,26 +270,37 @@ def write_ground(g):
         g[leg], key=lambda e: (order[e[0]], e[1])))) for leg in sorted(g)]) + "\n")
 
 
-# Branch legs that are never the leg "after" another (wt/v065-branches): a branch nothing boots stands in the graph
-# beside the point it leaves the line, and the line's dress must not move for it (docs/TESTING.md, a hunt for coverage
-# goes on a branch "so the line's play ... does not move").  The older branches still count as a successor where they
-# stand (gen_kolts_pool after gen_kolts, gen_wob_camp_telstar after gen_sabin_camp, ...): the line's dress was played
-# with them, and taking them out moves it, which waits for a replay.
-ASIDE = {
-    "gen_wob_narshe_school", "gen_wob_moogle_lost", "gen_wob_banon_yes", "gen_wob_lete_pterodon",
-    "gen_wob_camp_dobermans", "gen_wob_doma_grunts", "gen_wob_trench_actaneon", "gen_wob_narshe_alts",
-    "gen_wob_narshe_lost", "gen_wob_opera_miss", "gen_wob_opera_gameover", "gen_wob_vector_guardian",
-    "gen_wob_minecart_roaders", "gen_wob_vector_megaarmor", "gen_wor_cid_dies",
-}
+def line_states():
+    """the line's states: the chain from the graph's end (end=True) back along each run's `prev` to power-on, with
+    every state a line run publishes (`also`).  A state off that chain is a branch leg: nothing on the line boots it."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("savestate_graph", ROOT / "tools/tests/savestate_graph.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    by = {}
+    for e in g.STATES:
+        for s in [e["state"]] + list(e["also"] or []):
+            by[s] = e
+    ends = [e for e in g.STATES if e.get("end")]
+    assert len(ends) == 1, "the graph names %d line ends, not one" % len(ends)
+    out, cur = set(), ends[0]["state"]
+    while cur:
+        e = by[cur]
+        out.add(e["state"])
+        out.update(e["also"] or [])
+        cur = e["prev"]
+    return out
 
 
 def table(p, ground):
-    """{generator: its species and the next leg's}"""
-    line, out = generators(), {}
+    """{generator: its species and the next line leg's}.  The next leg is the next run on the line in the line's
+    order, for a line leg and a branch alike: no line leg's dress reads a branch's ground (wt/v065-nextleg; until
+    then gen_kolts was dressed for gen_kolts_pool's ground, gen_sabin_camp for gen_wob_camp_telstar's, ...)."""
+    line, out, on = generators(), {}, line_states()
     own = {g: p.forms(ground.get(g, ()), p.ruin(g))[0] for _s, g in line}
     for i, (_s, g) in enumerate(line):
         j = i + 1
-        while j < len(line) and line[j][1] in ASIDE:
+        while j < len(line) and line[j][0] not in on:
             j += 1
         nxt = own[line[j][1]] if j < len(line) else set()
         out.setdefault(g, set()).update(p.species(own[g] | nxt))

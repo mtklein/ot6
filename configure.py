@@ -2298,7 +2298,7 @@ check("break_reach", "python3 tools/check_break_reach.py --strict-holders",
 # and the replayed line's legs walked no ground and met no battle it lacks.
 check("leg_species", "python3 tools/six_classes/map_battles.py --selftest && python3 tools/six_classes/leg_species.py --check && "
       "python3 tools/six_classes/leg_species.py --covers build/states",
-      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
+      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", sn.GRAPH, "tools/six_classes/stages.py",
        "tools/six_classes/map_battles.py", "tools/tests/checkpoints/wor-island-v1/wor-island.sram",
        "ff6/src/event/event_main.asm", "ff6/src/event/npc_prop.asm", "ff6/src/event/event_trigger.asm",
        "ff6/src/event/map_init_event.asm", "ff6/src/field/init_npc_switch.dat", "ff6/src/world/ctrl.asm",
