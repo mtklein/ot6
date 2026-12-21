@@ -8,14 +8,14 @@ Ot6RungLabelTbl:
         .byte   $82,$a8,$a7,$9d,$ae,$9c,$ad,$a8,$ab,$ff,$ff,$ff   ; Ramuh 5: Conductor
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Ifrit 1: Vigor   +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Ifrit 2: Stamina +1
-        .byte   $86,$ab,$9e,$9e,$a7,$ff,$81,$9e,$ab,$9e,$ad,$ff   ; Ifrit 3: Green Beret
+        .byte   $8c,$9a,$b1,$ff,$87,$8f,$ff,$ca,$b5,$c0,$bc,$ff   ; Ifrit 3: Max HP +1/8
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Ifrit 4: Vigor   +2
-        .byte   $80,$ad,$a5,$9a,$ac,$ff,$80,$ab,$a6,$a5,$9e,$ad   ; Ifrit 5: Atlas Armlet
+        .byte   $85,$a2,$a0,$a1,$ad,$ff,$ca,$b5,$c0,$b8,$ff,$ff   ; Ifrit 5: Fight +1/4
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Shiva 1: Mag.Pwr +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Shiva 2: Speed   +1
         .byte   $8d,$a8,$ff,$92,$9e,$a2,$b3,$ae,$ab,$9e,$ff,$ff   ; Shiva 3: No Seizure
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Shiva 4: Mag.Pwr +2
-        .byte   $86,$a8,$a5,$9d,$ff,$87,$9a,$a2,$ab,$a9,$a2,$a7   ; Shiva 5: Gold Hairpin
+        .byte   $87,$9a,$a5,$9f,$ff,$8c,$8f,$ff,$9c,$a8,$ac,$ad   ; Shiva 5: Half MP cost
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Siren 1: Speed   +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Siren 2: Mag.Pwr +1
         .byte   $8d,$a8,$ff,$92,$a5,$9e,$9e,$a9,$ff,$ff,$ff,$ff   ; Siren 3: No Sleep
@@ -23,9 +23,9 @@ Ot6RungLabelTbl:
         .byte   $8f,$9e,$9a,$9c,$9e,$ff,$91,$a2,$a7,$a0,$ff,$ff   ; Siren 5: Peace Ring
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Terrato 1: Mag.Pwr +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Terrato 2: Stamina +1
-        .byte   $81,$a5,$9a,$9c,$a4,$ff,$81,$9e,$a5,$ad,$ff,$ff   ; Terrato 3: Black Belt
+        .byte   $82,$a8,$ae,$a7,$ad,$9e,$ab,$ff,$ff,$ff,$ff,$ff   ; Terrato 3: Counter
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Terrato 4: Mag.Pwr +2
-        .byte   $8c,$ae,$ac,$9c,$a5,$9e,$ff,$81,$9e,$a5,$ad,$ff   ; Terrato 5: Muscle Belt
+        .byte   $8c,$9a,$b1,$ff,$87,$8f,$ff,$ca,$b5,$c0,$b6,$ff   ; Terrato 5: Max HP +1/2
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Shoat 1: Speed   +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Shoat 2: Stamina +1
         .byte   $8d,$a8,$ff,$8f,$9e,$ad,$ab,$a2,$9f,$b2,$ff,$ff   ; Shoat 3: No Petrify
@@ -33,59 +33,59 @@ Ot6RungLabelTbl:
         .byte   $8d,$a8,$83,$9e,$9a,$ad,$a1,$c0,$83,$a8,$a8,$a6   ; Shoat 5: NoDeath/Doom
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Maduin 1: Mag.Pwr +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Maduin 2: Stamina +1
-        .byte   $81,$9a,$ab,$9d,$c3,$ac,$ff,$87,$9a,$ad,$ff,$ff   ; Maduin 3: Bard's Hat
+        .byte   $8c,$9a,$b1,$ff,$8c,$8f,$ff,$ca,$b5,$c0,$bc,$ff   ; Maduin 3: Max MP +1/8
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Maduin 4: Mag.Pwr +2
-        .byte   $84,$9a,$ab,$ab,$a2,$a7,$a0,$ac,$ff,$ff,$ff,$ff   ; Maduin 5: Earrings
+        .byte   $8c,$9a,$a0,$a2,$9c,$ff,$ca,$b5,$c0,$b8,$ff,$ff   ; Maduin 5: Magic +1/4
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Bismark 1: Vigor   +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Bismark 2: Stamina +1
-        .byte   $8c,$a2,$ad,$a1,$ab,$a2,$a5,$86,$a5,$a8,$af,$9e   ; Bismark 3: MithrilGlove
+        .byte   $8b,$a8,$b0,$ff,$87,$8f,$ff,$92,$9a,$9f,$9e,$ff   ; Bismark 3: Low HP Safe
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Bismark 4: Vigor   +2
-        .byte   $91,$9e,$9d,$ff,$82,$9a,$a9,$ff,$ff,$ff,$ff,$ff   ; Bismark 5: Red Cap
+        .byte   $8c,$9a,$b1,$ff,$87,$8f,$ff,$ca,$b5,$c0,$b8,$ff   ; Bismark 5: Max HP +1/4
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Stray 1: Mag.Pwr +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Stray 2: Speed   +1
         .byte   $8d,$a8,$ff,$88,$a6,$a9,$ff,$ff,$ff,$ff,$ff,$ff   ; Stray 3: No Imp
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Stray 4: Mag.Pwr +2
-        .byte   $92,$a7,$9e,$9a,$a4,$ff,$91,$a2,$a7,$a0,$ff,$ff   ; Stray 5: Sneak Ring
+        .byte   $81,$9e,$ad,$ad,$9e,$ab,$ff,$92,$ad,$9e,$9a,$a5   ; Stray 5: Better Steal
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Palidor 1: Speed   +1
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Palidor 2: Vigor   +1
-        .byte   $92,$a9,$ab,$a2,$a7,$ad,$ff,$92,$a1,$a8,$9e,$ac   ; Palidor 3: Sprint Shoes
+        .byte   $96,$9a,$a5,$a4,$ff,$9f,$9a,$ac,$ad,$9e,$ab,$ff   ; Palidor 3: Walk faster
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Palidor 4: Speed   +2
-        .byte   $82,$a1,$9e,$ab,$ae,$9b,$ff,$83,$a8,$b0,$a7,$ff   ; Palidor 5: Cherub Down
+        .byte   $80,$ae,$ad,$a8,$ff,$85,$a5,$a8,$9a,$ad,$ff,$ff   ; Palidor 5: Auto Float
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Tritoch 1: Mag.Pwr +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Tritoch 2: Speed   +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Tritoch 3: Speed   +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Tritoch 4: Mag.Pwr +2
-        .byte   $89,$9e,$b0,$9e,$a5,$ca,$8e,$ab,$9b,$ff,$ff,$ff   ; Tritoch 5: Jewel+Orb
+        .byte   $8c,$9a,$b1,$ff,$8c,$8f,$ff,$ca,$b5,$c0,$b6,$ff   ; Tritoch 5: Max MP +1/2
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Odin 1: Vigor   +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Odin 2: Speed   +1
-        .byte   $92,$a7,$a2,$a9,$9e,$ab,$ff,$92,$a2,$a0,$a1,$ad   ; Odin 3: Sniper Sight
+        .byte   $80,$a5,$b0,$9a,$b2,$ac,$ff,$a1,$a2,$ad,$ac,$ff   ; Odin 3: Always hits
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Odin 4: Vigor   +2
-        .byte   $91,$ae,$a7,$a7,$a2,$a7,$a0,$92,$a1,$a8,$9e,$ac   ; Odin 5: RunningShoes
+        .byte   $80,$ae,$ad,$a8,$ff,$87,$9a,$ac,$ad,$9e,$ff,$ff   ; Odin 5: Auto Haste
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Bahamut 1: Mag.Pwr +1
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Bahamut 2: Vigor   +1
-        .byte   $91,$9e,$9d,$ff,$82,$9a,$a9,$ff,$ff,$ff,$ff,$ff   ; Bahamut 3: Red Cap
+        .byte   $8c,$9a,$b1,$ff,$87,$8f,$ff,$ca,$b5,$c0,$b8,$ff   ; Bahamut 3: Max HP +1/4
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Bahamut 4: Mag.Pwr +2
         .byte   $8b,$a2,$a6,$a2,$ad,$ff,$81,$ab,$9e,$9a,$a4,$ff   ; Bahamut 5: Limit Break
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Alexandr 1: Stamina +1
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Alexandr 2: Vigor   +1
         .byte   $8d,$a8,$ff,$83,$9e,$9a,$ad,$a1,$ff,$ff,$ff,$ff   ; Alexandr 3: No Death
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b6,$ff,$ff   ; Alexandr 4: Stamina +2
-        .byte   $86,$ae,$9a,$ab,$9d,$ff,$91,$a2,$a7,$a0,$ff,$ff   ; Alexandr 5: Guard Ring
+        .byte   $80,$ae,$ad,$a8,$ff,$92,$9a,$9f,$9e,$ff,$ff,$ff   ; Alexandr 5: Auto Safe
         .byte   $80,$a5,$a5,$ff,$ac,$ad,$9a,$ad,$ac,$ff,$ca,$b5   ; Crusader 1: All stats +1
         .byte   $80,$a5,$a5,$ff,$ac,$ad,$9a,$ad,$ac,$ff,$ca,$b5   ; Crusader 2: All stats +1
-        .byte   $91,$9e,$9d,$ff,$82,$9a,$a9,$ff,$ff,$ff,$ff,$ff   ; Crusader 3: Red Cap
+        .byte   $8c,$9a,$b1,$ff,$87,$8f,$ff,$ca,$b5,$c0,$b8,$ff   ; Crusader 3: Max HP +1/4
         .byte   $80,$a5,$a5,$ff,$ac,$ad,$9a,$ad,$ac,$ff,$ca,$b5   ; Crusader 4: All stats +1
         .byte   $86,$9a,$ae,$a7,$ad,$ca,$86,$9e,$a7,$a3,$a2,$ff   ; Crusader 5: Gaunt+Genji
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Ragnarok 1: Vigor   +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Ragnarok 2: Mag.Pwr +1
-        .byte   $8c,$a2,$a7,$9e,$ab,$af,$9a,$ff,$ff,$ff,$ff,$ff   ; Ragnarok 3: Minerva
+        .byte   $8c,$9a,$b1,$ff,$8c,$8f,$ff,$ca,$b5,$c0,$b8,$ff   ; Ragnarok 3: Max MP +1/4
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Ragnarok 4: Vigor   +2
-        .byte   $87,$9e,$ab,$a8,$ff,$91,$a2,$a7,$a0,$ff,$ff,$ff   ; Ragnarok 5: Hero Ring
+        .byte   $83,$9a,$a6,$9a,$a0,$9e,$ff,$ca,$b5,$c0,$b8,$ff   ; Ragnarok 5: Damage +1/4
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Kirin 1: Mag.Pwr +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Kirin 2: Stamina +1
         .byte   $8d,$a8,$ff,$8f,$a8,$a2,$ac,$a8,$a7,$ff,$ff,$ff   ; Kirin 3: No Poison
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Kirin 4: Mag.Pwr +2
-        .byte   $82,$ae,$ab,$9e,$ff,$91,$a2,$a7,$a0,$ff,$ff,$ff   ; Kirin 5: Cure Ring
+        .byte   $80,$ae,$ad,$a8,$ff,$91,$9e,$a0,$9e,$a7,$ff,$ff   ; Kirin 5: Auto Regen
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; ZoneSeek 1: Mag.Pwr +1
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; ZoneSeek 2: Stamina +1
         .byte   $8d,$a8,$ff,$8c,$ae,$ad,$9e,$ff,$ff,$ff,$ff,$ff   ; ZoneSeek 3: No Mute
@@ -93,14 +93,14 @@ Ot6RungLabelTbl:
         .byte   $80,$ae,$ad,$a8,$ff,$92,$a1,$9e,$a5,$a5,$ff,$ff   ; ZoneSeek 5: Auto Shell
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Carbunkl 1: Stamina +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Carbunkl 2: Mag.Pwr +1
-        .byte   $81,$9a,$ab,$ab,$a2,$9e,$ab,$ff,$91,$a2,$a7,$a0   ; Carbunkl 3: Barrier Ring
+        .byte   $8b,$a8,$b0,$ff,$87,$8f,$ff,$92,$a1,$9e,$a5,$a5   ; Carbunkl 3: Low HP Shell
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b6,$ff,$ff   ; Carbunkl 4: Stamina +2
         .byte   $85,$9a,$9c,$9e,$ad,$ff,$ff,$ff,$ff,$ff,$ff,$ff   ; Carbunkl 5: Facet
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Phantom 1: Speed   +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Phantom 2: Mag.Pwr +1
-        .byte   $81,$9a,$9c,$a4,$ff,$86,$ae,$9a,$ab,$9d,$ff,$ff   ; Phantom 3: Back Guard
+        .byte   $8d,$a8,$ff,$9a,$a6,$9b,$ae,$ac,$a1,$9e,$ac,$ff   ; Phantom 3: No ambushes
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Phantom 4: Speed   +2
-        .byte   $8c,$a2,$ab,$9a,$a0,$9e,$ff,$95,$9e,$ac,$ad,$ff   ; Phantom 5: Mirage Vest
+        .byte   $80,$ae,$ad,$a8,$ff,$88,$a6,$9a,$a0,$9e,$ff,$ff   ; Phantom 5: Auto Image
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Sraphim 1: Stamina +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Sraphim 2: Mag.Pwr +1
         .byte   $87,$9e,$9a,$a5,$ff,$ca,$b6,$b9,$cd,$ff,$ff,$ff   ; Sraphim 3: Heal +25%
@@ -110,7 +110,7 @@ Ot6RungLabelTbl:
         .byte   $95,$a2,$a0,$a8,$ab,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Golem 2: Vigor   +1
         .byte   $8d,$a8,$ff,$8c,$ae,$9d,$9d,$a5,$9e,$ff,$ff,$ff   ; Golem 3: No Muddle
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b6,$ff,$ff   ; Golem 4: Stamina +2
-        .byte   $93,$ab,$ae,$9e,$ff,$8a,$a7,$a2,$a0,$a1,$ad,$ff   ; Golem 5: True Knight
+        .byte   $82,$a8,$af,$9e,$ab,$ff,$9a,$a5,$a5,$a2,$9e,$ac   ; Golem 5: Cover allies
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Unicorn 1: Stamina +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Unicorn 2: Mag.Pwr +1
         .byte   $8d,$a8,$ff,$99,$a8,$a6,$9b,$a2,$9e,$ff,$ff,$ff   ; Unicorn 3: No Zombie
@@ -118,14 +118,14 @@ Ot6RungLabelTbl:
         .byte   $80,$a6,$ae,$a5,$9e,$ad,$ff,$ff,$ff,$ff,$ff,$ff   ; Unicorn 5: Amulet
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Fenrir 1: Speed   +1
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Fenrir 2: Mag.Pwr +1
-        .byte   $86,$9a,$a5,$9e,$ff,$87,$9a,$a2,$ab,$a9,$a2,$a7   ; Fenrir 3: Gale Hairpin
+        .byte   $8f,$ab,$9e,$9e,$a6,$a9,$ad,$a2,$af,$9e,$ff,$ca   ; Fenrir 3: Preemptive +
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b6,$ff,$ff   ; Fenrir 4: Speed   +2
         .byte   $8d,$a8,$ff,$92,$ad,$a8,$a9,$c0,$92,$a5,$a8,$b0   ; Fenrir 5: No Stop/Slow
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b5,$ff,$ff   ; Starlet 1: Mag.Pwr +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Starlet 2: Speed   +1
         .byte   $8d,$a8,$ff,$81,$9e,$ab,$ac,$9e,$ab,$a4,$ff,$ff   ; Starlet 3: No Berserk
         .byte   $8c,$9a,$a0,$c5,$8f,$b0,$ab,$ff,$ca,$b6,$ff,$ff   ; Starlet 4: Mag.Pwr +2
-        .byte   $8c,$a2,$a7,$9e,$ab,$af,$9a,$ff,$ff,$ff,$ff,$ff   ; Starlet 5: Minerva
+        .byte   $8c,$9a,$b1,$ff,$8c,$8f,$ff,$ca,$b5,$c0,$b8,$ff   ; Starlet 5: Max MP +1/4
         .byte   $92,$ad,$9a,$a6,$a2,$a7,$9a,$ff,$ca,$b5,$ff,$ff   ; Phoenix 1: Stamina +1
         .byte   $92,$a9,$9e,$9e,$9d,$ff,$ff,$ff,$ca,$b5,$ff,$ff   ; Phoenix 2: Speed   +1
         .byte   $8d,$a8,$ff,$83,$a8,$a8,$a6,$c0,$99,$a8,$a6,$9b   ; Phoenix 3: No Doom/Zomb
