@@ -703,8 +703,9 @@ scale24:
         and     $01,s
         beq     merge           ; all matched bits already revealed
         pha                     ; newly revealed bits
-        lda     #$15            ; "Weak against fire!" etc. ($15 + element)
-        sta     $3401
+        jsl     Ot6ElemMsg_ext  ; "Weak against fire" etc. ($15 + element),
+        nop                     ;   none for a body with no gauge (was
+                                ;   `lda #$15 / sta $3401`; ot6_weakline.asm)
         pla
 @bit:   lsr
         bcs     merge           ; message index for the lowest new element
@@ -873,9 +874,14 @@ done:   rts
         lda     f:$7e0000+OT6_ATKCLASS
         beq     done            ; classless action: chips nothing
         bmi     done            ; null-break property: teaches nothing
-        and     OT6_BP_CLASS,y         ; monster's class weaknesses
+        jsl     Ot6ClassMatch_ext      ; monster's class weaknesses: the bit
+                                ;   matched, or the six for a body every
+                                ;   type breaks, in OT6_SCR_BIT (was `and
+                                ;   OT6_BP_CLASS,y` .. `sta OT6_SCR_BIT`;
+                                ;   ot6_weakline.asm)
         beq     done            ; no match
-        sta     OT6_SCR_BIT     ; the matched class bit (exactly one)
+        nop                     ; (the bytes of the old store: bank $f0's
+        nop                     ;   code after it keeps its place)
         lda     OT6_BROKEN_TICKS,y
         bne     done            ; already broken: no chip until recovery
         lda     $3ee4,y
@@ -943,7 +949,7 @@ Ot6ClassMsgTbl:
         bcs     @msg
         inx
         bra     @bit
-@msg:   lda     f:Ot6ClassMsgTbl,x
+@msg:   jsl     Ot6ClassMsgPick_ext     ; Ot6ClassMsgTbl's, or "any weapon"
         sta     $3401
         plx
         rts

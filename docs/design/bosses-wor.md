@@ -1349,7 +1349,12 @@ that it comes once his clock has run 40 counts again). The
 fifth blow he takes while no line is up still sends him back at once with no
 line, as vanilla's did (his counter's swap; the player text says so). The
 swap's turn also clears the tally: each visit counts afresh (vanilla kept
-it). Everything else is vanilla's. Shields stay 6.
+it). Since v0.64 the counter's swap restarts his clock too, as the announced
+swap does (v0.63's World of Ruin audit, `battle_chadarnook`'s across case): a
+turn of his still queued runs while he is behind the goddess, and with his
+clock run it read the announce there, so he came back with the "!" lit and
+"The paint runs!" some 500 frames later. Everything else is vanilla's.
+Shields stay 6.
 Lab (the review round: one turn of fuse, 6 shields on the demon, from below
 Owzer, keys `$05 $45 $75 $F5`, shifts 11 and 17 sharing `$45`;
 `build/attempts/wt/v052-tg-wor1/r2/lab/F-chadarnook/`): the line's fighter

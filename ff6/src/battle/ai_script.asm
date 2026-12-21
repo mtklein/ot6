@@ -7645,6 +7645,13 @@ Ot6FuseChadarnook:              ; the fuse is lit here (Ot6FuseTbl's row)
                 if_monster_switch_clr 0 ; ot6: not while the paint runs (the announced swap)
                         set_battle_var 2, 0
                         set_battle_var 3, 0
+@counterclock:                  ; (mutant_rom.py's seam)
+                        reset_monster_timer     ; ot6: his clock restarts here too, as
+                                ;   at the announced swap: a turn of his still queued
+                                ;   runs while he is behind the goddess, and with the
+                                ;   clock run it announced there, so he came back with
+                                ;   the "!" lit and the line long after (v0.63's World
+                                ;   of Ruin audit)
                         show_monsters MONSTER_1, CHADARNOOK
                         kill_monsters MONSTER_2, CHADARNOOK
                         end_retal

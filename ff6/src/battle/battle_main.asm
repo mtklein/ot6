@@ -16121,7 +16121,9 @@ WinBattle:
         inc     $2f40       ; high byte of variable 3
 @5dde:  dex2                ; next monster
         bpl     @5db0
-        jsl     Ot6RewardScale_ext      ; ot6: random-encounter xp/gil scale
+        jsl     Ot6RewardGil_ext        ; ot6: random-encounter xp/gil scale
+                                        ;   (Ot6RewardScale_ext), stolen gil
+                                        ;   kept out of it (ot6_stolengil.asm)
         lda     $2f35       ; total experience
         sta     $e8
         lda     $2f36

@@ -617,6 +617,10 @@ TEST_ENV = {
     # house, and the ladder's page under Skills (twelve stones owned)
     "battle_esperearn":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/post-opera-v1",
+    # the v0.63 World of Ruin audit: a theft's gil back as it was taken, at a
+    # random battle by the opera house
+    "battle_stolengil":
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/post-opera-v1",
     "battle_esperladder":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/post-opera-v1",
     "battle_espersigs":
@@ -1552,6 +1556,11 @@ MUTANTS = {
     # and a pending tick ($ff, the damage frame still to come) drawn white: the
     # pending test gone
     "palpend": ("Ot6MonObjPal+5=eaeaeaea", None, None),
+    # the v0.63 World of Ruin audit's fixes, each mutant the fix taken back:
+    "chadclock": ("@counterclock=f80300", None, None),  # Chadarnook's counter's swap keeps his clock
+    "stolentake": ("@stolentake=a90000a860", None, None),  # the stolen gil read as 0: scaled with the rest
+    "anyrow": ("@anyrow=c9ff", None, None),            # an any-weapon row's hit names its one type
+    "nogauge": ("@nogauge=8006", None, None),          # a body with no gauge says its weakness
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2030,7 +2039,12 @@ for tag, t, mutant, want in (
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
         ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads"),
-        ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window")):
+        ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window"),
+        # the v0.63 World of Ruin audit's fixes
+        ("chadarnook_chadclock", "battle_chadarnook", "chadclock", "RULE across: his counter's swap restarts"),
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
+        ("anyweapon_anyrow", "battle_anyweapon", "anyrow", "RULE any"),
+        ("nogaugeline_nogauge", "battle_nogaugeline", "nogauge", "RULE quiet")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
