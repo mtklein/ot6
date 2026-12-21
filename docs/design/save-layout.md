@@ -663,6 +663,29 @@ reads the scrap and tail, then Continues a v0.44 save seating Gau
 bytes in its loadouts, and reads the lists a random battle builds: AUTO's
 eight rages, AUTO's five lores and the free row.
 
+`save_newcart` boots a new cartridge, its battery all zero and (an edge of
+its own) all `$FF`, and plays to the first battle. Every New Game passes the
+load menu after the intro, and its failed battery check runs
+`Ot6CodexNewGame`, so the battle finds the New Game's page signed and empty
+and the live esper page signed and empty; the slots' pages keep the power-on
+fill, and no monster starts with anything revealed. `Ot6CodexEnsure`'s
+fresh-page wipe is for a slot page no OT6 save wrote (`v0.50-kolts-unsigned`
+above), never a New Game's.
+
+`codex_saveas` saves a New Game's first save into slot 3, 1 and 2 (three
+experiments from one snapshot) and Continues each: the New Game's page is
+copied into the slot's, the slot's esper page is the live page, the other
+slots are untouched, and the Continue loads the slot's own pages.
+`save_slots` Continues `thamasa-done-v1` and plays the slots against each
+other: Save As 3 to 1, battles, 1 to 2, battles never saved, Continue slot 1
+and slot 2 (each saved into itself, then a battle), and the other Save As
+arms (1 to 3, 2 to 3, 3 to 2, 2 to 1). Every write into bank `$31` is held
+to its moment (a save writes only its destination's two pages, a battle
+only the active codex page and the live esper page, a Continue only the
+live page), each Continue's live page is its slot's and not the other's or
+the progress never saved, and each battle's codex lookups are handed the
+loaded slot's page.
+
 `battle_sixcodex` Continues a Mt. Kolts save, walks onto the cliff beside
 its save room and reads every body of a random battle before anyone acts:
 the species' class byte in the migrated page against the file's byte and

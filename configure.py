@@ -612,6 +612,11 @@ TEST_ENV = {
     # the Config screen's version tab, from the Narshe exit spawn
     "menu_configversion":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
+    # coverage-v064 risk 1: saves into slots 1 and 2, their Continues and
+    # the battles between (thamasa-done-v1: three of the party wear espers,
+    # and the battles outside Thamasa pay Magic Points)
+    "save_slots": "OT6_TIMEOUT=2400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/thamasa-done-v1",
     # walks from the Narshe exit spawn into the Beginner's House
     "school":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
@@ -913,6 +918,9 @@ for f in glob("tools/tests/*.lua"):
         continue
     if attrs.split() == ["sixcodex"]:
         sixcodex_suite = f      # its own edges, below the golden saves
+        continue
+    if attrs.split() == ["newcart"]:
+        newcart_suite = f       # its own edges, below the golden saves
         continue
     # the emulator pin too: a test result is the emulator's as much as the
     # ROM's, so a new emulator re-runs every test, as it regenerates every state
@@ -1677,6 +1685,21 @@ MUTANTS = {
     "colprize": ("LoadColosseumProp+19=01", None, None),
     # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
     "reloadcodex": ("Ot6CodexLoaded=6b", None, None),
+    # coverage-v064 risks 1 and 2 (save_slots, codex_saveas, save_newcart):
+    # a Continue of slot 2 copies slot 1's esper page live (Ot6EsperCopySlotToLive's
+    # slot 2 loop reads $317000), and of slot 1 slot 2's; a save into slot 2
+    # writes its esper counters over slot 1's page (Ot6EsperSaveAs's slot 2
+    # loop); a Save As into slot 1 copies the codex tables into slot 2's page
+    # (Ot6CodexSaveAs: every `sta f:$316010,x` a $316410); a load of slot 2
+    # ensures page 1 (Ot6CodexLoaded's `ldx #$0400` a #$0000); and a New Game's
+    # page signed without its tables zeroed (Ot6CodexNewGame's wipe store
+    # four nops)
+    "slot2load": ("Ot6EsperCopySlotToLive..Ot6EsperSaveAs/bf007431=bf007031", None, None),
+    "slot1load": ("Ot6EsperCopySlotToLive..Ot6EsperSaveAs/bf007031=bf007431", None, None),
+    "slot2save": ("Ot6EsperSaveAs..Ot6EsperEarn/9f007431=9f007031", None, None),
+    "codex1": ("Ot6CodexSaveAs..Ot6SeedShields/9f106031=9f106431", None, None),
+    "loadarm2": ("Ot6CodexLoaded..Ot6CodexSaveAs/a20004=a20000", None, None),
+    "ngwipe": ("Ot6CodexNewGame..Ot6NewGameClear/9f106c31=eaeaeaea", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1734,6 +1757,30 @@ for tag, fx, extra in (("newgame_gau", "v0.44/wor-gau-v1", ""),
     qual.append(out)
     golden_outs.append(out)
 
+# save_newcart (coverage-v064 risk 2): a new cartridge's first boot to its
+# first battle, on a zeroed console and an all-ones one (the battery too),
+# and on the mutant ngwipe, whose New Game signs its codex page without
+# zeroing it: red on the all-ones console.
+nc_common = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+             copy_if_changed_from(newcart_suite), "tools/build/run_tagged_suite.sh"] + \
+    [copy_if_changed_from(h) for h in LIBS] + HARNESS
+for tag, fill, mutant, want in (
+        ("newcart_zero", "AllZeros", None, None),
+        ("newcart_ones", "AllOnes", None, None),
+        ("newcart_ngwipe", "AllOnes", "ngwipe", "the new game's codex page holds nothing")):
+    deps = list(nc_common)
+    env = f"OT6_RAM_POWERON={fill} OT6_ARTIFACT_DIR=build/results/tagged/{tag}"
+    tail = ""
+    if mutant:
+        deps.append(f"build/mutants/{mutant}.sfc")
+        env += f" OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg"
+        tail = f" red \"{want}\""
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"{env} nice tools/build/run_tagged_suite.sh {Path(newcart_suite).stem} {tag} {out}{tail}",
+           desc=f"suite {tag}" + (" (must go red)" if mutant else ""), pool="side")
+    qual.append(out)
+
 # battle_sixcodex (#566): a four-class save's revealed classes as the six
 # classes show them in battle.  On a release's Mt. Kolts save (revealed
 # weaknesses that kept their bit, and that moved); on that save with every
@@ -1776,6 +1823,13 @@ for tag, fx, mutant, want in (
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
+        # coverage-v064 risk 1: save slots 1 and 2, each mutant red at its own read
+        ("saveslots_slot2load", "save_slots", "slot2load", "Continue slot 2: the live count"),
+        ("saveslots_slot1load", "save_slots", "slot1load", "Continue slot 1: the live count"),
+        ("saveslots_slot2save", "save_slots", "slot2save", "save 2 (1 -> 2): esper count"),
+        ("saveslots_codex1", "save_slots", "codex1", "save 1 (3 -> 1): the slot's codex page is slot 3's"),
+        ("saveslots_loadarm2", "save_slots", "loadarm2", "Continue slot 2: the load: Ot6CodexEnsure is handed slot 2's page"),
+        ("saveas_codex1", "codex_saveas", "codex1", "first save into slot 1: the first save carried"),
         # (his bare Fight's check or his raging one's, whichever the draw deals
         # first)
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
