@@ -6,6 +6,8 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- In a short Tools, Blitz or SwdTech list, the cursor no longer stops on an empty row.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

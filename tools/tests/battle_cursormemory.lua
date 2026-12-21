@@ -34,18 +34,19 @@
 --                  within one command window whatever the Config says; Memory carries it to his next turn.
 --                  CROSS_FAULT holds the rule to its reproduction until the fix;
 --   RULE short:    the rules above, on a Tools, Blitz or SwdTech list of fewer than four entries (CYAN's three
---                  SwdTech rows).  KNOWN FAULT (v0.65): Down from the last entry moves the cursor onto the window's
---                  empty fourth row (UpdateMenuState_30's store, Ot6ToolsCursorStore, clamps only the thief,
---                  Setzer, Painter and Rune Knight lists), and Memory reopens the list there.  An EDGAR with three
---                  tools or a SABIN with three blitzes, the opening hours, meets it.  SHORT_FAULT holds it.
+--                  SwdTech rows).  Fixed in v0.65 (wt/v065-cursor): v0.64's Down from the last entry moved the
+--                  cursor onto the window's empty fourth row (UpdateMenuState_30's store, Ot6ToolsCursorStore,
+--                  clamped only the thief, Setzer, Painter and Rune Knight lists), and Memory reopened the list
+--                  there; an EDGAR with three tools or a SABIN with three blitzes, the opening hours, met it.  The
+--                  store now keeps every kit's cursor on a listed row.  SHORT_FAULT = true held the old ROM.
 -- The battles are then fought out (H.fightBattleByMenu).  Nothing is written.
 -- Mutants (configure.py): memreset (the command window's open clears the cursor block whatever the Config says,
--- Reset's arm) red at RULE memory; nokitclamp (Ot6ThiefClamp returns at once) red at RULE listed through
--- GOGO's crossing into his thief list.
+-- Reset's arm) red at RULE memory; kitend (Down at a kit list's last entry scrolls on past it) red at RULE scroll;
+-- kitshort (the store clamps Tools, Blitz and SwdTech no more, v0.64's rule) red at RULE short.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- The fault this suite found (see RULE cross, the header): true while the ROM still has it.
 local CROSS_FAULT = true
-local SHORT_FAULT = true
+local SHORT_FAULT = false
 
 local TERRA, LOCKE, CYAN, EDGAR, SABIN, CELES, STRAGO, RELM, SETZER, MOG, GAU, GOGO =
   0x00, 0x01, 0x02, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C
@@ -449,6 +450,20 @@ local function gogoCommands(wantCmds, what)
   }, what), function() ph = 0 end)
 end
 
+-- A party that Defends through GOGO's four long turns can be worn down by what the landing deals (P3 wiped at
+-- shift 0 on the v0.65 ROM, Mantodea, Sprinter and two Spek Tors): once a standing seat falls below half its HP, or
+-- one falls, the planned turns stop and the fight driver (which cures) takes the battle; an unfinished plan begins
+-- again in the next battle (cur is cleared), so every rule is still met in one battle's turns.
+local function hurt()
+  if not H.battleActive() then return false end
+  for a = 0, 3 do
+    local ch, present = H.readByte(0x3ED8 + a * 2), (H.readByte(0x3AA0 + a * 2) & 1) ~= 0
+    local hp, max = H.readWord(0x3BF4 + a * 2), H.readWord(0x3C1C + a * 2)
+    if ch < 16 and present and max > 0 and max < 10000 and hp * 2 < max then return true end
+  end
+  return false
+end
+
 local function party(tag, members, cmds, gogo)
   local list = {}
   list[#list + 1] = regroup(members)
@@ -479,9 +494,15 @@ local function party(tag, members, cmds, gogo)
         H.log(string.format("[cursormem] %s battle %d: %s has %d turn(s) planned", tag, battles, NAMES[ch], #p))
       end
     end),
-    H.driveUntil(function() return not H.battleLoadStarted() or allDone(members) end, 60000, {
+    H.driveUntil(function() return not H.battleLoadStarted() or allDone(members) or hurt() end, 60000, {
       { tick = function() watch(); step(); return "frame" end, reset = function() end },
     }, tag .. ": the planned turns"),
+    H.call(function()
+      if H.battleLoadStarted() and not allDone(members) and hurt() then
+        H.log(string.format("[cursormem] f%d %s battle %d: a seat is below half its HP before the planned turns are "
+          .. "done; the fight driver takes the battle, and the turns begin again in the next", H.frame, tag, battles))
+      end
+    end),
     H.call(function()
       -- whoever finished drops out of the plan
       for a = 0, 3 do

@@ -1559,7 +1559,7 @@ MUTANTS = {
     "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019e3701fbff00=52019e3701f9ff00", None, None),
     # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
-    "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
+    "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=04", None, None),  # Setzer's table unclamped
     "runicbounce": ("@bounce+3=00", None, None),       # Runic's line without the bounce's
     "runepageopen": ("@pageopen=18", None, None),      # Celes's page shut (the Skills row grey)
     "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
@@ -1583,9 +1583,14 @@ MUTANTS = {
     # #595: a boost the fight's end takes back leaves an open list as it was
     "listredraw": ("Ot6FightOverAll_ext@kept=80", None, None),
     # v0.65 systems coverage: Config's Cursor (battle_cursormemory): the command window's open clears the cursor
-    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it
+    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it (and, since
+    # v0.65's store keeps every kit's cursor on a listed row, the store's clamp off for every kit, or it would pull
+    # the scroll back unseen while the window shows the blank row: @kitmode's cmp #$08 lets no kit through)
     "memreset": ("UpdateMenuState_04+7=00", None, None),
-    "kitend": ("Ot6KitScrollDown+6=eaeaeaea", None, None),
+    "kitend": ("Ot6KitScrollDown+6=eaeaeaea @kitmode+1=08", None, None),
+    # wt/v065-cursor: the cursor's store clamps Tools, Blitz and SwdTech no more (v0.64's rule: Down walks a short
+    # list's cursor onto its empty rows)
+    "kitshort": ("@kitmode+1=03", None, None),
     # selling (shop_sell): the sell price not halved (_c3bb65's lsr); the total drawn two cells left
     "sellfull": ("_c3bb65+20=ea", None, None),
     "selltotal": ("_c3bbd7+4=9d", None, None),
@@ -1796,6 +1801,7 @@ for tag, t, mutant, want in (
         # v0.65 systems coverage (build/attempts/wt/v065-systems/): each mutant red at its own rule
         ("cursormemory_memreset", "battle_cursormemory", "memreset", "RULE memory"),
         ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
+        ("cursormemory_kitshort", "battle_cursormemory", "kitshort", "RULE short"),
         ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
         ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
         ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
