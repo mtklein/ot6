@@ -24,6 +24,13 @@
 --      4 actually left -- 140 (930 > 140): refused; or, when step 4's first
 --      throw fells the last body and the second pays nothing, 1,070: taken
 --      in the next battle, and the purse falls to 140.
+-- A refusal is asked at the boost its row was picked at: when the others
+-- fell the last body while SETZER pressed it, the fight's end took that
+-- boost back (Ot6FightOver) and the row re-greyed at 0 BP, which the purse
+-- pays; H.setzerBattle then leaves the step unsettled (it asserts that only
+-- the fight's end moved the boost) and the next battle plays it (seed shift
+-- 52 before: step 2's confirm reached target select at f8720,
+-- build/attempts/wt/v064-setzergrey/).
 -- The prices are derived from the battle's own level, so the arithmetic is
 -- asserted rather than assumed; a battle that ends before all five is
 -- followed by another (two Defends again first), at most four -- including
@@ -117,7 +124,13 @@ H.run({ maxFrames = 200000 }, {
     (function()
       local step
       return { tick = function()
-        step = step or H.setzerBattle(plan, { shot = "grey_table" })
+        -- untilPlanDone: the battle's step ends once its last row is spent
+        -- (a taken row run), not only when the fight does; what the others
+        -- meet after that is no part of the claim (eight encounters fled
+        -- first, the formation's Power Demon came on after its three
+        -- bodies fell and outlasted the 40,000 frames, after all five steps
+        -- had settled: build/attempts/wt/v064-setzergrey/sweep-try1/)
+        step = step or H.setzerBattle(plan, { shot = "grey_table", untilPlanDone = true })
         local r = step:tick()
         if r == "done" then
           -- step 1 is the first battle's first entry, and SETZER's first
@@ -138,7 +151,7 @@ H.run({ maxFrames = 200000 }, {
           -- at f7980; build/attempts/wt/v033-wor-gau/q1).
           local opened = #(H.vars.setzerList or {}) > 0
           local p1 = plan[DEFENDS + 1]
-          local unsettled = k == 1 and opened and not p1.refusedSeen and (p1.presses or 0) <= 3
+          local unsettled = k == 1 and opened and not p1.refusedSeen and ((p1.presses or 0) <= 3 or p1.boostGone)
           H.log(string.format("[grey] battle %d: SETZER's table %s (%d list opening(s))%s", battles,
             opened and "opened" or "never opened -- the fight ended under the Defends", #(H.vars.setzerList or {}),
             unsettled and string.format("; the fight ended %d A press(es) into step 1's refusal, before it settled",
@@ -154,7 +167,14 @@ H.run({ maxFrames = 200000 }, {
             if p.row == "defend" then
               -- the bank's Defends, not steps
             elseif p.refused then
-              if not p.refusedSeen then break end
+              if not p.refusedSeen then
+                if p.boostGone then
+                  H.log(string.format("[grey] battle %d: step %d (row $%02X at %d BP) left unsettled: the fight was "
+                    .. "decided with it in the list, which took its boost back; the next battle plays it", battles, k,
+                    p.row, p.boost))
+                end
+                break
+              end
               H.log(string.format("[grey] step %d: row $%02X at %d BP refused at the list", k, p.row, p.boost))
             else
               local rec = H.vars.setzer[ti + 1]
