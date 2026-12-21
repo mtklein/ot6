@@ -22,7 +22,7 @@
 --                  ones the battle skips aside), and the battles showed some;
 --   RULE gauge:    with Gauge off every party row shows "~" ($CE) and four digits for the max HP and no gauge
 --                  glyph; with it on, no "~".
--- Nothing is written.  Mutants (configure.py): pipgone (a row's pip word zero) red at RULE pips.
+-- Nothing is written.  Mutant (configure.py): hudstage (gen_vargas's) red at the screen watch (RULE hud).
 local H = dofile("tools/tests/lib/ot6.lua")
 OT6_HUDSCREEN = true
 local vr = emu.memType.snesVideoRam

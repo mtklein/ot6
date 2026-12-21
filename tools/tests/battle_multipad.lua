@@ -44,6 +44,8 @@ local bad, seen = {}, {}
 local function wrong(rule, text)
   bad[rule] = (bad[rule] or 0) + 1
   if bad[rule] <= 6 then H.log("[multipad] WRONG RULE " .. rule .. ": " .. text) end
+  -- a window its own pad cannot move leaves the battle unplayable from here: say so now
+  if rule == "owner" then H.assertEq(text, "none", "RULE owner") end
 end
 local function tally(rule) seen[rule] = (seen[rule] or 0) + 1 end
 

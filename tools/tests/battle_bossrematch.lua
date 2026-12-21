@@ -80,8 +80,9 @@ local function codexPage()
 end
 
 local loaded = 0
-emu.addMemoryCallback(function() loaded = loaded + 1 end, emu.callbackType.exec, H.sym("Ot6CodexLoaded"),
-  H.sym("Ot6CodexLoaded"))
+-- (counted inside the call, where it hands the slot's esper page on: Ot6EsperLoaded, which only Ot6CodexLoaded calls)
+emu.addMemoryCallback(function() loaded = loaded + 1 end, emu.callbackType.exec, H.sym("Ot6EsperLoaded"),
+  H.sym("Ot6EsperLoaded"))
 
 local saved, lostPage, rematches, won = nil, nil, 0, false
 local function intoN024(what)
@@ -103,7 +104,9 @@ local function throughGameOver(what)
   return H.seqStep({
     H.call(function() loaded = 0 end),
     H.withReset(H.driveUntil(function()
-      return loaded > 0 and not H.worldMode() and H.hasControl() and H.tileAligned() and not H.battleLoadStarted()
+      -- the save point's map under control again (whether the reload ran Ot6CodexLoaded is RULE reload's)
+      return map() == 273 and not H.worldMode() and H.hasControl() and H.tileAligned() and not H.battleLoadStarted()
+        and (H.gameOverFired or 0) > 0
     end, 30000, {
       H.call(function() ph = (ph + 1) % 48; H.setPad(ph < 8 and { "a" } or {}) end),
     }, what .. ": through the game over to the reloaded save"), function() ph = 0 end),

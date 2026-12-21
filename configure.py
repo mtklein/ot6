@@ -1794,7 +1794,7 @@ for tag, t, mutant, want in (
         ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
         ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
         ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
-        ("configspeed_pipgone", "battle_configspeed", "pipgone", "RULE pips"),
+        ("configspeed_hudstage", "battle_configspeed", "hudstage", "RULE hud"),
         ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
         ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
         ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
