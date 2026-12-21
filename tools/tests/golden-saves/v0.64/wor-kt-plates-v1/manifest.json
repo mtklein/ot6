@@ -1,0 +1,12 @@
+{
+  "schema": "ot6.sram-checkpoint/v1",
+  "payload": "battery.sram",
+  "slot": 3,
+  "persistent_layout": "ot6-codex-o8-v1",
+  "size": 32768,
+  "sha256": "6de9bac7f4916e109fd211229b3e92c78dce79f4258fba4fe1c843a6053477d1",
+  "provenance": "v0.64 release zip ot6-v0.64.zip (sha256 343ebca61c207c11f20cf4b0158fbd1b1e79489d38764d655c9b3ab59b30da76), saves/70 - Kefka's Tower, two parties on the plates (before Kefka).srm, as published; a release artifact, not a capture",
+  "golden": {
+    "esper": "signed"
+  }
+}
