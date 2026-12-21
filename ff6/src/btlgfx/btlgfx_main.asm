@@ -20896,8 +20896,8 @@ UpdateMenuState_30:
 
 ; no scroll
 .if LANG_EN
-@87eb:  jsl     Ot6ToolsCursorStore  ; ot6: store the cursor; in LOCKE's thief
-        nop6                    ;   list, kept on a listed row (ot6_thief.asm)
+@87eb:  jsl     Ot6ToolsCursorStore  ; ot6: store the cursor, kept on a listed
+        nop6                    ;   row in every kit's list (ot6_thief.asm)
 .else
 @87eb:  lda     $36
         sta     w7e8963,y

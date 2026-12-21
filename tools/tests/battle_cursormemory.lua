@@ -40,6 +40,9 @@
 --                  clamped only the thief, Setzer, Painter and Rune Knight lists), and Memory reopened the list
 --                  there; an EDGAR with three tools or a SABIN with three blitzes, the opening hours, met it.  The
 --                  store now keeps every kit's cursor on a listed row.  SHORT_FAULT = true held the old ROM.
+-- and at the end, RULE tested: every character's every list met RULE end and was reopened on an entry past the first,
+-- and each of GOGO's six crossings was opened from an entry past the first.  Entry 0 is where Reset puts the cursor
+-- too, so a check there tests nothing (v0.65's review: SETZER's was only ever on entry 0, and the suite passed).
 -- The battles are then fought out (H.fightBattleByMenu).  Nothing is written.
 -- Mutants (configure.py): memreset (the command window's open clears the cursor block whatever the Config says,
 -- Reset's arm) red at RULE memory; kitend (Down at a kit list's last entry scrolls on past it) red at RULE scroll;
@@ -132,6 +135,13 @@ end
 
 -- ---- the rules, every frame a list takes input -------------------------------------------------------------
 local bad = {}
+local tested = {}             -- RULE tested: what was checked where it could fail -> how many times (key: testKey)
+local needed = {}             -- the keys the seated parties owe, in order (party)
+local function testKey(what, ch, cmd, from)
+  return string.format("%s: %s's %s%s", what, NAMES[ch], CMDNAME[cmd],
+    from and " opened from his " .. CMDNAME[from] or "")
+end
+local function note(key) tested[key] = (tested[key] or 0) + 1 end
 local seen = { listed = 0, scroll = 0, memory = 0, boost = 0, cross = 0, ends = 0, short = 0 }
 local function wrong(rule, text)
   bad[rule] = (bad[rule] or 0) + 1
@@ -287,12 +297,21 @@ local function step()
       if w ~= nil then
         seen.memory = seen.memory + 1
         local expect = math.min(w, last or w)
+        if expect > 0 then note(testKey("memory", seatChar(a), o.cmd)) end
         if e ~= expect then
           wrong(ruleFor(k, a, "memory"), string.format("%s: reopened on entry %d, not the entry %d it was left on", tag, e, expect))
         end
       end
     end
     if o.cross then
+      -- the shared cursor as his last list left it, or this list's end when that is nearer
+      local w = want[seatChar(a)]
+      local expect = w and last and math.min(w, last)
+      if expect and expect > 0 then note(testKey("crossing", seatChar(a), o.cmd, o.cross)) end
+      if expect and k.listed(a, expect) and e ~= expect then
+        wrong("cross", string.format("%s: opened from his %s on entry %d, not %d (left on %d, last %d)", tag,
+          CMDNAME[o.cross], e, expect, w, last))
+      end
       notes[#notes + 1] = { who = who(a), from = CMDNAME[o.cross], to = CMDNAME[o.cmd], e = e, last = last,
         listed = last == nil or k.listed(a, e), scroll = k.scroll(a), top = k.top(a) }
     end
@@ -313,6 +332,7 @@ local function step()
   end
   if o.endAt ~= nil then
     seen.ends = seen.ends + 1
+    if o.endAt > 0 then note(testKey("end", seatChar(a), o.cmd)) end
     if k.entry(a) ~= o.endAt then
       wrong(ruleFor(k, a, "end"), string.format("%s: Down at the last entry moved the cursor from %d to %d", tag, o.endAt, k.entry(a)))
     end
@@ -456,8 +476,9 @@ end
 
 -- A party that Defends through GOGO's four long turns can be worn down by what the landing deals (P3 wiped at
 -- shift 0 on the v0.65 ROM, Mantodea, Sprinter and two Spek Tors): once a standing seat falls below half its HP, or
--- one falls, the planned turns stop and the fight driver (which cures) takes the battle; an unfinished plan begins
--- again in the next battle (cur is cleared), so every rule is still met in one battle's turns.
+-- one falls, the planned turns stop and the fight driver (which cures) takes the battle; an unfinished plan is built
+-- anew for the next battle (step() strikes off a turn's go and ends as it plays them, and the next battle opens
+-- every list on entry 0), so every rule is still met in one battle's turns.
 local function hurt()
   if not H.battleActive() then return false end
   for a = 0, 3 do
@@ -479,7 +500,16 @@ local function party(tag, members, cmds, gogo)
     tag .. ": world control on the landing", 5)
   list[#list + 1] = H.call(function()
     plan, want, cur = {}, {}, {}
-    for _, ch in ipairs(members) do plan[ch] = turnsFor(ch, cmds[ch]) end
+    for _, ch in ipairs(members) do
+      plan[ch] = turnsFor(ch, cmds[ch])
+      for _, c in ipairs(cmds[ch]) do
+        needed[#needed + 1] = testKey("end", ch, c)
+        for _, d in ipairs(cmds[ch]) do
+          if d ~= c then needed[#needed + 1] = testKey("crossing", ch, d, c) end
+        end
+      end
+      needed[#needed + 1] = testKey("memory", ch, cmds[ch][#cmds[ch]])
+    end
     H.log(string.format("[cursormem] %s seated: %s", tag, H.partiesLine()))
   end)
   local battles = 0
@@ -493,9 +523,12 @@ local function party(tag, members, cmds, gogo)
     H.call(function()
       battles = battles + 1
       cur = {}
-      for ch, p in pairs(plan) do
-        -- a turn begun and not finished in an earlier battle is begun again
-        H.log(string.format("[cursormem] %s battle %d: %s has %d turn(s) planned", tag, battles, NAMES[ch], #p))
+      for _, ch in ipairs(members) do
+        if plan[ch] ~= nil then
+          -- whatever an earlier battle left unfinished begins again, whole
+          plan[ch], want[ch] = turnsFor(ch, cmds[ch]), nil
+          H.log(string.format("[cursormem] %s battle %d: %s has %d turn(s) planned", tag, battles, NAMES[ch], #plan[ch]))
+        end
       end
     end),
     H.driveUntil(function() return not H.battleLoadStarted() or allDone(members) or hurt() end, 60000, {
@@ -580,6 +613,13 @@ H.run({ maxFrames = 2000000 }, {
     else
       H.assertEq(bad.short or 0, 0, "RULE short: no violation")
     end
+    local hollow = {}
+    for _, key in ipairs(needed) do if tested[key] == nil then hollow[#hollow + 1] = key end end
+    H.log(string.format("[cursormem] RULE tested: %d of %d checks met on an entry past the first%s", #needed - #hollow,
+      #needed, #hollow > 0 and "; never: " .. table.concat(hollow, "; ") or ""))
+    -- (the eleven others' end and memory; GOGO's three ends, six crossings and one memory)
+    H.assertEq(#needed, 32, "RULE tested: the checks the three parties owe")
+    H.assertEq(table.concat(hollow, "; "), "", "RULE tested: every check was met on an entry past the first (never:)")
     H.log("[cursormem] PASS")
   end),
 })
