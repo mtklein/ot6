@@ -22557,6 +22557,9 @@ end
 --     rage = id        GAU's Rage list ($1E): the entry holding rage id; the
 --                      target select after it confirmed where it stands
 --     dance = id       MOG's Dance list ($21): the same, for dance id
+--     cont = true      the entry picks from a list its member's previous
+--                      entry left open (X Magic's second spell), instead of
+--                      backing out of it as a window it did not open
 --     lore = n         STRAGO's Lore list ($1B): the row holding lore index
 --                      n (0-23; its attack is $8B + n); its target select
 --                      confirmed where it stands
@@ -23097,7 +23100,7 @@ function M.kitBattle(plan, opts)
       if p.openWhen ~= nil and not p.openWhen() then M.setPad({}); return end
       if cool == 0 then p.opened, p.seat = true, a end
       pulse("a")
-    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened then
+    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened and not p.cont then
       pulse("b")   -- a window this entry did not open (an earlier entry's, closing)
     elseif st == 0x24 then
       -- the Row window, which no entry opens: a LEFT read at the command

@@ -552,6 +552,10 @@ TEST_ENV = {
     # SHADOW with the stone that teaches each (Skills > Espers)
     "battle_spells": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Gem Box on CELES, one X Magic turn (Ice, Bolt), on
+    # the World of Ruin's map by Maranda
+    "battle_gembox": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1132,6 +1136,9 @@ MUTANTS = {
     # v0.65 abilities (battle_offering): a boosted Fight's swings never added
     # (Ot6FightBoost an rtl)
     "offerboost": ("Ot6FightBoost=6b", None, None),
+    # v0.65 abilities (battle_gembox): X Magic's second cast unpriced
+    # (GetMPCost's `cmp #$17` made `cmp #$16`)
+    "gemone": ("GetMPCost+25=16", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1843,7 +1850,8 @@ for tag, t, mutant, want in (
         ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
         ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
         ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
-        ("offering_offerboost", "battle_offering", "offerboost", "RULE swings")):
+        ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
+        ("gembox_gemone", "battle_gembox", "gemone", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
