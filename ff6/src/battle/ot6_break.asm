@@ -873,9 +873,14 @@ done:   rts
         lda     f:$7e0000+OT6_ATKCLASS
         beq     done            ; classless action: chips nothing
         bmi     done            ; null-break property: teaches nothing
-        and     OT6_BP_CLASS,y         ; monster's class weaknesses
+        jsl     Ot6ClassMatch_ext      ; monster's class weaknesses: the bit
+                                ;   matched, or the six for a body every
+                                ;   type breaks, in OT6_SCR_BIT (was `and
+                                ;   OT6_BP_CLASS,y` .. `sta OT6_SCR_BIT`;
+                                ;   ot6_weakline.asm)
         beq     done            ; no match
-        sta     OT6_SCR_BIT     ; the matched class bit (exactly one)
+        nop                     ; (the bytes of the old store: bank $f0's
+        nop                     ;   code after it keeps its place)
         lda     OT6_BROKEN_TICKS,y
         bne     done            ; already broken: no chip until recovery
         lda     $3ee4,y
@@ -943,7 +948,7 @@ Ot6ClassMsgTbl:
         bcs     @msg
         inx
         bra     @bit
-@msg:   lda     f:Ot6ClassMsgTbl,x
+@msg:   jsl     Ot6ClassMsgPick_ext     ; Ot6ClassMsgTbl's, or "any weapon"
         sta     $3401
         plx
         rts

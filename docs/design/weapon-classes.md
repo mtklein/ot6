@@ -204,7 +204,10 @@ nine; Debilitators can bring a body with three types to eleven. An element
 the body also absorbs is not shown: the hit heals it. A body every class breaks (the Intangir, the Speck)
 shows one cell for the six, at the first type's place: a '?' until any
 weapon chips it, then the any-weapon mark, vanilla's sparkle at $df
-(`OT6_ANYWEAPON`; no class wears it).
+(`OT6_ANYWEAPON`; no class wears it). Its first class hit says "Weak
+against any weapon", once, and reveals the six together (v0.64,
+`battle_anyweapon`: until then it named that blow's type, and a blow of
+another type named its own under the one cell).
 
 Rule: if more visual distinction between weapon types is wanted, add
 another weapon class rather than a second icon set with no mechanical

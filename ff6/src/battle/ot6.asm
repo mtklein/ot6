@@ -177,6 +177,10 @@
 ; code in bank $f1 after the Rage list's.
         .include "ot6_stolengil.asm"
 
+; v0.64: the weakness banner as the line shows it (the World of Ruin audit),
+; its code in bank $f1.
+        .include "ot6_weakline.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.

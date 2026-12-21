@@ -1543,6 +1543,7 @@ MUTANTS = {
     # the v0.63 World of Ruin audit's fixes, each mutant the fix taken back:
     "chadclock": ("@counterclock=f80300", None, None),  # Chadarnook's counter's swap keeps his clock
     "stolentake": ("@stolentake=a90000a860", None, None),  # the stolen gil read as 0: scaled with the rest
+    "anyrow": ("@anyrow=c9ff", None, None),            # an any-weapon row's hit names its one type
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2020,7 +2021,8 @@ for tag, t, mutant, want in (
         ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window"),
         # the v0.63 World of Ruin audit's fixes
         ("chadarnook_chadclock", "battle_chadarnook", "chadclock", "RULE across: his counter's swap restarts"),
-        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen")):
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
+        ("anyweapon_anyrow", "battle_anyweapon", "anyrow", "RULE any")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
