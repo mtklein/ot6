@@ -1660,7 +1660,8 @@ Ot6ClassMsgTbl:
 ; loop's OT6_BRKTICK, writes nothing: no scratch.  Cost, from the opcode
 ; table: 25 cycles more a monster drawn with no flash live (jsl, rtl, the bra
 ; past the old bytes, the tick's load and branch), 39 on a white frame; at
-; most 6 monsters a frame, against an NMI of ~21,000-24,500 (ot6_aura.asm).
+; most 7 calls a frame (six monsters, and one more for the double draw),
+; against an NMI of ~21,000-24,500 (ot6_aura.asm).
 ; a8 (b = 0)/i16, db=$7e, x = the slot offset 0,2..10.  out: A (b = 0);
 ; preserves x/y.
 .proc Ot6MonObjPal
