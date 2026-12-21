@@ -29,7 +29,7 @@
 --        (success exactly as the draw predicts; certain at 3), RULE rare (3
 --        points take the rare slot when it holds an item);
 --   5-6. Filch at 0 and 2 points on a shielded body: RULE filch (1 + points
---        shields taken, as many as it has; 6 MP each; the bank earns the first,
+--        shields taken, as many as it has; 6 MP once a point used; the bank earns the first,
 --        spends the points, and an unboosted Filch earns its turn's pip too);
 --   7.   Bestow at 2 points on TERRA: RULE bestow (she gains the two points,
 --        LOCKE spends them, 5 MP);
@@ -210,11 +210,15 @@ local function decide()
   end
   if pick == nil then H.log("[lockewor] no body for the stage: fought out"); return end
   mode = "play"
+  -- (no body named: the target select confirms the first live one it can
+  -- reach -- formation $03B's four Lobos in slots 2-5 left the walk to a
+  -- named slot short on every shift of sweep s6 -- and the body struck is
+  -- read from the action's mask; one without what the stage needs is played
+  -- again)
   if st.kind == "valiant" then
-    plan = { { who = LOCKE, cmd = 0x00, boost = st.b, bank = st.b, slot = pick } }
+    plan = { { who = LOCKE, cmd = 0x00, boost = st.b, bank = st.b } }
   else
-    plan = { { who = LOCKE, cmd = CMD_STEAL, row = st.kind == "steal" and STEAL or FILCH, boost = st.b, bank = st.b,
-      slot = pick } }
+    plan = { { who = LOCKE, cmd = CMD_STEAL, row = st.kind == "steal" and STEAL or FILCH, boost = st.b, bank = st.b } }
   end
 end
 
@@ -251,10 +255,15 @@ local function judge()
         r.rare0))
     end
   elseif st.kind == "filch" then
+    if r.sh0 == nil or r.sh0 == 0 then H.log("[lockewor] the body struck had no shield: played again"); return false end
     local want = math.min(1 + st.b, r.sh0)
     H.assertEq(r.sh0 - r.sh1, want, string.format("RULE filch: %d shield(s) taken (1 + %d points, of %d)", want, st.b,
       r.sh0))
-    H.assertEq(r.mp0 - r.mp1, 6 * want, string.format("RULE filch: 6 MP a shield, %d", 6 * want))
+    -- (docs/PLAYING.md: "Debilitator and Filch, you pay the normal MP once
+    -- per point used" -- each point is paid, a shield there or not, as a
+    -- reach spell's "even if nobody is left for it")
+    H.assertEq(r.mp0 - r.mp1, 6 * (1 + st.b), string.format("RULE filch: 6 MP once per point used, %d",
+      6 * (1 + st.b)))
     H.assertEq(r.bank1, math.min(5, r.bank0 - st.b + 1 + regen), string.format("RULE filch: the first shield's point "
       .. "earned, the %d point(s) spent%s", st.b, regen == 1 and ", and the unboosted turn's pip" or ""))
   elseif st.kind == "bestow" then
