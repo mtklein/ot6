@@ -78,6 +78,11 @@ snes["DisableFrameSkipping"] = True
 # setdefault it: the harness needs a SnesController on port 0 whatever the
 # play profile happened to connect.
 snes.setdefault("Port1", {})["Type"] = "SnesController"
+# A second pad, for a suite that plays Config's Controller: Multiple
+# (battle_multipad: OT6_PORT2=1 in its TEST_ENV; emu.setInput(pad, 1)).  Every
+# other run leaves port 2 as the profile has it.
+if os.environ.get("OT6_PORT2") == "1":
+    snes.setdefault("Port2", {})["Type"] = "SnesController"
 # Audio is inert under --testrunner (no device opened); pinned off anyway.
 cfg.setdefault("Audio", {})["EnableAudio"] = False
 

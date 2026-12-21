@@ -698,6 +698,12 @@ TEST_ENV = {
     # gen_wor_leo's state after the reveal
     "battle_gogokits": "OT6_TIMEOUT=7200 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # coverage-v064 gap 5: Config's Cursor on Memory across every kit list;
+    # three parties seated in the Falcon's cabin by Maranda
+    "battle_cursormemory": "OT6_TIMEOUT=7200 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
+    "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # #559: GOGO's 3-BP Mimic of an owner's plain action buys its divine
     # (Overclock, RunicBlade, Assassinate, Ultima, Study); the cabin seats
     # him with each round's owners beside the Falcon by Maranda
@@ -1561,6 +1567,15 @@ MUTANTS = {
     "stolentake": ("@stolentake=a90000a860", None, None),  # the stolen gil read as 0: scaled with the rest
     "anyrow": ("@anyrow=c9ff", None, None),            # an any-weapon row's hit names its one type
     "nogauge": ("Ot6ElemMsg_ext@nogauge=8006", None, None),          # a body with no gauge says its weakness
+    # v0.65 systems coverage: Config's Cursor (battle_cursormemory): the command window's open clears the cursor
+    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it
+    "memreset": ("UpdateMenuState_04+7=00", None, None),
+    "kitend": ("Ot6KitScrollDown+6=eaeaeaea", None, None),
+    # selling (shop_sell): the sell price not halved (_c3bb65's lsr); the total drawn two cells left
+    "sellfull": ("_c3bb65+20=ea", None, None),
+    "selltotal": ("_c3bbd7+4=9d", None, None),
+    # Reequip Empty (field_reequip): menu state $6E's EquipRemoveAll skipped
+    "noempty": ("MenuState_6e+3=eaeaea", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1756,7 +1771,13 @@ for tag, t, mutant, want in (
         ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
-        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen")):
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
+        # v0.65 systems coverage (build/attempts/wt/v065-systems/): each mutant red at its own rule
+        ("cursormemory_memreset", "battle_cursormemory", "memreset", "RULE memory"),
+        ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
+        ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
+        ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
+        ("reequip_noempty", "field_reequip", "noempty", "RULE empty")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
