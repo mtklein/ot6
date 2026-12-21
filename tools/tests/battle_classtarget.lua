@@ -45,8 +45,9 @@
 --      alive when the plan aimed it and fell before the confirm (a
 --      party-mate's queued blow) lands where the engine's fallback cursor
 --      puts it; the suite does not claim where that Fight lands.  It is
---      counted apart, and aim-on must still have at least one keyed Fight
---      that is not set apart.  The pierce chips landed on a Cirpius (counted
+--      counted apart, as is a Fight the kill-first rule aimed (#325: a body
+--      this Fight finishes goes ahead of the key), and aim-on must still have
+--      at least one keyed Fight that is not set apart.  The pierce chips landed on a Cirpius (counted
 --      at Ot6ClassChip's store), the Cirpius broken and the frames each
 --      branch's fight took from its own restore are logged beside it, not
 --      asserted; why is at the A/B below.
@@ -209,11 +210,18 @@ do
     -- TERRA's confirm landed on the Tusker).  Counted apart, and logged.
     local aimed = branchRecord.terraAim
     local fell = fellDuringWalk(aimed, branchRecord.terraAimAlive, slot, aimed ~= nil and alive(aimed))
-    branchRecord.fights[#branchRecord.fights + 1] = string.format("%s%s%s",
+    -- a Fight the plan aimed by the kill-first rule (#325, plan.reason "finish": a body this Fight takes the last
+    -- HP of goes ahead of the key on another) is that rule's, not the class pick's: counted apart, and logged
+    -- (wt/v065-cursor, shift 0: FINISH aimed the Tusker at 50 HP inside the Fight's 54 while a keyed Cirpius stood)
+    local fin = not fell and branchRecord.terraPlan ~= nil and branchRecord.terraPlan.reason == "finish"
+      and slot ~= nil and slot == aimed
+    branchRecord.fights[#branchRecord.fights + 1] = string.format("%s%s%s%s",
       slot and string.format("s%d=%03X", slot, at) or string.format("mask%02X", mons),
       keyed and "" or "(no keyed Cirpius)",
-      fell and string.format("(aimed s%d fell during the cursor walk)", aimed) or "")
+      fell and string.format("(aimed s%d fell during the cursor walk)", aimed) or "",
+      fin and "(the kill first, #325)" or "")
     if keyed and fell then branchRecord.fellOff = branchRecord.fellOff + 1
+    elseif keyed and fin then branchRecord.finishOff = (branchRecord.finishOff or 0) + 1
     elseif keyed then
       branchRecord.counted = branchRecord.counted + 1
       if at ~= CIRPIUS then branchRecord.offKey = branchRecord.offKey + 1 end
@@ -545,7 +553,8 @@ steps[#steps + 1] = (function()
         .. "is not vacuous)")
       H.assertEq(a.offKey, 0, string.format("aim-on never aims the keyed hand's Fight at the unkeyed "
         .. "Tusker while a keyed Cirpius stands, outside Fights whose aimed monster "
-        .. "fell during the cursor walk (%d counted, %d set apart)", a.counted, a.fellOff))
+        .. "fell during the cursor walk and the kill-first rule's (%d counted, %d and %d set apart)", a.counted,
+        a.fellOff, a.finishOff or 0))
       H.assertEq(#b.fights > 0, true, "the same hook saw the aim-off branch's Fights "
         .. "(the count above is a reading, not a default)")
       H.log(string.format("[classtarget] the old shape aimed off the key %d of %d (%s)",
