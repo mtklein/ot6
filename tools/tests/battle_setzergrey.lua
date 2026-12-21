@@ -124,7 +124,13 @@ H.run({ maxFrames = 200000 }, {
     (function()
       local step
       return { tick = function()
-        step = step or H.setzerBattle(plan, { shot = "grey_table" })
+        -- untilPlanDone: the battle's step ends once its last row is spent
+        -- (a taken row run), not only when the fight does; what the others
+        -- meet after that is no part of the claim (eight encounters fled
+        -- first, the formation's Power Demon came on after its three
+        -- bodies fell and outlasted the 40,000 frames, after all five steps
+        -- had settled: build/attempts/wt/v064-setzergrey/sweep-try1/)
+        step = step or H.setzerBattle(plan, { shot = "grey_table", untilPlanDone = true })
         local r = step:tick()
         if r == "done" then
           -- step 1 is the first battle's first entry, and SETZER's first

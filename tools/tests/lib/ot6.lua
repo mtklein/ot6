@@ -22366,7 +22366,7 @@ function M.setzerBattle(plan, opts)
       M.assertEq(want ~= nil, true, string.format("the table holds row $%02X", p.row))
       if p.refused and boostGone(p, entity) then
         -- backed out, as after a refusal (below); nothing more is pressed
-        if not p.backedOut and cool == 0 then p.backedOut = true; pulse("b") else M.setPad({}) end
+        if p.backedOut then M.setPad({}) else p.backedOut = cool == 0; pulse("b") end
         return
       end
       local step = M.kitStep(a, want)
