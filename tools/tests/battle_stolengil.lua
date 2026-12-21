@@ -29,7 +29,22 @@ local function romGold(sp) return H.readRomWord(MONSTER_PROP + sp * 32 + 14) end
 local A, B = nil, nil
 local B0 = nil          -- the battle: { form, rand, slot, k, purse }
 local scaleAt = nil     -- at Ot6RewardScale_ext's entry: { own, counted = {slot = true}, sum }
+local gpLine, shotAt, shots = nil, nil, 0
 local function arm()
+  -- the victory's "Got <v1> GP" (battle message $26): its number, and pictures of it
+  local sm = H.sym("ShowMsg")
+  emu.addMemoryCallback(function()
+    if not B0 or emu.getState()["cpu.a"] & 0xFF ~= 0x26 then return end
+    gpLine = H.readWord(0x2F38) | (H.readByte(0x2F3A) << 16)
+    shotAt = H.frame + 20
+  end, emu.callbackType.exec, sm, sm)
+  emu.addEventCallback(function()
+    if shotAt and H.frame >= shotAt then
+      shots = shots + 1
+      H.screenshot(string.format("stolengil_got_%d", shots))
+      shotAt = shots < 4 and H.frame + 40 or nil
+    end
+  end, emu.eventType.endFrame)
   local rs = H.sym("Ot6RewardScale_ext")
   emu.addMemoryCallback(function()
     if not B0 or scaleAt then return end
@@ -125,6 +140,7 @@ H.run({ maxFrames = 200000 }, {
       "back (its holder counted)" or "gone (its holder not counted)", tostring(cat), scaleAt.sum, got, want))
     H.assertEq(scaleAt.counted[B0.slot] == true, true, "the take's holder is counted at the win (it was killed)")
     H.assertEq(got, want, "RULE stolen: the win pays the monsters' own gold scaled, and the stolen gil exactly")
+    H.assertEq(gpLine, got, "the victory's line says \"Got <the gil paid> GP\"")
   end),
   H.logStep("[gil] PASS: the stolen gil came back as it was taken"),
 })
