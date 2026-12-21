@@ -1088,6 +1088,9 @@ MUTANTS = {
     # SwdTech charged as a Blitz is, x2.5 a point (@swdtech's jsl to
     # Ot6BlitzPrice)
     "swdmult": ("Ot6BoostDmg+25=fe", None, None),
+    # v0.65 abilities (battle_dances): RandDance reads the next dance's row
+    # (`lda f:DanceProp,x` made `DanceProp+4`)
+    "dancestep": ("RandDance+45=84", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1791,7 +1794,8 @@ for tag, t, mutant, want in (
         ("leap_cmdnoboost", "battle_leap", "cmdnoboost", "RULE noboost"),
         ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin"),
         ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
-        ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price")):
+        ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price"),
+        ("dances_dancestep", "battle_dances", "dancestep", "RULE steps")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

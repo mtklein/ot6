@@ -359,12 +359,13 @@ H.run({ maxFrames = 2500000 }, {
     arm()
   end),
   H.driveUntil(function() return round > #ROUNDS end, 2450000, {
+    -- (care first: the Skills menu will not open a fallen or petrified member's page)
+    H.cond(function() return not H.battleLoadStarted() end, { H.fieldCare({ tag = "swdtech" }) }, {}),
     H.cond(function() return needConfig and not H.battleLoadStarted() end, {
       configure(),
       H.call(function() needConfig = false end),
     }, {}),
-    H.cond(function() return not H.battleLoadStarted() end,
-      { H.fieldCare({ tag = "swdtech" }), lap(), H.release() }, {}),
+    H.cond(function() return not H.battleLoadStarted() end, { lap(), H.release() }, {}),
     H.waitUntil(function() return H.battleActive() end, 900, "battle up", 5),
     H.call(decide),
     H.cond(function() return mode == "play" end, {
