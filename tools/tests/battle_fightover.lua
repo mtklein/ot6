@@ -26,7 +26,9 @@
 --            scripts that hide one to bring one back set it: a change of waves that only
 --            $3A95 tells from an ending, #593; battle_wavepoints plays real ones);
 --   middle   Vargas below 10,880 HP: "Enough!!" and SABIN's coming, and the fight goes
---            on.
+--            on;
+--   list     in the cave, the point raised and the Tools (or Blitz) list opened on it, its
+--            rows priced at that point, while another's Fight fells the last enemy (#595).
 -- Read on every frame from eight frames after the moment it is decided (sixteen for the
 -- run and where nobody calls it over: the battle works out what follows before its
 -- display ticks again; WinBattle;
@@ -39,14 +41,19 @@
 --   RULE wave:  hidden: the arrow shows on every frame from the 17th of the 400 ($3A95 says one
 --     is on its way, so this is no ending, #593);
 --   RULE back:  hidden: the glow and the arrow show within 30 frames of the enemy;
---   RULE middle: across the scene's command no one's bank or raise moves.
+--   RULE middle: across the scene's command no one's bank or raise moves;
+--   RULE list:  list: on every frame the list stands open from eight after it is decided,
+--     the window shows what H.kitListCheck reads (the rows, and the side window's price
+--     for the row under the cursor) at the boost left, none (it showed the point taken
+--     back for about 13 frames, battle_setzergrey at seed shift 52).
 -- Controls: the raise, its arrow and its glow seen before; 60 frames or more read.
 -- Mutants (configure.py): fightover (Ot6FightOver returns at once) red at RULE held
 -- at the victory; scenenone (no scene ends a fight) red at RULE held on the raft;
 -- ranaway (nothing returned to who has run) at RULE glow in the run; overraise (R taken
 -- after the fight was called over) at RULE held in the gap; nofoe (raised points shown
 -- with no enemy left) at RULE glow in the first ending of lines; sceneall (every scene
--- drops them) at RULE middle; noora (Ot6FoeOnWay without its $3A95 term) at RULE wave: hidden.
+-- drops them) at RULE middle; noora (Ot6FoeOnWay without its $3A95 term) at RULE wave: hidden;
+-- listredraw (a point that goes back asks no list to be drawn again) at RULE list.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, STATE, ACTOR = 0x7BCA, 0x7BC2, 0x62CA
 local COMMANDS, PICK, MTEK = 0x05, 0x38, 0x2A
@@ -131,6 +138,37 @@ emu.addEventCallback(function()
   if r > 0 then C.raise = C.raise + 1 end
   if C.seat then C.bank1 = bank(C.seat) end
   if C.n == 60 then H.screenshot("fightover_" .. C.name) end
+end, emu.eventType.endFrame)
+
+-- the list case: the kit window ($30) open, the lister's, read from 8 frames in (its rows staged)
+local KIT = 0x30
+emu.addEventCallback(function()
+  if not C or not C.list or not H.battleActive() or H.readByte(MENU) == 0 or H.readByte(STATE) ~= KIT
+     or H.readByte(ACTOR) & 3 ~= C.seat then
+    if C and C.list and C.at and C.open and not C.shut then
+      C.shut = H.frame
+      H.log(string.format("[fightover] list: f%d the list is down, %d frames after it was decided (menu %d, state $%02X)",
+        H.frame, H.frame - C.at, H.readByte(MENU), H.readByte(STATE)))
+    end
+    if C then C.open = nil end
+    return
+  end
+  C.open = C.open or H.frame
+  if H.frame - C.open < 8 then return end
+  local bad = H.kitListCheck()
+  if C.at and H.frame >= C.at + 8 then
+    C.lread = C.lread + 1
+    if #bad > 0 then
+      C.lbad = C.lbad + 1
+      if C.lbad <= 4 then H.log(string.format("[fightover] list: f%d %s", H.frame, table.concat(bad, "; "))) end
+    end
+    if C.lread == 1 then H.screenshot("fightover_list_after") end
+  elseif not C.at and C.lpre == nil then
+    C.lpre = #bad
+    H.screenshot("fightover_list_before")
+    H.log(string.format("[fightover] list: f%d the list is up, %d raised, %s", H.frame, raised(C.seat),
+      #bad == 0 and "as its check reads it" or table.concat(bad, "; ")))
+  end
 end, emu.eventType.endFrame)
 
 local t = 0
@@ -314,4 +352,58 @@ add(start({ name = "middle", middle = 0x07 }), H.loadState("build/states/vargas_
     H.assertEq(C.across[C.seat][2] > 0, true, "control: a point was raised as the scene began")
     H.assertEq(moved, 0, "RULE middle: a scene in the middle of the fight moves no one's points")
   end))
-H.run({ maxFrames = 90000 }, steps)
+
+-- the list: a point raised, the kit list opened on it, and the last enemy felled under it (#595)
+do
+  local fighter, kit
+  add(start({ name = "list", list = true, lread = 0, lbad = 0 }), H.loadState("build/states/kolts_cave.mss.lua"),
+    H.waitFrames(10), H.paceToEncounter("fightover", 0),
+    H.waitUntil(function() return H.battleActive() and H.readByte(0xEEFC) ~= 0 end, 3000, "list: the cave's enemies", 5),
+    H.call(function()
+      for s = 3, 0, -1 do
+        if H.readByte(0x3ED8 + 2 * s) ~= 0xFF then
+          for r = 0, 3 do
+            local c = H.readByte(0x202E + 12 * s + 3 * r)
+            if (c == 0x09 or c == 0x0A) and not C.seat then C.seat, kit = s, c end
+          end
+        end
+      end
+      H.assertEq(C.seat ~= nil, true, "control: list: a seated member has Tools or Blitz")
+      for s = 0, 3 do
+        if s ~= C.seat and H.readByte(0x3ED8 + 2 * s) ~= 0xFF and H.readByte(0x202E + 12 * s) == 0x00 then fighter = s end
+      end
+      H.assertEq(fighter ~= nil, true, "control: list: another can Fight")
+      H.log(string.format("[fightover] list: seat %d opens command $%02X's list, seat %d Fights", C.seat, kit, fighter))
+      hold, last = true, 1
+      for i = 0, 3 do H.writeByte(0x3E9C + 2 * i, 3) end
+    end),
+    -- (all but one enemy down first: each at 1 HP, DECLARED, so a Fight fells one)
+    H.driveUntil(function() return living() <= 1 end, 9000, { H.call(function()
+      if listed(fighter) then H.setPad({}) else choose(function() return fighter end, 0x00)() end
+    end) }, "list: one enemy left"),
+    H.waitUntil(function() return not listed(fighter) and H.readByte(MENU) ~= 0 end, 3000, "list: a window again", 1),
+    H.call(function() waits[fighter] = true end), queue(function() return fighter end, 0x00), raise(up),
+    H.driveUntil(function() return C.open ~= nil and H.frame - C.open >= 12 end, 3000,
+      { H.call(function() choose(up, kit)() end) }, "list: the list is up, a point on it"),
+    H.call(function()
+      H.setPad({})
+      C.bank0 = bank(C.seat)
+      H.assertEq(raised(C.seat) > 0, true, "control: list: a point is raised on the open list")
+      waits = {}
+    end),
+    H.driveUntil(function() return C.at ~= nil end, 3000, { H.call(function() H.setPad({}) end) },
+      "list: the last enemy fell under the open list"),
+    -- (nothing pressed while the list stands: it closes as the victory begins, and an A would pick its row)
+    H.driveUntil(over, 6000, { H.call(function()
+      if H.readByte(MENU) ~= 0 then H.setPad({}) else page() end
+    end) }, "list: the battle's end"),
+    H.call(function()
+      H.log(string.format("[fightover] list: %d frames read with the list up from 8 after it was decided, %d wrong",
+        C.lread, C.lbad))
+      H.assertEq(C.lpre, 0, "control: list: the list read right while the point stood")
+      H.assertEq(C.lread >= 1, true, "control: list: the list stood open 8 frames or more after it was decided")
+      H.assertEq(C.lbad, 0, "RULE list: the open list shows the prices at the boost left once it is decided")
+    end),
+    judge())
+end
+H.run({ maxFrames = 120000 }, steps)
