@@ -701,7 +701,7 @@
         <tr><td class="k">Quadra Slam</td><td class="n">16</td><td>15. Four Curved hits.</td></tr>
         <tr><td class="k">Empowerer</td><td class="n">18</td><td>24. Drains; two hits.</td></tr>
         <tr><td class="k">Stunner</td><td class="n">28</td><td>34. Hits all enemies.</td></tr>
-        <tr><td class="k">Quadra Slice</td><td class="n">50</td><td>44. Four Wind hits.</td></tr>
+        <tr><td class="k">Quadra Slice</td><td class="n">50</td><td>44, or his dream in Doma. Four Wind hits.</td></tr>
         <tr class="ult"><td class="k">Cleave</td><td class="n">99</td><td>his farewell on the Phantom Train</td></tr>
       </table>
       <p><b>&#9733; Cleave</b> is the 3 BP tech once Cyan knows it and has 99 max MP. It kills every enemy that can die. A boss loses
@@ -851,7 +851,7 @@
       <p class="small">You do not command Umaro. Each turn he picks Fight, Charge, Throw (with the Rage Ring) or
       Storm (with the Blizzard Orb). Fight, Charge and Throw are Blunt; Storm hits every enemy with Ice. Umaro
       gains a point each turn and spends them all on his next action after he is hurt. With 3 points he always
-      uses Storm, at 8&times;, with or without the Blizzard Orb. He has no MP and cannot equip Espers.</p>
+      uses Storm, at 8&times;, with or without the Blizzard Orb. He uses no MP and cannot equip Espers.</p>
     </div>
     <div class="char">
       <div class="charhead"><img class="portrait" src="img/portrait_gogo.png" alt=""><span class="name">Gogo</span><span class="job">Mime</span></div>
@@ -916,10 +916,10 @@
     <p class="boss"><b>Owzer's House.</b> The Vindr dodge blades; use Fire. In the painting fight, one half
     shows no shield line: leave it alone and hit the other.</p>
     <!-- src: ff6/src/battle/ot6_hud.asm:2939 (Vindr, one shield), ff6/src/battle/ot6_hud.asm:2962, ff6/src/battle/ot6_hud.asm:2965 (Chadarnook's two halves), ff6/src/battle/monster_prop.dat species $148 -->
-    <p class="boss"><b>The Fanatics' Tower.</b> Only magic works inside. MagiMaster's weakness changes with his
-    wall; the Break spell needs none, and he falls when his MP runs out. The White Drgn there has no weakness
-    at all: only the Break spell takes its shields.</p>
-    <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; ff6/src/battle/battle_main.asm MAGIMASTER_MP_OT6; ff6/src/battle/ot6_hud.asm:3005-3007; docs/design/route-wor-thamasa.md:235-236 -->
+    <p class="boss"><b>The Fanatics' Tower.</b> Only magic works inside. MagiMaster's weak element changes with his
+    wall; the Break spell needs none, and he falls when his MP runs out. Only the Break spell takes
+    the White Drgn's shields there.</p>
+    <!-- src: ff6/src/battle/ot6_hud.asm:3009-3010; ff6/src/battle/battle_main.asm MAGIMASTER_MP_OT6; ff6/src/battle/ot6_hud.asm:3005-3007; ff6/src/battle/ot6_hud.asm:5691-5697 (both Blunt, which no Fight reaches inside); docs/design/route-wor-thamasa.md:235-236 -->
     <p class="boss"><b>Inferno</b> (Kefka's Tower). Break or fell one of its arms and Inferno loses two shields
     too.</p>
     <!-- src: ff6/src/battle/ot6_break.asm:1815-1825 (OT6_ARM_TAKES = 2, a fall pays as a break: Ot6ArmFell); bosses-wor.md block 24 -->

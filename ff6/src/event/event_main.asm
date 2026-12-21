@@ -85793,10 +85793,9 @@ _cc3d52:
         wait_fade
         wait_30f
         switch $067F=0
-        switch $06B6=0
-        switch $00CA=1
-        player_ctrl_on
+        call Ot6JackpotLearned          ; ot6: $06B6=0, $00CA=1 and the line
         return
+        return                          ; (unreached: vanilla's six bytes)
 _cc3d73:
         if_switch $029C=1, _cc3eeb
         if_switch $00D2=1, _cc3e45
@@ -113316,6 +113315,23 @@ Gau:    dlg OT6_LEO_DLG+15
 Umaro:  dlg OT6_LEO_DLG+16
         return
 .endproc  ; Ot6LeoScene
+
+; OT6: Setzer's Jackpot is learned as he rejoins in Kohlingen (switch $00CA,
+; ot6_setzer.asm OT6_JACKPOT_SW).  The inn scene's end calls this, in the six
+; bytes its last two switches, player_ctrl_on and return took (so the event
+; code after it keeps its addresses), and the line says what he learned, as
+; FF6 says what a chest held.  dlg1_en.json's entry after the Leo scene's 17.
+OT6_JACKPOT_DLG = OT6_LEO_DLG + 17
+
+.proc Ot6JackpotLearned
+        switch $06B6=0
+        switch $00CA=1
+        dlg OT6_JACKPOT_DLG
+                ;
+                ; SETZER learned “Jackpot”!
+        player_ctrl_on
+        return
+.endproc  ; Ot6JackpotLearned
 
 ; the bank's end: the dialogue pointers and this scene share bank $cc's tail
 .assert * <= EventScript + $030000, error, "ot6_event overflows bank $cc"

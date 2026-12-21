@@ -273,7 +273,7 @@ best techs, weakest first.
 | Quadra Slam | 16 | 15 | four Curved hits |
 | Empowerer | 18 | 24 | drains; two hits |
 | Stunner | 28 | 34 | hits all enemies |
-| Quadra Slice | 50 | 44 | four Wind hits |
+| Quadra Slice | 50 | 44, or his dream in Doma | four Wind hits |
 | **Cleave** (ultimate) | 99 | his farewell on the Phantom Train | kills every enemy that can die; a boss loses four shields and takes heavy damage |
 
 Once Cyan knows Cleave and has 99 max MP, it is the 3 BP tech. In the field
@@ -454,7 +454,7 @@ Blunt. Storm hits every enemy with Ice.
 
 Umaro gains a point each turn and spends them all on his next action after
 he is hurt. With 3 points he always uses Storm, at 8x, with or without the
-Blizzard Orb. He has no MP and cannot equip Espers.
+Blizzard Orb. He uses no MP and cannot equip Espers.
 
 ### Gogo, Mime
 

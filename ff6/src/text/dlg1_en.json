@@ -3107,6 +3107,7 @@
     "{setzer}: Ha! A general{n}dressed up as a mime.{n}What a bluff!",
     "{mog}: Kupo?!{n}General Leo?!",
     "{gau}: Gau knew!{n}You smell like soldier!",
-    "{umaro}: Uhhhh_?"
+    "{umaro}: Uhhhh_?",
+    "{n}{tab:4}{setzer} learned ``Jackpot''!"
   ]
 }
