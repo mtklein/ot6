@@ -268,12 +268,28 @@ def write_ground(g):
         g[leg], key=lambda e: (order[e[0]], e[1])))) for leg in sorted(g)]) + "\n")
 
 
+# Branch legs that are never the leg "after" another (wt/v065-branches): a branch nothing boots stands in the graph
+# beside the point it leaves the line, and the line's dress must not move for it (docs/TESTING.md, a hunt for coverage
+# goes on a branch "so the line's play ... does not move").  The older branches still count as a successor where they
+# stand (gen_kolts_pool after gen_kolts, gen_wob_camp_telstar after gen_sabin_camp, ...): the line's dress was played
+# with them, and taking them out moves it, which waits for a replay.
+ASIDE = {
+    "gen_wob_narshe_school", "gen_wob_moogle_lost", "gen_wob_banon_yes", "gen_wob_lete_pterodon",
+    "gen_wob_camp_dobermans", "gen_wob_doma_grunts", "gen_wob_trench_actaneon", "gen_wob_narshe_alts",
+    "gen_wob_narshe_lost", "gen_wob_opera_miss", "gen_wob_opera_gameover", "gen_wob_vector_guardian",
+    "gen_wob_minecart_roaders", "gen_wob_vector_megaarmor", "gen_wor_cid_dies",
+}
+
+
 def table(p, ground):
     """{generator: its species and the next leg's}"""
     line, out = generators(), {}
     own = {g: p.forms(ground.get(g, ()), p.ruin(g))[0] for _s, g in line}
     for i, (_s, g) in enumerate(line):
-        nxt = own[line[i + 1][1]] if i + 1 < len(line) else set()
+        j = i + 1
+        while j < len(line) and line[j][1] in ASIDE:
+            j += 1
+        nxt = own[line[j][1]] if j < len(line) else set()
         out.setdefault(g, set()).update(p.species(own[g] | nxt))
     return {g: v for g, v in out.items() if v}
 

@@ -107,6 +107,22 @@ STATES = [
     # MOG-with-Dance window).
     S("moogle_cleared", gen="gen_moogle", prev="moogle_entry",
       also=["moogle_defense"]),
+    # moogle_cleared -> the Narshe Beginner's House (wt/v065-branches,
+    # coverage-v064 gap 10): the door advisor ($0257), the practice dare
+    # ($025D), the monster box (107 (54,28), bit 138: one Lobo, formation 0)
+    # won, and the three item chests (Tincture 107, Sleeping Bag 106, Tonic
+    # 105), back out to the streets.  During the escape (narshe_streets) the
+    # school is out of reach.  A branch nothing boots.
+    S("wob_narshe_school", gen="gen_wob_narshe_school", prev="moogle_cleared"),
+    # moogle_defense -> a branch beside the Moogle defense (wt/v065-branches,
+    # coverage-v064 gap 13): played hands-off, a wave wins its collision
+    # battle and the loss path OT6 edited (_ccaaba's fade_in, f51105eb2) runs;
+    # brightness and control read per frame until the field is back.  Then a
+    # guard reaches TERRA ("LOCKE: Couldn't hold out", _cccb82), the GameOver
+    # plays, and with no save in the battery it leaves the title.  Nothing
+    # boots it.
+    S("wob_moogle_lost", gen="gen_wob_moogle_lost", prev="moogle_defense",
+      timeout=1800),
     S("worldmap_narshe", gen="gen_worldmap", prev="moogle_cleared"),
     # A cut: gen_worldmap saves on the first world tile (world-narshe-v1).
     S("figaro_entry", gen="gen_figaro", prev="worldmap_narshe",
@@ -148,6 +164,23 @@ STATES = [
     S("returner_hideout", gen="gen_returner", prev="vargas_won"),
     # gen_banon: the hideout's conversation graph, ending just before the raft
     S("banon_joined", gen="gen_banon", prev="returner_hideout"),
+    # returner_hideout -> "Yes" at BANON's first ask (wt/v065-branches,
+    # coverage-v064 gap 19): the hideout walked as gen_banon walks it, then
+    # the Yes branch -- "You will? Really!!", the Gauntlet, the departure to
+    # map 112 -- and the Gauntlet worn through the Relic menu (vanilla's
+    # re-equip, OT6's Optimum), the off hand taken on and off through Equip.
+    # A branch nothing boots.
+    S("wob_banon_yes", gen="gen_wob_banon_yes", prev="returner_hideout"),
+    # banon_joined -> the Lete River's battle 7 dealt in its 1/4 slot,
+    # formation 39 (Pterodon + Exocite x2), never met on the line
+    # (wt/v065-branches, coverage-v064 gap 1): out of the hideout to its
+    # world tile for random encounters until the group draw reads slot 2,
+    # back to the raft, and the whole ride through ULTROS to the hub.
+    # Generated from gen_scenario by
+    # build/attempts/wt/v065-branches/wob_lete_pterodon/mk_lete.py.  A branch
+    # nothing boots.
+    S("wob_lete_pterodon", gen="gen_wob_lete_pterodon", prev="banon_joined",
+      timeout=1800),
     # gen_lete: the short walk to the raft -- kept its own link so that a
     # failed experiment on the river replays 530 frames, not the whole hideout
     S("lete_river", gen="gen_lete", prev="banon_joined"),
@@ -206,6 +239,20 @@ STATES = [
     # and its two chests: a branch (#285, docs/design/wob-towns-boxes.md
     # section 4).  Nothing boots it.
     S("wob_camp_telstar", gen="gen_wob_camp_telstar", prev="camp_intro"),
+    # cyan_defence -> the camp's sealed-chest gag (Kick it, battle 42) dealt
+    # in its 3/4 slot, formation 62 (Doberman x3), which the line's kick (the
+    # draw after the commander's) never takes (wt/v065-branches,
+    # coverage-v064 gap 1): SABIN fights a patrolling soldier (_cb0d9b) until
+    # the kick's group draw is under $C0.  A branch nothing boots.
+    S("wob_camp_dobermans", gen="gen_wob_camp_dobermans", prev="cyan_defence"),
+    # camp_intro -> the Doma courtyard's battle 13 dealt in its 1/4 slot,
+    # formation 60 (Grunt x4), never met on the line (wt/v065-branches,
+    # coverage-v064 gap 1): the plains north of the camp until a wave's group
+    # draw is slot 2, then the line's own kefka/doma/escape play (copied by
+    # build/attempts/wt/v065-branches/wob_doma_grunts/mk_grunts.py) through
+    # the waves and the Magitek escape.  A branch nothing boots.
+    S("wob_doma_grunts", gen="gen_wob_doma_grunts", prev="camp_intro",
+      timeout=1800),
     # gen_sabin_kefka: the LEO scene, the poisoning, both KEFKA
     # script-battles, the pursuit, and the handoff back to CYAN on the Doma
     # grounds.
@@ -274,6 +321,15 @@ STATES = [
     # Serpent Trench ridden as a real VEHICLE script, Nikeah, and the ferry's
     # option-1 prompt -- $0044=1 and the hub.  SABIN's scenario closes here.
     S("sabin_done", gen="gen_sabin_trench", prev="gau_joined"),
+    # gau_joined -> Crescent Mountain and the Serpent Trench until the dive's
+    # battle 21 deals its slot 2, formation 67 (Actaneon x3 + Aspik x2),
+    # which the line never draws (wt/v065-branches, coverage-v064 gap 1).
+    # The dive's draw is the clock's frame ($021e >= $2d at VehicleCmd_ca),
+    # moved by the player's wait before talking to GAU; dives are restarted
+    # from a snapshot before the talk until one deals 67 and wins it.  Ends
+    # on the Nikeah dock.  A branch nothing boots.
+    S("wob_trench_actaneon", gen="gen_wob_trench_actaneon", prev="gau_joined",
+      timeout=3600),
 
     # ---- the TERRA/BANON scenario: the shortest of the three, from the hub -
     # gen_rapids: talk to Terra at the hub, resume the raft down the lower
@@ -311,6 +367,23 @@ STATES = [
     # progress, not starvation; the discriminator is HANDOFF trap 9.
     S("narshe_battle", gen="gen_narshe_battle", prev="reunion_ready",
       timeout=1800, also=["kefka_entry"]),
+    # narshe_battle -> the Narshe battle's slot-2 raiders the line never
+    # meets (wt/v065-branches, coverage-v064 gap 1): group 23's 88 (HeavyArmor
+    # + Trooper x2) and group 22's 92 (Bounty Man + Trooper x2).  Each
+    # collision battle takes one UpdateBattleGrpRng draw (>= $C0 deals slot
+    # 2); party 1 holds {20,10} and steps out to meet the raider the next draw
+    # calls for, reading $1fa2/$1fa3 and RNGTbl.  Ends when both are fought
+    # and won.  Nothing boots it.
+    S("wob_narshe_alts", gen="gen_wob_narshe_alts", prev="narshe_battle",
+      timeout=1800),
+    # narshe_battle -> a branch beside the Battle for Narshe (wt/v065-branches,
+    # coverage-v064 gap 13): played hands-off, raiders win their collision
+    # battles; the loss path (_ccc8e7: HP 1, the party benched at {25,5}) is
+    # read per frame for brightness and control, then a raider reaches BANON
+    # ("BANON: Couldn't hold out!?", _cccbaa), the GameOver plays, and
+    # restore_save reloads the battery's last save (the cave save
+    # gen_terra_clifftop made).  Nothing boots it.
+    S("wob_narshe_lost", gen="gen_wob_narshe_lost", prev="narshe_battle"),
     # kefka_won is v0.4's FIRST link and the input-driven chain's head: the
     # win tail (esper scene, TERRA's flight, the Arvis regroup and its
     # party-select menu) generates the map-30 boot the Zozo arc consumes.
@@ -376,6 +449,17 @@ STATES = [
     # segments; map 236 is z-split) -> the balcony {8,9} -> _cabe6d ->
     # $0111=1.
     S("opera_dance_done", gen="gen_opera5_dance", prev="opera_stage"),
+    # opera_stage -> a branch beside the Opera (wt/v065-branches,
+    # coverage-v064 gap 8): the first lyric sung wrong ("Oops...sorry!",
+    # $0113, the world map below the house), the retry (the IMPRESARIO's "3
+    # more chances", the intro, backstage, the stage, CELES), then the aria
+    # sung right and the flower dance ($0111).  Nothing boots it.
+    S("wob_opera_miss", gen="gen_wob_opera_miss", prev="opera_stage"),
+    # opera_stage -> the Opera's game over: misses at forks 1, 2 and 3 (each
+    # retry's IMPRESARIO line shot), then the dance's clock run out; the
+    # verdict (map 3), GameOver (map 5) and restore_save back to the last
+    # save.  Nothing boots it.
+    S("wob_opera_gameover", gen="gen_wob_opera_gameover", prev="opera_stage"),
     # gen_opera6_rafter: the RAFTER CHASE -> ultros2_entry, one
     # interaction before battle 104 (Ultros II).
     # timeout=1800: the catwalk crossing banks its first standing arrival
@@ -402,6 +486,15 @@ STATES = [
     # state hung off the checkpoint.
     S("vector_entry", gen="gen_vector_entry", prev="blackjack",
       checkpoint="post-opera-v1", cutter="gen_post_opera_checkpoint"),
+    # vector_entry -> the Imperial Castle's trap (wt/v065-branches,
+    # coverage-v064 gap 11): sneak past the castle approach's patrols to the
+    # door (29,0), the patrol on 243 (11,25), "Returner scum!" and the
+    # Guardian (group 75, formation 445: invincible, run from), thrown out to
+    # 242.  Reachable only before $007B (the crash flight).  timeout=1800:
+    # the patrols catch the sneak a varying number of times, each a fight and
+    # a walk back from (34,58).  Nothing boots it.
+    S("wob_vector_guardian", gen="gen_wob_vector_guardian", prev="vector_entry",
+      timeout=1800),
     # post-opera-v1 -> the forests by Albrook no story leg walks, each hunted
     # until every formation is won (docs/design/wob-side-trips.md, #282): a
     # branch beside vector_entry.  Nothing boots it.
@@ -474,6 +567,15 @@ STATES = [
     S("n128_won", gen="gen_n128", prev="minecart_entry",
       checkpoint="minecart-platform-v1",
       cutter="gen_minecart_platform_checkpoint"),
+    # minecart_entry -> the minecart ride with its slot-2 fights, formations
+    # 117 (Mag Roader x2) and 407 (Mag Roader x4), which the line never draws
+    # (wt/v065-branches, coverage-v064 gap 1).  The train's draw reads
+    # $7F:1F6D (the data bank is $7F), a byte of battle slot 1's sprite in
+    # the character graphics buffer, so the party's first member decides
+    # fights 2-5: SABIN put first on the Order screen deals 407, 117, 407,
+    # 407.  Through NUMBER 128 to control on map 240.  A branch nothing boots.
+    S("wob_minecart_roaders", gen="gen_wob_minecart_roaders",
+      prev="minecart_entry", timeout=1800),
     # ---- boundaries E and F ------------------------------------------------
     # E's checkpoint (vector-escape-v1, cut from n128_won by hand) was
     # booted by nothing and is retired (#356); gen_n128 still asserts its
@@ -582,6 +684,12 @@ STATES = [
     # Re-cut by checkpoint_drift.py --recut.
     S("banquet_done", gen="gen_banquet_done", prev="vector_crash",
       checkpoint="vector-crash-v1"),
+    # vector_crash -> the banquet's free time, straight to the 243 (12,14)
+    # soldier (wt/v065-branches, coverage-v064 gap 11): battle group 26, the
+    # Mega Armor (formation 408), won clean (+6).  Ends mid-window.  Nothing
+    # boots it.
+    S("wob_vector_megaarmor", gen="gen_wob_vector_megaarmor",
+      prev="vector_crash"),
     # ---- boundary J -> boundary K (v0.12: sealed-gate-route.md seg 7) ------
     # Step J->K, whole in one generator: cold-boot the banquet-done-v1
     # checkpoint (world (120,188)), the 33-step walk to Albrook, the port,
@@ -801,6 +909,15 @@ STATES = [
     # won.  Nothing boots it.
     S("wor_island_plain", gen="gen_wor_island_plain", prev="wor_island",
       checkpoint="wor-island-v1", timeout=1800),
+    # wor-island-v1 -> Cid's death, a branch beside wor_start
+    # (wt/v065-branches, coverage-v064 gap 9): Continue the island save and
+    # feed Cid only the slow fish (the -4 and the -16, objects $13/$14), trip
+    # after trip, until he is 30 or less as CELES walks in ($00B4); his death
+    # ("CELES: Granddad."), the cliff (map 399) and the leap, the shore (400)
+    # and Locke's bandana, Cid's letter, the stairs to the raft and the
+    # voyage to the landing (146,212).  Nothing boots it.
+    S("wor_cid_dies", gen="gen_wor_cid_dies", prev="wor_island",
+      checkpoint="wor-island-v1"),
 
     # wor-start-v1 -> the last save before Tzen's timed house: cold-Continue
     # the landing save (CELES alone at world (146,212)), dress her for the
