@@ -644,9 +644,12 @@ measurements, `suites/` for the suites and their mutants).
   battle or a precondition at most others (the party Defending against
   Inferno for 20,000 frames: Petrify on members care did not cure, SABIN
   dead before his Break landed). It now plays four groups, each from a
-  snapshot at the battle's open, each retried from that snapshot (a little
-  later each time) until its properties are seen; care cures any member's
-  Petrify (`kitBattle`'s `cureAllies`); a wipe replays from the boot
+  snapshot at the battle's open, each retried from that snapshot (its
+  first command window left standing a little longer each time: a pause at
+  the open replayed one battle, #594) until its properties are seen; care
+  cures any member's Petrify (`kitBattle`'s `cureAllies`), and an entry
+  whose action was lost before it ran (CYAN Petrified with her Stop
+  queued) returns to the plan, care first (#594); a wipe replays from the boot
   (retries 4). The first group also holds the Stop arm's case: GOGO's
   Mimic is chosen when Rough's gauge will fill just before the Mimic
   resolves, so the pin lands on Rough's pending turn, which must then be

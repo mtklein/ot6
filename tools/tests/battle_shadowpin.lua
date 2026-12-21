@@ -300,8 +300,13 @@ end
 -- The battle is played in groups, each from a snapshot at the battle's open, so the party meets each property
 -- whole rather than after a long stretch of Defending against Inferno (the suite's first form, one plan, lost
 -- the battle on most seed shifts).  A group is tried until its properties are seen (up to `tries`, each try
--- going back to the open and pausing there 97 frames longer than the try before, so it plays out differently;
--- a try that runs out its frames is logged and dropped, its unresolved events with it).
+-- going back to the open and letting the first command window stand 97 frames longer than the try before, so
+-- it plays out differently; a try that runs out its frames is logged and dropped, its unresolved events with
+-- it).  The pause is at the window, not at the open: the battle's first window opens at its own time, some
+-- 230 frames in, whatever is pressed (or not) before it, and its randomness is drawn by the actions taken
+-- ($be moves per draw, not per frame), so a pause at the open replayed one battle (#594: tries 1-3 of a group
+-- were the same battle, build/attempts/wt/v063-fixmain/).  The window standing lets the battle run on, the
+-- monsters' turns coming before the party's, and the draw moves.
 -- Group 1, the opening: 1. SHADOW hobbles Rough; 2. GOGO's Mimic of that throw pins it (no care window between
 -- them: a Potion queued there would be the action Mimic copies).  GOGO holds his window until the hobble has
 -- landed and is the action Mimic would copy (SaveForMimic's command, $3F20, a Throw), and then until Rough is
@@ -406,12 +411,9 @@ local G3 = {
       { who = SHADOW, cmd = 0x02, spell = SPELL_SLOW, boost = 0, hold = true, slotFn = freeArm,
         when = patient(function() return freeArm() ~= nil end, "6. a free arm") },
       { who = SHADOW, cmd = 0x08, row = KNIFE_ITEM, boost = 0, slotFn = slowedArm },
+      -- (a Stop lost in the queue -- CYAN Petrified between the confirm and the cast, every try of the replay of
+      -- 7e8c2ab57 -- returns to the plan, and the kit's care Softs her first: #594)
       { who = CYAN, cmd = 0x02, spell = SPELL_STOP, boost = 0, slotFn = unstoppedArm },
-      -- the Stop again at CYAN's next window when the first never landed: the kit counts an entry done at its
-      -- confirm, and once the plan is spent its care stops, so a Stop lost in the queue (CYAN Petrified between
-      -- the confirm and the cast, every try of the replay of 7e8c2ab57; or a miss) was never cast again and
-      -- the try played out its 9,000 frames.  With this entry pending the care Softs her, as a player would.
-      { who = CYAN, cmd = 0x02, spell = SPELL_STOP, boost = 0, slotFn = unstoppedArm, skip = stopSpellSeen },
     }
   end,
   done = function() return stopSpellSeen() and pinOver(spellPin()) end,
@@ -568,11 +570,24 @@ H.run({ maxFrames = 1200000, retries = 4 }, {
             try, branchStart = i, H.frame
             H.log(string.format("[shadowpin] group %s, try %d of %d, from the battle's open", G.name, i, G.tries))
           end),
-          -- each try after the first waits a little longer at the open, touching nothing (a player's pause):
-          -- the same snapshot and the same presses would play the same battle again
+          -- each try after the first lets the first command window stand a little longer, touching nothing (a
+          -- player's pause): the same snapshot and the same presses would play the same battle again
           H.lazy(function()
             H.setPad({})
-            return H.waitFrames(1 + (i - 1) * 97)
+            if i == 1 then return H.waitFrames(1) end
+            return H.seqStep({
+              H.waitUntil(function() return H.readByte(0x7BCA) ~= 0 and H.readByte(0x7BC2) == 0x05 end, 2400,
+                "the first command window", 1),
+              H.waitFrames((i - 1) * 97),
+            })
+          end),
+          H.call(function()
+            H.log(string.format("[shadowpin] group %s, try %d plays from f%d: $be=$%02X, the gauges %s", G.name, i,
+              H.frame, H.readByte(0xBE), (function()
+                local t = {}
+                for e = 0, 0x12, 2 do t[#t + 1] = string.format("%04X", H.readWord(0x3218 + e)) end
+                return table.concat(t, " ")
+              end)()))
           end),
           H.lazy(function()
             branchStart = H.frame
