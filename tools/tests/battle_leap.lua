@@ -1,4 +1,4 @@
--- @suite savestate=gau_joined slow
+-- @suite slow
 -- battle_leap.lua -- GAU's Leap on the Veldt, played: he leaps, learns the
 -- formation's rages, and comes back (the coverage survey's gap 3,
 -- build/attempts/coverage-v064/REPORT.md: Leap had nothing at all).
@@ -11,9 +11,14 @@
 -- the learning (BattleEnd_02 -> LearnRage) and the return (character AI $0A
 -- at a Veldt battle's end, InitParty) are vanilla's.
 --
--- Played, nothing written: gau_joined (SABIN, CYAN and GAU on the Veldt), the
--- world map walked left and right into Veldt encounters.  GAU acts through
--- the real menus (H.kitBattle), SABIN and CYAN Fight.
+-- Played, nothing written: Continue wor-gau-v1 (SABIN, GAU, TERRA and CELES
+-- on the Falcon's tile by Duncan's house), board, lift off from the wheel and
+-- land on the Veldt (gen_wor_veldt's landing, (199,85)); the world map walked
+-- left and right into Veldt encounters.  GAU acts through the real menus
+-- (H.kitBattle), the others Defend, then fight.  (gau_joined's SABIN and CYAN
+-- at level 14 could not carry the battles after he leaps: the Veldt's
+-- five-body formation $045, which cannot be run from, wiped them on 5 of 16
+-- shifts, build/attempts/wt/v065-abilities/sweep/gau/.)
 --   RULE row: on the Veldt GAU's first row is Leap ($11), not Fight;
 --   RULE leap: Leap at one point raised on the command window: Cmd_11 runs
 --     for his seat and the leap lands (TargetEffect_54: status 4's Hide, $20,
@@ -26,13 +31,18 @@
 --   RULE learn: once the battle is won he is out of the party and off the
 --     roster's available bits ($1EDF bit 3), and every monster of the
 --     formation with an index below 256 is a learned rage ($1D2C);
---   RULE return: the party fights on across the Veldt until GAU comes back
---     (at most 40 battles): he is in the party again, available, the leap's
---     rages still learned, and in the next Veldt battle his first row is Leap
---     again.
+--   RULE return: the three fight on across the Veldt until GAU comes back
+--     (he joins a party of three or fewer at a won Veldt battle's end, 5/8 of
+--     the time: at most 40 battles): he is in the party again, available, the
+--     leap's rages still learned, and in the next Veldt battle his first row
+--     is Leap again.
 -- Mutant cmdnoboost (Ot6CmdNoBoost an rtl) is red at "RULE noboost".
+-- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
-local STATE = "build/states/gau_joined.mss.lua"
+local VELDT_LANDING = { 199, 85 }          -- gen_wor_veldt's
+local FIGHT = {}
+H.NAV_REFIRE_HOLD = true
+local K = H.worLegKit({ fight = FIGHT })
 
 local GAU = 0x0B
 local CMD_FIGHT, CMD_LEAP, CMD_RAGE = 0x00, 0x11, 0x10
@@ -117,24 +127,8 @@ local function decide()
       H.log("[leap] GAU cannot act: fought out")
       return
     end
-    if alive > 2 then
-      -- SABIN and CYAN (level 14) fight the battle out alone once he leaps:
-      -- he leaps only from a formation of two bodies or fewer, as a careful
-      -- player would, and the rest are run from
-      mode = "flee"
-      H.log(string.format("[leap] %d bodies: run from, the next battle taken", alive))
-      return
-    end
     rec, learnIds, mode = nil, nil, "play"
     plan = { { who = GAU, cmd = CMD_LEAP, boost = 1, bank = 1, self = true } }
-  elseif stage == "return" then
-    -- he comes back only at the end of a battle won (the Veldt's roll,
-    -- InitParty's character AI $0A), so the two fight what they can win and
-    -- run from the rest
-    if alive > 2 then
-      mode = "flee"
-      H.log(string.format("[leap] %d bodies: run from", alive))
-    end
   elseif stage == "again" then
     H.assertEq(seat ~= nil, true, "RULE return: GAU is seated in the next Veldt battle")
     local r = rows(seat)
@@ -176,48 +170,53 @@ local function afterLeapBattle()
   stage = "return"
 end
 
--- run from a battle (L+R held), and win it through the menus if it cannot be
--- run from (the engine's can't-run bit, $B1 bit 1, held 60 frames)
-local function flee()
-  local n, refusedN, F = 0, 0, nil
-  return H.driveUntil(function() return not H.battleLoadStarted() end, 30000, {
-    H.call(function()
-      n = n + 1
-      refusedN = ((H.readByte(0x00B1) & 0x02) ~= 0) and refusedN + 1 or 0
-      if F == nil and n < 1200 and refusedN < 60 then
-        H.setPad({ l = true, r = true })
-      else
-        if not F then
-          F = H.newFightDriver("leap-win", { items = true, tactical = true, healer = 2 })
-          H.log("[leap] the run was refused or stalled: the battle is won through the menus")
-        end
-        F.frame()
-      end
-    end),
-  }, "a battle run from")
-end
-
-local flip = false
+local home, away
 local function encounter()
-  return H.driveUntil(function() return H.battleLoadStarted() end, 40000, {
+  local goal, wplan, idx
+  return H.driveUntil(function() return H.battleLoadStarted() end, 30000, {
     H.call(function()
-      if H.battleLoadStarted() or not H.worldHasControl() then H.setPad({}); return end
+      if not H.worldHasControl() or not H.worldSettled() then wplan = nil; H.setPad({}) return end
       if not H.worldAligned() then return end
-      flip = not flip
-      H.setPad({ [flip and "left" or "right"] = true })
+      local x, y = H.worldX(), H.worldY()
+      goal = goal or away
+      if wplan == nil or idx > #wplan then
+        if x == goal[1] and y == goal[2] then goal = (goal == away) and home or away end
+        wplan, idx = H.worldBfs(goal[1], goal[2]), 1
+        if not wplan or #wplan == 0 then wplan = nil; H.setPad({}) return end
+      end
+      local dir = wplan[idx]; idx = idx + 1
+      H.setPad({ [dir] = true })
     end),
   }, "a Veldt encounter fires")
 end
 
 H.run({ maxFrames = 2000000 }, {
-  H.waitFrames(20),
-  H.loadState(STATE),
-  H.waitFrames(30),
+  H.bootCheckpoint("wor-gau-v1"),
+  H.call(function()
+    H.assertEq(inParty(), true, "GAU is in the party (wor-gau-v1)")
+  end),
+  K.board(),
+  H.withReset((function()
+    local ph = 0
+    return H.driveUntil(function() return K.map() == 11 and K.settled() end, 2400, {
+      H.call(function()
+        ph = (ph + 1) % 16
+        H.setPad((H.airshipControl() and ph < 4) and { "x" } or {})
+      end),
+    }, "X: to the Falcon's deck (map 11)")
+  end)(), function() end),
+  K.liftOff(),
+  H.flyTo(VELDT_LANDING[1], VELDT_LANDING[2], { what = "the Falcon down on the Veldt", fight = FIGHT }),
   H.waitUntil(function() return H.worldMode() and H.worldHasControl() and H.worldAligned() end, 6000,
     "world control on the Veldt"),
   H.call(function()
-    H.assertEq(inParty(), true, "GAU is in the party (gau_joined)")
     H.assertEq(available(), true, "GAU is on the available roster")
+    local x, y = H.worldX(), H.worldY()
+    home = { x, y }
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      if away == nil and H.worldBfs(x + d[1], y + d[2]) then away = { x + d[1], y + d[2] } end
+    end
+    H.assertEq(away ~= nil, true, "a walkable Veldt tile beside the landing")
     arm()
   end),
   H.driveUntil(function() return stage == "done" end, 1980000, {
@@ -231,7 +230,6 @@ H.run({ maxFrames = 2000000 }, {
         planDone = function() settle(); return rec ~= nil and rec.bank1 ~= nil end }),
       H.cond(function() return H.battleLoadStarted() end, { H.fightBattleByMenu(40000) }, {}),
     }, {
-      H.cond(function() return mode == "flee" end, { flee() }, {}),
       H.cond(function() return H.battleLoadStarted() end, { H.fightBattleByMenu(40000) }, {}),
     }),
     H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000,

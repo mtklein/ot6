@@ -520,6 +520,18 @@ TEST_ENV = {
     # random battles
     "battle_control": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: GAU's Leap on the Veldt (the Falcon flown there from
+    # Duncan's house), and his return; then his Rage at each tier in the
+    # Veldt cave's random battles
+    "battle_leap": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
+    "battle_ragetiers": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-veldt-cave-v1",
+    # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
+    # (the loadout set in Skills > SwdTech before each round), on the World of
+    # Ruin's map by Maranda; eight rounds, about ten battles
+    "battle_swdtech": "OT6_TIMEOUT=7200 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # #382: LOCKE's Mug, Trickshot, Dismantle and Appraise, on the same plain
     # (four of his five later rows are learned there); the Continue, a walk
     # and seven or more battles of one scripted turn each
@@ -1071,6 +1083,12 @@ MUTANTS = {
     # v0.65 abilities: a rage's possessed turns roll vanilla's coin whatever
     # the tier (Ot6RageCoin an rtl: battle_ragetiers)
     "ragecoin": ("Ot6RageCoin=6b", None, None),
+    # v0.65 abilities (battle_swdtech): a SwdTech multiplied by the points
+    # that bought it (Ot6BoostDmg's `cmp #$07` gate made `cmp #$fe`); a
+    # SwdTech charged as a Blitz is, x2.5 a point (@swdtech's jsl to
+    # Ot6BlitzPrice)
+    "swdmult": ("Ot6BoostDmg+25=fe", None, None),
+    "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1771,7 +1789,9 @@ for tag, t, mutant, want in (
         # v0.65 abilities: Control's raised point charged
         ("control_cmdnoboost", "battle_control", "cmdnoboost", "RULE noboost"),
         ("leap_cmdnoboost", "battle_leap", "cmdnoboost", "RULE noboost"),
-        ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin")):
+        ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin"),
+        ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
+        ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

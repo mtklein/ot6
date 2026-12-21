@@ -1,4 +1,4 @@
--- @suite savestate=gau_joined slow
+-- @suite slow
 -- battle_ragetiers.lua -- GAU's Rage at each boost tier in organic Veldt
 -- battles: the price and the trance's coin, every possessed turn (the
 -- coverage survey's gap 3: "Rage only in suites; the line's Gau never rages";
@@ -20,32 +20,34 @@
 -- $be as Ot6RageCoin begins): an exact check of the rule on every draw the
 -- battles deal, not a sample of the odds.
 --
--- Played, nothing written: gau_joined (SABIN, CYAN and GAU on the Veldt), the
--- world map walked left and right into Veldt encounters.  For each tier 0-3
--- in turn, GAU banks the points with real Defends and starts the first rage
--- of his battle list through the real menus (H.kitBattle: R on the command
--- window, Rage, the rage); SABIN and CYAN Defend while he rages, then fight
--- the battle out.  The three are level 14: a formation of four bodies or more
--- is run from.
+-- Played, nothing written: Continue wor-veldt-cave-v1 (TERRA, CELES, RELM and
+-- GAU on the Veldt cave's save point, GAU with eleven rages and 325 MP) and
+-- pace two tiles beside it into the cave's random battles (battle_ragedriver's
+-- lap).  For each tier 0-3 in turn, GAU banks the points with real Defends and
+-- starts the first rage of his battle list through the real menus
+-- (H.kitBattle: Rage, the rage, its target select); the others Defend while
+-- he rages, then the battle is fought out.  (gau_joined's three at level 14
+-- could not carry it: the Veldt's five-body formation $045, which cannot be
+-- run from, wiped them on 5 of 16 shifts, build/attempts/wt/v065-abilities/
+-- sweep/gau/.)
 --   RULE price: the start costs 8 MP at every tier, the possessed turns
 --     nothing;
 --   RULE bank: the start spends the points raised (an unboosted start earns
 --     the turn's pip);
 --   RULE tier: his OT6_RAGETIER cell holds the points the start was bought
 --     with;
---   RULE coin: every possessed turn's coin is the tier's (two or more turns
---     a tier, over as many battles as it takes; a rage is started only on two
---     or three bodies, where the trance has turns to play).
+--   RULE coin: every possessed turn's coin is the tier's (three or more turns
+--     a tier, over as many battles as it takes).
 -- Mutant ragecoin (Ot6RageCoin an rtl: vanilla's coin at every tier) is red at
 -- "RULE coin".
+-- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
-local STATE = "build/states/gau_joined.mss.lua"
 
 local GAU, CMD_RAGE = 0x0B, 0x10
 local PRICE = 8                                  -- docs/PLAYING.md
 local RAGETIER = H.sym("OT6_RAGETIER") & 0xFFFF
 local RNG = H.sym("RNGTbl") & 0x3FFFFF
-local NEED = 2                                   -- possessed turns checked a tier
+local NEED = 3                                   -- possessed turns checked a tier
 
 local function seatOf(ch)
   for s = 0, 3 do
@@ -131,7 +133,7 @@ end
 
 local function decide()
   battles = battles + 1
-  H.assertEq(battles <= 30, true, "the four tiers within 30 Veldt battles")
+  H.assertEq(battles <= 40, true, "the four tiers within 40 cave battles")
   seat, plan, mode, start = seatOf(GAU), {}, "fightout", nil
   H.assertEq(seat ~= nil, true, "GAU is seated")
   local e = seat * 2
@@ -141,21 +143,6 @@ local function decide()
   H.assertEq(first ~= 0xFF, true, "GAU's battle Rage list holds a rage")
   if H.readWord(0x3BF4 + e) == 0 or (H.readByte(0x3EE4 + e) & 0xE2) ~= 0 or H.readWord(0x3C08 + e) < PRICE then
     H.log("[ragetiers] GAU cannot act or pay: fought out")
-    return
-  end
-  local alive = 0
-  for s = 0, 5 do if (H.readByte(0x3AA8 + s * 2) & 1) == 1 and H.readWord(0x3BFC + s * 2) > 0 then alive = alive + 1 end end
-  if alive > 3 then
-    -- the three are level 14: a formation of four bodies or more is run from,
-    -- as a careful player would, and the next taken
-    mode = "flee"
-    H.log(string.format("[ragetiers] %d bodies: run from", alive))
-    return
-  end
-  if alive < 2 then
-    -- one body falls to the trance's first turn: the rage is started where
-    -- it has turns to play (two or three bodies), and this one fought out
-    H.log("[ragetiers] one body: fought out")
     return
   end
   mode = "play"
@@ -175,52 +162,15 @@ local function afterBattle()
   end
 end
 
--- run from a battle (L+R held), and win it through the menus if it cannot be
--- run from (the engine's can't-run bit, $B1 bit 1, held 60 frames)
-local function flee()
-  local n, refusedN, F = 0, 0, nil
-  return H.driveUntil(function() return not H.battleLoadStarted() end, 30000, {
-    H.call(function()
-      n = n + 1
-      refusedN = ((H.readByte(0x00B1) & 0x02) ~= 0) and refusedN + 1 or 0
-      if F == nil and n < 1200 and refusedN < 60 then
-        H.setPad({ l = true, r = true })
-      else
-        if not F then
-          F = H.newFightDriver("ragetiers-win", { items = true, tactical = true, healer = 2 })
-          H.log("[ragetiers] the run was refused or stalled: the battle is won through the menus")
-        end
-        F.frame()
-      end
-    end),
-  }, "a battle run from")
-end
-
-local flip = false
-local function encounter()
-  return H.driveUntil(function() return H.battleLoadStarted() end, 40000, {
-    H.call(function()
-      if H.battleLoadStarted() or not H.worldHasControl() then H.setPad({}); return end
-      if not H.worldAligned() then return end
-      flip = not flip
-      H.setPad({ [flip and "left" or "right"] = true })
-    end),
-  }, "a Veldt encounter fires")
-end
-
 H.run({ maxFrames = 2000000 }, {
-  H.waitFrames(20),
-  H.loadState(STATE),
-  H.waitFrames(30),
-  H.waitUntil(function() return H.worldMode() and H.worldHasControl() and H.worldAligned() end, 6000,
-    "world control on the Veldt"),
+  H.bootCheckpoint("wor-veldt-cave-v1"),
   H.call(function()
-    H.assertEq((H.readByte(0x1850 + GAU) & 7) ~= 0, true, "GAU is in the party (gau_joined)")
+    H.assertEq((H.readByte(0x1850 + GAU) & 7) ~= 0, true, "GAU is in the party (wor-veldt-cave-v1)")
     arm()
   end),
   H.driveUntil(function() return tier > 3 end, 1980000, {
     H.cond(function() return not H.battleLoadStarted() end,
-      { H.fieldCare({ tag = "ragetiers" }), encounter(), H.release() }, {}),
+      { H.paceToEncounter("ragetiers", 0, { { 57, 45 }, { 58, 45 } }) }, {}),
     H.waitUntil(function() return H.battleActive() end, 1200, "the battle is up", 5),
     H.waitFrames(30),
     H.call(decide),
@@ -238,10 +188,8 @@ H.run({ maxFrames = 2000000 }, {
         end
       end),
     }, {}),
-    H.cond(function() return mode == "flee" end, { flee() }, {}),
     H.cond(function() return H.battleLoadStarted() end, { H.fightBattleByMenu(40000) }, {}),
-    H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000,
-      "back on the world map", 5),
+    H.waitUntil(function() return not H.battleLoadStarted() and H.hasControl() end, 6000, "back in the cave", 5),
     H.call(afterBattle),
   }, "the four tiers"),
   H.call(function()
