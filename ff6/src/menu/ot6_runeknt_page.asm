@@ -74,7 +74,9 @@ OT6_RPAGE_KNOWN    = $7e9d99            ; spells $00-$35: the Magic list's
                                         ;   verdict, $ff = she has the spell
 OT6_RPAGE_LOCKED   = 10                 ; Break Blade not learned yet
 OT6_RPAGE_NAME0    = 8                  ; Ot6RuneName's record of row 0, Runic
-                                        ;   (id $d0, less the table's first $c8)
+                                        ;   (id $d0, less the table's first $c8);
+                                        ;   row 11, Runic with its bounce's line,
+                                        ;   has a Runic record of its own
 
 ; ------------------------------------------------------------------------------
 

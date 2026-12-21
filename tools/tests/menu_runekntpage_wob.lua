@@ -38,7 +38,7 @@ local BREAK_MP, BLADES = 99, 6
 local NAMES_CH = { [0] = "TERRA", "LOCKE", "CYAN", "SHADOW", "EDGAR", "SABIN", "CELES", "STRAGO",
   "RELM", "SETZER", "MOG", "GAU", "GOGO", "UMARO" }
 local ROWNAME = { [0] = "Runic", "Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water", "Break Blade",
-  "Break Blade (locked)" }
+  "Break Blade (locked)", "Runic (3 BP sends it back)" }
 
 local function st() return H.menuRunning() and H.readByte(ZMENUSTATE) or -1 end
 local VR = emu.memType.snesVideoRam
@@ -121,7 +121,7 @@ local function modelRows(c)
       end
     end
   end
-  local rows = { { IDX_RUNIC, 0 } }
+  local rows = { { sw(0x0068) == 1 and 11 or IDX_RUNIC, 0 } }   -- line 11: Runic once its bounce is learned
   for b = 0, 7 do
     if cheapest[b] ~= nil and #rows < 1 + BLADES then rows[#rows + 1] = { IDX_BLADE + b, priced(c, cheapest[b]) } end
   end

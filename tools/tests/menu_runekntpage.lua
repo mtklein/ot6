@@ -31,11 +31,13 @@
 --   the names      Ot6RuneName, twelve bytes per id from $C8 (the records the
 --                  battle list draws): Runic is record 8, a blade 9 + its bit
 --   the help line  tools/kit_pages.py's RUNE table in the ROM
---                  (Ot6RunePageDescPtrs): line n for row id $D0 + n
+--                  (Ot6RunePageDescPtrs): line n for row id $D0 + n, and
+--                  Runic's line 11 (3 BP sends the spell back) once switch
+--                  $0068 is set, which a World of Ruin save has
 --   the Skills row BattleCmdName's record $0B, white when the character's
---                  record carries command $0B and a hand holds a weapon whose
---                  ItemProp+19 has bit 7 (battle greys the command without
---                  one: UpdateCmd_01), grey otherwise
+--                  record carries command $0B, whatever the hands hold
+--                  (battle greys the command without a weapon whose
+--                  ItemProp+19 has bit 7: UpdateCmd_01), grey otherwise
 --
 -- Boot: cold Continue of wor-opera-v1, on the World of Ruin's map beside the
 -- Falcon by the Opera House (CELES, STRAGO, RELM and GOGO seated; switch
@@ -77,11 +79,12 @@ local WHITE, GREY = 0x20, 0x24
 local IFRIT = 1                         -- esper index: $1A69 bit 1, +$1E of a record
 local BREAK, SCAN = 0x0c, 0x18          -- spell ids
 local IDX_RUNIC, IDX_BLADE, IDX_BREAK, IDX_LOCKED = 0, 1, 9, 10   -- a row's id less $D0
+local IDX_BOUNCE = 11                   -- Runic once the factory taught its 3-BP bounce (switch $0068)
 local BREAK_MP, BLADES = 99, 6
 local NAMES_CH = { [0] = "TERRA", "LOCKE", "CYAN", "SHADOW", "EDGAR", "SABIN", "CELES", "STRAGO",
   "RELM", "SETZER", "MOG", "GAU", "GOGO", "UMARO" }
 local ROWNAME = { [0] = "Runic", "Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water", "Break Blade",
-  "Break Blade (locked)" }
+  "Break Blade (locked)", "Runic (3 BP sends it back)" }
 
 local function st() return H.menuRunning() and H.readByte(ZMENUSTATE) or -1 end
 
@@ -220,7 +223,7 @@ local function modelRows(c, esper)
       end
     end
   end
-  local rows = { { IDX_RUNIC, 0 } }
+  local rows = { { sw(0x0068) == 1 and IDX_BOUNCE or IDX_RUNIC, 0 } }
   for b = 0, 7 do
     if cheapest[b] ~= nil and #rows < 1 + BLADES then rows[#rows + 1] = { IDX_BLADE + b, priced(c, cheapest[b]) } end
   end
@@ -606,7 +609,8 @@ local steps = {
   H.call(function()
     seen.boot = said(assertPage("CELES, as booted"))
     H.assertEq(H.readByte(ZCURSOR), 0, "the page opens on its first row, Runic")
-    assertHelp("CELES, as booted", 0, IDX_RUNIC)
+    H.assertEq(sw(0x0068), 1, "the Magitek factory taught Runic's 3-BP bounce (switch $0068): a World of Ruin save")
+    assertHelp("CELES, as booted", 0, IDX_BOUNCE)
     H.screenshot("runekntpage_page")
   end),
   walkRows("CELES, as booted", "runekntpage_help"),

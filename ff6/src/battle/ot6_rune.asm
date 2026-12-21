@@ -99,7 +99,8 @@ OT6_RUIN_BIT    = 1 << ($00a4 & 7)
 Ot6RuneBitTbl:
         .byte   $01, $02, $04, $08, $10, $20, $40, $80
 
-; the list's names, twelve cells each, $c8-$d9, in AttackName's encoding,
+; the list's names, twelve cells each, $c8-$d9 (and two the field page
+; alone reads, below), in AttackName's encoding,
 ; for the battle list and the field page alike.  A blade row is the item
 ; lists' sword icon ($d9) and its element, or its line's spell when a boost
 ; climbs it: a sword before a name is how the game already writes a blade.
@@ -125,6 +126,11 @@ Ot6RuneName:
         .byte   $d9, $84, $9a, $ab, $ad, $a1, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Earth
         .byte   $d9, $96, $9a, $ad, $9e, $ab, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Water
         .byte   $d9, $81, $ab, $9e, $9a, $a4, $ff, $81, $a5, $9a, $9d, $9e ; (sword)Break Blade
+; two more for the field page (ot6_runepage.asm), whose row is its help line:
+; row 10, Break Blade not learned yet, draws the locked marker instead; row
+; 11 is Runic once its 3-BP bounce is learned (OT6_RPAGE_BOUNCE)
+        .byte   $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (the locked row's: not drawn)
+        .byte   $91, $ae, $a7, $a2, $9c, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Runic
 
 ; the battle banner's names, 13 letters, $c8-$d9 (Runic's is never shown)
 OT6_RUNE_BANLEN = 13

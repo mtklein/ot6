@@ -12,13 +12,17 @@
 ; The page's rows, in the menu's list buffer.  A row is its id less
 ; OT6_RUNE_RUNIC, which is also its help line (the menu's LoadBigText reads
 ; the row under the cursor from this buffer): 0 Runic, 1-8 a blade row by
-; element bit, 9 Break Blade, 10 Break Blade not learned yet, $ff no row.
+; element bit, 9 Break Blade, 10 Break Blade not learned yet, 11 Runic once
+; its 3-BP bounce is learned, $ff no row.
 OT6_RPAGE_ROW    = $9d89        ; eight rows
 OT6_RPAGE_COST   = $9d91        ; and their prices
 OT6_RPAGE_KNOWN  = $9d99        ; the menu's verdict on spells $00-$35: $ff
                                 ;   where the field Magic list has the spell
 OT6_RPAGE_SPELLS = $36
 OT6_RPAGE_LOCKED = OT6_RUNE_BREAK + 1 - OT6_RUNE_RUNIC
+OT6_RPAGE_BOUNCE = OT6_RPAGE_LOCKED + 1 ; Runic once the factory has taught
+                                ;   its 3-BP bounce (ot6_runicblade.asm, switch
+                                ;   $0068): the same row, the twelfth line
 OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
                                 ;   blades, Break Blade
 
@@ -30,7 +34,8 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
 ; party's union, with his own stone's spells once he is revealed as Leo and
 ; has picked Summon, as his field Magic list shows) and stages the answers
 ; at OT6_RPAGE_KNOWN.  From them, as the battle list packs its cells:
-;   Runic, free;
+;   Runic, free (its line says 3 BP sends the spell back once the Magitek
+;     factory has taught that: OT6_RPAGE_BOUNCE);
 ;   a blade row for each element, in bit order, of which one of those
 ;     spells carries the bit (MagicProp+1), priced at the cheapest such
 ;     spell (MagicProp+5) through the character's Gold Hairpin or Economizer
@@ -60,7 +65,12 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         stz     OT6_RPAGE_COST,x
         dex
         bpl     :-
-        stz     OT6_RPAGE_ROW   ; Runic, free
+        lda     f:$7e0000+OT6_FACTORY_SW
+        and     #OT6_FACTORY_BIT
+@bounce:                        ; (mutant_rom.py's seam)
+        beq     :+              ; Runic, free: its own line
+        lda     #OT6_RPAGE_BOUNCE ; ... or, the bounce learned, the line that
+:       sta     OT6_RPAGE_ROW   ;   says 3 BP sends the spell back
         ldy     #$0001          ; y = the rows placed
         lda     #$00
 @elem:  pha                     ; [1,s] the element
