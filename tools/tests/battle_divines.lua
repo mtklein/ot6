@@ -29,8 +29,9 @@
 -- and the commander are only here; battle_cleave reads the learned Cleave
 -- and its window from the play after the farewell):
 --   the learned SwdTechs ($1CF7) := all eight, KNOWN ($2020) := 7 (what
---   InitSkills would have counted from them) and MP := 999, so the window
---   enumerates tech 8 and the 99-MP cut is paid;
+--   InitSkills would have counted from them), MP := 999 and his record's
+--   max MP := 999, so the window enumerates tech 8 on the 3-BP row (Cleave
+--   stands there once his max MP reaches its price) and the 99-MP cut is paid;
 --   the loadout word ($1E1D) := Cleave in the 1- and 2-BP slots and Quadra
 --   Slice in the 3-BP slot, read and set back to AUTO (0), for the gate's
 --   manual-loadout arm;
@@ -141,7 +142,9 @@ local function stageCeiling(tag)
   H.writeByte(0x1CF7, 0xFF)                   -- all eight learned (Cleave at
   H.writeWord(KNOWN, 7)                       --   the farewell, #379), counted
   H.writeWord(0x3C08 + cyanSlot * 2, 999)     -- Cleave costs 99 (#57)
-  H.log("[" .. tag .. "] ceiling staged: $1CF7:=FF, KNOWN:=7, MP:=999 (declared expedient)")
+  H.writeWord(0x1600 + CYAN * 37 + 0x0F, 999) -- his record's max MP: Cleave takes the 3-BP row
+                                              --   once it reaches the price (Ot6CleaveReady)
+  H.log("[" .. tag .. "] ceiling staged: $1CF7:=FF, KNOWN:=7, MP:=999, max MP:=999 (declared expedient)")
 end
 
 local function surveyBattle()

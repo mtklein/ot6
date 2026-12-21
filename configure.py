@@ -1532,7 +1532,7 @@ MUTANTS = {
     # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
     "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
-    "runicbounce": ("@bounce=80", None, None),         # Runic's line without the bounce's
+    "runicbounce": ("@bounce+3=00", None, None),       # Runic's line without the bounce's
     "runepageopen": ("@pageopen=18", None, None),      # Celes's page shut (the Skills row grey)
     "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
     "summonbox": ("Ot6NeedDest+5=c9ff", None, None),   # the esper row's price under the summon window
