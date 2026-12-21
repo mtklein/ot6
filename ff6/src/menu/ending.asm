@@ -2476,17 +2476,17 @@ LoadCreditsFontGfx:
 ; [ load punctuation graphics ]
 
 _c3d46f:
-@d46f:  ldy     #$8c10      ; "." (period)
-        sty     $e7
-        lda     #$c4
-        sta     $e9
+@d46f:  ldy     #near (SmallFontGfx + $c5 * 16)  ; "." (period); ot6: was vanilla's
+        sty     $e7                     ;   address, $8c10 (the font moved, and
+        lda     #^SmallFontGfx          ;   the staff names read "3" for "." and a
+        sta     $e9                     ;   dot for a space: v0.63's WoR audit)
         ldy     #$0010      ; 1 tile
         sty     $eb
         ldy     #$7fa0
         jsr     TfrGfx2bpp
-        ldy     #$8fb0      ; " " (space)
+        ldy     #near (SmallFontGfx + $ff * 16)  ; " " (space); ot6: was $8fb0
         sty     $e7
-        lda     #$c4
+        lda     #^SmallFontGfx
         sta     $e9
         ldy     #$0010      ; 1 tile
         sty     $eb
@@ -4260,7 +4260,9 @@ _c3dfb3:
         sec
         sbc     #$60
         tax
-        lda     $c48fc0,x   ; letter width
+        lda     f:FontWidth,x   ; letter width (ot6: was vanilla's address,
+                                ;   $c48fc0: the table moved, and the cast's
+                                ;   small names stood off centre)
         clc
         adc     $e0
         sta     $e0

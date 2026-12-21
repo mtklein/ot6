@@ -190,6 +190,60 @@ local function observers()
       H.log(string.format("[tier] f%d formation $%04X (%s) begins; standing: %s", H.frame, f, TIERS[f] or "?",
         seated()))
     end, emu.callbackType.exec, rb, rb)
+    -- the ending's small font (v0.63's World of Ruin audit): OT6's small font sits $E0 past vanilla's, and the
+    -- ending read two glyphs and the width table at vanilla's addresses.  The staff roll's "." and " " cells
+    -- (LoadCreditsFontGfx, _c3d46f: VRAM words $7FA0 and $7FB0, the 2bpp half of each 4bpp cell) must hold the
+    -- font's own "." ($C5) and " " ($FF); and each cast card's small name is centred by the font's widths
+    -- (_c3dfb3: BG3's scroll is half the name's width, less 128, read at its return)
+    local font = H.sym("SmallFontGfx") & 0x3FFFFF
+    local lf = H.sym("LoadCreditsFontGfx")
+    E.fonts = {}
+    -- (the load decompresses the ending's font first and spans frames, so the cells are polled from its start
+    -- until they hold the two glyphs, up to 600 frames, the page's text being drawn well inside that)
+    local function cellsBad()
+      local bad = {}
+      for _, g in ipairs({ { word = 0x7FA0, cell = 0xC5, name = "." }, { word = 0x7FB0, cell = 0xFF, name = " " } }) do
+        for i = 0, 15 do
+          if emu.read(g.word * 2 + i, emu.memType.snesVideoRam) ~= H.readRomByte(font + g.cell * 16 + i) then
+            bad[#bad + 1] = string.format("\"%s\" byte %d", g.name, i)
+          end
+        end
+      end
+      return bad
+    end
+    emu.addMemoryCallback(function() E.fontFrom = H.frame end, emu.callbackType.exec, lf, lf)
+    emu.addEventCallback(function()
+      if not E.fontFrom then return end
+      local bad = cellsBad()
+      if #bad > 0 and H.frame < E.fontFrom + 600 then return end
+      E.fonts[#E.fonts + 1] = { f = E.fontFrom, bad = bad }
+      H.log(string.format("[end] f%d the staff roll's font loaded at f%d: \".\" and \" \" %s", H.frame, E.fontFrom,
+        #bad == 0 and "are the small font's" or ("still differ 600 frames on: " .. table.concat(bad, ", "))))
+      E.fontFrom = nil
+    end, emu.eventType.endFrame)
+    local widths, centre = H.sym("FontWidth") & 0x3FFFFF, H.sym("_c3dfb3") & 0xFFFF
+    local ret = nil
+    for a = 0x030000, 0x03FFFD do
+      if H.readRomByte(a) == 0x20 and H.readRomWord(a + 1) == centre then
+        H.assertEq(ret, nil, "one jsr _c3dfb3 in bank C3")
+        ret = 0xC00000 | (a + 3)
+      end
+    end
+    H.assertEq(ret ~= nil, true, "the cast card's jsr _c3dfb3 is in bank C3")
+    E.cards = {}
+    emu.addMemoryCallback(function()
+      local sum, name = 0, {}
+      for i = 0, 5 do
+        local c = H.readByte(0x7E9E89 + i)
+        if c == 0xFF then break end
+        name[#name + 1] = string.format("%02X", c)
+        sum = (sum + H.readRomByte(widths + c - 0x60)) & 0xFF
+      end
+      local want, got = ((sum >> 1) - 0x80) & 0xFFFF, H.readWord(0x3D)
+      E.cards[#E.cards + 1] = { f = H.frame, want = want, got = got, name = table.concat(name, " ") }
+      H.log(string.format("[end] f%d cast card %s: BG3 scroll $%04X, centred $%04X", H.frame, E.cards[#E.cards].name,
+        got, want))
+    end, emu.callbackType.exec, ret, ret)
     -- (a fixture is saved outside a frame's visible lines, as H.saveState's are: render on demand, #394)
     emu.addEventCallback(function()
       if E.kefkaWant and not E.kefkaSnap and H.pendingStateReqs == 0 then E.kefkaSnap = H.requestSaveState() end
@@ -397,6 +451,17 @@ H.run({ maxFrames = 1500000 }, {
         .. "the airship scene, ending 32, then The End (event commands $ba, $bf, $ba, $bb)", before))
       H.log(string.format("[end] %d cinematics, the last airship scene at f%d, The End at f%d", #E.endings,
         E.falcon, E.theEnd))
+      -- the ending's small font (above, observers): the staff roll's two glyphs, and every cast card centred
+      H.assertEq(#E.fonts >= 1, true, "the staff roll loaded its font (LoadCreditsFontGfx)")
+      for _, ld in ipairs(E.fonts) do
+        H.assertEq(#ld.bad, 0, string.format("RULE font: the staff roll's \".\" and \" \" are the small font's (f%d: "
+          .. "%s)", ld.f, table.concat(ld.bad, ", ")))
+      end
+      H.assertEq(#E.cards >= 10, true, string.format("the cast cards ran (%d)", #E.cards))
+      for _, c in ipairs(E.cards) do
+        H.assertEq(c.got, c.want, string.format("RULE centre: the cast card's small name %s is centred by the "
+          .. "font's widths (f%d)", c.name, c.f))
+      end
     end),
     H.saveState("wor_kefka.mss"),
     H.logStep(function() return "wor_kefka generated: The End" end),
