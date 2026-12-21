@@ -40,16 +40,13 @@
 ; the Skills row is.
 ;
 ; The row is white for whoever carries the Runic command in their four
-; commands and holds a weapon that allows Runic, and grey otherwise.  No
-; relic rewrites command $0b (RelicCmdTbl1 has no Runic entry), but battle
-; greys the command when neither hand's weapon carries the runic property
-; (UpdateCmd_01: $3ba4/$3ba5 bit 7, the ItemProp+19 byte UpdateEquip stores
-; for a weapon in a hand): for CELES a Flail, a Morning Star, the Atma
-; Weapon or bare hands; for a GOGO a Flail, a Morning Star, bare hands and
-; every rod but the Magus Rod.
-; There the list cannot be opened, so the field menu offers no page either,
-; as it offers none under a Thief Glove or a Fake Mustache
-; (Ot6RunePageOpens, bank F0).
+; commands, whatever they hold (Ot6RunePageOpens, bank F0).  Battle greys the
+; command when neither hand's weapon carries the runic property (UpdateCmd_01:
+; $3ba4/$3ba5 bit 7, the ItemProp+19 byte UpdateEquip stores for a weapon in a
+; hand): for CELES a Flail, a Morning Star, the Atma Weapon or bare hands; for
+; a GOGO a Flail, a Morning Star, bare hands and every rod but the Magus Rod.
+; The page opens anyway: it shows what the list holds, and a blade is what
+; she lacks only in battle.
 ;
 ; This code sits in its own segment after the Painter page's
 ; (ot6_menu_runeknt, cfg/ff6-en.cfg).  The hooks: the Painter page's two
@@ -94,16 +91,15 @@ Ot6SkillsRuneRow:
 ; [ the Skills list: the tenth row's colour, as battle has the command ]
 ; Ot6SkillsPainterColor calls this where it had its `lda 0,y`, with Y the
 ; character's record and the init loop having greyed the row.  White when
-; the record carries the Runic command and a hand holds a weapon that allows
-; it (the header): Ot6RunePageOpens reads the record, in bank F0, where
-; there is room for it.
+; the record carries the Runic command (the header): Ot6RunePageOpens reads
+; the record, in bank F0, where there is room for it.
 ; out: A = the actor byte, as the `lda 0,y` _c34d3d's hook replaced left it
 ; (flags too), for Ot6SkillsPainterColor's Gogo test.  a8/i16.  preserves Y;
 ; clobbers X; no direct-page scratch (CheckShoulderBtns holds its next state
 ; in $e0 across CheckSkillValid).
 Ot6SkillsRuneColor:
         jsl     Ot6RunePageOpens        ; F0: carry set = battle offers the list
-        bcc     @done                   ; no Runic, or no weapon for it: grey
+        bcc     @done                   ; no Runic: grey
         lda     #$20
         sta     zSkillsTextColor::RuneKnt
 @done:  lda     0,y                     ; the instruction the hook replaced

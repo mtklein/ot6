@@ -317,8 +317,8 @@ Details:
   takes no boost.
 - While Celes is Muted she cannot choose a blade or Break Blade. Runic still
   works.
-- RuneKnt is greyed while she holds a weapon that cannot use Runic: a Flail,
-  a Morning Star, the Atma Weapon or bare hands.
+- In battle, RuneKnt is greyed while she holds a weapon that cannot use
+  Runic: a Flail, a Morning Star, the Atma Weapon or bare hands.
 - As with Terra, a curved sword makes her Fight Curved.
 - In the field menu, Skills > RuneKnt lists her rows with their MP.
 

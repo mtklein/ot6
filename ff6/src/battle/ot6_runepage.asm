@@ -182,13 +182,14 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         rts
 .endproc
 
-; [ the Skills list's RuneKnt row: would battle offer this character the list? ]
-; The record carries the Runic command, and a hand holds a weapon that
-; allows Runic: battle greys the command otherwise (UpdateCmd_01: bit 7 of
-; $3ba4 | $3ba5, the special-effects byte ItemProp+19 that UpdateEquip keeps
-; for a weapon in a hand, and for nothing else there).  No relic rewrites
-; command $0b.  The record is read, not UpdateEquip's $11da: the Skills menu
-; asks this of characters it has not loaded (CheckSkillValid's scan).
+; [ the Skills list's RuneKnt row: does this character have the list? ]
+; The record carries the Runic command.  Whatever she holds: battle greys
+; the command while neither hand's weapon allows Runic (UpdateCmd_01: bit 7
+; of $3ba4 | $3ba5), but the page only shows the rows and their prices, and
+; a page that would not open bare-handed hid what a blade would give her (the
+; v0.63 World of Balance audit).  No relic rewrites command $0b.  The record
+; is read: the Skills menu asks this of characters it has not loaded
+; (CheckSkillValid's scan).
 ; in: Y = the character's record.  out: carry set = yes.  a8/i16, any db.
 ; Preserves Y; clobbers A and X; no direct-page scratch.  rtl.
 .proc Ot6RunePageOpens
@@ -209,33 +210,8 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         beq     @runic
         clc
         rtl
-@runic: lda     f:$7e001f,x     ; the right hand
-        jsr     @hand
-        bcs     @out
-        tyx
-        lda     f:$7e0020,x     ; the left
-        jsr     @hand
-@out:   rtl
-
-; in: A = a hand's piece.  out: carry set = a weapon that allows Runic (an
-; empty hand's record, $ff, has no such bit).  clobbers A and X.
-@hand:  sta     f:hWRMPYA
-        lda     #30             ; ItemProp's record
-        sta     f:hWRMPYB
-        nop                     ; let the hardware product settle
-        nop
-        nop
-        longa
-        lda     f:hRDMPYL
-        tax
-        shorta
-        lda     f:ItemProp,x
-        and     #$07
-        cmp     #$01            ; a weapon
-        bne     @no
-        lda     f:ItemProp+19,x ; its special effects
-        asl                     ; bit 7: Runic
-        rts
-@no:    clc
-        rts
+@runic:
+@pageopen:                      ; (mutant_rom.py's seam)
+        sec
+        rtl
 .endproc

@@ -61,7 +61,8 @@
 --   6. GOGO takes the command in his Status picker: his row turns white and
 --      his page lists the seated party's union (screenshot runekntpage_gogo);
 --   7. CELES's weapons come off through Equip > Remove: with both hands
---      empty the row is grey and A refuses; a weapon back, it is white.
+--      empty the row is still white and A opens her page, its rows the
+--      model's (screenshot runekntpage_barehand); a weapon back, the same.
 -- Not reached: the Economizer's and Gold Hairpin's prices (the model has
 -- them; no save on the line holds either piece).
 -- Reds (the ROM before the page, the page unhooked, ten byte-patch mutants
@@ -147,7 +148,8 @@ end
 local function runicHand(c)
   return runicItem(H.readByte(rec(c) + 0x1F)) or runicItem(H.readByte(rec(c) + 0x20))
 end
-local function wantColour(c) return (hasCmd(c, CMD_RUNIC) and runicHand(c)) and WHITE or GREY end
+-- white for whoever carries the command, whatever they hold (battle greys it without a runic weapon; the page opens)
+local function wantColour(c) return hasCmd(c, CMD_RUNIC) and WHITE or GREY end
 -- relic effects 3 of the six worn pieces (UpdateEquip's $11D7): $40 the
 -- Economizer, $20 the Gold Hairpin
 local function relicBits(c)
@@ -749,7 +751,8 @@ for _, s in ipairs({
   backToList("GOGO"),
   closeMenu("out"),
 
-  -- 7. the weapon: both hands empty, the row is grey, as the command is in battle
+  -- 7. the weapon: both hands empty, the row stays white and the page opens (battle greys the command; the page
+  -- shows what the list holds whatever she holds: the v0.63 World of Balance audit)
   H.call(function() hands[0], hands[1] = H.readByte(rec(CELES) + 0x1F), H.readByte(rec(CELES) + 0x20) end),
   H.removeEquip(CELES, 0, { tag = "CELES's right hand off" }),
   H.waitUntil(function() return H.worldHasControl() end, 1800, "control after the Equip menu", 5),
@@ -759,10 +762,15 @@ for _, s in ipairs({
   H.call(function()
     H.assertEq(H.readByte(rec(CELES) + 0x1F) == 0xFF and H.readByte(rec(CELES) + 0x20) == 0xFF, true,
       "both of CELES's hands are empty")
-    H.assertEq(assertList("CELES bare-handed"), GREY, "CELES carries the command and holds no weapon: grey, as the "
-      .. "command is in battle")
+    H.assertEq(assertList("CELES bare-handed"), WHITE, "CELES carries the command and holds no weapon: white, the "
+      .. "page opens")
   end),
-  refuses("CELES bare-handed"),
+  openPage("CELES bare-handed", 150),
+  H.call(function()
+    assertPage("CELES bare-handed")
+    H.screenshot("runekntpage_barehand")
+  end),
+  backToList("CELES bare-handed"),
   closeMenu("out"),
   H.lazy(function()
     local item = runicItem(hands[0]) and hands[0] or hands[1]
@@ -773,8 +781,8 @@ for _, s in ipairs({
   H.waitUntil(function() return H.worldHasControl() end, 1800, "control after the Equip menu", 5),
   openSkills(CELES, "CELES armed again"),
   H.call(function()
-    H.assertEq(assertList("CELES armed again"), WHITE, "a weapon that allows Runic back in hand: white again")
-    H.log("WEAPON OK: grey with both hands empty, white with a runic weapon")
+    H.assertEq(assertList("CELES armed again"), WHITE, "a weapon that allows Runic back in hand: white")
+    H.log("WEAPON OK: white and open with both hands empty, and with a runic weapon")
   end),
   openPage("CELES armed again"),
   H.call(function() assertPage("CELES armed again") end),

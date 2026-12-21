@@ -84,7 +84,7 @@ end
 local function runicHand(c)
   return runicItem(H.readByte(rec(c) + 0x1F)) or runicItem(H.readByte(rec(c) + 0x20))
 end
-local function wantColour(c) return (hasCmd(c, CMD_RUNIC) and runicHand(c)) and WHITE or GREY end
+local function wantColour(c) return hasCmd(c, CMD_RUNIC) and WHITE or GREY end   -- the command, whatever is held
 local function priced(c, mp)
   local r = 0
   for s = 0, 5 do r = r | H.readRomByte(ITEM_PROP + H.readByte(rec(c) + 0x1F + s) * 30 + 11) end
