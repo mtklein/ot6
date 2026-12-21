@@ -1536,6 +1536,8 @@ MUTANTS = {
     "runepageopen": ("@pageopen=18", None, None),      # Celes's page shut (the Skills row grey)
     "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
     "summonbox": ("Ot6NeedDest+5=c9ff", None, None),   # the esper row's price under the summon window
+    # the v0.63 World of Ruin audit's fixes, each mutant the fix taken back:
+    "chadclock": ("@counterclock=f80300", None, None),  # Chadarnook's counter's swap keeps his clock
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2010,7 +2012,9 @@ for tag, t, mutant, want in (
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
         ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads"),
-        ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window")):
+        ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window"),
+        # the v0.63 World of Ruin audit's fixes
+        ("chadarnook_chadclock", "battle_chadarnook", "chadclock", "RULE across: his counter's swap restarts")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

@@ -33,10 +33,15 @@
 --             fifth), his gauge held at 63 and his next turn held until that hit is counted (DECLARED, M.turnHold), and
 --             an aimed Fight in the fuse: the hit is counted, he stays on the canvas, and the swap comes on his next
 --             turn, the announced one.
+--   across    (DECLARED: his turns held while his clock runs to 70, his tally staged to 4) an aimed Fight sends him
+--             off by his counter with his clock run: the swap restarts it, and back on the canvas the "!" shows only
+--             once "The paint runs!" has been said (v0.63's World of Ruin audit: a turn of his read behind the
+--             goddess announced there, and he came back lit with the line 500 frames later).
 -- Mutants (tools/build/mutant_rom.py; build/attempts/wt/v052-tg-wor1/mutants*/): fuse_never (Ot6FuseCancel+3=80) is red
 -- at "the break during the fuse cancels it"; chad_no_var2 (his row's flags without OT6_FUSE_VAR2) at "his tally is
 -- cleared by the cancel"; chad_no_timer (his row's flags without OT6_FUSE_TIMER) at "his clock restarts at the
--- cancel"; chad_no_hold (the counter's hold reads switch 7) at "held: he stays on the canvas".  A mechanism test, not
+-- cancel"; chad_no_hold (the counter's hold reads switch 7) at "held: he stays on the canvas"; chadclock (the
+-- counter's swap without its clock's restart, @counterclock=f80300) at "RULE across".  A mechanism test, not
 -- play (the landed case writes nothing).
 local H = dofile("tools/tests/lib/ot6.lua")
 -- the suite's declared writers (M.fuseCases stages the gauge, the row and held HP through them; the held case stages
@@ -88,6 +93,13 @@ local function tallyCases(S)
     if e == nil then return end
     if H.readByte(0x3E88 + e) == 0 and H.readByte(0x3E38 + e) ~= 63 then WRITE.byte(0x3E38 + e, 63) end
     if C.clock and H.readWord(0x3DC0 + e) ~= 0 then WRITE.word(0x3DC0 + e, 0) end
+    -- (the across case: the mark, its lit bit or its cell in VRAM, against his line since he came back)
+    if C.watch and (W.litBit() or W.vramMark() == W.FUSE_WORD) then
+      if C.markF == nil then
+        C.markF = H.frame
+        H.screenshot("chadarnook_across_mark")
+      end
+    end
   end, emu.eventType.endFrame)
   local function open(name, clock)
     return H.seqStep({
@@ -163,6 +175,75 @@ local function tallyCases(S)
       W.on = false
       say("PASS")
     end),
+    -- across: his clock left running through a counter's swap.  His clock runs to 70 (short of the 80 his line
+    -- waits for) with his turns held (DECLARED, M.turnHold: no turn of his reads the script meanwhile), his tally is
+    -- staged to 4 (DECLARED) and an aimed Fight sends him off by his counter; the hold ends at the swap, so a turn
+    -- of his comes due behind the goddess.  v0.63 kept his clock across that swap: that turn read the script
+    -- with the clock run, the announce's `wait` lit the mark, and he came back with the "!" up and "The paint
+    -- runs!" some 500 frames later (the World of Ruin audit, wor_relm f10155).  So the counter's swap restarts his
+    -- clock, and back on the canvas the mark shows only once his line has been said.
+    open("across", false),
+    defend(function() return W.ent() ~= nil end, 20000),
+    H.call(function()
+      H.assertEq(W.ent() ~= nil, true, "across: the goddess brought the demon in")
+      T.ent = W.ent()
+      C.from = #W.cmds + 1
+    end),
+    defend(function() return H.readWord(0x3DC0 + T.ent) >= 70 end, 6000),
+    H.call(function()
+      H.assertEq(H.readWord(0x3DC0 + T.ent) >= 70, true, "across: his clock ran to 70 while his turns were held")
+      H.assertEq(lineFrom(C.from), nil, "across: no line yet (his clock short of 80)")
+      WRITE.byte(0x3EB2, 4)    -- (DECLARED: his tally staged to 4, so the next hit is the fifth)
+      C.ent = T.ent
+      say(string.format("his clock at %d; his tally staged to 4; aimed Fights follow", H.readWord(0x3DC0 + C.ent)))
+    end),
+    fights(4, function()
+      local sw = swapFrom(C.from)
+      if sw and C.swapClock == nil then
+        C.swapClock = H.readWord(0x3DC0 + C.ent)
+        C.sw = sw
+        T.ent = nil
+      end
+      return sw ~= nil
+    end, 6000),
+    H.call(function()
+      H.assertEq(C.sw ~= nil, true, "across: his hits sent him off")
+      H.assertEq(W.cmds[C.sw].retal, true, "across: the swap is his counter's")
+      H.assertEq(lineFrom(C.from), nil, "across: no line before the counter's swap")
+      say(string.format("the counter's swap at f%d, his clock %d there", W.cmds[C.sw].f, C.swapClock))
+    end),
+    defend(function() return W.ent() == nil end, 3000),
+    defend(function() return W.ent() ~= nil end, 20000),
+    H.call(function()
+      H.assertEq(W.ent() ~= nil, true, "across: the goddess brought him back")
+      C.back, C.backF = #W.cmds + 1, H.frame
+      C.watch = true
+      say("back on the canvas; the mark is watched against his line")
+    end),
+    -- (until his line has been up a second, he has gone, or the mark has stood 1,200 frames)
+    defend(function()
+      local li = lineFrom(C.back)
+      return (li ~= nil and H.frame >= W.cmds[li].f + 60) or W.ent() == nil
+        or (C.markF ~= nil and H.frame >= C.markF + 1200)
+    end, 9000),
+    H.call(function()
+      C.watch = false
+      H.screenshot("chadarnook_across_line")
+      local li = lineFrom(C.back)
+      local lf = li and W.cmds[li].f
+      say(string.format("back at f%d; the mark first at %s; his line at %s; his clock at the counter's swap %d",
+        C.backF, tostring(C.markF), lf and ("f" .. lf) or "none", C.swapClock))
+      H.assertEq(C.swapClock < 16, true, string.format("RULE across: his counter's swap restarts his clock (%d at "
+        .. "the swap)", C.swapClock))
+      -- (his turn's commands run in order: the switch, then the line; the mark's poll can read the `wait` a frame
+      -- before the line's dispatch, so the mark may lead it by a few frames, never by a turn's worth)
+      H.assertEq(C.markF == nil or (lf ~= nil and lf - C.markF <= 30), true, string.format("RULE across: back on "
+        .. "the canvas the \"!\" shows only with his line (the mark at f%s, the line at %s)", tostring(C.markF),
+        lf and ("f" .. lf) or "none"))
+      H.assertEq(li ~= nil, true, "across: his line came on the canvas, once his clock had run again")
+      W.on = false
+      say("PASS")
+    end),
   })
 end
 
@@ -183,9 +264,9 @@ local function tallyWatch()
 end
 
 local S = {}
--- The cap: the goddess's two turns and the demon's clock are about 3,000 frames a case; five cases; 120,000 is about
--- 2x.
-H.run({ maxFrames = 120000 }, {
+-- The cap: the goddess's two turns and the demon's clock are about 3,000 frames a case, the across case twice that;
+-- six cases; 150,000 is about 2x.
+H.run({ maxFrames = 150000 }, {
   H.loadState(STATE),
   H.waitUntil(function() return H.battleActive() end, 3000, "Chadarnook's battle is up", 2),
   H.call(function()
