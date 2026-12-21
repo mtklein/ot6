@@ -29522,6 +29522,24 @@ function M.scriptedLossAnswered(why)
   RUN.goUnhandled = nil
 end
 
+-- A body that lost a battle on purpose and let the game answer it the way it answers any loss -- the GameOver
+-- script, then LoadSavedGame putting the last save back -- says so here once the reloaded save is up (it checks
+-- that itself, battle_bossrematch: Ot6CodexLoaded ran, the save's map): the canary's counts of that one loss (the
+-- battle wipe, and the GameOver script after it) and its unanswered record are cleared, and the pad thawed, so the
+-- body plays on in the reloaded game as a person who lost a boss and goes again does.
+function M.gameOverReloadAnswered(why)
+  M.assertEq((M.gameOverFired or 0) <= 2, true, string.format("gameOverReloadAnswered (%s): one loss's counts (the "
+    .. "wipe, the GameOver script; got %d)", why, M.gameOverFired or 0))
+  local what = RUN.goUnhandled and RUN.goUnhandled.what or "none"
+  M.assertEq(what == "none" or what == "the party was wiped in battle" or what == "the GameOver event script was entered",
+    true, string.format("gameOverReloadAnswered (%s): the unanswered record is that loss's (got %s)", why, what))
+  M.log(string.format("[retry] game over reloaded (%s): game over count %d and the unanswered record (%s) cleared, "
+    .. "the pad thawed", why, M.gameOverFired or 0, what))
+  M.gameOverFired = 0
+  RUN.goUnhandled = nil
+  M.thawPad()
+end
+
 -- What the earlier attempts of this run fell to, oldest first: one record
 -- { attempt, class, msg, frame, context } per `[retry] attempt n/N FAILED`
 -- line (`context` is the wipe context line's text, for class wipe only).

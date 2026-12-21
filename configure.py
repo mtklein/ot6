@@ -698,6 +698,22 @@ TEST_ENV = {
     # gen_wor_leo's state after the reveal
     "battle_gogokits": "OT6_TIMEOUT=7200 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # coverage-v064 gap 5: Config's Cursor on Memory across every kit list;
+    # three parties seated in the Falcon's cabin by Maranda
+    "battle_cursormemory": "OT6_TIMEOUT=7200 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
+    "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # gap 16: Battle Speed and Message Speed at their extremes, Gauge off, on the
+    # world map by Figaro (the opening hours); Controller Multiple with a second
+    # pad connected (OT6_PORT2, lib/pin_test_saves.py)
+    "battle_configspeed": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/world-figaro-v1",
+    "battle_multipad": "OT6_PORT2=1 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/world-figaro-v1",
+    # gap 20: NUMBER 024 lost once, the game over and the reload, the rematch won
+    "battle_bossrematch": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/n024-entry-save-v1",
     # #559: GOGO's 3-BP Mimic of an owner's plain action buys its divine
     # (Overclock, RunicBlade, Assassinate, Ultima, Study); the cabin seats
     # him with each round's owners beside the Falcon by Maranda
@@ -1565,7 +1581,22 @@ MUTANTS = {
     # loop's stop and the line; the bit skips @say's lda #$15 into its store)
     "nobanner": ("Ot6ElemMsg_ext@nogauge=3a8304ea2c", None, None),
     # #595: a boost the fight's end takes back leaves an open list as it was
-    "listredraw": ("Ot6FightOverAll_ext@kept=80", None, None),          # a body with no gauge says its weakness
+    "listredraw": ("Ot6FightOverAll_ext@kept=80", None, None),
+    # v0.65 systems coverage: Config's Cursor (battle_cursormemory): the command window's open clears the cursor
+    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it
+    "memreset": ("UpdateMenuState_04+7=00", None, None),
+    "kitend": ("Ot6KitScrollDown+6=eaeaeaea", None, None),
+    # selling (shop_sell): the sell price not halved (_c3bb65's lsr); the total drawn two cells left
+    "sellfull": ("_c3bb65+20=ea", None, None),
+    "selltotal": ("_c3bbd7+4=9d", None, None),
+    # Reequip Empty (field_reequip): menu state $6E's EquipRemoveAll skipped
+    "noempty": ("MenuState_6e+3=eaeaea", None, None),
+    # Controller Multiple (battle_multipad): the battle reads controller 1 whatever the Config says
+    "multisingle": ("UpdateCtrlBattle+3=80", None, None),
+    # the Colosseum (battle_colosseumbets): the prize read from the record's second byte
+    "colprize": ("LoadColosseumProp+19=01", None, None),
+    # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
+    "reloadcodex": ("Ot6CodexLoaded=6b", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1761,7 +1792,17 @@ for tag, t, mutant, want in (
         ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
-        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen")):
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
+        # v0.65 systems coverage (build/attempts/wt/v065-systems/): each mutant red at its own rule
+        ("cursormemory_memreset", "battle_cursormemory", "memreset", "RULE memory"),
+        ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
+        ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
+        ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
+        ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
+        ("configspeed_hudstage", "battle_configspeed", "hudstage", "RULE hud"),
+        ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
+        ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
+        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
