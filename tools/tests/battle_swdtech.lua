@@ -68,6 +68,7 @@ local plan = {}
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local done = {}                     -- done[tech][row] = true
 local misses = 0                    -- firings in a row whose damage tech took no HP
+local nextBattle = false            -- this battle is fought out, the firing taken in the next
 
 local function jslReturn()
   local s = emu.getState()
@@ -196,10 +197,14 @@ local function judge(row)
     if lost == 0 then
       -- (a miss: Slash and the rest can be evaded) the firing's price and
       -- points are checked above; its effect is played again
+      -- (SwdTech has no target select: a body the tech cannot touch -- Slash
+      -- halves HP, which some bodies shrug off -- would be struck again in the
+      -- same battle, so the firing is taken again in the next battle)
       misses = misses + 1
-      H.assertEq(misses <= 4, true, string.format("RULE effect: %s takes HP from a body (4 firings in a row missed)",
-        NAMES[tech]))
-      H.log(string.format("[swdtech] %s took no HP (a miss): fired again", NAMES[tech]))
+      H.assertEq(misses <= 6, true, string.format("RULE effect: %s takes HP from a body (6 firings in a row, over "
+        .. "as many battles, took none)", NAMES[tech]))
+      H.log(string.format("[swdtech] %s took no HP: fired again in the next battle", NAMES[tech]))
+      nextBattle = true
       return false
     end
     misses = 0
@@ -305,7 +310,7 @@ end
 local function decide()
   battles = battles + 1
   H.assertEq(battles <= 80, true, "the eight rounds within 80 battles")
-  seat, mode, rec, plan = nil, "play", nil, {}
+  seat, mode, rec, plan, nextBattle = nil, "play", nil, {}, false
   for s = 0, 3 do if H.readByte(0x3ED8 + s * 2) == CYAN then seat = s end end
   H.assertEq(seat ~= nil, true, "CYAN is seated")
   local e = seat * 2
@@ -369,7 +374,8 @@ H.run({ maxFrames = 2500000 }, {
     H.waitUntil(function() return H.battleActive() end, 900, "battle up", 5),
     H.call(decide),
     H.cond(function() return mode == "play" end, {
-      H.driveUntil(function() return round > #ROUNDS or needConfig or not H.battleLoadStarted() end, 200000, {
+      H.driveUntil(function() return round > #ROUNDS or needConfig or nextBattle or not H.battleLoadStarted() end,
+        200000, {
         H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 40000, onList = onList,
           planDone = function() return settled() end }),
         H.call(function()

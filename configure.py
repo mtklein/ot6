@@ -527,6 +527,11 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
     "battle_ragetiers": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-veldt-cave-v1",
+    # v0.65 abilities: the Gold Hairpin (CELES's Ice at 0-2 points) and the
+    # DragoonBoots with the Dragon Horn (SHADOW's Jump at 0 and 1), put on
+    # through the Relic menu, on the World of Ruin's map by Maranda
+    "battle_relics": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1091,6 +1096,9 @@ MUTANTS = {
     # v0.65 abilities (battle_dances): RandDance reads the next dance's row
     # (`lda f:DanceProp,x` made `DanceProp+4`)
     "dancestep": ("RandDance+45=84", None, None),
+    # v0.65 abilities (battle_relics): the Gold Hairpin's (cost + 1) / 2 gone,
+    # its wearer charged the table cost whole
+    "hairhalf": ("Ot6SpellMP..Ot6MagicPrice/681a4a6b=68eaea6b", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1795,7 +1803,8 @@ for tag, t, mutant, want in (
         ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin"),
         ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
         ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price"),
-        ("dances_dancestep", "battle_dances", "dancestep", "RULE steps")):
+        ("dances_dancestep", "battle_dances", "dancestep", "RULE steps"),
+        ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
