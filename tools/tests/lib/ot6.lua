@@ -22557,6 +22557,9 @@ end
 --     rage = id        GAU's Rage list ($1E): the entry holding rage id; the
 --                      target select after it confirmed where it stands
 --     dance = id       MOG's Dance list ($21): the same, for dance id
+--     lore = n         STRAGO's Lore list ($1B): the row holding lore index
+--                      n (0-23; its attack is $8B + n); its target select
+--                      confirmed where it stands
 --     ctlRow = r       (RELM controlling a monster) row r of the control
 --                      window, the monster's attacks, instead of p.cmd's row;
 --                      a window that is not the control window ends the
@@ -23218,6 +23221,21 @@ function M.kitBattle(plan, opts)
         return
       end
       if p.direct and cool == 0 then done(p, a) end
+      pulse("a")
+    elseif st == 0x1B and p.lore ~= nil then
+      -- STRAGO's Lore list ($1B, one lore a row): row i's lore index (0-23)
+      -- at $216A + seat*$13C + i*4 (battle_lrpick's reading), the cursor scroll
+      -- ($891F) + row ($8927); A on it, then its target select is confirmed
+      -- where it stands (a self entry), as a Rage's
+      local want
+      for i = 0, 23 do
+        if want == nil and M.readByte(0x216A + a * 0x13C + i * 4) == p.lore then want = i end
+      end
+      if want == nil then M.assertEq(false, true, string.format("the Lore list holds $%02X", p.lore)) end
+      local cur = M.readByte(0x891F + a) + M.readByte(0x8927 + a)
+      if cur ~= want then pulse(cur < want and "down" or "up"); return end
+      if opts.onList and cool == 0 then opts.onList(p, a) end
+      if cool == 0 then p.self, p.opened, p.seat = true, true, a end
       pulse("a")
     elseif (st == 0x1E and p.rage ~= nil) or (st == 0x21 and p.dance ~= nil) then
       -- GAU's Rage list ($1E) or MOG's Dance list ($21), Lore's window since

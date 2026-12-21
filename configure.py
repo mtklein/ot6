@@ -540,6 +540,10 @@ TEST_ENV = {
     # Ring and the ValiantKnife, beside the Falcon south of Narshe
     "battle_lockewor": "OT6_TIMEOUT=5400 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ragnarok-v1",
+    # v0.65 abilities: every lore STRAGO's battle list offers, one a battle,
+    # on the World of Ruin's map past the Zone Eater
+    "battle_lores": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1111,6 +1115,9 @@ MUTANTS = {
     "mpcrit": ("AttackerEffect_07+1=0d", None, None),
     # v0.65 abilities (battle_lockewor): a 1-point Steal's +40 made +41
     "stealtier": ("Ot6StealBoostLevel@b1+1=29", None, None),
+    # v0.65 abilities (battle_lores): Ot6BoostPriceFor's x5 made x3 (every
+    # boosted price, 1.5x a point instead of 2.5x)
+    "lorex3": ("Ot6BoostPriceFor@x5+3=ea", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1818,7 +1825,8 @@ for tag, t, mutant, want in (
         ("dances_dancestep", "battle_dances", "dancestep", "RULE steps"),
         ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin"),
         ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
-        ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level")):
+        ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
+        ("lores_lorex3", "battle_lores", "lorex3", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
