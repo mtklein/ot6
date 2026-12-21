@@ -209,7 +209,7 @@ and Bestow.
 | Trickshot | 4 | a thrown coin that ignores defense; a boost multiplies it | Lete River |
 | Dismantle | 8 | lowers the enemy's defense, then stabs; a boost lowers it more | Sealed Gate |
 | Appraise | 3 | shows one enemy's weaknesses; a boost shows every enemy's | in Thamasa, when you meet Strago |
-| **Master's Mark** (ultimate) | 99 | steals from every enemy and shows its weaknesses, with 3 BP | on the airship, on the way to the Floating Continent |
+| **Mstr.Mark** (Master's Mark; ultimate) | 99 | steals from every enemy and shows its weaknesses, with 3 BP | on the airship, on the way to the Floating Continent |
 
 - **Boosting Steal.** Without a boost, Steal has the odds it has in FF6. One
   point makes success and the rare item likelier, two points much likelier.
@@ -217,8 +217,8 @@ and Bestow.
   enemy has one.
 - **Filch** gives Locke a point for the first shield only.
 - Trickshot and Dismantle are Dagger hits. Mug hits with his weapon's type.
-- In the field menu, Skills > TresHnt shows all eight skills and where each
-  is learned.
+- In the field menu, Skills > TresHnt lists his skills. On a locked row, the
+  top line says where it is learned.
 - The Thief Glove turns TresHnt into Capture, FF6's attack that also steals.
   While Locke wears it he has no list.
 
@@ -294,7 +294,7 @@ start.
   shows beside her name. Her weapon hits then do double damage to any enemy
   weak to that element, and each hit removes a shield. On other enemies the
   element does nothing.
-- **Blades.** Each row after Runic (Ice Blade, Fire Blade and so on) puts
+- **Blades.** Each row after Runic (a sword and an element, such as Ice) puts
   that element on her blade and swings once at the enemy you pick. She has
   one for each element she can cast, at the MP of her cheapest spell of it.
   Boost it as you would the spell: against an enemy weak to fire, a Fire 2
@@ -388,8 +388,8 @@ joins with Sketch and Makeup.
   number marks one with Underpnt. on it.
 - A character with two points of their own and Makeup's free one can use their
   ultimate.
-- In the field menu, Skills > Painter shows all eight skills and how each is
-  learned.
+- In the field menu, Skills > Painter lists her skills. On a locked row, the
+  top line says how it is learned.
 - The Fake Mustache turns Painter into Control, as in FF6. While Relm wears
   it she has no list.
 - Save before you Sketch. As in FF6, a Sketch that misses can corrupt your

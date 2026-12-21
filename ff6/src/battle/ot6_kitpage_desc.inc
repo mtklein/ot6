@@ -18,7 +18,7 @@ Ot6ThiefPageDescPtrs:
         .word   $016d   ; Learned on the Lete River
         .word   $0187   ; Learned at the Sealed Gate
         .word   $01a2   ; Learned in Thamasa
-        .word   $01b5   ; Learned on Floating Continent
+        .word   $01b5   ; Learned on the airship
 Ot6ThiefPageDescStr:
         .byte   $92,$ad,$9e,$9a,$a5,$ac,$ff,$9a,$a7,$ff,$a2,$ad,$9e,$a6,$c8,$ff,$9b,$a8,$a8,$ac,$ad,$c1,$ff,$a5,$a2,$a4,$9e,$a5,$a2,$9e,$ab,$00   ; Steals an item; boost: likelier
         .byte   $93,$9a,$a4,$9e,$ac,$ff,$9a,$ff,$ac,$a1,$a2,$9e,$a5,$9d,$c8,$ff,$8b,$a8,$9c,$a4,$9e,$ff,$a0,$9a,$a2,$a7,$ac,$ff,$b5,$ff,$81,$8f,$00   ; Takes a shield; Locke gains 1 BP
@@ -35,7 +35,7 @@ Ot6ThiefPageDescStr:
         .byte   $8b,$9e,$9a,$ab,$a7,$9e,$9d,$ff,$a8,$a7,$ff,$ad,$a1,$9e,$ff,$8b,$9e,$ad,$9e,$ff,$91,$a2,$af,$9e,$ab,$00   ; Learned on the Lete River
         .byte   $8b,$9e,$9a,$ab,$a7,$9e,$9d,$ff,$9a,$ad,$ff,$ad,$a1,$9e,$ff,$92,$9e,$9a,$a5,$9e,$9d,$ff,$86,$9a,$ad,$9e,$00   ; Learned at the Sealed Gate
         .byte   $8b,$9e,$9a,$ab,$a7,$9e,$9d,$ff,$a2,$a7,$ff,$93,$a1,$9a,$a6,$9a,$ac,$9a,$00   ; Learned in Thamasa
-        .byte   $8b,$9e,$9a,$ab,$a7,$9e,$9d,$ff,$a8,$a7,$ff,$85,$a5,$a8,$9a,$ad,$a2,$a7,$a0,$ff,$82,$a8,$a7,$ad,$a2,$a7,$9e,$a7,$ad,$00   ; Learned on Floating Continent
+        .byte   $8b,$9e,$9a,$ab,$a7,$9e,$9d,$ff,$a8,$a7,$ff,$ad,$a1,$9e,$ff,$9a,$a2,$ab,$ac,$a1,$a2,$a9,$00   ; Learned on the airship
 
 Ot6PaintPageDescPtrs:
         .word   $0000   ; Draws an enemy's attack{n}Can glitch: save first

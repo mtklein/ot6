@@ -67,7 +67,7 @@ THIEF = [
     ("Dismantle", "Corrodes defense, then stabs", "Learned at the Sealed Gate"),
     ("Appraise", "Reads weaknesses; boost: all", "Learned in Thamasa"),
     ("Master's Mark", "With 3 BP: robs and reads{n}every enemy",
-     "Learned on Floating Continent"),
+     "Learned on the airship"),
 ]
 PAINT = [
     ("Sketch", "Draws an enemy's attack{n}Can glitch: save first", "Known from the start"),
