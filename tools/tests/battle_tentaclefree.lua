@@ -99,6 +99,8 @@ local function watchers()
       end
     end
     if C.actorSeat then WRITE.word(0x3C08 + 2 * C.actorSeat, 999) end
+    -- (CYAN's record max MP at Cleave's price, so his 3-BP row is Cleave: Ot6CleaveReady)
+    if H.readWord(0x1659) & 0x3FFF < 999 then WRITE.word(0x1659, 999) end
   end, emu.eventType.endFrame)
 end
 
