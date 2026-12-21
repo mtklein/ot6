@@ -21782,6 +21782,31 @@ function M.setzerBattle(plan, opts)
   local careActor
 
   local function gil() return M.readWord(0x1860) + M.readByte(0x1862) * 65536 end
+  -- A row planned refused is refused at the boost it is asked at
+  -- (p.listBoost).  The fight's end takes that boost back with the list
+  -- still up (WinBattle -> Ot6FightOver: points raised and not used go
+  -- back), and the row re-greys at the boost left, where the purse may pay
+  -- it: the refusal the plan asked about can no longer be pressed.  The
+  -- entry is left unsettled (p.boostGone; never p.refusedSeen) for the
+  -- caller's next battle, and is not confirmed: the list is backed out of
+  -- and nothing more is pressed while the window closes.  Only the fight's end may
+  -- do this: a pending boost that changes under a planned refusal any other
+  -- way fails here.  (battle_setzergrey at seed shift 52: the others felled
+  -- the last body at f8715, between SETZER's refused A at 2 BP and the next,
+  -- build/attempts/wt/v064-setzergrey/.)
+  local function boostGone(p, entity)
+    if p.boostGone then return true end
+    local now = M.readByte(0x3E9D + entity)
+    if p.listBoost == nil or now == p.listBoost then return false end
+    M.assertEq((M.readByte(M.sym("OT6_NOFOE")) & 0x80) ~= 0, true, string.format("row $%02X planned refused at %d "
+      .. "BP: its pending boost moved %d -> %d with the list up only because the fight was decided (OT6_NOFOE bit 7, "
+      .. "Ot6FightOver)", type(p.row) == "number" and p.row or 0, p.boost or 0, p.listBoost, now))
+    p.boostGone = true
+    M.log(string.format("[setzer] f%d the fight was decided with row $%02X in the list: its boost went back %d -> %d "
+      .. "(Ot6FightOver) after %d refused A press(es); the refusal is left unsettled and the row unconfirmed", M.frame,
+      type(p.row) == "number" and p.row or 0, p.listBoost, now, p.presses or 0))
+    return true
+  end
   local function mons()
     local t = {}
     for s = 0, 5 do
@@ -22298,6 +22323,7 @@ function M.setzerBattle(plan, opts)
       defend(st)
       return
     end
+    if p.boostGone and st ~= 0x30 then M.setPad({}); return end   -- the fight is decided: the window closes
     if st == 0x05 then
       if opts.fullBoost ~= false and M.readByte(0x3E9C + entity) < (p.boost or 0) then
         -- Scripted callers need the requested pass count, including after
@@ -22314,6 +22340,7 @@ function M.setzerBattle(plan, opts)
       M.assertEq(row ~= nil, true, string.format("SETZER's command list holds command $%02X", cmd))
       local cur = M.readByte(0x890F + a) & 3
       if cur ~= row then pulse(cur < row and "down" or "up"); return end
+      p.listBoost = M.readByte(0x3E9D + entity)   -- the boost the row is asked at
       pulse("a")
     elseif st == 0x30 then
       if not listSeen[k] then
@@ -22337,6 +22364,11 @@ function M.setzerBattle(plan, opts)
       local want
       for i = 0, 7 do if M.readByte(0x4005 + i * 3) == p.row then want = i end end
       M.assertEq(want ~= nil, true, string.format("the table holds row $%02X", p.row))
+      if p.refused and boostGone(p, entity) then
+        -- backed out, as after a refusal (below); nothing more is pressed
+        if not p.backedOut and cool == 0 then p.backedOut = true; pulse("b") else M.setPad({}) end
+        return
+      end
       local step = M.kitStep(a, want)
       if step then pulse(step); return end
       if p.refused then
@@ -22356,9 +22388,13 @@ function M.setzerBattle(plan, opts)
       -- an entry planned refused whose A was pressed in the list must not get
       -- here (the previous entry's own target select lingers a frame or two
       -- after k moves on, before this entry has pressed anything)
-      M.assertEq(p.refused and (p.presses or 0) >= 1 or false, false, string.format("row $%02X at %d BP, planned "
-        .. "refused, is refused at the list (its confirm must not reach target select)", type(p.row) == "number"
-        and p.row or 0, p.boost or 0))
+      -- (unless the fight was decided as it was pressed, which took the
+      -- boost it was refused at back: boostGone; then it is not confirmed)
+      local gone = p.refused and (p.presses or 0) >= 1 and boostGone(p, entity)
+      M.assertEq(p.refused and (p.presses or 0) >= 1 and not gone or false, false, string.format("row $%02X at %d BP, "
+        .. "planned refused, is refused at the list (its confirm must not reach target select)",
+        type(p.row) == "number" and p.row or 0, p.boost or 0))
+      if gone then M.setPad({}); return end
       -- the confirm lands on the entry's slot (or, with none, on a live
       -- monster) or not at all: aimStep walks the cursor there, and a
       -- target no walk reaches fails the battle with the reason, or with
