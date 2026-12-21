@@ -20,7 +20,8 @@ ff6-en.dbg's symbols and held to it, rule by rule:
           byte) is its class's glyph; the Heal Rod wears the classless
           mark and the Tools the tool icon
   type    the word the item menu draws for that icon (ItemTypeName[icon -
-          $D8], menu/item.asm LoadItemTypeName) is the class's
+          $D8], menu/item.asm LoadItemTypeName) is the class's, and the
+          skeans' is Ranged's
   glyph   Ot6ClassGlyphTbl, the HUD's cell for each class bit, is the same
           six cells, all different, and all white (Ot6ElemPalTbl 8..13)
   font    those six cells' art in the ROM's small font differs pairwise, and
@@ -71,6 +72,9 @@ NAME = {bit: name for bit, name, _, _, _, _ in DESIGN}
 WORD = {cell: word for _, _, cell, word, _, _ in DESIGN}
 NOCLASS_ICON, TOOL_ICON, SCROLL_ICON = 0xE0, 0xE5, 0xE6
 WORD[NOCLASS_ICON], WORD[TOOL_ICON] = "-----", "TOOL"
+# the three damaging skeans (Fire Skean, Water Edge, Bolt Edge) and the icon
+# their names wear; their throws are Ranged (SKILLS: spells $51-$53)
+SKEANS, SKEAN_ICON = (0xAB, 0xAC, 0xAD), SCROLL_ICON
 
 
 def ids(*parts):
@@ -258,6 +262,16 @@ def check(rom, sym, table):
         elif word(want) != WORD[want]:
             fail("type", "item $%02X %s: the item menu's word for icon $%02X is %r, the design's %r"
                  % (item, nm, want, word(want), WORD[want]))
+    # the skeans: thrown, so their throw is Ranged (SKILLS $51-$53), and the
+    # word beside their icon says so, as the Shuriken's does (the v0.63 World
+    # of Balance audit: "SKEAN" beside "RANGED")
+    for item in SKEANS:
+        nm = decode(rom[names + item * 13 + 1: names + item * 13 + 13], table)
+        if icon(item) != SKEAN_ICON:
+            fail("icon", "skean $%02X %s wears icon $%02X, not the skean icon $%02X" % (item, nm, icon(item), SKEAN_ICON))
+        elif word(SKEAN_ICON) != WORD[GLYPH[RANGED]]:
+            fail("type", "skean $%02X %s: the item menu's word for icon $%02X is %r, Ranged's %r"
+                 % (item, nm, SKEAN_ICON, word(SKEAN_ICON), WORD[GLYPH[RANGED]]))
     for item in TOOLS:
         if icon(item) != TOOL_ICON:
             fail("icon", "tool $%02X wears icon $%02X, not the tool icon $%02X" % (item, icon(item), TOOL_ICON))
@@ -370,6 +384,7 @@ def selftest(rom_path, dbg_path):
         ("the Dirk's name wearing the spear", sym["ItemName"] + 0x00 * 13, [0xDA], "icon"),
         ("the Shuriken's name wearing the dagger", sym["ItemName"] + 0x41 * 13, [0xD8], "icon"),
         ("the blunt icon's word misspelt", sym["ItemTypeName"] + 4 * 8, [0x80], "type"),
+        ("the skeans' word not Ranged's", sym["ItemTypeName"] + (SKEAN_ICON - 0xD8) * 8, [0x80], "type"),
         ("katana drawing the sword's cell", sym["Ot6ClassGlyphTbl"] + 4, [0xD9], "glyph"),
         ("spear in a colour", sym["Ot6ElemPalTbl"] + 13, [0x04], "glyph"),
         ("the katana cell holding the sword's picture", font + 0xDB * 16, list(sword), "font"),
