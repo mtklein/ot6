@@ -352,8 +352,8 @@ Ot6ThiefBanner:
 
 ; [ the tools shell's cursor store (UpdateMenuState_30 @87eb) ]
 ; `lda $36 / sta w7e8963,y / lda $37 / sta w7e8967,y`, then, in the thief
-; list (w7e6168 = 3), the clamp: the shell's other kits keep vanilla's
-; cursor.  y = the slot.  a8/i16, db = $7e.
+; list (w7e6168 = 3), the Rune Knight's (7), Setzer's (4) and Relm's (5),
+; the clamp: the shell's other kits keep vanilla's cursor.  y = the slot.  a8/i16, db = $7e.
 .proc Ot6ToolsCursorStore
         .a8
         .i16
@@ -366,6 +366,9 @@ Ot6ThiefBanner:
         beq     :+
         cmp     #$07            ; and the Rune Knight's (#563)
         beq     :+
+@setzerkit:                     ; (mutant_rom.py's seam)
+        cmp     #$04            ; Setzer's: Jackpot's cell is empty until
+        beq     :+              ;   it is learned
         cmp     #$05            ; Relm's list packs its rows too (#538)
         bne     :++
 :       jsl     Ot6ThiefClamp

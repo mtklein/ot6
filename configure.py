@@ -422,6 +422,9 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
     "battle_slots":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
+    # the v0.63 World of Balance audit: Setzer's table before Jackpot
+    "battle_setzercursor":
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
     # #346: Setzer's party on a natural boot, as battle_slots.  Its runs end
     # between 7,389 and 43,474 frames (14 runs), about 7 minutes at the
     # ~100 frames/s a loaded machine emulates, close to the 600 s default
@@ -1527,6 +1530,7 @@ MUTANTS = {
     "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701f9ff00", None, None),
     # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
+    "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1996,7 +2000,8 @@ for tag, t, mutant, want in (
         ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life"),
         # the v0.63 World of Balance audit's fixes
         ("cleave_cleavemp", "battle_cleave", "cleavemp", "row 2 (3 BP) is no Cleave"),
-        ("bushidoloadout_cleavemp", "battle_bushidoloadout", "cleavemp", "max MP 96: row 0")):
+        ("bushidoloadout_cleavemp", "battle_bushidoloadout", "cleavemp", "max MP 96: row 0"),
+        ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
