@@ -132,8 +132,9 @@ addresses.
   `cutscene_code C26800`). Re-read the map rather than trusting that
   number. It measures alignment slack, not the true ceiling (the
   `$8a70` pin). Overruns produce an ld65 error, never silent corruption.
-- bank_f0 spans $F0–$FF as one area, so keep `ot6_code` under 64 KB (65816
-  code cannot cross a bank boundary); split areas per-bank when needed.
+- bank_f0 and bank_f1 are one area a bank ($F2–$FF is bank_f2), so ld65
+  errors when `ot6_code` or `ot6_code_f1` would cross out of its bank (65816
+  code cannot cross a bank boundary); give a new code bank its own area.
 - Header size byte already $0c (=4 MB); fix_checksum degenerates to plain
   sum at 4 MiB; ff6-en1 shares the cfg; ff6-jp.cfg not expanded (fine).
 

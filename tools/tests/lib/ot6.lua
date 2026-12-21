@@ -21705,8 +21705,20 @@ end
 -- then everyone, SETZER too, Fights its default target until the battle
 -- ends; the victory text is
 -- pressed through (opts.untilPlanDone ends the step instead, mid-battle,
--- once the plan is spent and its last row has resolved).  Nothing is
--- written.
+-- once the plan is spent and its last row has resolved; opts.giveUp(), when
+-- it returns true, ends it there too).  Nothing is written.
+-- An entry counts as played once its action executes, as in M.kitBattle
+-- (#594), not at its confirm: a confirmed row is pending until SETZER's
+-- command enters ExecCmd (M.kitActWatch, the kit's own watch).  One whose
+-- action is lost before that -- SETZER KO'd, Petrified or put to sleep with
+-- it queued (RemoveAllActions), his turn come up empty, his window open
+-- again with nothing run -- returns to the plan as the next entry, so the
+-- care (whose spinner is SETZER, while the plan has an entry to play)
+-- cures him first and it is entered again; after eight losses it is given
+-- up (p.lostGaveUp).  Defends and refusals are done at their A, as before.
+-- The lever SETZER594_OFF (OT6_LEVERS, or M.SETZER594_OFF for a suite) is
+-- the table before: a row done at its confirm.  M.vars.setzerLost counts
+-- the losses seen.
 --
 -- What it records, per played row, in M.vars.setzer (one record each),
 -- read at the action's own edges: `pre` at Ot6SetzerExec (the row's
@@ -21752,6 +21764,12 @@ function M.setzerBattle(plan, opts)
   -- is the diagnostic lever for the older min(requested, bank) behaviour.
   local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
   local k, cool, listSeen = 1, 0, {}
+  -- #594: the old rule (a row done at its confirm) under SETZER594_OFF; else
+  -- pend = { k, at, seat, inFlight } for SETZER's row confirmed and not yet
+  -- executed (his next window comes after it runs, so there is one at most),
+  -- and sink the kit's watch's events for this call (M.kitActWatch)
+  local old594 = M.SETZER594_OFF == true or M.lever("SETZER594_OFF")
+  local pend, sink = nil, {}
   -- One token per call: the callbacks a call registers act only while it
   -- is the live one, so a suite that plays several battles (one call
   -- each) never has an earlier call's watchers writing into this one's.
@@ -22100,9 +22118,78 @@ function M.setzerBattle(plan, opts)
   local function defend(st)
     if st == 0x05 then pulse("right") elseif st == 0x27 then pulse("a") else M.setPad({}) end
   end
+  -- (#594) a row confirmed: the plan moves on, and the row is pending until
+  -- it executes
+  local function confirmed(a, counted)
+    plan[k].lostOpen = nil
+    if not old594 then
+      pend = { k = k, at = M.frame, seat = a, inFlight = counted }
+    end
+    k = k + 1
+  end
+  -- a pending row whose action was lost goes back to the plan as the next
+  -- entry, its window's state cleared (what it asked for is kept)
+  local function lost(why)
+    local q = pend
+    pend = nil
+    local p = plan[q.k]
+    p.lostN = (p.lostN or 0) + 1
+    M.vars.setzerLost = (M.vars.setzerLost or 0) + 1
+    if q.inFlight then Z.inFlight = math.max(0, (Z.inFlight or 0) - 1) end
+    if k ~= q.k + 1 then
+      M.log(string.format("[setzer594] f%d entry %d lost while entry %d is next: the plan goes back to it", M.frame,
+        q.k, k))
+    end
+    if p.lostN > 8 then
+      p.lostGaveUp = true
+      M.log(string.format("[setzer594] f%d entry %d (row %s, seat %d) lost before its action ran (%s), the %dth time: "
+        .. "given up", M.frame, q.k, tostring(p.row), q.seat, why, p.lostN))
+      return
+    end
+    k, listSeen[q.k] = q.k, nil
+    for _, f in ipairs({ "aim", "presses", "lPresses", "tookBack", "opened" }) do p[f] = nil end
+    p.lostOpen = true
+    M.log(string.format("[setzer594] f%d entry %d (row %s, seat %d), confirmed f%d, lost before its action ran (%s): "
+      .. "it returns to the plan, care first (%d)", M.frame, q.k, tostring(p.row), q.seat, q.at, why, p.lostN))
+  end
+  local function settle()
+    if old594 then
+      for i = #sink, 1, -1 do sink[i] = nil end
+      return
+    end
+    local sz = seat()
+    for _, e in ipairs(sink) do
+      if pend ~= nil and e.seat == pend.seat then
+        if e.kind == "removed" then
+          lost(string.format("his queued actions removed at f%d", e.frame))
+        elseif e.cmd < 0x1E and not e.counter then
+          if e.empty then
+            lost(string.format("his turn came up empty at f%d", e.frame))
+          else
+            M.log(string.format("[setzer594] f%d entry %d (row %s, seat %d), confirmed f%d: its action executes "
+              .. "(command $%02X)", e.frame, pend.k, tostring(plan[pend.k].row), e.seat, pend.at, e.cmd))
+            plan[pend.k].executedAt = e.frame
+            pend = nil
+          end
+        end
+      elseif pend == nil and e.kind == "exec" and e.seat == sz and not e.counter and not e.empty
+          and plan[k] ~= nil and plan[k].lostOpen and not plan[k].opened and e.cmd == (plan[k].cmd or 0x0F) then
+        -- a row lost and returned whose action ran after all (a command the
+        -- loss did not reach): played, since it was not entered again.  Only
+        -- the row's own command counts: SETZER's window spent by the care (an
+        -- Item for a Zombied ally, battle_setzerlost's s44 draw) is not it
+        plan[k].lostOpen, plan[k].executedAt = nil, e.frame
+        M.log(string.format("[setzer594] f%d entry %d (row %s, seat %d): its action executes after all (command $%02X)",
+          e.frame, k, tostring(plan[k].row), e.seat, e.cmd))
+        k = k + 1
+      end
+    end
+    for i = #sink, 1, -1 do sink[i] = nil end
+  end
   local function tick()
     arm()
     close()
+    settle()
     if M.readByte(MENU) == 0 then
       care.reset(); careActor = nil
       Z.down = {}   -- (a reopened window's hold starts afresh, with a fresh cap)
@@ -22134,6 +22221,17 @@ function M.setzerBattle(plan, opts)
     end
     local a = M.readByte(ACTOR) & 3
     local st = M.readByte(MSTATE)
+    -- (#594) SETZER at his command window again with his row pending, nothing
+    -- run and nothing in his command list ($32CC), for 16 frames running
+    -- (kitBattle's rule: one frame is not enough)
+    if pend ~= nil then
+      if a == pend.seat and st == 0x05 and M.frame - pend.at > 30 and M.readByte(0x32CC + a * 2) == 0xFF then
+        pend.reopen = (pend.reopen or 0) + 1
+      else
+        pend.reopen = 0
+      end
+      if pend.reopen >= 16 then lost("his command window open again, his command list empty") end
+    end
     local p = plan[k]
     -- A member who fell with its window open (#511, the fight driver's
     -- #510 gate): nothing is entered for it -- no plan row, no care line, no
@@ -22191,6 +22289,7 @@ function M.setzerBattle(plan, opts)
         #plan, p and tostring(p.row) or "done", M.readByte(0x3E9C + entity), M.readWord(0x3C08 + entity)))
     end
     if p == nil then fight(a, st); return end
+    p.opened = p.opened or M.frame   -- (#594) his window, for this entry
     -- the negative control's lever (battle_gprain's mutant, a lab): SETZER
     -- never confirms a planned row; every window of his is a Defend
     if M.SETZER_NEVER_CONFIRM and p.row ~= "defend" then defend(st); return end
@@ -22323,13 +22422,17 @@ function M.setzerBattle(plan, opts)
           M.tgtNodeName(M.readByte(0x7B7D), M.readByte(0x7B7E)), p.aim.presses))
       end
       Z.confirmedK, p.confirmedAt = k, M.frame   -- confirmedAt: for a caller telling his row's
-      k = k + 1                                   --   execution from one queued before it
-      if p.cmd == 0x18 or (type(p.row) == "number" and p.row >= 0x59 and p.row <= 0x5B) then
+      local counted = p.cmd == 0x18 or (type(p.row) == "number" and p.row >= 0x59 and p.row <= 0x5B)
+      if counted then
         Z.inFlight = (Z.inFlight or 0) + 1        -- a row whose record has not closed yet
       end
+      confirmed(a, counted)                        --   execution from one queued before it
       pulse("a")
     elseif st == 0x08 then
-      if cool == 0 and M.readByte(0x7B92) == 0 then Z.confirmedK, p.confirmedAt = k, M.frame; k = k + 1 end
+      if cool == 0 and M.readByte(0x7B92) == 0 then
+        Z.confirmedK, p.confirmedAt = k, M.frame
+        confirmed(a, false)
+      end
       pulse("a")
     elseif st == 0x27 then
       pulse("a")
@@ -22338,24 +22441,40 @@ function M.setzerBattle(plan, opts)
     end
   end
   return M.seqStep({
-    M.call(function() Z.inFlight = 0; M.freshKitEntries(plan); M.logRomIdentity("[setzer]") end),
+    M.call(function()
+      Z.inFlight = 0; M.freshKitEntries(plan); M.logRomIdentity("[setzer]")
+      for _, p2 in ipairs(plan) do p2.lostGaveUp, p2.lostOpen, p2.executedAt = nil, nil, nil end
+      pend, sink = nil, {}
+      M.vars.setzerLost = 0
+      M.kitActWatch()
+      M.kitActSink = sink
+    end),
     M.waitUntil(function() return M.battleActive() end, 1200, "the battle is up", 2),
     M.driveUntil(function()
-      if opts.untilPlanDone and k > #plan and Z.rec == nil then
+      if opts.untilPlanDone and k > #plan and Z.rec == nil and pend == nil then
         local rows = 0
         for _, p2 in ipairs(plan) do
-          if type(p2.row) == "number" and not p2.refused and not p2.aimRefused then rows = rows + 1 end
+          if type(p2.row) == "number" and not p2.refused and not p2.aimRefused and not p2.lostGaveUp then
+            rows = rows + 1
+          end
         end
         if #(M.vars.setzer or {}) >= rows then return true end
       end
+      if opts.giveUp ~= nil and opts.giveUp() then return true end
       return not M.battleLoadStarted()
     end, opts.maxFrames or 40000, {
       { tick = function() tick(); return "frame" end, reset = function() end },
     }, "the battle with SETZER's plan ends"),
     M.call(function()
+      if M.kitActSink == sink then M.kitActSink = nil end
       M.vars.setzerConfirmed = k - 1
       M.log(string.format("[setzer] the battle is over: %d row(s) played of %d planned (entry %d next)",
         #M.vars.setzer, #plan, k))
+      if not old594 and ((M.vars.setzerLost or 0) > 0 or pend ~= nil) then
+        M.log(string.format("[setzer594] the battle is over with %s; %d loss(es) seen",
+          pend and string.format("entry %d confirmed f%d and not yet run", pend.k, pend.at) or "nothing pending",
+          M.vars.setzerLost or 0))
+      end
     end),
   })
 end
@@ -29959,7 +30078,7 @@ function M.run(opts, steps)
   end
 
   -- Silent-auto-Continue canary.  Every game-over path routes through the
-  -- event GameOver script ($CC/E568); when it runs, the title screen
+  -- event GameOver script (M.sym("GameOver"), below); when it runs, the title screen
   -- follows, and any driver that mashes A auto-Continues the last save,
   -- after which the session has TIME-TRAVELED (roster and switches
   -- revert) while every naive predicate reads healthy.  So the default is

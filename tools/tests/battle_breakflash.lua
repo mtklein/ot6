@@ -202,15 +202,13 @@ H.run({ maxFrames = 60000 }, {
   H.call(function()
     H.assertEq(H.readByte(0x3E44), 2, "guard 1 shields seeded")
     H.assertEq(H.readByte(0x3E46), 2, "guard 2 shields seeded")
-    -- the stale and power-on control: OT6_BRKTICK and OT6_BRKPAL sit past
-    -- InitBP's shadow clear, so Ot6SeedShields is their only clear.  If it
-    -- stopped zeroing them, junk here would flash a monster white on
-    -- the opening frames of a fight and hand it back a junk palette.
+    -- the stale and power-on control: OT6_BRKTICK sits past InitBP's shadow
+    -- clear, so Ot6SeedShields is its only clear.  If it stopped zeroing it,
+    -- junk here would flash a monster white on the opening frames of a
+    -- fight.  (OT6_BRKPAL, after it, is read by nothing since v0.64: spare.)
     for g = 1, 2 do
       H.assertEq(tick(g), 0,
         string.format("guard %d break-flash cell seeded clean", g))
-      H.assertEq(H.readByte(BRKTICK + 12 + G[g]), 0,
-        string.format("guard %d banked palette seeded clean", g))
     end
     local t = {}
     for s = 0, 5 do

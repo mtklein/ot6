@@ -21,7 +21,11 @@
 -- white phase gets no new flash until the next pop, so the flash runs out
 -- before a pop that comes later (the Kefka case).  A push alone does not
 -- give it: most animations push again after their damage, and only the last
--- push before a pop is put back (one save area).  Played: Continue
+-- push before a pop is put back (one save area).  And a pending flash (the
+-- tick at $ff, the damage frame still to come) is staged on the drawings of
+-- an idle body, every other one: as the NMI enters Ot6MonObjPal for it, its tick is $ff, and
+-- it is put back to idle as the drawing returns, so only that drawing sees it
+-- (the main loop, which would fire it, never does).  Played: Continue
 -- esper-mtn-save-v1, pace beside the save point into random battles, fought
 -- out by the driver; the actions' animations push and pop as they come.  A
 -- run moves through battles until two pushes inside a white phase have had
@@ -35,9 +39,11 @@
 --                their pop, popped after the flash (the overlap) were played;
 --   RULE own     a monster with no flash live is drawn on w7e80db's palette,
 --                and that palette is not a palette 3 the flash put there;
+--                a pending one ($ff, staged) among them, at least 24 times;
 --   RULE flash   a monster on a white phase of its flash is drawn on palette 3.
 -- v0.62's ROM is red at RULE own; the mutants palnowhite (no white phase) and
--- palstuck (the white drawn with no flash live) at RULE flash and RULE own.
+-- palstuck (the white drawn with no flash live) at RULE flash and RULE own;
+-- palpend (the pending test gone: $ff's phase bit drawn white) at RULE own.
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -61,7 +67,8 @@ local staging = false
 local taint, savedTaint = {}, {}           -- palette 3 the flash wrote, per slot
 local pushedWhite, held = {}, {}           -- the last push came inside this slot's white phase; no new flash
 local S = { staged = 0, overlaps = 0, pushes = 0, pushWhite = 0, own = 0, ownBad = 0, flash = 0, flashBad = 0,
-            battles = 0, slots = 0 }
+            battles = 0, slots = 0, pend = 0, pendBad = 0 }
+local pendAt, pendOdd = {}, {}             -- the slots whose drawing has a staged $ff tick; the alternation
 local overlapAt = {}                       -- the pushes counted, by frame
 local firstOwn, firstFlash
 
@@ -109,14 +116,38 @@ local function arm()
       end
     end
   end, emu.callbackType.exec, pop, pop)
+  -- the pending stage: an idle body's tick is $ff for this drawing only
+  local mop = H.sym("Ot6MonObjPal")
   emu.addMemoryCallback(function()
     if not staging then return end
+    local x = emu.getState()["cpu.x"] & 0xFFFF
+    if x > 10 or x % 2 ~= 0 then return end
+    -- every other idle drawing of a slot, so the idle ones are read too (palstuck)
+    if tick(x // 2) == 0 and present(x // 2) then
+      pendOdd[x // 2] = not pendOdd[x // 2]
+      if pendOdd[x // 2] then
+        H.writeByte(BRKTICK + x, 0xFF)
+        pendAt[x // 2] = true
+      end
+    end
+  end, emu.callbackType.exec, mop, mop)
+  emu.addMemoryCallback(function()
     local st = emu.getState()
     local x = st["cpu.x"] & 0xFFFF
     if x > 10 or x % 2 ~= 0 then return end
     local s = x // 2
+    local staged = pendAt[s]
+    if staged then pendAt[s] = nil end
+    if not staging then
+      if staged then H.writeByte(BRKTICK + x, 0) end
+      return
+    end
     local drawn = ((st["cpu.a"] & 0xFF) >> 1) & 7
     local t = tick(s)
+    if staged then
+      H.writeByte(BRKTICK + x, 0)
+      S.pend = S.pend + 1
+    end
     -- what vanilla's own bytes draw: (w7e80db | w7e80db+1) & w7e80e7+1
     local own = (((H.readByte(SPR + x) | H.readByte(SPR + 1 + x)) & H.readByte(0x7E80E8 + x)) >> 1) & 7
     if white(t) then
@@ -130,9 +161,11 @@ local function arm()
       S.own = S.own + 1
       if drawn ~= own or taint[s] then
         S.ownBad = S.ownBad + 1
+        if staged then S.pendBad = S.pendBad + 1 end
         if not firstOwn then
-          firstOwn = string.format("f%d slot %d drawn on palette %d, w7e80db's is %d%s, no flash live (tick %02X)",
-            H.frame, s, drawn, own, taint[s] and " (a palette 3 the flash wrote, through a push and its pop)" or "", t)
+          firstOwn = string.format("f%d slot %d drawn on palette %d, w7e80db's is %d%s, no flash live (tick %02X%s)",
+            H.frame, s, drawn, own, taint[s] and " (a palette 3 the flash wrote, through a push and its pop)" or "", t,
+            staged and ", staged pending" or "")
           H.log("[palpush] RULE own first broken: " .. firstOwn)
         end
       end
@@ -172,8 +205,8 @@ local function battle()
     H.call(function()
       staging = false
       H.log(string.format("[palpush] after battle %d: %d pushes, %d inside a white phase, %d popped after the flash; "
-        .. "own %d/%d drawn right, white %d/%d", S.battles, S.pushes, S.pushWhite, S.overlaps,
-        S.own - S.ownBad, S.own, S.flash - S.flashBad, S.flash))
+        .. "own %d/%d drawn right (pending %d/%d), white %d/%d", S.battles, S.pushes, S.pushWhite, S.overlaps,
+        S.own - S.ownBad, S.own, S.pend - S.pendBad, S.pend, S.flash - S.flashBad, S.flash))
     end),
   })
 end
@@ -195,10 +228,12 @@ H.run({ maxFrames = 600000 }, {
       S.own - S.ownBad, S.own, S.flash - S.flashBad, S.flash))
     H.assertEq(S.ownBad, 0, "RULE own: a monster with no flash live is drawn on its own palette, not one the "
       .. "flash left (" .. tostring(S.ownBad) .. " drawings; first " .. tostring(firstOwn) .. ")")
-    H.assertEq(S.overlaps >= WANT, true, string.format("RULE staged: %d pushes inside a white phase popped after "
-      .. "the flash, in %d battles (want %d)", S.overlaps, S.battles, WANT))
+    H.assertEq(S.pend >= 24, true, string.format("RULE own: a pending flash ($ff, staged) was drawn %d times "
+      .. "(want 24 or more)", S.pend))
     H.assertEq(S.flash >= 24 and S.flashBad == 0, true, string.format("RULE flash: a monster on a white phase is "
       .. "drawn on palette 3 (%d of %d drawings; first %s)", S.flash - S.flashBad, S.flash, tostring(firstFlash)))
+    H.assertEq(S.overlaps >= WANT, true, string.format("RULE staged: %d pushes inside a white phase popped after "
+      .. "the flash, in %d battles (want %d)", S.overlaps, S.battles, WANT))
     H.log("[palpush] PASS")
   end),
 })
