@@ -22553,7 +22553,20 @@ end
 --     confirmWhen = fn at the monster target select, the cursor on the
 --                      target, wait (no input) until fn() is true
 --     openWhen = fn    on the command window, the cursor on the command,
---                      wait (no input) until fn() is true }
+--                      wait (no input) until fn() is true
+--     rage = id        GAU's Rage list ($1E): the entry holding rage id; the
+--                      target select after it confirmed where it stands
+--     dance = id       MOG's Dance list ($21): the same, for dance id
+--     cont = true      the entry picks from a list its member's previous
+--                      entry left open (X Magic's second spell), instead of
+--                      backing out of it as a window it did not open
+--     lore = n         STRAGO's Lore list ($1B): the row holding lore index
+--                      n (0-23; its attack is $8B + n); its target select
+--                      confirmed where it stands
+--     ctlRow = r       (RELM controlling a monster) row r of the control
+--                      window, the monster's attacks, instead of p.cmd's row;
+--                      a window that is not the control window ends the
+--                      entry unplayed (refusedSeen) }
 -- The bank is filled to the entry's boost by real Defends first, then R
 -- raises and L lowers the pending boost to exactly it.  Everyone else
 -- Defends while the plan has entries (opts.others = "fight": Fights a live
@@ -23026,7 +23039,22 @@ function M.kitBattle(plan, opts)
     -- Magic row for 20,000 frames while the others Defended until they fell,
     -- build/attempts/wt/v028-cyan-route/ultimafold/): the plan cannot be
     -- played in this battle, so the party fights it out
-    if p.cmd ~= nil and p.refused == nil and not p.opened and cmdGreyed(a, p.cmd) then
+    -- p.ctlRow (RELM controlling a monster): her window is the control window
+    -- (btlgfx w7e62cc set), whose rows are the monster's attacks ($205E + a*12,
+    -- SetControlCmd), and the entry takes row p.ctlRow of it.  A window that is
+    -- not the control window (the control broke first) cannot play it: the
+    -- entry is done unplayed (recorded refusedSeen) and the caller judges
+    if p.ctlRow ~= nil and st == 0x05 and not p.opened and M.readByte(0x62CC + a) == 0 then
+      M.log(string.format("[kit] f%d entry %d: char $%02X's window is not the control window (the control "
+        .. "ended): not played (status 4 $%02X, $32B8 $%02X)", M.frame, p.kitIndex or k, p.who,
+        M.readByte(0x3EF9 + a * 2), M.readByte(0x32B8 + a * 2)))
+      done(p, a, true)
+      M.setPad({})
+      return
+    end
+    -- (a negative p.ctlRow: the caller has not chosen the row yet; nothing is pressed)
+    if p.ctlRow ~= nil and p.ctlRow < 0 and st == 0x05 then M.setPad({}); return end
+    if p.cmd ~= nil and p.ctlRow == nil and p.refused == nil and not p.opened and cmdGreyed(a, p.cmd) then
       if not p.greyLogged then
         p.greyLogged = true
         M.log(string.format("[kit] f%d char $%02X's command $%02X is greyed (status %02X %02X): the battle is "
@@ -23048,7 +23076,7 @@ function M.kitBattle(plan, opts)
       local want = math.min(p.boost or 0, 3)
       if M.readByte(0x3E9D + e) < want then pulse("r"); return end
       if M.readByte(0x3E9D + e) > want then pulse("l"); return end
-      local row = cmdRowOf(a, p.cmd)
+      local row = p.ctlRow or cmdRowOf(a, p.cmd)
       if row == nil then
         M.assertEq(false, true, string.format("char $%02X's command list holds command $%02X", p.who, p.cmd))
       end
@@ -23072,7 +23100,7 @@ function M.kitBattle(plan, opts)
       if p.openWhen ~= nil and not p.openWhen() then M.setPad({}); return end
       if cool == 0 then p.opened, p.seat = true, a end
       pulse("a")
-    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened then
+    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened and not p.cont then
       pulse("b")   -- a window this entry did not open (an earlier entry's, closing)
     elseif st == 0x24 then
       -- the Row window, which no entry opens: a LEFT read at the command
@@ -23196,6 +23224,39 @@ function M.kitBattle(plan, opts)
         return
       end
       if p.direct and cool == 0 then done(p, a) end
+      pulse("a")
+    elseif st == 0x1B and p.lore ~= nil then
+      -- STRAGO's Lore list ($1B, one lore a row): row i's lore index (0-23)
+      -- at $216A + seat*$13C + i*4 (battle_lrpick's reading), the cursor scroll
+      -- ($891F) + row ($8927); A on it, then its target select is confirmed
+      -- where it stands (a self entry), as a Rage's
+      local want
+      for i = 0, 23 do
+        if want == nil and M.readByte(0x216A + a * 0x13C + i * 4) == p.lore then want = i end
+      end
+      if want == nil then M.assertEq(false, true, string.format("the Lore list holds $%02X", p.lore)) end
+      local cur = M.readByte(0x891F + a) + M.readByte(0x8927 + a)
+      if cur ~= want then pulse(cur < want and "down" or "up"); return end
+      if opts.onList and cool == 0 then opts.onList(p, a) end
+      if cool == 0 then p.self, p.opened, p.seat = true, true, a end
+      pulse("a")
+    elseif (st == 0x1E and p.rage ~= nil) or (st == 0x21 and p.dance ~= nil) then
+      -- GAU's Rage list ($1E) or MOG's Dance list ($21), Lore's window since
+      -- #573: one entry a row, the battle's flat list at $257E (rages) or
+      -- $267E (dances).  A takes the entry under the cursor; a target select
+      -- may follow (Rage's does), confirmed where its cursor stands, and a
+      -- window that closes on the list's own A is done as a self entry's
+      local rage = st == 0x1E
+      local id, base, n = rage and p.rage or p.dance, rage and 0x257E or 0x267E, rage and 64 or 8
+      local want
+      for i = 0, n - 1 do if M.readByte(base + i) == id then want = i; break end end
+      if want == nil then
+        M.assertEq(false, true, string.format("the %s list holds $%02X", rage and "Rage" or "Dance", id))
+      end
+      local cur = rage and M.rageEntry(a) or M.danceEntry(a)
+      if cur ~= want then pulse(cur < want and "down" or "up"); return end
+      if opts.onList and cool == 0 then opts.onList(p, a) end
+      if cool == 0 then p.self, p.opened, p.seat = true, true, a end
       pulse("a")
     elseif st == 0x38 then
       if p.refused ~= nil then

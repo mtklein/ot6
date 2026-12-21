@@ -515,6 +515,52 @@ TEST_ENV = {
     # random battle on the World of Ruin's map where the battle agrees
     "menu_painterpage_wor": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: RELM's Control with the Fake Mustache, on the World of
+    # Ruin's map past the Zone Eater; the relic put on, then one or two
+    # random battles
+    "battle_control": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: GAU's Leap on the Veldt (the Falcon flown there from
+    # Duncan's house), and his return; then his Rage at each tier in the
+    # Veldt cave's random battles
+    "battle_leap": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
+    "battle_ragetiers": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-veldt-cave-v1",
+    # v0.65 abilities: the Gold Hairpin (CELES's Ice at 0-2 points) and the
+    # DragoonBoots with the Dragon Horn (SHADOW's Jump at 0 and 1), put on
+    # through the Relic menu, on the World of Ruin's map by Maranda
+    "battle_relics": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Punisher (RELM) and the Rune Edge (TERRA) through
+    # the Equip menu, four Fights on the World of Ruin's map by Maranda
+    "battle_mpcrit": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
+    # v0.65 abilities: LOCKE's Steal at every tier, Filch, Bestow, the Sneak
+    # Ring and the ValiantKnife, beside the Falcon south of Narshe
+    "battle_lockewor": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ragnarok-v1",
+    # v0.65 abilities: every lore STRAGO's battle list offers, one a battle,
+    # on the World of Ruin's map past the Zone Eater
+    "battle_lores": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: five summons on SHADOW (Ifrit, Bismark, Sraphim, Siren,
+    # Golem), each stone put on through Skills > Espers, on the map by Maranda
+    "battle_summons": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: seven spells the line never casts, one a battle, on
+    # SHADOW with the stone that teaches each (Skills > Espers)
+    "battle_spells": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Gem Box on CELES, one X Magic turn (Ice, Bolt), on
+    # the World of Ruin's map by Maranda
+    "battle_gembox": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
+    # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
+    # (the loadout set in Skills > SwdTech before each round), on the World of
+    # Ruin's map by Maranda; eight rounds, about ten battles
+    "battle_swdtech": "OT6_TIMEOUT=7200 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # #382: LOCKE's Mug, Trickshot, Dismantle and Appraise, on the same plain
     # (four of his five later rows are learned there); the Continue, a walk
     # and seven or more battles of one scripted turn each
@@ -1076,6 +1122,40 @@ MUTANTS = {
     "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
     "lrcmd": ("@lrcmd=eaea", None, None),
     "lrstage": ("@lrstage=eaea", None, None),
+    # v0.65 abilities: a boost raised for Control, Leap, Row, Def. or Possess
+    # is charged (Ot6CmdNoBoost an rtl: battle_control, battle_leap)
+    "cmdnoboost": ("Ot6CmdNoBoost=6b", None, None),
+    # v0.65 abilities: a rage's possessed turns roll vanilla's coin whatever
+    # the tier (Ot6RageCoin an rtl: battle_ragetiers)
+    "ragecoin": ("Ot6RageCoin=6b", None, None),
+    # v0.65 abilities (battle_swdtech): a SwdTech multiplied by the points
+    # that bought it (Ot6BoostDmg's `cmp #$07` gate made `cmp #$fe`); a
+    # SwdTech charged as a Blitz is, x2.5 a point (@swdtech's jsl to
+    # Ot6BlitzPrice)
+    "swdmult": ("Ot6BoostDmg+25=fe", None, None),
+    # v0.65 abilities (battle_dances): RandDance reads the next dance's row
+    # (`lda f:DanceProp,x` made `DanceProp+4`)
+    "dancestep": ("RandDance+45=84", None, None),
+    # v0.65 abilities (battle_relics): the Gold Hairpin's (cost + 1) / 2 gone,
+    # its wearer charged the table cost whole
+    "hairhalf": ("Ot6SpellMP..Ot6MagicPrice/681a4a6b=68eaea6b", None, None),
+    # v0.65 abilities (battle_mpcrit): the MP critical's 12 made 13
+    "mpcrit": ("AttackerEffect_07+1=0d", None, None),
+    # v0.65 abilities (battle_lockewor): a 1-point Steal's +40 made +41
+    "stealtier": ("Ot6StealBoostLevel@b1+1=29", None, None),
+    # v0.65 abilities (battle_lores): Ot6BoostPriceFor's x5 made x3 (every
+    # boosted price, 1.5x a point instead of 2.5x)
+    "lorex3": ("Ot6BoostPriceFor@x5+3=ea", None, None),
+    # v0.65 abilities (battle_spells): a reach spell priced once, whatever its
+    # points (Ot6PerPointPrice's add a point made nops)
+    "reachprice": ("Ot6PerPointPrice@add+4=eaea", None, None),
+    # v0.65 abilities (battle_offering): a boosted Fight's swings never added
+    # (Ot6FightBoost an rtl)
+    "offerboost": ("Ot6FightBoost=6b", None, None),
+    # v0.65 abilities (battle_gembox): X Magic's second cast unpriced
+    # (GetMPCost's `cmp #$17` made `cmp #$16`)
+    "gemone": ("GetMPCost+25=16", None, None),
+    "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1802,7 +1882,22 @@ for tag, t, mutant, want in (
         ("configspeed_hudstage", "battle_configspeed", "hudstage", "RULE hud"),
         ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
         ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
-        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
+        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload"),
+        # v0.65 abilities: Control's raised point charged
+        ("control_cmdnoboost", "battle_control", "cmdnoboost", "RULE noboost"),
+        ("leap_cmdnoboost", "battle_leap", "cmdnoboost", "RULE noboost"),
+        ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin"),
+        ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
+        ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price"),
+        ("dances_dancestep", "battle_dances", "dancestep", "RULE steps"),
+        ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin"),
+        ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
+        ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
+        ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
+        ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
+        ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
+        ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
+        ("gembox_gemone", "battle_gembox", "gemone", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
