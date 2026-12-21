@@ -548,6 +548,10 @@ TEST_ENV = {
     # Golem), each stone put on through Skills > Espers, on the map by Maranda
     "battle_summons": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: seven spells the line never casts, one a battle, on
+    # SHADOW with the stone that teaches each (Skills > Espers)
+    "battle_spells": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1122,6 +1126,9 @@ MUTANTS = {
     # v0.65 abilities (battle_lores): Ot6BoostPriceFor's x5 made x3 (every
     # boosted price, 1.5x a point instead of 2.5x)
     "lorex3": ("Ot6BoostPriceFor@x5+3=ea", None, None),
+    # v0.65 abilities (battle_spells): a reach spell priced once, whatever its
+    # points (Ot6PerPointPrice's add a point made nops)
+    "reachprice": ("Ot6PerPointPrice@add+4=eaea", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1831,7 +1838,8 @@ for tag, t, mutant, want in (
         ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
         ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
         ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
-        ("summons_lorex3", "battle_summons", "lorex3", "RULE price")):
+        ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
+        ("spells_reachprice", "battle_spells", "reachprice", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

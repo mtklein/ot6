@@ -267,6 +267,27 @@ local function judge()
   return true
 end
 
+-- run from a battle (L+R held), and win it through the menus if it cannot be
+-- run from (the engine's can't-run bit, $B1 bit 1, held 60 frames)
+local function flee()
+  local n, refusedN, F = 0, 0, nil
+  return H.withReset(H.driveUntil(function() return not H.battleLoadStarted() end, 40000, {
+    H.call(function()
+      n = n + 1
+      refusedN = ((H.readByte(0x00B1) & 0x02) ~= 0) and refusedN + 1 or 0
+      if F == nil and n < 1200 and refusedN < 60 then
+        H.setPad({ l = true, r = true })
+      else
+        if not F then
+          F = H.newFightDriver("lockewor-win", { items = true, tactical = true })
+          H.log("[lockewor] the run was refused or stalled: the battle is won through the menus")
+        end
+        F.frame()
+      end
+    end),
+  }, "the battle run from"), function() n, refusedN, F = 0, 0, nil end)
+end
+
 local home, away
 local function lap()
   local goal, wplan, idx
@@ -340,7 +361,10 @@ H.run({ maxFrames = 2500000 }, {
         rec = nil
       end),
     }, {}),
-    H.cond(function() return H.battleLoadStarted() end, { H.fightBattleByMenu(40000) }, {}),
+    -- the rest of the battle is run from (fought out only when it cannot be
+    -- run from): the plain by Narshe's $0D2 pairs wiped the fight-out on two
+    -- shifts of the first sweep (build/attempts/wt/v065-abilities/sweep/s4/)
+    H.cond(function() return H.battleLoadStarted() end, { flee() }, {}),
     H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000,
       "back on the world map", 5),
   }, "the ten stages"),
