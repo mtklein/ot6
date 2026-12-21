@@ -12,7 +12,7 @@ the link map exports, so it can report which routines nothing executed.
 
     coverage_report.py <ff6-en.map> <path> [<path> ...]
 
-Each <path> is a *coverage.cdl bitmap or a directory to search for them.  The
+Each <path> is a *.cdl bitmap or a directory to search for them.  The
 report goes to stdout; exit status is 0 unless no bitmaps were found.
 
 A routine spans from its export to the next export in the same ot6* segment
@@ -54,14 +54,14 @@ def prg_offset(cpu):
 
 
 def load_union(paths):
-    """Bit-OR every *coverage.cdl under the given paths."""
+    """Bit-OR every *.cdl under the given paths."""
     files = []
     for p in paths:
         if os.path.isdir(p):
             for root, _, names in os.walk(p):
                 files += [os.path.join(root, n) for n in names
-                          if n.endswith("coverage.cdl")]
-        elif p.endswith("coverage.cdl"):
+                          if n.endswith(".cdl")]
+        elif p.endswith(".cdl"):
             files.append(p)
         else:
             sys.exit(f"coverage_report: not a coverage bitmap or directory: {p}")
@@ -85,7 +85,7 @@ def main(argv):
     segs, routines = parse_map(map_path)
     union, files = load_union(paths)
     if not files:
-        sys.exit("coverage_report: no coverage.cdl bitmaps found under the "
+        sys.exit("coverage_report: no .cdl bitmaps found under the "
                  "given path(s) -- run with OT6_COVERAGE=1 set first")
 
     def ran(cpu):

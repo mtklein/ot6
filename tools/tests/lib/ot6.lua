@@ -28700,10 +28700,10 @@ end
 -- flag (0x01, set once the byte is fetched as an opcode or operand).  Data
 -- reads (0x02) are left out: the measure is execution.  The bitmap is
 -- emitted as the `<script>.coverage.cdl` blob, which run.sh decodes into
--- the run's shots/ (build/states/shots/, or OT6_ARTIFACT_DIR's own
--- shots/ for a caller that keeps each run apart); lib/coverage_report.py maps it to OT6's procs
--- through ff6/rom/ff6-en.map, and build/attempts/coverage-v064/code/ maps
--- it to source lines through ff6-en.dbg.  Covering the whole ROM keeps the
+-- the run's shots/ (build/states/shots/, or OT6_ARTIFACT_DIR's own shots/
+-- for a caller that keeps each run apart); lib/coverage_report.py maps it
+-- to OT6's routines through ff6/rom/ff6-en.map (ff6-en.dbg maps it to
+-- source lines and instructions).  Covering the whole ROM keeps the
 -- format free of the segment layout (the old fixed ot6_code range went
 -- stale as the segment grew), and it carries the patch sites in vanilla
 -- banks too.
