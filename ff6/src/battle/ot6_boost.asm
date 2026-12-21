@@ -1608,7 +1608,8 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
 ; refused from here on (OT6_NOFOE's bit 7).  And an ending that is only lines and a
 ; death calls nothing over: while no enemy stands, and none is on its way, nothing
 ; raised is shown (its bit 0: Ot6NoFoeSet, Ot6FoeComing; a change of waves shows it,
-; #593).
+; #593).  A list left open as it is decided is priced again at what is left
+; (Ot6FightOverAll_ext, #595).
 ;
 ; a8, either index width, db = $7e.  Preserve x and y; clobber a.
 .proc Ot6FightOver
@@ -1620,14 +1621,12 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         lda     #$80
         tsb     OT6_NOFOE       ; and no more are raised (Ot6Boost)
         sta     OT6_PK_FORCE
-        ldx     #$0006
-:       jsl     Ot6RanAway
-        dex
-        dex
-        bpl     :-
+        jsl     Ot6FightOverAll_ext     ; (ot6_listover.asm)
         plp
         plx
         rtl
+        .res    7, $ff          ; (the loop's bytes it replaced: bank $f0
+                                ;   after it keeps its place)
 .endproc
 
 ; x = the character's entity offset

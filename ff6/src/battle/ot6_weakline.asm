@@ -76,9 +76,13 @@ OT6_MSG_ANYWEAPON = $4d         ; "Weak against any weapon" (attack_msg_en.json)
 ; fire" etc., $15 + the lowest new element, which its loop after the return
 ; counts up).  a8/i16, db=$7e; y = the target; 4,s = the new elements
 ; (Ot6Chip's pha before the call).  A body with no gauge (no shields and no
-; types, the hud's test) says nothing: $3401 = $ff, no message, and the new
+; types, the hud's test) says nothing: $3401 is left as it stands, and the new
 ; elements' copy on the stack is set to bit 0 so the loop ends at once (its
-; other copy, the matched bits, is banked as before).  preserves x/y.
+; other copy, the matched bits, is banked as before).  $3401 is one byte for
+; the whole action and the target loop runs from the last target down, so a
+; store here would erase a gauged body's line set before it: a fire spell on
+; the tomb chest's pair (formation 433), the Whelk Head's "Weak against fire"
+; cleared by the Presenter beside it (#596).  preserves x/y.
 .proc Ot6ElemMsg_ext
         .a8
         .i16
@@ -90,10 +94,9 @@ OT6_MSG_ANYWEAPON = $4d         ; "Weak against any weapon" (attack_msg_en.json)
 @nogauge:                       ; (mutant_rom.py's seam: a bra to @say)
         lda     #$01
         sta     $04,s           ; the loop's copy: stop at once
-        lda     #$ff            ; no message
-        bra     @put
+        rtl                     ; and no message: $3401 untouched (#596)
 @say:   lda     #$15            ; "Weak against fire" etc.
-@put:   sta     $3401
+        sta     $3401
         rtl
 .endproc
 

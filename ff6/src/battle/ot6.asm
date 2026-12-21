@@ -181,6 +181,10 @@
 ; its code in bank $f1.
         .include "ot6_weakline.asm"
 
+; v0.65: an open list priced again as the fight is decided (#595), its code in
+; bank $f1 after the weakness banner's.
+        .include "ot6_listover.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.
