@@ -454,7 +454,7 @@ Blunt. Storm hits every enemy with Ice.
 
 Umaro gains a point each turn and spends them all on his next action after
 he is hurt. With 3 points he always uses Storm, at 8x, with or without the
-Blizzard Orb. He has no MP and cannot equip Espers.
+Blizzard Orb. He uses no MP and cannot equip Espers.
 
 ### Gogo, Mime
 
