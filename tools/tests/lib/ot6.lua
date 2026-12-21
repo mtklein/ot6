@@ -28694,28 +28694,30 @@ local function traceFlush()
 end
 
 -- ---- CDL code coverage --------------------------------------------------
--- When OT6_COVERAGE is set, dump the "touched" bitmap for the OT6 code
--- ranges at run teardown.  emu.getCdlData(prgRom) returns one CdlFlags
--- byte per PRG-ROM offset, with 0x01 (Code) set once fetched as an opcode
--- and 0x02 (Data) set once read as data; we record 0x03 (either), so a
--- data table exercised by the run counts as touched.  The CDL is
--- per-process and starts empty each boot; lib/coverage_report.py unions
--- the per-test bitmaps and maps set bits back to routine names.
--- Read-only: nothing written.
+-- When OT6_COVERAGE is set, dump which PRG-ROM bytes the CPU executed, at
+-- run teardown, as one bitmap over the whole PRG ROM: bit (off % 8) of byte
+-- floor(off / 8) is set when emu.getCdlData(snesPrgRom)[off] has the Code
+-- flag (0x01, set once the byte is fetched as an opcode or operand).  Data
+-- reads (0x02) are left out: the measure is execution.  The bitmap is
+-- emitted as the `<script>.coverage.cdl` blob, which run.sh decodes into
+-- the run's shots/ (build/states/shots/, or OT6_ARTIFACT_DIR's own
+-- shots/ for a caller that keeps each run apart); lib/coverage_report.py maps it to OT6's procs
+-- through ff6/rom/ff6-en.map, and build/attempts/coverage-v064/code/ maps
+-- it to source lines through ff6-en.dbg.  Covering the whole ROM keeps the
+-- format free of the segment layout (the old fixed ot6_code range went
+-- stale as the segment grew), and it carries the patch sites in vanilla
+-- banks too.
 --
--- The ranges track ff6/rom/ff6-en.map's ot6_code and ot6_c1 segments,
--- expressed as PRG-ROM offsets (CPU addr & 0x3FFFFF); coverage_report.py
--- carries the same {base,len} pairs in the same order and unpacks the
--- concatenated bitmap against them, so the two lists must stay in
--- lockstep.  emu.getCdlData returns a 0-indexed array, so read
--- cdl[offset] directly.
+-- The code/data log is per process and starts empty at boot, so a leg's
+-- bitmap also holds what the boot ran before its state load, and a retried
+-- run's holds every attempt.  Read-only: nothing in the game is written.
 --
 -- The on/off switch is the global OT6_COVERAGE, not an env var: Mesen's
 -- Lua sandbox blocks os.getenv, so lib/compose.py injects
 -- OT6_COVERAGE=true into the composed preamble when its own environment
 -- has OT6_COVERAGE set.  Undefined for a normal run, so the
--- `not OT6_COVERAGE` guard makes this a no-op.
-local COVERAGE_RANGES = { { 0x300000, 0x2C5C }, { 0x01FFE8, 0x0D } }
+-- `not OT6_COVERAGE` guards make all of this a no-op
+-- (tools/tests/lib/coverage_selftest.sh).
 local coverageDone = false
 local function coverageFlush()
   if coverageDone or not OT6_COVERAGE then return end
@@ -28727,46 +28729,51 @@ local function coverageFlush()
     M.log("coverage: getCdlData unavailable (" .. tostring(cdl) .. ")")
     return
   end
+  local size = emu.getMemorySize(emu.memType.snesPrgRom)
   -- A run that executed code has a full code/data log: 600 frames from
   -- power-on mark 135167 PRG-ROM bytes.  A script-only Mesen
   -- (tools/mesen/README.md) keeps none -- the same 600 frames leave one
   -- byte, the reset entry point -- and run.sh leaves MESEN_SCRIPT_ONLY off
   -- for coverage runs, so this is the second guard.  Emitting that log
-  -- would report every routine uncovered, so refuse it.
+  -- would report every routine unexecuted, so refuse it.
   local CDL_FLOOR = 256
   local marked = 0
-  for off = 0, #cdl do
-    if (cdl[off] or 0) ~= 0 then
+  for off = 0, size - 1 do
+    if ((cdl[off] or 0) & 0x01) ~= 0 then
       marked = marked + 1
       if marked >= CDL_FLOOR then break end
     end
   end
   if marked < CDL_FLOOR then
     M.log(string.format("coverage: REFUSED -- the code/data log marks only "
-      .. "%d PRG-ROM byte(s), so this emulator kept none (a script-only "
-      .. "Mesen with MESEN_SCRIPT_ONLY=1?); no coverage.cdl emitted", marked))
+      .. "%d PRG-ROM byte(s) as code after %d frame(s): a run that played "
+      .. "nothing, or an emulator that kept no log (a script-only Mesen with "
+      .. "MESEN_SCRIPT_ONLY=1?); no coverage bitmap emitted", marked, M.frame or 0))
     return
   end
-  local total = 0
-  for _, r in ipairs(COVERAGE_RANGES) do total = total + r[2] end
-  local nbytes = math.floor((total + 7) / 8)
-  local bytes = {}
-  for i = 1, nbytes do bytes[i] = 0 end
-  local bit = 0
-  for _, r in ipairs(COVERAGE_RANGES) do
-    local base, len = r[1], r[2]
-    for off = 0, len - 1 do
-      local flag = cdl[base + off] or 0
-      if (flag & 0x03) ~= 0 then
-        local idx = math.floor(bit / 8) + 1
-        bytes[idx] = bytes[idx] | (1 << (bit % 8))
+  local chars, executed = {}, 0
+  for i = 0, size // 8 - 1 do
+    local byte, base = 0, i * 8
+    for k = 0, 7 do
+      if ((cdl[base + k] or 0) & 0x01) ~= 0 then
+        byte = byte | (1 << k)
+        executed = executed + 1
       end
-      bit = bit + 1
     end
+    chars[i + 1] = string.char(byte)
   end
-  local chars = {}
-  for i = 1, nbytes do chars[i] = string.char(bytes[i]) end
-  M.emitBlob("coverage.cdl", table.concat(chars))
+  M.log(string.format("coverage: %d of %d PRG-ROM bytes executed", executed, size))
+  M.emitBlob((OT6_SCRIPT or "run") .. ".coverage.cdl", table.concat(chars))
+end
+-- A script that ends with emu.stop of its own, outside the segment runner
+-- (a suite reading ROM bytes, a selftest), flushes on the way out too.  Only
+-- under OT6_COVERAGE: a normal run's emu.stop is Mesen's own.
+if OT6_COVERAGE then
+  local realStop = emu.stop
+  emu.stop = function(...)
+    pcall(coverageFlush)
+    return realStop(...)
+  end
 end
 
 -- A state load is not play: the frames the restore takes read half-written
