@@ -1765,18 +1765,9 @@ Ot6SceneEndsEnd:
         lda     f:MagicProp+6,x
         beq     @none           ; no power: no number
         lda     f:MagicProp+9,x ; an attacker special effect that sets the
-        cmp     #$19            ;   number itself, after CalcDmg's multiplier
-        beq     @none           ;   (DoAttackerEffect overwrites $11b0):
-        cmp     #$1a            ;   $19 Exploder (the caster's HP), $1a Blow
-        beq     @none           ;   Fish (1000), $1b Pearl Wind (the caster's
-        cmp     #$1b            ;   max HP), $1e Step Mine (the play clock),
-        beq     @none           ;   $3d Revenge (max HP less HP)
-        cmp     #$1e
-        beq     @none
-        cmp     #$3d
-        beq     @none
-        cmp     #$15            ; $15 Mantra (the caster's HP over the
-        beq     @none           ;   bodies it heals, AttackerEffect_15)
+        jsl     Ot6OwnNumber    ;   number itself, after CalcDmg's multiplier
+        bcs     @none           ;   (Exploder, Blow Fish, Pearl Wind, Step
+                                ;   Mine, Revenge, Mantra: ot6_abilityfix.asm)
 @buys:  plx
         pla
         plp

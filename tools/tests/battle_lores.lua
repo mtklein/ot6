@@ -25,14 +25,17 @@
 --     without; the list draws the same;
 --   RULE boost: a lore with a number multiplies each damage calc by 2^points;
 --     one without spends no point (the raised one dropped: the bank ends as an
---     unboosted turn's).
--- Fault F2 (recorded, build/attempts/wt/v065-abilities/HANDOVER.md): a point
--- raised for Revenge or Pearl Wind is dropped, as on any lore without a
--- number, yet Ot6BoostDmg still doubles the number (75 -> 150 each); this
--- suite casts those two unboosted and raises its point on Dischord and
--- Rippler.
+--     unboosted turn's) and multiplies no damage calc; and one whose number
+--     its own effect writes (Revenge: his max HP less HP; Pearl Wind: his max
+--     HP, #388) deals that number, the point raised or not.
+-- Every lore without a number is cast with a point raised (Exploder, which
+-- fells him, last and at none).  F2 (build/attempts/wt/v065-abilities/
+-- HANDOVER.md): Revenge's and Pearl Wind's calc was doubled under the dropped
+-- point (75 -> 150) and then overwritten by their effect; v0.65 multiplies no
+-- number an attack throws away (Ot6CalcDiscarded).
 -- Mutant lorex3 (Ot6BoostPriceFor's x5 made x3: every boosted price) is red at
--- "RULE price".
+-- "RULE price"; mutant calckept (Ot6CalcDiscarded answers "kept") is red at
+-- "RULE boost".
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -103,6 +106,17 @@ local function arm()
       end, emu.callbackType.exec, ret, ret)
     end
   end, emu.callbackType.exec, H.sym("Ot6BoostDmg"), H.sym("Ot6BoostDmg"))
+  -- the number the attack deals, as DoAttackerEffect leaves it (its own effect
+  -- has written it by then: AttackerEffectNone is that routine's rts), and
+  -- what that effect's formula gives for the caster
+  local aen = H.sym("AttackerEffectNone")
+  emu.addMemoryCallback(function()
+    if rec == nil or rec.ended or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
+    local e, fx = seat * 2, H.readByte(0x11A9) >> 1
+    rec.dealt = H.readWord(0x11B0)
+    if fx == 0x3D then rec.own = H.readWord(0x3C1C + e) - H.readWord(0x3BF4 + e)
+    elseif fx == 0x1B then rec.own = H.readWord(0x3C1C + e) end
+  end, emu.callbackType.exec, aen, aen)
   local ae = H.sym("Ot6ActionEnd")
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
@@ -153,11 +167,8 @@ local function decide()
     local last
     for _, l in ipairs(list) do
       local n = 0
-      -- (a point raised on a lore without a number: Dischord and Rippler.  On
-      -- Revenge and Pearl Wind, whose number is their caster's HP, the raised
-      -- point is dropped but still doubles the number: fault F2, recorded in
-      -- build/attempts/wt/v065-abilities/HANDOVER.md; they are cast at 0 here)
-      if l == 3 then n = 2 elseif not NOBOOST[l] then n = 1 elseif l == 16 or l == 19 then n = 1 end
+      -- (a point raised on every lore without a number too: it is dropped)
+      if l == 3 then n = 2 else n = 1 end
       if l == 23 then last = { l, 0 } else queue[#queue + 1] = { l, n } end
     end
     if last then queue[#queue + 1] = last end
@@ -196,6 +207,10 @@ local function judge()
       .. "turn's", NAMES[l]))
     for i, c in ipairs(r.calcs) do
       H.assertEq(c.out, c.dmg, string.format("RULE boost: %s's damage calc %d is not multiplied", NAMES[l], i))
+    end
+    if r.own ~= nil then
+      H.log(string.format("[lores] %s deals %s (its effect's own number: %d)", NAMES[l], tostring(r.dealt), r.own))
+      H.assertEq(r.dealt, r.own, string.format("RULE boost: %s deals its own effect's number, %d", NAMES[l], r.own))
     end
   else
     H.assertEq(r.pend, n, string.format("%s ran at its %d point(s)", NAMES[l], n))
