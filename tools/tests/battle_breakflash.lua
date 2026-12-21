@@ -32,7 +32,20 @@ local STATUS1   = 0x3EEC        -- monster status 1 (wound $80 / petrify $02)
 local G = { [1] = 4, [2] = 6 }  -- guard 1/2 -> monster slot offsets
 local function tick(g)    return H.readByte(BRKTICK + G[g]) end
 local function live(g)    local t = tick(g); return t ~= 0 and t ~= 0xFF end
-local function palBits(g) return H.readByte(SPRDATA + G[g]) & 0x0E end
+-- the palette a guard is DRAWN on (bits 1-3, as in w7e80db), as the battle
+-- NMI last built its sprite: one_mon_obj_set's `stz $3c`, its attribute bits
+-- in A and the slot offset in X.  Since v0.64 the flash's white is set there
+-- (Ot6MonObjPal) and w7e80db keeps the monster's own palette, so w7e80db
+-- alone no longer shows it; until a guard is drawn, its w7e80db.
+local drawn = {}
+do
+  local at = H.sym("one_mon_obj_set") + 24
+  emu.addMemoryCallback(function()
+    local st = emu.getState()
+    drawn[st["cpu.x"] & 0xFFFF] = st["cpu.a"] & 0x0E
+  end, emu.callbackType.exec, at, at)
+end
+local function palBits(g) return drawn[G[g]] or (H.readByte(SPRDATA + G[g]) & 0x0E) end
 
 -- ---------------------------------------------------------------- watchers
 local sfx = {}                  -- one entry per queued animation sfx
