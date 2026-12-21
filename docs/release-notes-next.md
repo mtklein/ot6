@@ -8,6 +8,7 @@ has never seen an earlier version (see the audience rule in
 
 - In a short Tools, Blitz or SwdTech list, the cursor no longer stops on an empty row.
 - Gogo's Tools and Blitz lists no longer open scrolled past their end.
+- With two controllers, R and L boost only for the player whose turn it is.
 
 ## Saves
 

@@ -1601,6 +1601,8 @@ MUTANTS = {
     "noempty": ("MenuState_6e+3=eaeaea", None, None),
     # Controller Multiple (battle_multipad): the battle reads controller 1 whatever the Config says
     "multisingle": ("UpdateCtrlBattle+3=80", None, None),
+    # wt/v065-cursor: OT6's L and R read both pads again ($0A, z04: pad 1 | pad 2), v0.64's
+    "lrforeign": ("Ot6LrFrames+1=0a", None, None),
     # the Colosseum (battle_colosseumbets): the prize read from the record's second byte
     "colprize": ("LoadColosseumProp+19=01", None, None),
     # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
@@ -1811,6 +1813,7 @@ for tag, t, mutant, want in (
         ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
         ("configspeed_hudstage", "battle_configspeed", "hudstage", "RULE hud"),
         ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
+        ("multipad_lrforeign", "battle_multipad", "lrforeign", "RULE foreign"),
         ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
         ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
     f = f"tools/tests/{t}.lua"

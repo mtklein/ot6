@@ -3192,6 +3192,10 @@ OT6_RUN_JOIN   = 8
 ; OT6_LRPAIR and OT6_LASTLR (the buttons last seen) are this proc's alone.  The
 ; presses wait in OT6_LRQ; a ninth would be lost (the loop's longest gap holds
 ; five of a person's fastest).
+; The buttons are the window's own pad's (z06, held, as UpdateCtrlBattle read
+; it for the seat w0201 names), as every other menu button is: on Controller
+; Multiple the other player's R and L move nothing (v0.64 read $0A, where
+; UpdateCtrl leaves z04, pad 1 | pad 2; vanilla's L+R run still reads that).
 ; a8/i16, db=$7e, d=0.  Clobbers a; out a8, B = 0.
 OT6_LR_ALONE    = $00
 OT6_LR_NEAR     = $04
@@ -3201,7 +3205,7 @@ OT6_LR_BARE     = $80
 .proc Ot6LrFrames
         .a8
         .i16
-        lda     $0a
+        lda     $06             ; the window's pad (mutant_rom.py's seam: +1)
         and     #$30
         bne     @down
         stz     OT6_RHELD
