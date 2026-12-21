@@ -544,6 +544,10 @@ TEST_ENV = {
     # on the World of Ruin's map past the Zone Eater
     "battle_lores": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: five summons on SHADOW (Ifrit, Bismark, Sraphim, Siren,
+    # Golem), each stone put on through Skills > Espers, on the map by Maranda
+    "battle_summons": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1826,7 +1830,8 @@ for tag, t, mutant, want in (
         ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin"),
         ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
         ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
-        ("lores_lorex3", "battle_lores", "lorex3", "RULE price")):
+        ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
+        ("summons_lorex3", "battle_summons", "lorex3", "RULE price")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
