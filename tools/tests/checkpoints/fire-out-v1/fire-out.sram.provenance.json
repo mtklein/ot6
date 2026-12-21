@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "b83e91eb23cda5ef249567b3bffa8d87c11acaad3e334de88318984f7fec2669",
-  "generator_sig": "1528445261b794b5b79fdd1a9f38d1e8f4aabbfa517fb43aec9c42e95e28fa31 gen_thamasa_fire build/checkpoints/thamasa-night-v1/manifest.json build/checkpoints/thamasa-night-v1/thamasa-night.sram",
+  "payload_sha256": "6dd53aaf9763dd02d40ceffa980e091b2834537e02633690af4bea4c69f85c4e",
+  "generator_sig": "10463a5e633b2ec77456ef8715245daab863355f41eef3e207e37b5537ce3a37 gen_thamasa_fire build/checkpoints/thamasa-night-v1/manifest.json build/checkpoints/thamasa-night-v1/thamasa-night.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/thamasa-night-v1/manifest.json",
-      "sha256": "014dd2b35e9f761a8ddb7fb099999fc24e15e4a3f185ea4dbda7b9f7a998c848"
+      "sha256": "9fb02f49bba4c3435ff5f6a1d592a83b196f30fb8d6f5b5384fa8a72fd000aca"
     }
   ]
 }
