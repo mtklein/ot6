@@ -7,6 +7,7 @@ has never seen an earlier version (see the audience rule in
 ## What's changed
 
 - In a short Tools, Blitz or SwdTech list, the cursor no longer stops on an empty row.
+- Gogo's Tools and Blitz lists no longer open scrolled past their end.
 
 ## Saves
 

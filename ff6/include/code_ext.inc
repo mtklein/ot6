@@ -84,6 +84,7 @@ CODE_EXT_INC = 1
 .global Ot6JackpotDice           ;   the dice effect's Jackpot arm: a fixed triple
 .global Ot6BlitzListOpen         ; v0.3 blitz-as-menu: _c1776b -> tools shell
 .global Ot6BushidoListOpen       ; v0.5 bushido submenu (#8): swdtech -> tools shell
+.global Ot6KitOpenClamp          ; v0.65: every kit list opens on a listed row
 .global Ot6BushidoConfirm        ;   confirm shim: row r -> boost r + commit tech
 .global Ot6BushidoWindow         ;   enumerate the <=4 window techs into wItemList
 .global Ot6LoadoutOpen           ; v0.5 loadout (#8 Layer B): F0 state logic the

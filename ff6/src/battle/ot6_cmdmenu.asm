@@ -95,6 +95,32 @@
 
 ; ------------------------------------------------------------------------------
 
+; [ every kit list opens on a listed row ]
+; MakeToolsList_04's first draw of the tools shell (Tools, Blitz, SwdTech, the
+; thief's list, Setzer's table, Relm's lists, the Rune Knight's), once the
+; list is in wItemList: vanilla's `ldx w7e62ca / lda w7e895f,x`, with
+; Ot6ThiefClamp first.  The cursor ($895f scroll, $8967 row) is one per
+; seat and every kit shares it, so GOGO's Tools opened after his eight-entry
+; Steal list kept Steal's scroll (v0.64: two blank rows on the window and the
+; cursor on one); Memory carries a cursor to the next turn the same way.
+; The thief's, Setzer's, Relm's and the Rune Knight's opens clamped already;
+; Tools, Blitz and SwdTech did not.  in: a8/i16, db = $7e.  out: x = the
+; slot, a = its scroll.  Preserves y.
+.proc Ot6KitOpenClamp
+        .a8
+        .i16
+        phy
+        ldy     $62ca
+@openclamp:                     ; (mutant_rom.py's seam: the clamp skipped)
+        jsl     Ot6ThiefClamp
+        tyx
+        ply
+        lda     $895f,x
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ the kit window's rows: one entry per row, in Lore's look ]
 ;
 ; #573 (owner, 2026-11-30: "doing it like lore will be fine").  The tools

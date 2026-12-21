@@ -1591,6 +1591,9 @@ MUTANTS = {
     # wt/v065-cursor: the cursor's store clamps Tools, Blitz and SwdTech no more (v0.64's rule: Down walks a short
     # list's cursor onto its empty rows)
     "kitshort": ("@kitmode+1=03", None, None),
+    # wt/v065-cursor: the kit window's open clamps the shared cursor no more (v0.64's Tools, Blitz and SwdTech:
+    # GOGO's Tools opened on his Steal list's cursor, scrolled past its end)
+    "kitcross": ("Ot6KitOpenClamp@openclamp=eaeaeaea", None, None),
     # selling (shop_sell): the sell price not halved (_c3bb65's lsr); the total drawn two cells left
     "sellfull": ("_c3bb65+20=ea", None, None),
     "selltotal": ("_c3bbd7+4=9d", None, None),
@@ -1802,6 +1805,7 @@ for tag, t, mutant, want in (
         ("cursormemory_memreset", "battle_cursormemory", "memreset", "RULE memory"),
         ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
         ("cursormemory_kitshort", "battle_cursormemory", "kitshort", "RULE short"),
+        ("cursormemory_kitcross", "battle_cursormemory", "kitcross", "RULE cross"),
         ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
         ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
         ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),

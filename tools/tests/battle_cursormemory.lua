@@ -22,17 +22,18 @@
 --   RULE listed:   the entry under the cursor is a listed one (a kit cell not $FF; for Lore, Rage, Dance and
 --                  Magic an entry below the list's count), never an empty or hidden row;
 --   RULE scroll:   the list is scrolled no further than its last full window (no blank row at its foot);
+--                  (the kit window from its first frame, which shows the cursor the open drew the window with)
 -- and at the reopen:
 --   RULE memory:   the cursor is on the entry it was left on (the list's last), from the window's first frame;
 --   RULE boost:    a boost pressed and taken back with the list up leaves the cursor on that entry;
 --   RULE end:      Down at the last entry (pressed twice) leaves the cursor on it;
 --   RULE cross:    each of GOGO's kits opened on another's cursor rests on a listed entry, scrolled no further than
---                  its last window.  KNOWN FAULT (v0.65): the Tools and Blitz opens do not clamp the shared cursor
---                  (Ot6BlitzListOpen and OpenToolsWindow leave it as the last kit left it; only the thief, Setzer,
---                  Painter and Rune Knight lists run Ot6ThiefClamp), so after his Steal list's eighth entry his
---                  six Tools open scrolled to 4, two blank rows on the window and the cursor on one.  It happens
---                  within one command window whatever the Config says; Memory carries it to his next turn.
---                  CROSS_FAULT holds the rule to its reproduction until the fix;
+--                  its last window.  Fixed in v0.65 (wt/v065-cursor): v0.64's Tools, Blitz and SwdTech opens did
+--                  not clamp the shared cursor (only the thief, Setzer, Painter and Rune Knight lists ran
+--                  Ot6ThiefClamp), so after his Steal list's eighth entry his six Tools opened scrolled to 4, two
+--                  blank rows on the window and the cursor on one, within one command window whatever the Config
+--                  says, and Memory carried it to his next turn.  Every kit's open now clamps (Ot6KitOpenClamp,
+--                  MakeToolsList_04's first draw).  CROSS_FAULT = true held the old ROM;
 --   RULE short:    the rules above, on a Tools, Blitz or SwdTech list of fewer than four entries (CYAN's three
 --                  SwdTech rows).  Fixed in v0.65 (wt/v065-cursor): v0.64's Down from the last entry moved the
 --                  cursor onto the window's empty fourth row (UpdateMenuState_30's store, Ot6ToolsCursorStore,
@@ -42,10 +43,11 @@
 -- The battles are then fought out (H.fightBattleByMenu).  Nothing is written.
 -- Mutants (configure.py): memreset (the command window's open clears the cursor block whatever the Config says,
 -- Reset's arm) red at RULE memory; kitend (Down at a kit list's last entry scrolls on past it) red at RULE scroll;
--- kitshort (the store clamps Tools, Blitz and SwdTech no more, v0.64's rule) red at RULE short.
+-- kitshort (the store clamps Tools, Blitz and SwdTech no more, v0.64's rule) red at RULE short; kitcross (the
+-- kit window's open clamps no more, v0.64's Tools, Blitz and SwdTech) red at RULE cross.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- The fault this suite found (see RULE cross, the header): true while the ROM still has it.
-local CROSS_FAULT = true
+local CROSS_FAULT = false
 local SHORT_FAULT = false
 
 local TERRA, LOCKE, CYAN, EDGAR, SABIN, CELES, STRAGO, RELM, SETZER, MOG, GAU, GOGO =
@@ -157,7 +159,9 @@ local function watch()
   stFrames = st == lastSt and stFrames + 1 or 0
   lastSt = st
   local k = SELECT[st]
-  if k == nil or stFrames < 1 then return end
+  -- (the kit window is judged from its first frame: the select state's update has not run yet, so the cursor reads
+  -- as the open drew the window with; a cursor set right only by the select's store would show the wrong rows)
+  if k == nil or (stFrames < 1 and k ~= KIND.kit) then return end
   local e, sc, top = k.entry(a), k.scroll(a), k.top(a)
   local tag = string.format("f%d %s's %s list", H.frame, who(a), CMDNAME[openCmd[a] or -1] or "?")
   -- (a list opened on another kit's cursor is GOGO's crossing, judged under its own rule: the fault below)
