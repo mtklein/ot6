@@ -18,10 +18,12 @@ ff6-en.dbg's symbols and held to it, rule by rule:
           everything else)
   icon    the icon each classed hand weapon's name wears (ItemName's first
           byte) is its class's glyph; the Heal Rod wears the classless
-          mark and the Tools the tool icon
+          mark and the Tools the tool icon; the Inviz and Shadow Edges,
+          which deal no damage and have no class, wear the classless mark,
+          not the skeans' icon (that would read RANGED)
   type    the word the item menu draws for that icon (ItemTypeName[icon -
           $D8], menu/item.asm LoadItemTypeName) is the class's, and the
-          skeans' is Ranged's
+          skeans' is Ranged's; the classless mark's is "-----"
   glyph   Ot6ClassGlyphTbl, the HUD's cell for each class bit, is the same
           six cells, all different, and all white (Ot6ElemPalTbl 8..13)
   font    those six cells' art in the ROM's small font differs pairwise, and
@@ -75,6 +77,10 @@ WORD[NOCLASS_ICON], WORD[TOOL_ICON] = "-----", "TOOL"
 # the three damaging skeans (Fire Skean, Water Edge, Bolt Edge) and the icon
 # their names wear; their throws are Ranged (SKILLS: spells $51-$53)
 SKEANS, SKEAN_ICON = (0xAB, 0xAC, 0xAD), SCROLL_ICON
+# the Inviz Edge and the Shadow Edge: thrown for their status, no damage and
+# no class (Ot6WeapClassTbl $00; docs/design/kits.md, Shadow's list), so they
+# wear the classless mark, whose word is "-----"
+EDGES = (0xAE, 0xAF)
 
 
 def ids(*parts):
@@ -272,6 +278,16 @@ def check(rom, sym, table):
         elif word(SKEAN_ICON) != WORD[GLYPH[RANGED]]:
             fail("type", "skean $%02X %s: the item menu's word for icon $%02X is %r, Ranged's %r"
                  % (item, nm, SKEAN_ICON, word(SKEAN_ICON), WORD[GLYPH[RANGED]]))
+    for item in EDGES:
+        nm = decode(rom[names + item * 13 + 1: names + item * 13 + 13], table)
+        if want_weapon_byte(item) != 0:
+            fail("weapon", "edge $%02X %s: the design gives it a class" % (item, nm))
+        if icon(item) != NOCLASS_ICON:
+            fail("icon", "edge $%02X %s wears icon $%02X (%r), not the classless mark $%02X"
+                 % (item, nm, icon(item), word(icon(item)), NOCLASS_ICON))
+        elif word(NOCLASS_ICON) != WORD[NOCLASS_ICON]:
+            fail("type", "edge $%02X %s: the item menu's word for icon $%02X is %r, not %r"
+                 % (item, nm, NOCLASS_ICON, word(NOCLASS_ICON), WORD[NOCLASS_ICON]))
     for item in TOOLS:
         if icon(item) != TOOL_ICON:
             fail("icon", "tool $%02X wears icon $%02X, not the tool icon $%02X" % (item, icon(item), TOOL_ICON))
@@ -384,6 +400,8 @@ def selftest(rom_path, dbg_path):
         ("the Dirk's name wearing the spear", sym["ItemName"] + 0x00 * 13, [0xDA], "icon"),
         ("the Shuriken's name wearing the dagger", sym["ItemName"] + 0x41 * 13, [0xD8], "icon"),
         ("the blunt icon's word misspelt", sym["ItemTypeName"] + 4 * 8, [0x80], "type"),
+        ("the Inviz Edge's name wearing the skeans' icon", sym["ItemName"] + 0xAE * 13, [SKEAN_ICON], "icon"),
+        ("the Shadow Edge's name wearing the skeans' icon", sym["ItemName"] + 0xAF * 13, [SKEAN_ICON], "icon"),
         ("the skeans' word not Ranged's", sym["ItemTypeName"] + (SKEAN_ICON - 0xD8) * 8, [0x80], "type"),
         ("katana drawing the sword's cell", sym["Ot6ClassGlyphTbl"] + 4, [0xD9], "glyph"),
         ("spear in a colour", sym["Ot6ElemPalTbl"] + 13, [0x04], "glyph"),
