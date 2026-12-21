@@ -6,6 +6,8 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- Cleave is Cyan's 3 BP tech once his max MP reaches its 99.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

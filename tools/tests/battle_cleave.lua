@@ -18,9 +18,13 @@
 --      from the ROM), and its other bits are exactly the run that table
 --      gives his level;
 --   2. the window, in the first Veldt battle the walk draws, opened through
---      the real menu on his first turn (H.kitBattle's peek): row 2 (3 BP) is
---      Cleave ($5c) at its price, rows 0 and 1 are his top two techs of the
---      run (blank where the run has only one), and row 3 is empty.
+--      the real menu on his first turn (H.kitBattle's peek): once his max MP
+--      (his record's, through its boost tier) reaches Cleave's price, row 2
+--      (3 BP) is Cleave ($5c) at its price and rows 0 and 1 are his top two
+--      techs of the run; short of it (the farewell's level: the v0.63 World
+--      of Balance audit, Cleave at 99 MP beside 96), the rows are his top
+--      three of the run, as before the farewell, and no Cleave (Ot6CleaveReady);
+--      blank where the run is shorter; row 3 is empty.
 -- Old-ROM red (main's ROM and fixtures, where Cleave is still L70's):
 -- build/attempts/wt/v028-kits/px13-lab/old/battle_cleave.out.  Mutant (Ot6BushidoPick
 -- blind to Cleave): build/attempts/wt/v028-kits/px13-lab/mut/pick/battle_cleave.out.
@@ -93,17 +97,35 @@ steps[#steps + 1] = H.call(function()
   H.assertEq(rows ~= nil, true, "CYAN's SwdTech window was opened and read")
   local run = popcount(learned & 0x7F)
   local ceil = math.max(0, run - 1)
-  local base = math.max(0, ceil - 1)
-  local want0, want1 = TECH0 + base, TECH0 + math.min(base + 1, ceil)
-  if want1 == want0 then want1 = 0xFF end
-  H.log(string.format("[cleave] window rows: %02X(%d MP) %02X(%d MP) %02X(%d MP) %02X; want %02X %02X %02X",
-    rows[0].id, rows[0].mp, rows[1].id, rows[1].mp, rows[2].id, rows[2].mp, rows[3].id, want0, want1, CLEAVE))
-  H.assertEq(rows[2].id, CLEAVE, "row 2 (3 BP) is Cleave ($5c), learned at the farewell")
-  H.assertEq(rows[2].mp, H.abilityCost(CLEAVE), "Cleave's row is drawn at its price")
-  H.assertEq(rows[0].id, want0, "row 0 (1 BP) is the second best of the run he knows")
-  H.assertEq(rows[1].id, want1, "row 1 (2 BP) is the best of the run he knows (blank if it is one tech)")
+  local w = H.readWord(0x1600 + CYAN * 37 + 0x0F)            -- his max MP: base | boost tier
+  local maxMP = (w & 0x3FFF) + ({ [0] = 0, (w & 0x3FFF) >> 2, (w & 0x3FFF) >> 1, (w & 0x3FFF) >> 3 })[w >> 14]
+  local ready = maxMP >= H.abilityCost(CLEAVE)
+  local want = {}
+  if ready then
+    local base = math.max(0, ceil - 1)
+    want = { TECH0 + base, TECH0 + math.min(base + 1, ceil), CLEAVE }
+  else
+    local base = math.max(0, ceil - 2)
+    want = { TECH0 + base, TECH0 + math.min(base + 1, ceil), TECH0 + math.min(base + 2, ceil) }
+  end
+  if want[2] == want[1] then want[2] = 0xFF end
+  if want[3] == want[2] or (want[2] == 0xFF and want[3] == want[1]) then want[3] = 0xFF end
+  H.log(string.format("[cleave] window rows: %02X(%d MP) %02X(%d MP) %02X(%d MP) %02X; want %02X %02X %02X "
+    .. "(max MP %d, Cleave %d: %s)", rows[0].id, rows[0].mp, rows[1].id, rows[1].mp, rows[2].id, rows[2].mp,
+    rows[3].id, want[1], want[2], want[3], maxMP, H.abilityCost(CLEAVE), ready and "in reach" or "past his pool"))
+  if ready then
+    H.assertEq(rows[2].id, CLEAVE, "row 2 (3 BP) is Cleave ($5c), learned at the farewell, his max MP at its price")
+    H.assertEq(rows[2].mp, H.abilityCost(CLEAVE), "Cleave's row is drawn at its price")
+  else
+    H.assertEq(rows[2].id ~= CLEAVE, true, string.format("row 2 (3 BP) is no Cleave while his max MP (%d) is short "
+      .. "of its %d: his best ordinary tech", maxMP, H.abilityCost(CLEAVE)))
+  end
+  for r = 0, 2 do
+    H.assertEq(rows[r].id, want[r + 1], string.format("row %d (%d BP) is the window's (%s)", r, r + 1,
+      ready and "his top two of the run, then Cleave" or "his top three, as before the farewell"))
+  end
   H.assertEq(rows[3].id, 0xFF, "row 3 is empty")
-  H.log("[cleave] PASS: Cleave learned at the farewell, on the 3-BP row beside his top two")
+  H.log("[cleave] PASS: Cleave learned at the farewell; the 3-BP row is Cleave once his max MP reaches it")
 end)
 
 -- (whole, DECLARED: the party begins with full HP and MP and no status, whatever its play left; #569)

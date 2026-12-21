@@ -832,13 +832,13 @@ Ot6KitBarStep:
         cpx     #$0018
         bcc     @pad
         ; --- rowcount-1 = min(2, ceiling): boost past the ceiling duplicates ---
-        ; (with Cleave known the 3-BP row is always Cleave, so three rows)
+        ; (with Cleave on the 3-BP row, Ot6CleaveReady, three rows)
         jsl     Ot6BushidoCeil      ; A = ceiling (0..6)
         pha
-        lda     f:$7e1cf7
-        bpl     :+                  ; Cleave not known
+        jsl     Ot6CleaveReady      ; N set = Cleave on the 3-BP row
+        bpl     :+                  ; Cleave not known, or past his MP
         lda     #$02
-        sta     $01,s               ; Cleave known: three rows
+        sta     $01,s               ; Cleave there: three rows
 :       pla
         cmp     #$03
         bcc     :+

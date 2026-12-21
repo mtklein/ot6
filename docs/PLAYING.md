@@ -276,8 +276,8 @@ best techs, weakest first.
 | Quadra Slice | 50 | 44 | four Wind hits |
 | **Cleave** (ultimate) | 99 | his farewell on the Phantom Train | kills every enemy that can die; a boss loses four shields and takes heavy damage |
 
-Once Cyan knows Cleave, it is the 3 BP tech. In the field menu, Skills >
-SwdTech says what each tech does and lets you choose the three yourself: L or
+Once Cyan knows Cleave and has 99 max MP, it is the 3 BP tech. In the field
+menu, Skills > SwdTech says what each tech does and lets you choose the three yourself: L or
 R puts another tech in the row, and Y lets the game choose again.
 
 ### Celes, Rune Knight (Straight Sword, Ice)

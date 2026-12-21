@@ -1525,6 +1525,8 @@ MUTANTS = {
     "bluerow": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=51019b3701fbff00", None, None),
     "bluekeep2": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701ffff00", None, None),
     "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701f9ff00", None, None),
+    # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
+    "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1991,7 +1993,10 @@ for tag, t, mutant, want in (
         ("landshow_landweak", "battle_landshow", "landweak", "RULE early: Debilitator"),
         ("landshow_landpip", "battle_landshow", "landpip", "RULE early: Filch"),
         ("landshow_landgift", "battle_landshow", "landgift", "RULE early: Makeup"),
-        ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life")):
+        ("landshow_landpaint", "battle_landshow", "landpaint", "RULE early: Still Life"),
+        # the v0.63 World of Balance audit's fixes
+        ("cleave_cleavemp", "battle_cleave", "cleavemp", "row 2 (3 BP) is no Cleave"),
+        ("bushidoloadout_cleavemp", "battle_bushidoloadout", "cleavemp", "max MP 96: row 0")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
