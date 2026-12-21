@@ -16,37 +16,44 @@
 -- on the World of Ruin's map by Maranda), random battles lapped.  The stone
 -- goes on SHADOW through Skills > Espers (H.equipEsper) before each case; he
 -- casts through the real menus (H.kitBattle), the others Defending.  Cases:
---   Flare (Bahamut) at 1 point; Mute (Siren) at 1 at a monster; Haste
---   (ZoneSeek) at 1 on an ally, which casts Haste2 ("Slow, Haste ... the next
---   stronger spell"); Regen (Kirin) at 1 on an ally; Stop (Fenrir) at 0; W
---   Wind (Bahamut, wind) and Quick (Raiden) with R pressed on the row.
+--   Flare (Bahamut) at 1 point; Mute (Siren) at 1 at a monster; Slow (Bismark)
+--   at 1 at a monster, which casts Slow 2, and Haste (ZoneSeek) at 1 on an
+--   ally, which casts Haste2 ("Slow, Haste ... the next stronger spell");
+--   Regen (Kirin) at 1 on an ally; Stop (Fenrir) at 0; W Wind (Bahamut, wind)
+--   and Quick (Raiden) with R pressed on the row.
 --   RULE spell: Cmd_02 runs the spell picked;
---   RULE price: Flare round(x2.5 a point); Haste at 1 point Haste2's price; a
---     reach spell its price x (1 + points), up to 99; a spell without a
---     number flat;
+--   RULE price: Flare round(x2.5 a point); Slow and Haste at 1 point Slow 2's
+--     and Haste2's price; a reach spell its price x (1 + points), up to 99; a
+--     spell without a number flat;
 --   RULE number: Flare's damage calcs x2^points;
 --   RULE reach: the reach spell's target mask (Ot6Oblivion's entry) holds one
 --     to 1 + points bodies, all on the side aimed at;
 --   RULE noboost: R on W Wind's and Quick's row leaves the pending boost
 --     where it was, and the bank ends as an unboosted turn's.
--- Fault F3 (recorded, build/attempts/wt/v065-abilities/HANDOVER.md): Haste at
--- 1 point casts Haste2 and is charged its 38 MP, but Haste2 strikes only the
--- one ally Haste's cursor aimed at (mask $0002, one of four standing hasted),
--- where boost-rewards.md has the tier as "the same status on every body"; the
--- suite logs the bodies and does not assert them.
+--   RULE tier: Haste at 1 point, aimed at one ally, casts Haste2 on every
+--     body of the party it can reach (the mask holds each standing one), and
+--     each is hasted (one Slowed before it has its Slow taken instead); Slow
+--     (Bismark) at 1 point, aimed at one monster, casts Slow 2 on every
+--     standing monster: boost-rewards.md, vanilla's second tier of a
+--     single-target status "is the same status on every body".  F3
+--     (build/attempts/wt/v065-abilities/HANDOVER.md): the fold kept the head's
+--     one body (mask $0002); v0.65 spreads it (Ot6TierSpread).
 -- Mutant reachprice (Ot6PerPointPrice's 1 + points made the base alone) is
--- red at "RULE price".
+-- red at "RULE price"; mutant tierone (Ot6TierSpread spreads nothing) is red
+-- at "RULE tier".
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
 local SHADOW = 0x03
-local BAHAMUT, SIREN, ZONESEEK, KIRIN, FENRIR, RAIDEN = 13, 3, 18, 17, 24, 12
-local ESPER = { [13] = "Bahamut", [3] = "Siren", [18] = "ZoneSeek", [17] = "Kirin", [24] = "Fenrir", [12] = "Raiden" }
+local BAHAMUT, SIREN, BISMARK, ZONESEEK, KIRIN, FENRIR, RAIDEN = 13, 3, 7, 18, 17, 24, 12
+local ESPER = { [13] = "Bahamut", [3] = "Siren", [7] = "Bismark", [18] = "ZoneSeek", [17] = "Kirin", [24] = "Fenrir",
+  [12] = "Raiden" }
 -- { esper, spell, name, points, kind (num / reach / none), side (mon / ally / self) }
 local CASES = {
   { BAHAMUT, 0x0F, "Flare", 1, "num", "mon" },
   { BAHAMUT, 0x16, "W Wind", 0, "none", "self" },   -- (every enemy: its target select confirmed as it opens)
   { SIREN, 0x1B, "Mute", 1, "reach", "mon" },
+  { BISMARK, 0x19, "Slow", 1, "fold", "mon", 0x28 },        -- (a family: one point casts Slow 2)
   { ZONESEEK, 0x1F, "Haste", 1, "fold", "ally", 0x27 },   -- (a family: one point casts Haste2)
   { KIRIN, 0x34, "Regen", 1, "reach", "ally" },
   { FENRIR, 0x20, "Stop", 0, "reach", "mon" },
@@ -60,6 +67,24 @@ local function seatOf(ch)
   end
 end
 local function live(s) return (H.readByte(0x3AA8 + s * 2) & 1) == 1 and H.readWord(0x3BFC + s * 2) > 0 end
+-- the allies a party-side cast can reach: present, and not fallen, Petrified
+-- or a Zombie (CheckTargetsPresent's test for a character)
+local function standingParty()
+  local m = 0
+  for s = 0, 3 do
+    if (H.readByte(0x3AA0 + s * 2) & 1) == 1 and H.readWord(0x3BF4 + s * 2) > 0
+       and (H.readByte(0x3EE4 + s * 2) & 0xC2) == 0 then m = m | (1 << s) end
+  end
+  return m
+end
+-- the monsters a monster-side cast can reach: standing, and not Hidden
+local function standingMonsters()
+  local m = 0
+  for s = 0, 5 do
+    if live(s) and (H.readByte(0x3EF9 + 8 + s * 2) & 0x20) == 0 then m = m | (1 << s) end
+  end
+  return m
+end
 local function bits(v) local n = 0 while v ~= 0 do n = n + (v & 1); v = v >> 1 end return n end
 local function jslReturn()
   local st = emu.getState()
@@ -79,12 +104,16 @@ local function arm()
     if H.readByte(0x3A7C) ~= 0x02 or (H.readByte(0xB1) & 0x01) ~= 0 then return end
     local e = seat * 2
     rec = { f = H.frame, b6 = H.readByte(0xB6), bank0 = H.readByte(0x3E9C + e), pend = H.readByte(0x3E9D + e),
-      mp0 = H.readWord(0x3C08 + e), calcs = {}, charged = 0, hasted0 = 0 }
-    for s = 0, 3 do if (H.readByte(0x3EF8 + s * 2) & 0x08) ~= 0 then rec.hasted0 = rec.hasted0 | (1 << s) end end
+      mp0 = H.readWord(0x3C08 + e), calcs = {}, charged = 0, hasted0 = 0, slowed0 = 0 }
+    for s = 0, 3 do
+      if (H.readByte(0x3EF8 + s * 2) & 0x08) ~= 0 then rec.hasted0 = rec.hasted0 | (1 << s) end
+      if (H.readByte(0x3EF8 + s * 2) & 0x04) ~= 0 then rec.slowed0 = rec.slowed0 | (1 << s) end
+    end
   end, emu.callbackType.exec, H.sym("Cmd_02"), H.sym("Cmd_02"))
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or rec.mask ~= nil or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
     rec.mask = H.readWord(0xB8)
+    rec.standing, rec.standingMon = standingParty(), standingMonsters()
   end, emu.callbackType.exec, H.sym("Ot6Oblivion"), H.sym("Ot6Oblivion"))
   local CAE = H.sym("CalcAttackEffect")
   local site
@@ -136,7 +165,7 @@ end
 
 local function decide()
   battles = battles + 1
-  H.assertEq(battles <= 30, true, "the seven spells within 30 battles")
+  H.assertEq(battles <= 34, true, "the eight spells within 34 battles")
   local c = CASES[case]
   seat, plan, mode, rec = seatOf(SHADOW), {}, "fightout", nil
   H.assertEq(seat ~= nil, true, "SHADOW is seated")
@@ -199,14 +228,28 @@ local function judge()
     H.assertEq(bits(m) >= 1 and bits(m) <= 1 + n, true, string.format("RULE reach: %d body(ies) in the mask, one to %d",
       bits(m), 1 + n))
   elseif c[5] == "fold" then
-    local standing = 0
-    for s = 0, 3 do
-      if (H.readByte(0x3AA0 + s * 2) & 1) == 1 and H.readWord(0x3BF4 + s * 2) > 0 then standing = standing | (1 << s) end
-    end
-    H.log(string.format("[spells] Haste2: party hasted $%X -> $%X (standing $%X), the cast's mask $%04X", r.hasted0,
-      r.hasted1, standing, r.mask or 0))
+    local tier = c[7] == 0x27 and "Haste2" or "Slow 2"
     H.assertEq(r.pend, n, "it ran at the points raised")
     H.assertEq(r.bank1, r.bank0 - n, "RULE price: its points spent on the tier")
+    if c[6] == "ally" then
+      -- (standing as the cast picked its bodies; hasted read on those still
+      -- standing after it)
+      local standing, still = r.standing or 0, standingParty()
+      H.log(string.format("[spells] %s: party hasted $%X -> $%X (slowed $%X, standing $%X), the cast's mask $%04X", tier,
+        r.hasted0, r.hasted1, r.slowed0, standing, r.mask or 0))
+      H.assertEq(r.mask or 0, standing, string.format("RULE tier: %s's mask $%04X holds every standing ally ($%X)", tier,
+        r.mask or 0, standing))
+      for s = 0, 3 do
+        if ((standing & still) >> s) & 1 == 1 and ((r.slowed0 >> s) & 1) == 0 then
+          H.assertEq((r.hasted1 >> s) & 1, 1, string.format("RULE tier: seat %d is hasted", s))
+        end
+      end
+    else
+      local standing = r.standingMon or 0
+      H.log(string.format("[spells] %s: standing monsters $%02X, the cast's mask $%04X", tier, standing, r.mask or 0))
+      H.assertEq(r.mask or 0, standing << 8, string.format("RULE tier: %s's mask $%04X holds every standing monster "
+        .. "($%02X)", tier, r.mask or 0, standing))
+    end
   else
     H.assertEq(k ~= nil and k.listR1 == k.listR0, true, string.format("RULE noboost: R on %s's row is refused "
       .. "(pending %s -> %s)", c[3], tostring(k and k.listR0), tostring(k and k.listR1)))
@@ -283,7 +326,7 @@ H.run({ maxFrames = 2000000 }, {
     H.cond(function() return H.battleLoadStarted() end, { H.fightBattleByMenu(40000) }, {}),
     H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000,
       "back on the world map", 5),
-  }, "the seven spells"),
-  H.logStep("[spells] PASS: Flare multiplied at 2.5x a point; Mute, Haste, Regen and Stop reach a body a point at "
-    .. "their price a point; W Wind and Quick refuse the boost"),
+  }, "the eight spells"),
+  H.logStep("[spells] PASS: Flare multiplied at 2.5x a point; Mute, Regen and Stop reach a body a point at their "
+    .. "price a point; Slow and Haste cast Slow 2 and Haste2 on the whole side; W Wind and Quick refuse the boost"),
 })

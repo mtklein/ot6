@@ -1394,6 +1394,7 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
                                 ;   multiplier, so neither its id nor its price
                                 ;   moves
         sta     $3a7b           ; queue the folded tier
+        jsl     Ot6TierSpread   ; Haste2, Slow 2: on the whole side aimed at
         cmp     #OT6_ULTIMA_ID  ; Terra's fourth fold: mark it, so the
         bne     :+              ;   boost that bought the tier does not also
         lda     $3018,x         ;   buy Ot6BoostDmg's multiplier
@@ -1495,6 +1496,7 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         lda     $3421,y         ; the copied attack id
         jsl     Ot6FoldTier     ; a head folds; anything else comes back as is
         sta     $3421,y
+        jsl     Ot6TierSpreadQueued ; Haste2, Slow 2: the whole side (F3)
 @keep:  pla
         plp
         rtl

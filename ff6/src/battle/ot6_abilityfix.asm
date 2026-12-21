@@ -106,4 +106,94 @@
         rtl
 .endproc
 
+; [ a tier that strikes a whole side is cast on the whole side ]
+;
+; F3.  Haste folds to Haste2 and Slow to Slow 2 (Ot6FoldTbl), at Haste2's
+; and Slow 2's price, but the fold kept the one body the head's cursor aimed
+; at, so Haste2 hasted one ally of four.  Those two are the tiers whose own
+; record targets a whole side (MagicProp +0 bit $08: Haste2 $29, Slow 2 $69,
+; where Haste and Slow are single, $01 and $41), vanilla's own second tier of
+; a single-target status, "the same status on every body"
+; (docs/design/boost-rewards.md).  So the fold casts it on every body of the
+; side aimed at; the cast's own targeting drops the absent and fallen
+; (ChooseTarget, CheckTargetsPresent), as for a Haste2 cast from the list.
+; Every other tier keeps its head's aim: Fire 2, Bio, Cure 2 and Life 2 take
+; one body or many as their heads do.
+;
+; Ot6TierSpread: in A = the tier just folded; widens the queue's targets in
+; $b8/$b9 (Ot6QueueFold, before CreateAction stores them).
+; Ot6TierSpreadQueued: the same on queue slot y's targets, $3520,y (Ot6MimicFold:
+; mimicreplace has already copied them).
+; a8, either index width; db=$7e.  Preserves A, X and Y.
+.proc Ot6TierSpread
+        .a8
+        php
+        longi
+        .i16
+        pha
+        phx
+        jsr     WholeSide
+        bcc     @out
+        lda     $b8
+        beq     @mon
+        lda     #$0f            ; the party's four
+        sta     $b8
+        bra     @out
+@mon:   lda     $b9
+        beq     @out
+        lda     #$3f            ; the six monsters
+        sta     $b9
+@out:   plx
+        pla
+        plp
+        rtl
+.endproc
+
+.proc Ot6TierSpreadQueued
+        .a8
+        php
+        longi
+        .i16
+        pha
+        phx
+        jsr     WholeSide
+        bcc     @out
+        lda     $3520,y
+        beq     @mon
+        lda     #$0f
+        sta     $3520,y
+        bra     @out
+@mon:   lda     $3521,y
+        beq     @out
+        lda     #$3f
+        sta     $3521,y
+@out:   plx
+        pla
+        plp
+        rtl
+.endproc
+
+; in: A = a spell id; a8/i16.  out: carry set = its record targets a whole
+; side (MagicProp +0 bit $08).  Clobbers A and X.
+.proc WholeSide
+        .a8
+        .i16
+        longa
+        and     #$00ff
+        pha
+        asl
+        asl
+        asl                     ; id * 8
+        sec
+        sbc     $01,s           ; id * 7
+        asl                     ; id * 14, MagicProp's stride
+        tax
+        pla
+        shorta0
+        lda     f:MagicProp,x
+        and     #$08
+        cmp     #$08            ; carry = bit $08
+        rts
+.endproc
+
 .segment "ot6_code"
