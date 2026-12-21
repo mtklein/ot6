@@ -1129,6 +1129,9 @@ MUTANTS = {
     # v0.65 abilities (battle_spells): a reach spell priced once, whatever its
     # points (Ot6PerPointPrice's add a point made nops)
     "reachprice": ("Ot6PerPointPrice@add+4=eaea", None, None),
+    # v0.65 abilities (battle_offering): a boosted Fight's swings never added
+    # (Ot6FightBoost an rtl)
+    "offerboost": ("Ot6FightBoost=6b", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1839,7 +1842,8 @@ for tag, t, mutant, want in (
         ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
         ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
         ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
-        ("spells_reachprice", "battle_spells", "reachprice", "RULE price")):
+        ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
+        ("offering_offerboost", "battle_offering", "offerboost", "RULE swings")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
