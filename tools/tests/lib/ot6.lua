@@ -22172,10 +22172,12 @@ function M.setzerBattle(plan, opts)
             pend = nil
           end
         end
-      elseif pend == nil and e.kind == "exec" and e.seat == sz and e.cmd < 0x1E and not e.counter and not e.empty
-          and plan[k] ~= nil and plan[k].lostOpen and not plan[k].opened then
+      elseif pend == nil and e.kind == "exec" and e.seat == sz and not e.counter and not e.empty
+          and plan[k] ~= nil and plan[k].lostOpen and not plan[k].opened and e.cmd == (plan[k].cmd or 0x0F) then
         -- a row lost and returned whose action ran after all (a command the
-        -- loss did not reach): played, since it was not entered again
+        -- loss did not reach): played, since it was not entered again.  Only
+        -- the row's own command counts: SETZER's window spent by the care (an
+        -- Item for a Zombied ally, battle_setzerlost's s44 draw) is not it
         plan[k].lostOpen, plan[k].executedAt = nil, e.frame
         M.log(string.format("[setzer594] f%d entry %d (row %s, seat %d): its action executes after all (command $%02X)",
           e.frame, k, tostring(plan[k].row), e.seat, e.cmd))

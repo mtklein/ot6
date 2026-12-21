@@ -19,14 +19,18 @@
 --      frames (the control the rule is measured against).
 -- DECLARED (tools/state_write_waivers.txt), battle_kitlost's staging: the KO is written into the next monster
 -- action's "status to set" as its statuses are applied (UpdateStatus; SETZER's immunity to it lifted), and the
--- confirmed row's advance-wait counter is held until then, so the loss finds it waiting; the monsters' HP is held
--- and the living party's topped up, so the fight lasts and nothing else is lost.  Everything after, the raise
+-- confirmed row's advance-wait counter is held until then, so the loss finds it waiting; the monsters' HP is held,
+-- the living party's topped up and the others kept from Death, Petrify and Zombie, so the fight lasts and nothing
+-- else is lost.  Everything after, the raise
 -- included, is the engine's and the table's, through the real menu.
 -- OT6_LEVERS=SETZER594_OFF runs both arms on the old rule: red at RULE care (the negative by hand).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 local SETZER, COIN, SLOT_CMD, FENIX = 9, 0x59, 0x0F, 0xF0
-local BUDGET = 9000          -- frames an arm may play
+local BUDGET = 9000          -- frames the table's arm may play
+-- the old rule's arm plays as long as the table's took and 600 frames more (at least 2,000): long enough that a
+-- row the old rule would run again has run, and short of the wipe a party without SETZER's care comes to in a
+-- long fight (the sweep's draws on the palette fix's ROM wiped 3,500 to 4,800 frames in, with SETZER down)
 
 local seat, snap, req, W, HOLD = nil, nil, nil, nil, false
 local function on(addr, f) emu.addMemoryCallback(f, emu.callbackType.exec, addr, addr) end
@@ -51,10 +55,15 @@ on(H.sym("UpdateStatus"), function()
 end)
 emu.addEventCallback(function()
   if not HOLD or not H.battleActive() then return end
-  -- declared staging: the fight lasts, and nobody but SETZER falls
+  -- declared staging: the fight lasts, and nobody but SETZER falls (the others are kept from Death, Petrify
+  -- and Zombie at the source, their settable statuses: the tomb's Exorays Zombie them, and a party with SETZER
+  -- down and nobody caring for it read wiped in the old rule's arm, sweep/ s12-s56)
   for m = 0, 5 do if H.readWord(0x3BFC + m * 2) > 0 then H.writeWord(0x3BFC + m * 2, 30000) end end
   for s = 0, 3 do
     if H.readWord(0x3BF4 + s * 2) > 0 then H.writeWord(0x3BF4 + s * 2, H.readWord(0x3C1C + s * 2)) end
+    if s ~= seat and (H.readByte(0x331C + s * 2) & 0xC2) ~= 0 then
+      H.writeByte(0x331C + s * 2, H.readByte(0x331C + s * 2) & 0x3D)
+    end
   end
   if not W then return end
   -- the row confirmed and in his command list: armed, and held waiting until the KO has landed
@@ -79,7 +88,12 @@ local function arm(name, old)
     end),
     H.lazy(function()
       return H.setzerBattle(W.plan, { untilPlanDone = true, maxFrames = BUDGET + 2000,
-        giveUp = function() return W.ranAfter == nil and H.frame - W.t0 > BUDGET end })
+        giveUp = function()
+          -- (under OT6_LEVERS=SETZER594_OFF the table's own arm plays the old rule: 2,000 frames)
+          local t = played["the table"]
+          local cap = old and math.max(2000, t.frames + 600) or H.lever("SETZER594_OFF") and 2000 or BUDGET
+          return W.ranAfter == nil and H.frame - W.t0 > cap
+        end })
     end),
     H.call(function()
       local p, r = W.plan[1], (H.vars.setzer or {})[1]
