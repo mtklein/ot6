@@ -515,6 +515,11 @@ TEST_ENV = {
     # random battle on the World of Ruin's map where the battle agrees
     "menu_painterpage_wor": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: RELM's Control with the Fake Mustache, on the World of
+    # Ruin's map past the Zone Eater; the relic put on, then one or two
+    # random battles
+    "battle_control": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
     # #382: LOCKE's Mug, Trickshot, Dismantle and Appraise, on the same plain
     # (four of his five later rows are learned there); the Continue, a walk
     # and seven or more battles of one scripted turn each
@@ -1060,6 +1065,12 @@ MUTANTS = {
     "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
     "lrcmd": ("@lrcmd=eaea", None, None),
     "lrstage": ("@lrstage=eaea", None, None),
+    # v0.65 abilities: a boost raised for Control, Leap, Row, Def. or Possess
+    # is charged (Ot6CmdNoBoost an rtl: battle_control, battle_leap)
+    "cmdnoboost": ("Ot6CmdNoBoost=6b", None, None),
+    # v0.65 abilities: a rage's possessed turns roll vanilla's coin whatever
+    # the tier (Ot6RageCoin an rtl: battle_ragetiers)
+    "ragecoin": ("Ot6RageCoin=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1756,7 +1767,11 @@ for tag, t, mutant, want in (
         ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
         ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
         ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
-        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen")):
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
+        # v0.65 abilities: Control's raised point charged
+        ("control_cmdnoboost", "battle_control", "cmdnoboost", "RULE noboost"),
+        ("leap_cmdnoboost", "battle_leap", "cmdnoboost", "RULE noboost"),
+        ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
