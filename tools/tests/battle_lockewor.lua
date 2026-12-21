@@ -137,6 +137,8 @@ local function arm()
   emu.addMemoryCallback(function()
     if rec == nil or rec.ended or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
     rec.ended = H.frame
+    -- (TERRA's bank as his action ends: read later, her own Defend's pip can land first)
+    if tseat ~= nil then rec.tbank1 = H.readByte(0x3E9C + tseat * 2) end
   end, emu.callbackType.exec, ae, ae)
 end
 
@@ -146,7 +148,6 @@ local function settled()
     local e = seat * 2
     rec.mp1, rec.bank1 = H.readWord(0x3C08 + e), H.readByte(0x3E9C + e)
     if rec.target ~= nil then rec.sh1 = shields(rec.target) end
-    if tseat ~= nil then rec.tbank1 = H.readByte(0x3E9C + tseat * 2) end
   end
   return true
 end
@@ -178,6 +179,15 @@ local function decide()
   H.log(string.format("[lockewor] battle %d, stage %d (%s at %d BP%s): LOCKE seat %d MP %d bank %d; %s", battles, stage,
     st.kind, st.b, st.sneak and ", Sneak Ring" or "", seat, H.readWord(0x3C08 + e), H.readByte(0x3E9C + e),
     table.concat(ids, " ")))
+  -- (a Mantodea pair, $0D2: it cannot be run from, and while the others
+  -- Defended for a stage it wore the party down at shift 52 of the first
+  -- sweep: the battle is fought out from its first turn, fire and all)
+  for s = 0, 5 do
+    if live(s) and H.readWord(0x57C0 + s * 2) == 0x0D2 then
+      H.log("[lockewor] a Mantodea stands: fought out, the next battle taken")
+      return
+    end
+  end
   if H.readWord(0x3BF4 + e) == 0 or (H.readByte(0x3EE4 + e) & 0xE2) ~= 0 or H.readWord(0x3C08 + e) < 20 then
     H.log("[lockewor] LOCKE cannot act or pay: fought out")
     return
@@ -364,6 +374,7 @@ H.run({ maxFrames = 2500000 }, {
     -- the rest of the battle is run from (fought out only when it cannot be
     -- run from): the plain by Narshe's $0D2 pairs wiped the fight-out on two
     -- shifts of the first sweep (build/attempts/wt/v065-abilities/sweep/s4/)
+    H.cond(function() return H.battleLoadStarted() and mode == "fightout" end, { H.fightBattleByMenu(40000) }, {}),
     H.cond(function() return H.battleLoadStarted() end, { flee() }, {}),
     H.waitUntil(function() return not H.battleLoadStarted() and H.worldHasControl() end, 6000,
       "back on the world map", 5),
