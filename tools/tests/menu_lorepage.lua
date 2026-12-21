@@ -6,15 +6,17 @@
 --   RULE title:  the title box reads "Lore";
 --   RULE words:  the five slots, each its name, its element's icon and its own MP,
 --                "Learned" and the count, "Automatic" or "Your choice", an unset slot
---                "Empty" with no price, and nothing else in the window; the count is
---                what L and R offer, so not Aqua Rake (always in the battle list);
+--                "Empty" with no price, Aqua Rake (once learned: the free row, in every
+--                battle list outside the five) on its own row under them with its MP,
+--                and nothing else in the window; the count is every Lore known, Aqua
+--                Rake's among them, which is every Lore the page shows or L and R offer;
 --   RULE once:   R and L give the row the next Lore no other row holds, or, every one
 --                held, swap the next with the row holding it (H.pickNext);
 --   RULE help:   what the Lore does and the button that changes it, or, once the set
 --                is the player's own, the one that leads back; with the cursor on an
 --                unset slot, that it is.
 -- And what L, R and Y store.  Mutants (configure.py): loreprice (an unset slot's price
--- left) and lorecount (Aqua Rake counted) at RULE words, picklore (a Lore in two rows) at RULE once, lorehelp (the first Lore's line always) at RULE help.
+-- left) and lorefree (no Aqua Rake row) at RULE words, picklore (a Lore in two rows) at RULE once, lorehelp (the first Lore's line always) at RULE help.
 --
 -- No savestate in the fixture chain contains Strago, so this test boots
 -- arvis_wake (Terra, alone, moments after the Whelk/esper scene) and pokes
@@ -92,6 +94,7 @@ local STRAGO_REC = CHARPROP + CHAR_STRAGO * CHARPROP_REC
 local BATTLE_CMD_LORE = 0x0c            -- const.inc BATTLE_CMD::LORE
 
 local NSLOTS = 5
+local FREE = 3                          -- Aqua Rake, the free row (#381)
 local CURSOR_POS = H.sym("Ot6LoreCursorPos") & 0x3FFFFF
 -- the whole page, as the save says it must read: the stored set, or the first five known less Aqua Rake
 -- the five rows as the page shows them, and what R makes of them (H.pickNext)
@@ -126,7 +129,11 @@ local function page(what)
     end
   end
   for i = 0, NSLOTS - 1 do own = own or H.readByte(0x1e27 + i) ~= 0 end
-  local texts = { { 3, 11, string.format("Learned%3d", #known) }, { 17, 11, own and "Your choice" or "Automatic" } }
+  local texts = { { 3, 13, string.format("Learned%3d", count) }, { 17, 13, own and "Your choice" or "Automatic" } }
+  if (H.readByte(0x1d29) >> FREE) & 1 == 1 then         -- Aqua Rake, the free row, fixed under the five
+    texts[#texts + 1] = { 3, 11, H.elem.name(nameBytes(FREE), H.elem.attack(0x8b + FREE), "after", "icon") }
+    texts[#texts + 1] = { 22, 11, string.format("%2d MP", loreCost(FREE)) }
+  end
   for i = 0, NSLOTS - 1 do
     local b = H.readByte(0x1e27 + i)
     if own then ids[i] = b > 0 and b - 1 or nil else ids[i] = known[i + 1] end
@@ -146,7 +153,6 @@ end
 -- less Aqua Rake (lore id 3), the free row (#381): offered in every battle
 -- outside the five, so AUTO's window and the R/L cycle pass over it.
 local KNOWN, SLOTTABLE = {}, {}
-local FREE = 3
 
 H.run({ maxFrames = 40000 }, {
   H.waitFrames(20),

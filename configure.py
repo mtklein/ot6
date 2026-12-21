@@ -999,7 +999,8 @@ MUTANTS = {
     "pickswd": ("@swdheld=eaeaea18", None, None),
     "pickrage": ("@rageheld=eaeaea18", None, None),
     "picklore": ("@loreheld=eaeaea18", None, None),
-    "lorecount": ("@countfree=8001", None, None),
+    # Strago's page without Aqua Rake's fixed row (the v0.63 WoB audit)
+    "lorefree": ("@freerow=80", None, None),
     "loreprice": ("@unset=a901", None, None),
     "lorehelp": ("@lorehelp=a90a", None, None),
     "swddrawn": ("Ot6LoadoutMoved+3=a900", None, None),
@@ -1962,7 +1963,7 @@ for tag, t, mutant, want in (
         ("swdpage_pickswd", "menu_swdtechpage", "pickswd", "RULE once"),
         ("ragepage_pickrage", "menu_ragepage", "pickrage", "RULE once"),
         ("lorepage_picklore", "menu_lorepage", "picklore", "RULE once"),
-        ("lorepage_lorecount", "menu_lorepage", "lorecount", "RULE words:"),
+        ("lorepage_lorefree", "menu_lorepage", "lorefree", "RULE words:"),
         ("ragepage_swdwords", "menu_ragepage", "swdwords", "RULE words:"),
         ("ragepage_swdhelp", "menu_ragepage", "swdhelp", "RULE help:"),
         ("lorepage_loreprice", "menu_lorepage", "loreprice", "RULE words:"),

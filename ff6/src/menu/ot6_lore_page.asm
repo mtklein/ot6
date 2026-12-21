@@ -12,7 +12,8 @@
 ;
 ;   row  1   slot 0 @3, its icon after it        nn MP @22
 ;   ...      down to row 9, slot 4
-;   row 11   Learned nn      Automatic / Your choice @17
+;   row 11   Aqua Rake, the free row, once learned: no slot's, in every battle
+;   row 13   Learned nn      Automatic / Your choice @17
 ;
 ; The names are AttackName's from record 58 (attacks $8b-$a2), ten letters.
 
@@ -63,8 +64,25 @@ Ot6LoreDrawC3:
         ldy     #near Ot6LoreLearnedText
         jsr     DrawPosText
         jsl     Ot6LoreCount            ; F0: A = Lores known (0..24)
-        ldx_pos BG1A, {10, 11}
+        ldx_pos BG1A, {10, 13}
         jsr     Ot6LoadoutCount
+        ; Aqua Rake, the free row, under the five once learned: the battle list
+        ; offers it in every battle, outside the five, so the page shows it
+        ; too, fixed (no cursor, no L or R)
+        lda     #$0b
+        sta     $e6                     ; row 11
+        lda     #$03                    ; OT6_LORE_FREE (ot6_lore.asm)
+        jsl     Ot6LoreLearned          ; F0: carry = learned, A kept
+@freerow:                               ; (mutant_rom.py's seam)
+        bcc     @nofree
+        jsr     Ot6LoadoutSlotName      ; $e5 = Aqua Rake, the default colour
+        ldx     #$0003
+        jsr     Ot6DrawLoreName
+        lda     #$03
+        jsl     Ot6LoreRowCost          ; F0: its MP
+        ldx     #$0016
+        jsr     Ot6LoadoutDrawCost
+@nofree:
         ; fall through
 
 ; ---- the five slots, then who picked them ----
@@ -93,7 +111,7 @@ Ot6LoreDrawSlots:
         inx
         cpx     #$0005                  ; OT6_LORESLOTS (ot6_memory.inc)
         bcc     @lp
-        lda     #$0b
+        lda     #$0d                    ; row 13, under Aqua Rake's
         sta     $e6
         jsl     Ot6LoreIsAuto           ; F0: carry set = automatic
         jmp     Ot6LoadoutMode

@@ -522,7 +522,9 @@ Ot6LorePrev:                        ; L shoulder -> previous learned lore
 .endproc
 
 ; [ how many lores are known?  the collection score ]
-; Popcount of $1d29-$1d2b.  Max 24, so two digits.
+; Popcount of $1d29-$1d2b.  Max 24, so two digits.  Aqua Rake counts: the page
+; shows it, fixed under the five (ot6_lore_page.asm), so the count is every
+; Lore on the page and in L and R's reach.
 ; out: A = count (0..24).  clobbers A,X,Y and menu scratch $e0/$e1.
 .proc Ot6LoreCount
         .a8
@@ -542,11 +544,8 @@ Ot6LorePrev:                        ; L shoulder -> previous learned lore
 @next:  inx
         cpx     #$0003              ; 3 bytes
         bcc     @byte
-        lda     f:$7e1d29           ; Aqua Rake, the free row, is no slot's: the
-        and     #1 << OT6_LORE_FREE ;   page counts what L and R offer (#592)
-@countfree: beq   :+                  ; (mutant_rom.py's seam)
-        dey
-:       tya                         ; a8: the count's low byte
+        tya                         ; a8: the count's low byte (Aqua Rake, the
+                                    ;   free row, counts: the page shows it)
         rtl
 .endproc
 

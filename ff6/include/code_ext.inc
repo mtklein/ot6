@@ -107,6 +107,7 @@ CODE_EXT_INC = 1
 .global Ot6LoreIsAuto            ;   the mode, RowCost reads the vanilla MagicProp
 .global Ot6LoreRowCost           ;   price for a lore row (per-row, un-gated:
                                  ;   lore MP is vanilla data, not an OT6 add)
+.global Ot6LoreLearned           ;   is a lore known (the page's Aqua Rake row)
 .global Ot6SkillIconGlyph        ; #53: attack id -> ELEMENT glyph, else its
                                  ;   break-class glyph, else $ff.  The rtl
                                  ;   wrapper over Ot6ElemGlyphFor, so the field
