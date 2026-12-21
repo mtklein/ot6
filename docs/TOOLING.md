@@ -873,6 +873,13 @@ differently from 2.1.1, because of MesenCE's DMA clock-counting fix
 - run.sh exports `MESEN_SCRIPT_ONLY=1` for every run except a coverage run
   (OT6_COVERAGE), which needs the code/data log; a stock build ignores
   the variable.
+- Code coverage: `OT6_COVERAGE=1` on any run makes it emit
+  `<script>.coverage.cdl` at its end, one bit per PRG-ROM byte the CPU
+  executed (the code/data log's Code flag), decoded into the run's
+  `shots/` (give each run its own `OT6_ARTIFACT_DIR` to keep them apart).
+  `python3 tools/tests/lib/coverage_report.py ff6/rom/ff6-en.map <dirs>`
+  unions them into the OT6 routines nothing executed. Off, nothing
+  changes; `build/checks/coverage_selftest.ok` holds both.
 - `OT6_MESEN_APP=<dir or .app> OT6_MESEN_CACHE=<own cache>` runs another
   emulator for one invocation without touching the shared copy.
 - Every OT6 build keeps frame pointers (`-fno-omit-frame-pointer
