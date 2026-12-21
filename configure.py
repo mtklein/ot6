@@ -1006,7 +1006,7 @@ MUTANTS = {
     "blitzhelp": ("@blitzlock=a9ffeaea", None, None),
     "swdicon": ("Ot6MenuTechIcon=6b", None, None),
     # Strago's page: an unset slot priced as a Lore; every Lore's line the first's
-    "swdone": ("@one=80", None, None),
+    "swdone": ("Ot6LoadoutHelpLine@one=80", None, None),
     # one skill in two rows: the held test gone
     "pickswd": ("@swdheld=eaeaea18", None, None),
     "pickrage": ("@rageheld=eaeaea18", None, None),
@@ -1168,7 +1168,7 @@ MUTANTS = {
     # added to every sprite's row (@rowadd's round-up $07 -> $4f), the row
     # taken whatever it is (@rowfit's bcc a bra) and no clear row sought
     # (@clear's bcc two nops)
-    "hudrows": ("@rowadd+1=4f @rowfit=80 @clear=eaea @anchorfit=8014", None, None),
+    "hudrows": ("@rowadd+1=4f @rowfit=80 Ot6RasterRows@clear=eaea @anchorfit=8014", None, None),
     # v0.56: a body with no gauge draws its weaknesses' cells again (the
     # naked Merchant's '?' in South Figaro; @nogaugeweak's bne a bra)
     "nogaugeweak": ("@nogaugeweak=80", None, None),
@@ -1225,7 +1225,7 @@ MUTANTS = {
     "lineclose": ("@goneblank=80", None, None),
     # the painter's stars go by the frame, whether their palette is loaded or not
     # (@held's beq a bra)
-    "starclock": ("@held=80", None, None),
+    "starclock": ("Ot6EventAnimCmd@held=80", None, None),
     # a chosen command's arrows pulse until its window closes (the bcc a bra)
     "arrowcalm": ("@calmed=80", None, None),
     # no HUD tick while a command is chosen and not begun (the ring at $2bae and $32cc,
@@ -1267,7 +1267,7 @@ MUTANTS = {
     "widetail": ("@widetail=80", None, None),
     "wideclamp": ("@wideclamp=80 @anchorfit=8014", None, None),
     "absorbcell": ("@absorbkey=a9ff @absorbset=a9ff", None, None),
-    "widegrow": ("@grow=80", None, None),
+    "widegrow": ("Ot6BgHud_ext@grow=80", None, None),
     "veilonce": ("@veilonce=80", None, None),
     # #572: a numeral's lift takes every line for six cells (@numwide's bne two
     # nops)
@@ -1323,7 +1323,7 @@ MUTANTS = {
     # spent at every picture, as scanning it took (`ldx #$0800`, `dex`, `bne`,
     # the load the jsr replaced and `rts`, in mode 7's place)
     "rasterblink": ("@sticky=20{Ot6RasterShow}eaea @allgone+1=00", None, None),
-    "rasterslow": ("@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
+    "rasterslow": ("Ot6Bg3Frame_ext@slow=20{Ot6Mode7Body} Ot6Mode7Body=a20008cad0fdadc96260", None, None),
     # the boost cells of the list an ally is chosen from: not painted by the flush
     # (its third map the second again); as old as the names in the map sent to it
     "pipthird": ("@pipthird+1=fffd", None, None),
@@ -1474,7 +1474,7 @@ MUTANTS = {
     # gauge (the shieldless test's `and #$3f` made `ora #$01`: count 1), and
     # the Stop mark staged for a gaugeless body again (Ot6MarkStage's
     # shieldless branch two nops, #546's flash_mark)
-    "nogaugelead": ("@nogauge=0901", None, None),
+    "nogaugelead": ("Ot6BgHudLine@nogauge=0901", None, None),
     "nogaugemark": ("Ot6MarkStage+18=eaea", None, None),
     # the damage rule (DESIGN.md "Shielded resistance"), each red at its own
     # rule in battle_charweak / battle_laterhits: nobody's weakness doubled
@@ -1560,7 +1560,7 @@ MUTANTS = {
     "chadclock": ("@counterclock=f80300", None, None),  # Chadarnook's counter's swap keeps his clock
     "stolentake": ("@stolentake=a90000a860", None, None),  # the stolen gil read as 0: scaled with the rest
     "anyrow": ("@anyrow=c9ff", None, None),            # an any-weapon row's hit names its one type
-    "nogauge": ("@nogauge=8006", None, None),          # a body with no gauge says its weakness
+    "nogauge": ("Ot6ElemMsg_ext@nogauge=8006", None, None),          # a body with no gauge says its weakness
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",

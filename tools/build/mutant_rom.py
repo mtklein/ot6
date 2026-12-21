@@ -7,7 +7,9 @@ EDIT is PROC, which gets an `rts` ($60) as its first byte so a routine
 called with jsr does nothing, or SYMBOL=HEX, whose bytes at SYMBOL are
 replaced by HEX (a seam the source labels for this: Ot6SaveSign's VerCheck
 and SlotAt), or SYMBOL+OFF=HEX, OFF bytes past SYMBOL (decimal or $hex:
-an operand inside a routine, e.g. Ot6LeoBattleRow+4=E0FFFF).  SYMBOL is a name in DBG (ff6-en.dbg).  HEX may
+an operand inside a routine, e.g. Ot6LeoBattleRow+4=E0FFFF).  A name that labels
+more than one place (a local @label two procs use) is refused; PROC@label names
+the one inside PROC (Ot6BgHudLine@nogauge).  SYMBOL is a name in DBG (ff6-en.dbg).  HEX may
 hold {NAME}: that symbol's address, low word, little-endian (a jsr's or a
 jmp's operand: LoadEnsure=20{Ot6CodexSix} calls another routine of the
 same bank), or {NAME+OFF}, OFF bytes past it (decimal or $hex: a jsr to
@@ -58,7 +60,19 @@ def main(argv):
         p, _, hx = e.partition("=")
         p, _, off = p.partition("+")
         off = int(off[1:], 16) if off.startswith("$") else int(off or "0")
-        m = re.search(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(p), text)
+        if "@" in p[1:]:
+            # PROC@label: the local label of that name inside PROC (a name two procs use, as @nogauge
+            # in Ot6BgHudLine and Ot6ElemMsg_ext since v0.64)
+            proc, _, lab = p.partition("@")
+            pm = re.search(r'^sym\tid=(\d+),name="%s",[^\n]*\bval=0x' % re.escape(proc), text, re.M)
+            m = pm and re.search(r'^sym\tid=\d+,name="@%s",[^\n]*\bparent=%s,[^\n]*\bval=0x([0-9A-Fa-f]+)'
+                                 % (re.escape(lab), pm.group(1)), text, re.M)
+        else:
+            ms = re.findall(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(p), text)
+            if len(set(ms)) > 1:
+                print(f"mutant_rom: {p} names {len(set(ms))} places in {dbg}; say whose, as PROC{p}")
+                return 1
+            m = re.search(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(p), text)
         if not m:
             print(f"mutant_rom: no symbol {p} in {dbg}")
             return 1
