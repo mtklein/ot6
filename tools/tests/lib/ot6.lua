@@ -21733,7 +21733,8 @@ end
 -- hand since, and battle_jackpot its own).  A caller reads these after the
 -- battle; nothing it asked for (who, cmd, boost, row, slot...) is touched.
 M.KIT_ENTRY_STATE = { "opened", "seat", "presses", "lPresses", "tookBack", "allyPresses", "greyed",
-  "greyLogged", "goneLogged", "retargeted", "aim", "refusedSeen", "aimRefused", "noBody", "confirmedAt", "listRn", "listR0", "listR1", "slotChosen", "raised", "rPresses", "tapSnd", "tapMiss" }
+  "greyLogged", "goneLogged", "retargeted", "aim", "refusedSeen", "aimRefused", "noBody", "confirmedAt", "listRn", "listR0", "listR1", "slotChosen", "raised", "rPresses", "tapSnd", "tapMiss",
+  "kitIndex", "kitRec", "lostN" }
 function M.freshKitEntries(plan)
   for _, q in ipairs(plan) do
     for _, f in ipairs(M.KIT_ENTRY_STATE) do q[f] = nil end
@@ -22419,8 +22420,23 @@ end
 -- fight-out Fight (the plan spent, or its character out) raises the
 -- pending boost to the bank first, up to 3 (#470).  Each battle starts the
 -- plan's entries afresh (M.freshKitEntries).
+-- An entry counts as played once its action executes (#594), not at its
+-- confirm: a confirmed entry is pending until its character's command
+-- enters ExecCmd (M.kitActWatch).  One whose action is lost before that
+-- -- its character Petrified, KO'd or put to sleep with it queued
+-- (RemoveAllActions), its turn come up empty, its window open again with
+-- nothing run -- returns to the plan ahead of the entries not yet played,
+-- so care (which serves the entry's character while it has an entry to
+-- play) cures it first and it is entered again; after eight losses it is
+-- given up.  Defends, refusals and peeks are done at their A, as before.
+-- opts.untilPlanDone waits for every entry's action to execute.  The
+-- lever KIT594_OFF (OT6_LEVERS, or M.KIT594_OFF for a suite) is the kit
+-- before: an entry done at its confirm.
 -- Nothing is written.  M.vars.kit[k] records each entry:
--- { who, actor, boost (pending at the confirm), refusedSeen, frame }.
+-- { who, actor, boost (pending at the confirm), refusedSeen, frame, entry,
+--   executed (the frame its action entered ExecCmd; false while pending),
+--   lost (how many times it was lost and entered again) }; an entry
+-- entered again keeps its record's place.
 -- A battle dialogue waiting for its keypress (btlgfx DlgTextCmd_07, the
 -- {key} of a battle event's text: v0.49's desert encounter beside Figaro
 -- stopped battle_spellboost_mp's kitBattle on "LOCKE: EDGAR, What's the
@@ -22468,11 +22484,45 @@ function M.kitTapRead(p)
   p.tapSnd = nil
 end
 
+-- What becomes of the party's queued actions, for M.kitBattle (#594): each
+-- party command that enters ExecCmd (its seat, command, a counter's flag,
+-- and whether the turn came up empty: OT6_NOACTION bit 7, Ot6NoActionMark's
+-- "an action removed after it was queued"), and each RemoveAllActions on a
+-- party seat (a fall, a petrify, a sleep, a seize, a run: the queued
+-- commands cleared).  Events go to M.kitActSink while it is a table (one
+-- per kitBattle call).  Armed once.  Read-only.
+function M.kitActWatch()
+  if M.kitActArmed then return end
+  M.kitActArmed = true
+  local noact = M.sym("OT6_NOACTION")
+  emu.addMemoryCallback(function()
+    local sink = M.kitActSink
+    if sink == nil then return end
+    local x = emu.getState()["cpu.x"] & 0xFFFF
+    if x >= 8 or x % 2 ~= 0 then return end
+    sink[#sink + 1] = { kind = "exec", seat = x // 2, frame = M.frame, cmd = M.readByte(0xB5),
+      counter = (M.readByte(0xB1) & 1) ~= 0, empty = (M.readByte(noact) & 0x80) ~= 0 }
+  end, emu.callbackType.exec, M.sym("ExecCmd@battle_code"), M.sym("ExecCmd@battle_code"))
+  emu.addMemoryCallback(function()
+    local sink = M.kitActSink
+    if sink == nil then return end
+    local x = emu.getState()["cpu.x"] & 0xFFFF
+    if x >= 8 or x % 2 ~= 0 then return end
+    sink[#sink + 1] = { kind = "removed", seat = x // 2, frame = M.frame }
+  end, emu.callbackType.exec, M.sym("RemoveAllActions"), M.sym("RemoveAllActions"))
+end
+
 function M.kitBattle(plan, opts)
   opts = opts or {}
   local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
   local SPELL_PTR = { [0] = 0x0000, [1] = 0x013C, [2] = 0x0278, [3] = 0x03B4 }
   local k, cool = 1, 0
+  -- #594: the old rule (an entry done at its confirm) under KIT594_OFF; else
+  -- pend[seat] = { p, at, rec } for an entry confirmed and not yet executed,
+  -- and again = the entries whose action was lost, played before plan[k]
+  local old594 = M.KIT594_OFF == true or M.lever("KIT594_OFF")
+  local pend, again, sink = {}, {}, {}
+  local function cur() return again[1] or plan[k] end
   local hb, downHold = nil, {}
   -- the others' care (#470): lib/ot6_field.lua's M.newSpinnerCare, with the
   -- plan's character as its spinner; opts.care = false leaves the others
@@ -22480,7 +22530,7 @@ function M.kitBattle(plan, opts)
   local care, careActor = nil, nil
   if opts.care ~= false and M.newSpinnerCare ~= nil then
     care = M.newSpinnerCare({ name = "the plan's character", cureAllies = opts.cureAllies, spinner = function()
-      local p = plan[k]
+      local p = cur()
       if p == nil then return nil end
       for s = 0, 3 do if M.readByte(0x3ED8 + s * 2) == p.who then return s end end
     end })
@@ -22625,22 +22675,87 @@ function M.kitBattle(plan, opts)
     elseif st == 0x30 or st == 0x0E or st == 0x38 or st == 0x24 then pulse("b") else M.setPad({}) end
   end
   local function done(p, a, refused)
-    M.vars.kit[#M.vars.kit + 1] = { who = p.who, actor = a, boost = M.readByte(0x3E9D + a * 2),
-      refusedSeen = refused or false, frame = M.frame, entry = k }
+    local rec = { who = p.who, actor = a, boost = M.readByte(0x3E9D + a * 2),
+      refusedSeen = refused or false, frame = M.frame, entry = p.kitIndex or k, lost = p.lostN }
+    if p.kitRec ~= nil then M.vars.kit[p.kitRec] = rec
+    else M.vars.kit[#M.vars.kit + 1] = rec; p.kitRec = #M.vars.kit end
     M.log(string.format("[kit] f%d entry %d of %d: %s, char $%02X (seat %d) at %d BP pending, bank %d", M.frame,
-      k, #plan, refused and "refused, as planned" or (p.defend and "a Defend" or "confirmed"), p.who, a,
+      p.kitIndex or k, #plan, refused and "refused, as planned" or (p.defend and "a Defend" or "confirmed"), p.who, a,
       M.readByte(0x3E9D + a * 2), M.readByte(0x3E9C + a * 2)))
-    k = k + 1
+    if again[1] == p then table.remove(again, 1) else k = k + 1 end
     aim = nil
+    -- (#594) the entry is played once its action executes
+    if not old594 and not refused and not p.defend then
+      rec.executed = false
+      pend[a] = { p = p, at = M.frame, rec = rec }
+    end
+  end
+  -- #594: an entry whose action was lost goes back to the plan, ahead of the
+  -- rest, its window's state cleared (what it asked for is kept)
+  local function lost(a, why)
+    local q = pend[a]
+    pend[a] = nil
+    local p = q.p
+    p.lostN = (p.lostN or 0) + 1
+    q.rec.lost = p.lostN
+    for _, f in ipairs({ "opened", "seat", "presses", "lPresses", "tookBack", "allyPresses", "greyed", "greyLogged",
+        "goneLogged", "retargeted", "listRn", "listR0", "listR1", "slotChosen", "raised", "rPresses", "tapSnd",
+        "tapMiss" }) do
+      p[f] = nil
+    end
+    if p.lostN > 8 then
+      M.log(string.format("[kit594] f%d entry %d (char $%02X, seat %d) lost before its action ran (%s), the %dth "
+        .. "time: given up", M.frame, p.kitIndex or 0, p.who, a, why, p.lostN))
+      return
+    end
+    again[#again + 1] = p
+    M.log(string.format("[kit594] f%d entry %d (char $%02X, seat %d), confirmed f%d, lost before its action ran (%s): "
+      .. "it returns to the plan, care first (%d)", M.frame, p.kitIndex or 0, p.who, a, q.at, why, p.lostN))
+  end
+  local function settle()
+    if old594 then
+      for i = #sink, 1, -1 do sink[i] = nil end
+      return
+    end
+    for _, e in ipairs(sink) do
+      local q = pend[e.seat]
+      if e.kind == "removed" then
+        if q ~= nil then lost(e.seat, string.format("its queued actions removed at f%d", e.frame)) end
+      elseif e.cmd < 0x1E and not e.counter then
+        if q ~= nil and e.empty then
+          lost(e.seat, string.format("its turn came up empty at f%d", e.frame))
+        elseif q ~= nil then
+          pend[e.seat] = nil
+          q.rec.executed = e.frame
+          M.log(string.format("[kit594] f%d entry %d (char $%02X, seat %d), confirmed f%d: its action executes "
+            .. "(command $%02X)", e.frame, q.p.kitIndex or 0, q.p.who, e.seat, q.at, e.cmd))
+        elseif not e.empty then
+          -- an entry lost and returned whose action ran after all (a command
+          -- the loss did not reach): played, if it was not entered again
+          for i, r in ipairs(again) do
+            if r.who == M.readByte(0x3ED8 + e.seat * 2) and not r.opened and r.kitRec ~= nil then
+              table.remove(again, i)
+              M.vars.kit[r.kitRec].executed = e.frame
+              M.log(string.format("[kit594] f%d entry %d (char $%02X, seat %d): its action executes after all "
+                .. "(command $%02X)", e.frame, r.kitIndex or 0, r.who, e.seat, e.cmd))
+              break
+            end
+          end
+        end
+      end
+    end
+    for i = #sink, 1, -1 do sink[i] = nil end
   end
   local function tick()
+    settle()
     -- p.skip: an entry whose moment has passed (#538: a Gesture that found
     -- no turn to give) is dropped, unplayed, when skip() says so
-    if plan[k] ~= nil and plan[k].skip ~= nil and not plan[k].opened and plan[k].skip() then
-      M.log(string.format("[kit] f%d entry %d skipped (its moment passed)", M.frame, k))
-      k = k + 1
+    local s0 = cur()
+    if s0 ~= nil and s0.skip ~= nil and not s0.opened and s0.skip() then
+      M.log(string.format("[kit] f%d entry %d skipped (its moment passed)", M.frame, s0.kitIndex or k))
+      if again[1] == s0 then table.remove(again, 1) else k = k + 1 end
     end
-    local p0 = plan[k]
+    local p0 = cur()
     if p0 ~= nil and p0.self and p0.opened and p0.seat ~= nil
         and (M.readByte(MENU) == 0 or (M.readByte(ACTOR) & 3) ~= p0.seat) then
       if M.actorDown({ s1 = M.readByte(0x3EE4 + p0.seat * 2), hp = M.readWord(0x3BF4 + p0.seat * 2) }) then
@@ -22656,13 +22771,29 @@ function M.kitBattle(plan, opts)
     if M.readByte(MENU) == 0 then
       downHold = {}   -- (a reopened window's hold starts afresh, with a fresh cap)
       spendR = {}
+      for _, q in pairs(pend) do q.reopen = 0 end
       if care ~= nil then care.reset(); careActor = nil end
       if M.readByte(0x3A77) == 0 or M.battleKeyWait() then pulse("a") else M.setPad({}) end
       return
     end
     local a = M.readByte(ACTOR) & 3
     local st = M.readByte(MSTATE)
-    local p = plan[k]
+    -- (#594) a pending entry's member at its command window again with
+    -- nothing run and nothing in its command list ($32CC), for 16 frames
+    -- running: the action never reached the queue, or left it unseen.  (One
+    -- frame is not enough: battle_bluedrgn's CELES read at $05 for a frame
+    -- 38 after her Haste's confirm, her Haste queued, and it ran 380 later.)
+    for s, q in pairs(pend) do
+      if s == a and st == 0x05 and M.frame - q.at > 30 and M.readByte(0x32CC + a * 2) == 0xFF then
+        q.reopen = (q.reopen or 0) + 1
+      else
+        q.reopen = 0
+      end
+    end
+    if pend[a] ~= nil and pend[a].reopen >= 16 then
+      lost(a, "its member's command window open again, its command list empty")
+    end
+    local p = cur()
     if M.frame - (hb or 0) >= 900 then
       hb = M.frame
       local t = {}
@@ -23025,20 +23156,38 @@ function M.kitBattle(plan, opts)
       end
       k, cool, aim = 1, 0, nil
       M.freshKitEntries(plan)
+      for i, q in ipairs(plan) do q.kitIndex = i end
+      pend, again = {}, {}
+      M.kitActWatch()
+      M.kitActSink = sink
       M.vars.kit = {}
       M.logRomIdentity("[kit]")
     end),
     M.waitUntil(function() return M.battleActive() or not M.battleLoadStarted() end, 1200, "the battle is up", 2),
     M.driveUntil(function()
       if not M.battleLoadStarted() then return true end
-      if opts.untilPlanDone and k > #plan and (opts.planDone == nil or opts.planDone()) then return true end
+      if opts.untilPlanDone and k > #plan and #again == 0 and next(pend) == nil
+         and (opts.planDone == nil or opts.planDone()) then
+        settle()
+        if #again == 0 and next(pend) == nil then return true end
+      end
       if opts.giveUp ~= nil and opts.giveUp() then return true end
       return false
     end, opts.maxFrames or 40000, {
       { tick = function() tick(); return "frame" end, reset = function() end },
     }, "the battle with the kit plan ends"),
     M.call(function()
+      if M.kitActSink == sink then M.kitActSink = nil end
       M.log(string.format("[kit] the battle step is over: %d entr(ies) played of %d planned", k - 1, #plan))
+      if not old594 then
+        local np, nl = 0, 0
+        for _ in pairs(pend) do np = np + 1 end
+        for _, r in ipairs(M.vars.kit) do nl = nl + (r.lost or 0) end
+        if nl > 0 or #again > 0 then
+          M.log(string.format("[kit594] the battle step is over with %d entr(ies) confirmed and not yet run, %d "
+            .. "returned and not entered again; %d loss(es) seen", np, #again, nl))
+        end
+      end
     end),
   })
 end
