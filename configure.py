@@ -1544,6 +1544,7 @@ MUTANTS = {
     "chadclock": ("@counterclock=f80300", None, None),  # Chadarnook's counter's swap keeps his clock
     "stolentake": ("@stolentake=a90000a860", None, None),  # the stolen gil read as 0: scaled with the rest
     "anyrow": ("@anyrow=c9ff", None, None),            # an any-weapon row's hit names its one type
+    "nogauge": ("@nogauge=8006", None, None),          # a body with no gauge says its weakness
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -2022,7 +2023,8 @@ for tag, t, mutant, want in (
         # the v0.63 World of Ruin audit's fixes
         ("chadarnook_chadclock", "battle_chadarnook", "chadclock", "RULE across: his counter's swap restarts"),
         ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
-        ("anyweapon_anyrow", "battle_anyweapon", "anyrow", "RULE any")):
+        ("anyweapon_anyrow", "battle_anyweapon", "anyrow", "RULE any"),
+        ("nogaugeline_nogauge", "battle_nogaugeline", "nogauge", "RULE quiet")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

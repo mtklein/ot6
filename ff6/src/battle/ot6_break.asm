@@ -703,8 +703,9 @@ scale24:
         and     $01,s
         beq     merge           ; all matched bits already revealed
         pha                     ; newly revealed bits
-        lda     #$15            ; "Weak against fire!" etc. ($15 + element)
-        sta     $3401
+        jsl     Ot6ElemMsg_ext  ; "Weak against fire" etc. ($15 + element),
+        nop                     ;   none for a body with no gauge (was
+                                ;   `lda #$15 / sta $3401`; ot6_weakline.asm)
         pla
 @bit:   lsr
         bcs     merge           ; message index for the lowest new element

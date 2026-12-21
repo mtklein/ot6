@@ -10,8 +10,14 @@
 ; first class hit on such a body says "Weak against any weapon" once and
 ; reveals the six together (Ot6ClassMatch_ext, Ot6ClassMsgPick_ext).
 ;
+; A body with no gauge (its Ot6ShieldTbl row: no shields, no types) shows no
+; weakness on its line (#573 point 3), but its first element hit still said
+; "Weak against fire": the goddess half of Chadarnook's painting, the body
+; to leave alone.  Now such a hit says nothing (Ot6ElemMsg_ext); what it
+; reveals is banked as before, and stays out of sight with the line.
+;
 ; Each is reached by a jsl that takes the place of the same bytes in
-; ot6_break.asm (Ot6ClassChip, Ot6ClassMsg), so the code of bank
+; ot6_break.asm (Ot6Chip, Ot6ClassChip, Ot6ClassMsg), so the code of bank
 ; $f0 after them keeps its place.
 ; ------------------------------------------------------------------------------
 
@@ -62,6 +68,32 @@ OT6_MSG_ANYWEAPON = $4d         ; "Weak against any weapon" (attack_msg_en.json)
         lda     f:Ot6ClassMsgTbl,x
         rtl
 @any:   lda     #OT6_MSG_ANYWEAPON
+        rtl
+.endproc
+
+; [ the element line's message ]
+; jsl from Ot6Chip, in place of `lda #$15 / sta $3401` (its "Weak against
+; fire" etc., $15 + the lowest new element, which its loop after the return
+; counts up).  a8/i16, db=$7e; y = the target; 4,s = the new elements
+; (Ot6Chip's pha before the call).  A body with no gauge (no shields and no
+; types, the hud's test) says nothing: $3401 = $ff, no message, and the new
+; elements' copy on the stack is set to bit 0 so the loop ends at once (its
+; other copy, the matched bits, is banked as before).  preserves x/y.
+.proc Ot6ElemMsg_ext
+        .a8
+        .i16
+        lda     OT6_SHIELD_MAX,y
+        bne     @say
+        lda     OT6_BP_CLASS,y
+        and     #OT6_CLASSES
+        bne     @say
+@nogauge:                       ; (mutant_rom.py's seam: a bra to @say)
+        lda     #$01
+        sta     $04,s           ; the loop's copy: stop at once
+        lda     #$ff            ; no message
+        bra     @put
+@say:   lda     #$15            ; "Weak against fire" etc.
+@put:   sta     $3401
         rtl
 .endproc
 
