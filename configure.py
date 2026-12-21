@@ -609,6 +609,12 @@ TEST_ENV = {
     # #552: the crew's third figure, the Imp, struck (monster HP staged)
     "battle_hireimp": "OT6_TIMEOUT=2400 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
+    # coverage-v064: Hired Help's Interceptor at 3 BP (SHADOW seated by the
+    # Tower's party menu) and its pincer walk with the fourth hire SHADOW
+    "battle_hiretower": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    "battle_hirepincer": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-kt-goddess-v1",
     # the Config screen's version tab, from the Narshe exit spawn
     "menu_configversion":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
@@ -1700,6 +1706,12 @@ MUTANTS = {
     "codex1": ("Ot6CodexSaveAs..Ot6SeedShields/9f106031=9f106431", None, None),
     "loadarm2": ("Ot6CodexLoaded..Ot6CodexSaveAs/a20004=a20000", None, None),
     "ngwipe": ("Ot6CodexNewGame..Ot6NewGameClear/9f106c31=eaeaeaea", None, None),
+    # coverage-v064's Hired Help arms: Interceptor never (Ot6ShadowFielded's
+    # carry always clear); a pincer walked sideways (Ot6CoinAnim's arrangement
+    # compare against 7, never true); SHADOW never hirable (the ghost)
+    "hirenofield": ("Ot6ShadowFielded..Ot6CoinAnim/28fa3860=28fa1860", None, None),
+    "hireside": ("Ot6CoinAnim..Ot6HireCoord/ad1f20c902=ad1f20c907", None, None),
+    "hireghost": ("Ot6ShadowHirable..Ot6HirePoseSave/3860=1860", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1830,6 +1842,9 @@ for tag, t, mutant, want in (
         ("saveslots_codex1", "save_slots", "codex1", "save 1 (3 -> 1): the slot's codex page is slot 3's"),
         ("saveslots_loadarm2", "save_slots", "loadarm2", "Continue slot 2: the load: Ot6CodexEnsure is handed slot 2's page"),
         ("saveas_codex1", "codex_saveas", "codex1", "first save into slot 1: the first save carried"),
+        ("hiretower_hirenofield", "battle_hiretower", "hirenofield", "pass 4: the Interceptor comes"),
+        ("hirepincer_hireside", "battle_hirepincer", "hireside", "swap 1: the slot stands out of sight"),
+        ("hirepincer_hireghost", "battle_hirepincer", "hireghost", "pass 4: the Shadow comes"),
         # (his bare Fight's check or his raging one's, whichever the draw deals
         # first)
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
