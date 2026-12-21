@@ -740,6 +740,10 @@ TEST_ENV = {
     # 40 encounters run from), then one battle
     "battle_stackline": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-kt-atma-v1",
+    # v0.64: a break flash, then an animation's push inside it and its pop
+    # after it; random battles beside Esper Mountain's save point
+    "battle_palpush": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/esper-mtn-save-v1",
     "battle_runicmonster": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-narshe-cliffs-v1",
     # #427: one Morph a battle, four battles at least (11-16k frames on the
@@ -1525,6 +1529,11 @@ MUTANTS = {
     "bluerow": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=51019b3701fbff00", None, None),
     "bluekeep2": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701ffff00", None, None),
     "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019b3701fbff00=52019b3701f9ff00", None, None),
+    # v0.64, a break flash's white drawn in the sprite (battle_palpush): no
+    # white phase drawn; the white drawn on every body with no flash pending
+    # (its idle test a no-op, the phase test an `ora`)
+    "palnowhite": ("Ot6MonObjPal+10=00", None, None),
+    "palstuck": ("Ot6MonObjPal+4=00 Ot6MonObjPal+9=09", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1710,7 +1719,10 @@ for tag, t, mutant, want in (
         ("stackline_stackaim", "battle_stackline", "stackaim", "RULE target:"),
         ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
         ("stackline_stackrthold", "battle_stackline", "stackrthold", "RULE target:"),
-        ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:")):
+        ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:"),
+        # v0.64: the break flash's white, drawn in the sprite (battle_palpush), each mutant red at its own rule
+        ("palpush_palnowhite", "battle_palpush", "palnowhite", "RULE flash:"),
+        ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
