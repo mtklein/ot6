@@ -1750,7 +1750,13 @@ for tag, t, mutant, want in (
         # v0.64: the break flash's white, drawn in the sprite (battle_palpush), each mutant red at its own rule
         ("palpush_palnowhite", "battle_palpush", "palnowhite", "RULE flash:"),
         ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:"),
-        ("palpush_palpend", "battle_palpush", "palpend", "RULE own:")):
+        ("palpush_palpend", "battle_palpush", "palpend", "RULE own:"),
+        # v0.64: these Continue captures, so they sit in this loop, which passes the suite's TEST_ENV (in
+        # the other list they ran nothing: "boots by Continuing a battery ... no OT6_SRAM_CHECKPOINT was given")
+        ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
+        ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
+        ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
+        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -2035,14 +2041,10 @@ for tag, t, mutant, want in (
         # the v0.63 World of Balance audit's fixes
         ("cleave_cleavemp", "battle_cleave", "cleavemp", "row 2 (3 BP) is no Cleave"),
         ("bushidoloadout_cleavemp", "battle_bushidoloadout", "cleavemp", "max MP 96: row 0"),
-        ("setzercursor_setzerclamp", "battle_setzercursor", "setzerclamp", "2: Down"),
-        ("runekntpage_runicbounce", "menu_runekntpage", "runicbounce", "help line is line 11"),
-        ("runekntpage_runepageopen", "menu_runekntpage", "runepageopen", "RuneKnt row is white"),
         ("ragelist_ragelist", "battle_ragelist", "ragelist", "the side window's price line reads"),
         ("denselists_summonbox", "battle_denselists", "summonbox", "under the summon window"),
         # the v0.63 World of Ruin audit's fixes
         ("chadarnook_chadclock", "battle_chadarnook", "chadclock", "RULE across: his counter's swap restarts"),
-        ("stolengil_stolentake", "battle_stolengil", "stolentake", "RULE stolen"),
         ("anyweapon_anyrow", "battle_anyweapon", "anyrow", "RULE any"),
         ("nogaugeline_nogauge", "battle_nogaugeline", "nogauge", "RULE quiet")):
     f = f"tools/tests/{t}.lua"
