@@ -29959,7 +29959,7 @@ function M.run(opts, steps)
   end
 
   -- Silent-auto-Continue canary.  Every game-over path routes through the
-  -- event GameOver script ($CC/E568); when it runs, the title screen
+  -- event GameOver script (M.sym("GameOver"), below); when it runs, the title screen
   -- follows, and any driver that mashes A auto-Continues the last save,
   -- after which the session has TIME-TRAVELED (roster and switches
   -- revert) while every naive predicate reads healthy.  So the default is

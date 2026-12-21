@@ -601,8 +601,8 @@ local function landed(m, n, doneSw)
     -- and asking it cost two runs: at the SECOND landing the party sits on
     -- (6,13) with $1EB9/$0084/$0059 all clear and the screen up, but
     -- $087C reads 4 (event-controlled) and the event PC is parked at
-    -- $CC9AEB -- which is SavePoint's own entry point (the disassembly
-    -- labels it `; cc/9aeb`, event_main.asm:100748).  The party is standing
+    -- SavePoint's own entry point (H.sym("SavePoint"), event_main.asm's
+    -- .proc SavePoint).  The party is standing
     -- ON the save point, so the harness's control predicate stays false
     -- even though the ride is over and the party can be walked.  The
     -- completion switch is unambiguous where hasControl() is not.
