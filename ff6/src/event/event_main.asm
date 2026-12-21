@@ -33053,6 +33053,7 @@ _cadd50:
                 move UP, 1
                 end
 _cadda2:
+        switch $0266=1   ; ot6: Break Blade learned here on both branches (ot6_rune.asm)
         dlg $085A
                 ; GESTAHL: Fwa, ha, ha…
                 ; Then you’re just in time to perish. Behold! The Statues!!

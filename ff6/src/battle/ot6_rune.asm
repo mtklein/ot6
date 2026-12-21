@@ -78,12 +78,18 @@ OT6_BREAK_MP    = 99
 OT6_BREAK_BOOST = 3             ; the divine's one gate: a full boost
 
 ; Break Blade is learned on the Floating Continent, where CELES turns her
-; sword on Kefka.  Switch $0266 is set in that scene when she is in the
-; party there (event_main.asm, _cadd1e) and nothing clears it; a party that
-; left her on the airship has it from the World of Ruin's first scene, her
-; waking on the island (switch $00A4, set once).  No save can be made
-; between the two, so a save past the beat has the row whatever version
-; wrote it, as the other story-learned rows do (ot6_thief.asm).
+; sword on Kefka: switch $0266.  Vanilla sets it at the scene's start only
+; when she was in the party there (event_main.asm, _cadd1e), and the scene
+; reads it to stage her entrance; OT6 sets it again where the two branches
+; join (_cadda2), so a party that left her on the airship has the row from
+; the same scene, through the escape.  Nothing clears it.  Switch $01CC,
+; which the scene also sets on both branches, is no grant: it is the
+; map-music lock, set and cleared all game (the airship's gauntlet runs
+; under it, before the scene).  The World of Ruin's first scene, her waking
+; on the island (switch $00A4, set once), grants it too: a World of Ruin save
+; from a build that set $0266 on one branch only.  No save can be made
+; between the scene and the island, so a save past the beat has the row
+; whatever build wrote it, as the other story-learned rows do (ot6_thief.asm).
 OT6_STAB_SW     = $1e80 + ($0266 >> 3)
 OT6_STAB_BIT    = 1 << ($0266 & 7)
 OT6_RUIN_SW     = $1e80 + ($00a4 >> 3)
