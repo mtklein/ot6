@@ -532,6 +532,14 @@ TEST_ENV = {
     # through the Relic menu, on the World of Ruin's map by Maranda
     "battle_relics": "OT6_TIMEOUT=3600 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Punisher (RELM) and the Rune Edge (TERRA) through
+    # the Equip menu, four Fights on the World of Ruin's map by Maranda
+    "battle_mpcrit": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
+    # v0.65 abilities: LOCKE's Steal at every tier, Filch, Bestow, the Sneak
+    # Ring and the ValiantKnife, beside the Falcon south of Narshe
+    "battle_lockewor": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ragnarok-v1",
     # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
     # (the loadout set in Skills > SwdTech before each round), on the World of
     # Ruin's map by Maranda; eight rounds, about ten battles
@@ -1099,6 +1107,10 @@ MUTANTS = {
     # v0.65 abilities (battle_relics): the Gold Hairpin's (cost + 1) / 2 gone,
     # its wearer charged the table cost whole
     "hairhalf": ("Ot6SpellMP..Ot6MagicPrice/681a4a6b=68eaea6b", None, None),
+    # v0.65 abilities (battle_mpcrit): the MP critical's 12 made 13
+    "mpcrit": ("AttackerEffect_07+1=0d", None, None),
+    # v0.65 abilities (battle_lockewor): a 1-point Steal's +40 made +41
+    "stealtier": ("Ot6StealBoostLevel@b1+1=29", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -1804,7 +1816,9 @@ for tag, t, mutant, want in (
         ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
         ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price"),
         ("dances_dancestep", "battle_dances", "dancestep", "RULE steps"),
-        ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin")):
+        ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin"),
+        ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
+        ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
