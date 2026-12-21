@@ -60,8 +60,7 @@
         pha                         ; park slot ($01,s)
         jsl     Ot6LoadoutCeil      ; A = ceiling (0..6)
         pha                         ; park it ($01,s; slot $02,s)
-        lda     f:$7e1cf7
-        and     #$80                ; Cleave known?
+        jsl     Ot6CleaveReady      ; Cleave learned, and his MP reaches it?
         ora     $01,s
         sta     $01,s
         pla                         ; A = ceiling | $80 if Cleave

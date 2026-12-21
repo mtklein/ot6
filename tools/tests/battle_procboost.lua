@@ -533,11 +533,8 @@ local function listStep(c, st)
     return "a"
   elseif c.verb == "rage" then
     if st ~= ST_RAGE then return nil end
-    local wr, wc = c.entry // 2, c.entry % 2
-    local row = H.readByte(RSCROLL + s) + H.readByte(RROW + s)
-    local col = H.readByte(RCOL + s)
-    if col ~= wc then return wc > col and "right" or "left" end
-    if row ~= wr then return wr > row and "down" or "up" end
+    local at = H.rageEntry(s)                         -- one rage a row (Lore's window)
+    if at ~= c.entry then return c.entry > at and "down" or "up" end
     return "a"
   end
 end

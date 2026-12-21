@@ -603,7 +603,7 @@
         <tr><td class="k">Trickshot</td><td class="n">4</td><td>a thrown coin that ignores defense; a boost multiplies it</td><td>Lete River</td></tr>
         <tr><td class="k">Dismantle</td><td class="n">8</td><td>lowers defense, then stabs; a boost lowers it more</td><td>Sealed Gate</td></tr>
         <tr><td class="k">Appraise</td><td class="n">3</td><td>shows an enemy's weaknesses; a boost, every enemy's</td><td>Thamasa, when you meet Strago</td></tr>
-        <tr class="ult"><td class="k">Master's Mark</td><td class="n">99</td><td>steals from and Appraises every enemy (3 BP)</td><td>on the airship to the Floating Continent</td></tr>
+        <tr class="ult"><td class="k">Mstr.Mark</td><td class="n">99</td><td>steals from and Appraises every enemy (3 BP)</td><td>on the airship to the Floating Continent</td></tr>
       </table>
       <figure class="fig-left" style="width:2.0in"><img class="shot" src="img/mastersmark.png" alt="">
         <figcaption>Master's Mark steals from every enemy.</figcaption></figure>
@@ -704,7 +704,7 @@
         <tr><td class="k">Quadra Slice</td><td class="n">50</td><td>44. Four Wind hits.</td></tr>
         <tr class="ult"><td class="k">Cleave</td><td class="n">99</td><td>his farewell on the Phantom Train</td></tr>
       </table>
-      <p><b>&#9733; Cleave</b> is the 3 BP tech once Cyan knows it. It kills every enemy that can die. A boss loses
+      <p><b>&#9733; Cleave</b> is the 3 BP tech once Cyan knows it and has 99 max MP. It kills every enemy that can die. A boss loses
       four shields and takes heavy damage.</p>
       <div class="tip" data-label="TIP">
         <p>Cyan's best techs need the most Boost Points. Let him save points in easy rounds, and spend all three
@@ -887,9 +887,9 @@
     <!-- src: ff6/src/battle/monster_prop.dat species $106 (absorbs poison), ff6/src/battle/ot6_break.asm:698-740 (Ot6SuplexTrain); docs/design/bosses-wob.md:393-440 -->
     <p class="boss"><b>Number 024</b> (Vector). Its elemental wall keeps changing, so use weapons.</p>
     <!-- src: ff6/src/battle/ot6_hud.asm:2157 (sword|dagger), ff6/src/battle/monster_prop.dat species $10a (no fixed weakness); docs/design/bosses-wob.md:853-872 -->
-    <p class="boss"><b>Ultros</b> (Esper Mountain). The fight ends when he has lost about half his HP, so spend
-    your Boost Points on damage.</p>
-    <!-- src: ff6/src/battle/monster_prop.dat species $12e; docs/design/bosses-wob.md:941-952 -->
+    <p class="boss"><b>Ultros</b> (Esper Mountain). At about half his HP, Relm joins, and her Sketch ends the
+    fight.</p>
+    <!-- src: ff6/src/battle/ai_script.asm AIScript::_302's counter (if_hp SELF, 10240 -> battle_event $16, Relm's entrance; if_attack TENTACLE -> kill_monsters ALL), ff6/src/battle/monster_sketch.asm ULTROS_MOUNTAIN (Sketch: Tentacle, Tentacle), ff6/src/battle/monster_prop.dat species $12e (22000 HP) -->
     <p class="boss"><b>The cave to the Sealed Gate.</b> Fire heals almost everything there. Use Ice or Pearl.</p>
     <!-- src: ff6/src/battle/monster_prop.dat species $06e, $0e5, $0b3, $048, $082 (weak and absorb bytes: Fire breaks only the Zombone); docs/design/break-coverage-gate.md:15-24 -->
     <p class="boss"><b>Chupon</b> (on the way to the Floating Continent). Its Sneeze blows a character away, so spend your Boost

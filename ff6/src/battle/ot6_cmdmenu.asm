@@ -375,36 +375,14 @@ Ot6KitBarStep:
 
 ; ------------------------------------------------------------------------------
 
-; [ grey both columns of a Rage menu row the caster cannot afford ]
-;
-; DrawRageListText (btlgfx, bank C1) jsl's here after copying the template
-; and storing the two row ids.  Rage's price is flat (Ot6RageCost: 8 at
-; every boost level, the chance-verb rule in docs/design/mp-economy.md); the
-; template keeps vanilla's two-column layout and draws no price.  What the window
-; lacked was magic's grey: until #225 a Gau under 8 MP could pick a beast and
-; lose the turn to CalcAttackEffect's universal fizzle with no warning.  So
-; the two font bytes (+3 for column 1, +9 for column 2: the RageListText
-; template's $04,$21 pairs) take Ot6AbilityGrey's answer for the one price,
-; and every beast greys at once, because the whole verb is out of reach
-; together -- the presentation a 0-BP SwdTech window gets from
-; Ot6BushidoRowGrey.  An empty ($ff) cell stays white, as in the dance
-; window.
-;
-; entry from a jsl: db=$7e, a8/i16 (DrawRageListText's own widths).
-; w7e5755 = $5755 near; the literals below are its offsets.  clobbers A only.
-.proc Ot6RageRowDecorate
-        .a8
-        .i16
-        lda     $575a           ; +5 = column-1 rage id (the caller wrote it)
-        jsl     Ot6RageRowGrey  ;   -> $04 grey / $00 white
-        ora     #$21
-        sta     $5758           ; +3: column-1 font palette
-        lda     $5760           ; +11 = column-2 rage id
-        jsl     Ot6RageRowGrey
-        ora     #$21
-        sta     $575e           ; +9: column-2 font palette
-        rtl
-.endproc
+; [ a Rage row's grey ]
+; The Rage list (Ot6RageRowBuild, ot6_dense.asm: one rage per row in Lore's
+; window) greys a row the caster cannot afford.  Rage's price is flat
+; (Ot6RageCost: 8 at every boost level, the chance-verb rule in
+; docs/design/mp-economy.md), so every beast greys at once, and the side window
+; says "8 MP Needed".  Until #225 a Gau under 8 MP could pick a beast and lose
+; the turn to CalcAttackEffect's universal fizzle with no warning.  An empty
+; ($ff) cell stays white, as in the dance window.
 
 ; [ a rage row's grey: the flat price against the caster's pool ]
 ; in: A = the row's rage id ($ff = empty).  out: A = $00 (white) | $04
@@ -574,7 +552,7 @@ Ot6KitBarStep:
 
 ; The Rage entry.  The rage window is the third priced window with a confirm
 ; of its own (UpdateMenuState_1e @852a), and the row it hands us is the rage
-; id out of $257e,x, the byte Ot6RageRowDecorate greyed one draw earlier; C1
+; id out of $257e,x, the byte Ot6RageRowBuild greyed one draw earlier; C1
 ; has already rejected an $ff cell, so there is no empty-cell arm here, and
 ; the price is Ot6RageCost's flat one, so no pending boost is asked about.
 ; in: A = rage id.  out: carry set = payable.  db=$7e, a8.  X and Y are
@@ -832,13 +810,13 @@ Ot6KitBarStep:
         cpx     #$0018
         bcc     @pad
         ; --- rowcount-1 = min(2, ceiling): boost past the ceiling duplicates ---
-        ; (with Cleave known the 3-BP row is always Cleave, so three rows)
+        ; (with Cleave on the 3-BP row, Ot6CleaveReady, three rows)
         jsl     Ot6BushidoCeil      ; A = ceiling (0..6)
         pha
-        lda     f:$7e1cf7
-        bpl     :+                  ; Cleave not known
+        jsl     Ot6CleaveReady      ; N set = Cleave on the 3-BP row
+        bpl     :+                  ; Cleave not known, or past his MP
         lda     #$02
-        sta     $01,s               ; Cleave known: three rows
+        sta     $01,s               ; Cleave there: three rows
 :       pla
         cmp     #$03
         bcc     :+

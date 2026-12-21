@@ -10,7 +10,11 @@
 -- case) runs the vanilla moving window untouched; a nonzero word returns the
 -- stored tech for that boost, but only if it is still learned ($1cf7 bit set),
 -- otherwise it falls back to the auto window for that slot, and so does a
--- stored Cleave (tech 7, Cyan's divine) anywhere but the 3-BP slot.
+-- stored Cleave (tech 7, Cyan's divine) anywhere but the 3-BP slot.  The
+-- automatic window puts Cleave on its 3-BP row only once CYAN's max MP (his
+-- record's $160f word: base | boost tier, as the status screen shows it)
+-- reaches Cleave's price (Ot6CleaveReady): until then it is the window of three
+-- he had before the farewell.  Each case writes that word (DECLARED, pinCyan).
 
 local H = dofile("tools/tests/lib/ot6.lua")
 local STATE = "build/states/battle_entry.mss.lua"
@@ -37,6 +41,8 @@ local ceiling = 4
 local learnedBits = 0x1F               -- $1cf7 mask (which techs are learned):
                                        --   techs 0..4, ceiling 4's own set
 local slots = { 0, 0, 0, 0 }
+local cyanMax = 99                     -- CYAN's record max MP word ($1659): base | tier
+local CYAN_MAXMP = 0x1600 + 2 * 37 + 0x0F
 local bpbank = 5
 local sawNumeral = false
 
@@ -49,6 +55,7 @@ end
 local function pinCyan()
   H.writeWord(KNOWN, 0xFF00 | ceiling)
   H.writeByte(LEARNED, learnedBits)
+  H.writeWord(CYAN_MAXMP, cyanMax)       -- DECLARED: his max MP, the Cleave gate
   local w = packWord()
   H.writeByte(LOADOUT, w & 0xFF)         -- word low
   H.writeByte(LOADOUT + 1, (w >> 8) & 0xFF)  -- word high
@@ -155,6 +162,44 @@ H.run({ maxFrames = 40000 }, {
   H.call(function()
     assertRows({ 0x57, 0x58, 0x5c }, "auto, techs 0..3 + Cleave")
     H.log("CLEAVE GAP: $1CF7=$8F, $2020=4 -> {Slash, Quadra Slam, Cleave}, not Empowerer")
+  end),
+  -- 1a'. the same window while his max MP is short of Cleave's price: the
+  -- farewell teaches it at a level whose pool is under 99 (the v0.63 World of
+  -- Balance audit: Retort / Slash / Cleave at 99 MP beside 96 max MP).  Until
+  -- the pool reaches the price the 3-BP row stays on his best ordinary tech,
+  -- the window of three he had before the farewell; a boost tier counts
+  -- (base 80 at +25% is 100: Cleave).
+  closeSub(),
+  H.call(function()
+    ceiling, learnedBits, cyanMax = 3, 0x87, 96
+  end),
+  openSub("auto: Cleave learned, his max MP 96"),
+  H.waitFrames(6),
+  H.call(function()
+    H.assertEq(H.abilityCost(0x5c) > 96, true, "control: Cleave costs more than 96 MP")
+    assertRows({ 0x55, 0x56, 0x57 }, "auto, techs 0..2 + Cleave, max MP 96")
+    H.log("CLEAVE MP: $1CF7=$87, max MP 96 -> {Dispatch, Retort, Slash}, no Cleave")
+  end),
+  closeSub(),
+  H.call(function()
+    ceiling, learnedBits, cyanMax = 3, 0x87, 99
+  end),
+  openSub("auto: Cleave learned, his max MP 99"),
+  H.waitFrames(6),
+  H.call(function()
+    assertRows({ 0x56, 0x57, 0x5c }, "auto, techs 0..2 + Cleave, max MP 99")
+    H.log("CLEAVE MP: $1CF7=$87, max MP 99 -> {Retort, Slash, Cleave}")
+  end),
+  closeSub(),
+  H.call(function()
+    ceiling, learnedBits, cyanMax = 3, 0x87, 0x4000 | 80
+  end),
+  openSub("auto: Cleave learned, his max MP 80 at +25%"),
+  H.waitFrames(6),
+  H.call(function()
+    assertRows({ 0x56, 0x57, 0x5c }, "auto, techs 0..2 + Cleave, max MP 80 +25%")
+    H.log("CLEAVE MP: max MP 80 with the +25% tier (100) -> Cleave on the 3-BP row")
+    cyanMax = 99
   end),
   closeSub(),
   H.call(function()

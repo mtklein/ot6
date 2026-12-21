@@ -31,11 +31,13 @@
 --   the names      Ot6RuneName, twelve bytes per id from $C8 (the records the
 --                  battle list draws): Runic is record 8, a blade 9 + its bit
 --   the help line  tools/kit_pages.py's RUNE table in the ROM
---                  (Ot6RunePageDescPtrs): line n for row id $D0 + n
+--                  (Ot6RunePageDescPtrs): line n for row id $D0 + n, and
+--                  Runic's line 11 (3 BP sends the spell back) once switch
+--                  $0068 is set, which a World of Ruin save has
 --   the Skills row BattleCmdName's record $0B, white when the character's
---                  record carries command $0B and a hand holds a weapon whose
---                  ItemProp+19 has bit 7 (battle greys the command without
---                  one: UpdateCmd_01), grey otherwise
+--                  record carries command $0B, whatever the hands hold
+--                  (battle greys the command without a weapon whose
+--                  ItemProp+19 has bit 7: UpdateCmd_01), grey otherwise
 --
 -- Boot: cold Continue of wor-opera-v1, on the World of Ruin's map beside the
 -- Falcon by the Opera House (CELES, STRAGO, RELM and GOGO seated; switch
@@ -59,7 +61,8 @@
 --   6. GOGO takes the command in his Status picker: his row turns white and
 --      his page lists the seated party's union (screenshot runekntpage_gogo);
 --   7. CELES's weapons come off through Equip > Remove: with both hands
---      empty the row is grey and A refuses; a weapon back, it is white.
+--      empty the row is still white and A opens her page, its rows the
+--      model's (screenshot runekntpage_barehand); a weapon back, the same.
 -- Not reached: the Economizer's and Gold Hairpin's prices (the model has
 -- them; no save on the line holds either piece).
 -- Reds (the ROM before the page, the page unhooked, ten byte-patch mutants
@@ -77,11 +80,12 @@ local WHITE, GREY = 0x20, 0x24
 local IFRIT = 1                         -- esper index: $1A69 bit 1, +$1E of a record
 local BREAK, SCAN = 0x0c, 0x18          -- spell ids
 local IDX_RUNIC, IDX_BLADE, IDX_BREAK, IDX_LOCKED = 0, 1, 9, 10   -- a row's id less $D0
+local IDX_BOUNCE = 11                   -- Runic once the factory taught its 3-BP bounce (switch $0068)
 local BREAK_MP, BLADES = 99, 6
 local NAMES_CH = { [0] = "TERRA", "LOCKE", "CYAN", "SHADOW", "EDGAR", "SABIN", "CELES", "STRAGO",
   "RELM", "SETZER", "MOG", "GAU", "GOGO", "UMARO" }
 local ROWNAME = { [0] = "Runic", "Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water", "Break Blade",
-  "Break Blade (locked)" }
+  "Break Blade (locked)", "Runic (3 BP sends it back)" }
 
 local function st() return H.menuRunning() and H.readByte(ZMENUSTATE) or -1 end
 
@@ -144,7 +148,8 @@ end
 local function runicHand(c)
   return runicItem(H.readByte(rec(c) + 0x1F)) or runicItem(H.readByte(rec(c) + 0x20))
 end
-local function wantColour(c) return (hasCmd(c, CMD_RUNIC) and runicHand(c)) and WHITE or GREY end
+-- white for whoever carries the command, whatever they hold (battle greys it without a runic weapon; the page opens)
+local function wantColour(c) return hasCmd(c, CMD_RUNIC) and WHITE or GREY end
 -- relic effects 3 of the six worn pieces (UpdateEquip's $11D7): $40 the
 -- Economizer, $20 the Gold Hairpin
 local function relicBits(c)
@@ -220,7 +225,7 @@ local function modelRows(c, esper)
       end
     end
   end
-  local rows = { { IDX_RUNIC, 0 } }
+  local rows = { { sw(0x0068) == 1 and IDX_BOUNCE or IDX_RUNIC, 0 } }
   for b = 0, 7 do
     if cheapest[b] ~= nil and #rows < 1 + BLADES then rows[#rows + 1] = { IDX_BLADE + b, priced(c, cheapest[b]) } end
   end
@@ -606,7 +611,8 @@ local steps = {
   H.call(function()
     seen.boot = said(assertPage("CELES, as booted"))
     H.assertEq(H.readByte(ZCURSOR), 0, "the page opens on its first row, Runic")
-    assertHelp("CELES, as booted", 0, IDX_RUNIC)
+    H.assertEq(sw(0x0068), 1, "the Magitek factory taught Runic's 3-BP bounce (switch $0068): a World of Ruin save")
+    assertHelp("CELES, as booted", 0, IDX_BOUNCE)
     H.screenshot("runekntpage_page")
   end),
   walkRows("CELES, as booted", "runekntpage_help"),
@@ -745,7 +751,8 @@ for _, s in ipairs({
   backToList("GOGO"),
   closeMenu("out"),
 
-  -- 7. the weapon: both hands empty, the row is grey, as the command is in battle
+  -- 7. the weapon: both hands empty, the row stays white and the page opens (battle greys the command; the page
+  -- shows what the list holds whatever she holds: the v0.63 World of Balance audit)
   H.call(function() hands[0], hands[1] = H.readByte(rec(CELES) + 0x1F), H.readByte(rec(CELES) + 0x20) end),
   H.removeEquip(CELES, 0, { tag = "CELES's right hand off" }),
   H.waitUntil(function() return H.worldHasControl() end, 1800, "control after the Equip menu", 5),
@@ -755,10 +762,15 @@ for _, s in ipairs({
   H.call(function()
     H.assertEq(H.readByte(rec(CELES) + 0x1F) == 0xFF and H.readByte(rec(CELES) + 0x20) == 0xFF, true,
       "both of CELES's hands are empty")
-    H.assertEq(assertList("CELES bare-handed"), GREY, "CELES carries the command and holds no weapon: grey, as the "
-      .. "command is in battle")
+    H.assertEq(assertList("CELES bare-handed"), WHITE, "CELES carries the command and holds no weapon: white, the "
+      .. "page opens")
   end),
-  refuses("CELES bare-handed"),
+  openPage("CELES bare-handed", 150),
+  H.call(function()
+    assertPage("CELES bare-handed")
+    H.screenshot("runekntpage_barehand")
+  end),
+  backToList("CELES bare-handed"),
   closeMenu("out"),
   H.lazy(function()
     local item = runicItem(hands[0]) and hands[0] or hands[1]
@@ -769,8 +781,8 @@ for _, s in ipairs({
   H.waitUntil(function() return H.worldHasControl() end, 1800, "control after the Equip menu", 5),
   openSkills(CELES, "CELES armed again"),
   H.call(function()
-    H.assertEq(assertList("CELES armed again"), WHITE, "a weapon that allows Runic back in hand: white again")
-    H.log("WEAPON OK: grey with both hands empty, white with a runic weapon")
+    H.assertEq(assertList("CELES armed again"), WHITE, "a weapon that allows Runic back in hand: white")
+    H.log("WEAPON OK: white and open with both hands empty, and with a runic weapon")
   end),
   openPage("CELES armed again"),
   H.call(function() assertPage("CELES armed again") end),

@@ -78,12 +78,18 @@ OT6_BREAK_MP    = 99
 OT6_BREAK_BOOST = 3             ; the divine's one gate: a full boost
 
 ; Break Blade is learned on the Floating Continent, where CELES turns her
-; sword on Kefka.  Switch $0266 is set in that scene when she is in the
-; party there (event_main.asm, _cadd1e) and nothing clears it; a party that
-; left her on the airship has it from the World of Ruin's first scene, her
-; waking on the island (switch $00A4, set once).  No save can be made
-; between the two, so a save past the beat has the row whatever version
-; wrote it, as the other story-learned rows do (ot6_thief.asm).
+; sword on Kefka: switch $0266.  Vanilla sets it at the scene's start only
+; when she was in the party there (event_main.asm, _cadd1e), and the scene
+; reads it to stage her entrance; OT6 sets it again where the two branches
+; join (_cadda2), so a party that left her on the airship has the row from
+; the same scene, through the escape.  Nothing clears it.  Switch $01CC,
+; which the scene also sets on both branches, is no grant: it is the
+; map-music lock, set and cleared all game (the airship's gauntlet runs
+; under it, before the scene).  The World of Ruin's first scene, her waking
+; on the island (switch $00A4, set once), grants it too: a World of Ruin save
+; from a build that set $0266 on one branch only.  No save can be made
+; between the scene and the island, so a save past the beat has the row
+; whatever build wrote it, as the other story-learned rows do (ot6_thief.asm).
 OT6_STAB_SW     = $1e80 + ($0266 >> 3)
 OT6_STAB_BIT    = 1 << ($0266 & 7)
 OT6_RUIN_SW     = $1e80 + ($00a4 >> 3)
@@ -93,7 +99,8 @@ OT6_RUIN_BIT    = 1 << ($00a4 & 7)
 Ot6RuneBitTbl:
         .byte   $01, $02, $04, $08, $10, $20, $40, $80
 
-; the list's names, twelve cells each, $c8-$d9, in AttackName's encoding,
+; the list's names, twelve cells each, $c8-$d9 (and two the field page
+; alone reads, below), in AttackName's encoding,
 ; for the battle list and the field page alike.  A blade row is the item
 ; lists' sword icon ($d9) and its element, or its line's spell when a boost
 ; climbs it: a sword before a name is how the game already writes a blade.
@@ -119,6 +126,11 @@ Ot6RuneName:
         .byte   $d9, $84, $9a, $ab, $ad, $a1, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Earth
         .byte   $d9, $96, $9a, $ad, $9e, $ab, $ff, $ff, $ff, $ff, $ff, $ff ; (sword)Water
         .byte   $d9, $81, $ab, $9e, $9a, $a4, $ff, $81, $a5, $9a, $9d, $9e ; (sword)Break Blade
+; two more for the field page (ot6_runepage.asm), whose row is its help line:
+; row 10, Break Blade not learned yet, draws the locked marker instead; row
+; 11 is Runic once its 3-BP bounce is learned (OT6_RPAGE_BOUNCE)
+        .byte   $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; (the locked row's: not drawn)
+        .byte   $91, $ae, $a7, $a2, $9c, $ff, $ff, $ff, $ff, $ff, $ff, $ff ; Runic
 
 ; the battle banner's names, 13 letters, $c8-$d9 (Runic's is never shown)
 OT6_RUNE_BANLEN = 13

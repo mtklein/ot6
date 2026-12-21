@@ -12,13 +12,17 @@
 ; The page's rows, in the menu's list buffer.  A row is its id less
 ; OT6_RUNE_RUNIC, which is also its help line (the menu's LoadBigText reads
 ; the row under the cursor from this buffer): 0 Runic, 1-8 a blade row by
-; element bit, 9 Break Blade, 10 Break Blade not learned yet, $ff no row.
+; element bit, 9 Break Blade, 10 Break Blade not learned yet, 11 Runic once
+; its 3-BP bounce is learned, $ff no row.
 OT6_RPAGE_ROW    = $9d89        ; eight rows
 OT6_RPAGE_COST   = $9d91        ; and their prices
 OT6_RPAGE_KNOWN  = $9d99        ; the menu's verdict on spells $00-$35: $ff
                                 ;   where the field Magic list has the spell
 OT6_RPAGE_SPELLS = $36
 OT6_RPAGE_LOCKED = OT6_RUNE_BREAK + 1 - OT6_RUNE_RUNIC
+OT6_RPAGE_BOUNCE = OT6_RPAGE_LOCKED + 1 ; Runic once the factory has taught
+                                ;   its 3-BP bounce (ot6_runicblade.asm, switch
+                                ;   $0068): the same row, the twelfth line
 OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
                                 ;   blades, Break Blade
 
@@ -30,7 +34,8 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
 ; party's union, with his own stone's spells once he is revealed as Leo and
 ; has picked Summon, as his field Magic list shows) and stages the answers
 ; at OT6_RPAGE_KNOWN.  From them, as the battle list packs its cells:
-;   Runic, free;
+;   Runic, free (its line says 3 BP sends the spell back once the Magitek
+;     factory has taught that: OT6_RPAGE_BOUNCE);
 ;   a blade row for each element, in bit order, of which one of those
 ;     spells carries the bit (MagicProp+1), priced at the cheapest such
 ;     spell (MagicProp+5) through the character's Gold Hairpin or Economizer
@@ -60,7 +65,12 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         stz     OT6_RPAGE_COST,x
         dex
         bpl     :-
-        stz     OT6_RPAGE_ROW   ; Runic, free
+        lda     f:$7e0000+OT6_FACTORY_SW
+        and     #OT6_FACTORY_BIT
+@bounce:                        ; (mutant_rom.py's seam)
+        beq     :+              ; Runic, free: its own line
+        lda     #OT6_RPAGE_BOUNCE ; ... or, the bounce learned, the line that
+:       sta     OT6_RPAGE_ROW   ;   says 3 BP sends the spell back
         ldy     #$0001          ; y = the rows placed
         lda     #$00
 @elem:  pha                     ; [1,s] the element
@@ -172,13 +182,14 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         rts
 .endproc
 
-; [ the Skills list's RuneKnt row: would battle offer this character the list? ]
-; The record carries the Runic command, and a hand holds a weapon that
-; allows Runic: battle greys the command otherwise (UpdateCmd_01: bit 7 of
-; $3ba4 | $3ba5, the special-effects byte ItemProp+19 that UpdateEquip keeps
-; for a weapon in a hand, and for nothing else there).  No relic rewrites
-; command $0b.  The record is read, not UpdateEquip's $11da: the Skills menu
-; asks this of characters it has not loaded (CheckSkillValid's scan).
+; [ the Skills list's RuneKnt row: does this character have the list? ]
+; The record carries the Runic command.  Whatever she holds: battle greys
+; the command while neither hand's weapon allows Runic (UpdateCmd_01: bit 7
+; of $3ba4 | $3ba5), but the page only shows the rows and their prices, and
+; a page that would not open bare-handed hid what a blade would give her (the
+; v0.63 World of Balance audit).  No relic rewrites command $0b.  The record
+; is read: the Skills menu asks this of characters it has not loaded
+; (CheckSkillValid's scan).
 ; in: Y = the character's record.  out: carry set = yes.  a8/i16, any db.
 ; Preserves Y; clobbers A and X; no direct-page scratch.  rtl.
 .proc Ot6RunePageOpens
@@ -199,33 +210,8 @@ OT6_RPAGE_BLADES = 6            ; the battle shell's eight cells: Runic, six
         beq     @runic
         clc
         rtl
-@runic: lda     f:$7e001f,x     ; the right hand
-        jsr     @hand
-        bcs     @out
-        tyx
-        lda     f:$7e0020,x     ; the left
-        jsr     @hand
-@out:   rtl
-
-; in: A = a hand's piece.  out: carry set = a weapon that allows Runic (an
-; empty hand's record, $ff, has no such bit).  clobbers A and X.
-@hand:  sta     f:hWRMPYA
-        lda     #30             ; ItemProp's record
-        sta     f:hWRMPYB
-        nop                     ; let the hardware product settle
-        nop
-        nop
-        longa
-        lda     f:hRDMPYL
-        tax
-        shorta
-        lda     f:ItemProp,x
-        and     #$07
-        cmp     #$01            ; a weapon
-        bne     @no
-        lda     f:ItemProp+19,x ; its special effects
-        asl                     ; bit 7: Runic
-        rts
-@no:    clc
-        rts
+@runic:
+@pageopen:                      ; (mutant_rom.py's seam)
+        sec
+        rtl
 .endproc

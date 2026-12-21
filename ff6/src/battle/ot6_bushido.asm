@@ -76,20 +76,85 @@ OT6_CLEAVE_TECH = 7             ; Cleave, Cyan's divine: SwdTech tech 8
         rtl
 .endproc
 
+; [ may the automatic window put Cleave on its 3-BP row? ]
+; Cleave learned ($1cf7 bit 7), and Cyan's max MP at least its price: the
+; farewell teaches it at a level whose pool is short of 99, and a 3-BP row he
+; could never pay would stand there unusable.  Until his max MP reaches the
+; price the window is the one he had before the farewell (Ot6BushidoPick's
+; three wide), his best ordinary techs.  His max is the record's ($160f:
+; base | boost tier, through CalcMaxHPMP's tiers, as Ot6EffMax reads it), the
+; number the status screen shows and battle loads, so the field page and the
+; battle list cannot disagree.  The price is Ot6CostFor's.  One leaf for the
+; three readers: Ot6BushidoTech's AUTO arm, the battle list's row count
+; (ot6_cmdmenu.asm) and the field configurator (Ot6LoadoutAutoTech).  A
+; manual loadout's Cleave stands as it is (the player's own choice).
+; out: A = $80 (N set) = yes, $00 = no.  a8/i16, any db.  Preserves X and Y;
+; no direct-page scratch.
+OT6_CYAN_MAXMP = $1600 + 2 * 37 + $0f   ; CYAN's record: max MP
+.proc Ot6CleaveReady
+        .a8
+        .i16
+        lda     f:$7e1cf7
+        bpl     @no             ; not learned
+        longa
+        lda     f:$7e0000+OT6_CYAN_MAXMP
+        and     #$3fff
+        pha                     ; [1,s] the base
+        lda     f:$7e0000+OT6_CYAN_MAXMP
+        and     #$c000          ; the boost tier
+        beq     @plain          ; 00: +0%
+        cmp     #$8000
+        beq     @half           ; 10: +50%
+        bcs     @eighth         ; 11: +12.5%
+        lda     $01,s           ; 01: +25%
+        lsr
+        lsr
+        bra     @sum
+@eighth:
+        lda     $01,s
+        lsr
+        lsr
+        lsr
+        bra     @sum
+@half:  lda     $01,s
+        lsr
+@sum:   clc
+        adc     $01,s
+        sta     $01,s           ; [1,s] his max MP
+@plain: shorta
+        lda     #$5c            ; Cleave's attack id
+        jsl     Ot6CostFor      ; A = its price
+        longa
+        and     #$00ff
+        pha                     ; [1,s] the price, [3,s] the max
+        lda     $03,s
+@cleavemp:
+        cmp     $01,s           ; (mutant_rom.py's seam) carry = max >= price
+        pla
+        pla
+        shorta
+        bcc     @no
+        lda     #$80
+        rtl
+@no:    lda     #$00
+        rtl
+.endproc
+
 ; [ the window's pick: boost -> tech, given the ceiling and Cleave ]
 ; One leaf for the battle (Ot6BushidoTech's AUTO arm) and the field
 ; configurator (Ot6LoadoutAutoTech), so the two cannot pick differently.
-;   Cleave not known: the moving window of three, Cyan's top three techs,
-;     weakest -> strongest: base = max(0, ceiling-2), tech = min(base +
+;   Cleave not known, or past his MP (Ot6CleaveReady): the moving
+;     window of three, Cyan's top three techs, weakest -> strongest: base = max(0, ceiling-2), tech = min(base +
 ;     boost-1, ceiling).
-;   Cleave known (#379): the 3-BP row is Cleave, the divine's one gate
-;     (kits.md "Divines"), and the 1- and 2-BP rows are his top two of the
+;   Cleave known and in his MP (#379): the 3-BP row is Cleave, the
+;     divine's one gate (kits.md "Divines"), and the 1- and 2-BP rows are his top two of the
 ;     rest: base = max(0, ceiling-1), tech = min(base + boost-1, ceiling).
 ;     At full kit that is Stunner / Quadra Slice / Cleave, the window it
 ;     always was.
 ; boost 0 is clamped to 1 (the menu never offers it).
 ; a8/i16.  in: A = boost (0..3), X = ceiling (0..6) | $80 if Cleave is
-; known.  out: A = tech (0..7).  clobbers X.  preserves Y.
+; known and in his MP (Ot6CleaveReady).  out: A = tech (0..7).  clobbers X.
+; preserves Y.
 .proc Ot6BushidoPick
         .a8
         .i16
@@ -99,7 +164,7 @@ OT6_CLEAVE_TECH = 7             ; Cleave, Cyan's divine: SwdTech tech 8
 :       pha                     ; park boost ($01,s)
         txa
         pha                     ; park ceiling|cleave ($01,s; boost $02,s)
-        bpl     @three          ; Cleave not known: three wide
+        bpl     @three          ; no Cleave on the row: three wide
         lda     $02,s
         cmp     #$03
         bcc     @two            ; the 1- and 2-BP rows
@@ -180,8 +245,7 @@ OT6_CLEAVE_TECH = 7             ; Cleave, Cyan's divine: SwdTech tech 8
 @auto:
         jsl     Ot6BushidoCeil  ; A = ceiling (0..6)
         pha                     ; park it ($01,s; the boost is $02,s)
-        lda     f:$7e1cf7
-        and     #$80            ; Cleave known?
+        jsl     Ot6CleaveReady  ; Cleave learned, and his MP reaches it?
         ora     $01,s
         sta     $01,s
         pla                     ; A = ceiling | $80 if Cleave

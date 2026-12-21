@@ -133,7 +133,13 @@ OT6_HIRE_RATE      = 50         ; Hired Help
         sta     $400f
         lda     #$43
         sta     $4010
-@shown: ; --- Config>Cursor honored as Blitz/Bushido/Tools/thief do ---
+@shown: ; --- Config>Cursor honored as Blitz/Bushido/Tools/thief do, the
+        ; cursor kept on a listed row: Jackpot's cell is empty until it is
+        ; learned, and a remembered cursor (or Down) must not rest there
+        ; (Ot6ThiefClamp here, Ot6ToolsCursorStore after a move) ---
+        ldy     $62ca
+@setzerclamp:
+        jsl     Ot6ThiefClamp   ; (mutant_rom.py's seam)
         stz     $7ba5           ; force MakeToolsList_04 to re-init the window
         lda     #$04
         sta     $7b9e           ; the tools state machine's draw phase

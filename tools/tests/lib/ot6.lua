@@ -3848,6 +3848,11 @@ end
 function M.danceEntry(slot)
   return M.readByte(0x8937 + (slot or 0)) + M.readByte(0x893B + (slot or 0))
 end
+-- the Rage list's highlighted entry for a slot: scroll + row (one rage a row, Lore's window)
+function M.rageEntry(slot)
+  return M.readByte(0x892B + slot) + M.readByte(0x8933 + slot)
+end
+
 function M.danceStep(slot, want)
   local cur = M.danceEntry(slot)
   if want > cur then return "down" elseif want < cur then return "up" end
@@ -10314,8 +10319,9 @@ local BATTLE = {
   CMD_MAGITEK = 0x1D, ST_MTEK_OPEN = 0x28, ST_MTEK_CLOSE = 0x29, ST_MTEK = 0x2A,
   MTEK_COL = 0x893F, MTEK_ROW = 0x8943, MTEK_BASE = 0x83,
   -- GAU's Rage (#269, kit-gau.md): command $10 opens the rage window
-  -- through $1C to $1E (the list: two columns, entry = (scroll + row) * 2
-  -- + column, the cells $892B/$892F/$8933 per actor, _c18438), $1D closes
+  -- through $1C to $1E (the list: one rage a row in Lore's window, entry =
+  -- scroll + row, the cells $892B/$8933 per actor, $892F held at 0:
+  -- Ot6RageEntryX, ot6_dense.asm), $1D closes
   -- it, and A on an entry hands on to a target confirm ($38,
   -- battle_gaufight).  The list is InitSkills' flat one at $257E, $3A9A
   -- entries, the loadout's eight (or AUTO's); MonsterRage (cf/4600) holds
@@ -21052,11 +21058,8 @@ function Driver:button(actor)
       self:dropPlan("rage_refused")
       return { "b" }
     end
-    local wc, wr = want % 2, want // 2
-    local cc = M.readByte(BATTLE.RAGE_COL + actor)
-    local cr = M.readByte(BATTLE.RAGE_SCROLL + actor) + M.readByte(BATTLE.RAGE_ROW + actor)
-    if cc ~= wc then return { wc > cc and "right" or "left" } end
-    if cr ~= wr then return { wr > cr and "down" or "up" } end
+    local cr = M.rageEntry(actor)
+    if cr ~= want then return { want > cr and "down" or "up" } end
     self.plan.committed = self.plan.committed or M.frame
     return { "a" }
   end

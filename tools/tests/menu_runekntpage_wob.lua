@@ -38,7 +38,7 @@ local BREAK_MP, BLADES = 99, 6
 local NAMES_CH = { [0] = "TERRA", "LOCKE", "CYAN", "SHADOW", "EDGAR", "SABIN", "CELES", "STRAGO",
   "RELM", "SETZER", "MOG", "GAU", "GOGO", "UMARO" }
 local ROWNAME = { [0] = "Runic", "Fire", "Ice", "Bolt", "Poison", "Wind", "Pearl", "Earth", "Water", "Break Blade",
-  "Break Blade (locked)" }
+  "Break Blade (locked)", "Runic (3 BP sends it back)" }
 
 local function st() return H.menuRunning() and H.readByte(ZMENUSTATE) or -1 end
 local VR = emu.memType.snesVideoRam
@@ -84,7 +84,7 @@ end
 local function runicHand(c)
   return runicItem(H.readByte(rec(c) + 0x1F)) or runicItem(H.readByte(rec(c) + 0x20))
 end
-local function wantColour(c) return (hasCmd(c, CMD_RUNIC) and runicHand(c)) and WHITE or GREY end
+local function wantColour(c) return hasCmd(c, CMD_RUNIC) and WHITE or GREY end   -- the command, whatever is held
 local function priced(c, mp)
   local r = 0
   for s = 0, 5 do r = r | H.readRomByte(ITEM_PROP + H.readByte(rec(c) + 0x1F + s) * 30 + 11) end
@@ -121,7 +121,7 @@ local function modelRows(c)
       end
     end
   end
-  local rows = { { IDX_RUNIC, 0 } }
+  local rows = { { sw(0x0068) == 1 and 11 or IDX_RUNIC, 0 } }   -- line 11: Runic once its bounce is learned
   for b = 0, 7 do
     if cheapest[b] ~= nil and #rows < 1 + BLADES then rows[#rows + 1] = { IDX_BLADE + b, priced(c, cheapest[b]) } end
   end

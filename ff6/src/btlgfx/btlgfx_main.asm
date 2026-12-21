@@ -11099,6 +11099,16 @@ DrawItemListText:
 
 DrawRageListText:
 @4ce2:  phy
+.if LANG_EN
+        jsl     Ot6RageRowBuild         ; ot6: one rage per row, Lore's, grey
+                                        ;   past the pool (a = the entry; was
+                                        ;   two cells a row from RageListText)
+        jsr     InitListTextTfr
+        jsr     DrawListText
+        ply
+        rts
+        .res    29, $ea                 ; (the old body's bytes)
+.else
         asl
         tay
         clr_ax
@@ -11111,13 +11121,11 @@ DrawRageListText:
         sta     w7e5755+5
         lda     $257f,y
         sta     w7e5755+11
-        jsl     Ot6RageRowDecorate      ; ot6: grey both columns when the flat
-                                        ;   price is past the pool (#225); no
-                                        ;   cost drawn, vanilla's layout kept
         jsr     InitListTextTfr
         jsr     DrawListText
         ply
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -12911,7 +12919,11 @@ CloseLoreWindow:
 
 UpdateMenuState_1d:
 CloseRageWindow:
+.if LANG_EN
+@5704:  lda     #$12            ; ot6: close Lore's window (was $14)
+.else
 @5704:  lda     #$14
+.endif
         sta     w7e7bf0
         clr_a
         jmp     _c15a2c
@@ -13278,20 +13290,25 @@ OpenRageWindow:
         bmi     @5942
         jsr     _c15a17
 .if LANG_EN
-        jsl     Ot6DenseRageOpen     ; ot6 #541 (ot6_dense.asm)
-        nop2
+        jsl     Ot6RageOpenTop       ; ot6: the cursor clamped, the rows drawn
+        .res    10, $ea              ;   from the list's scroll, w7e7ba5 = $80,
+                                     ;   the side window's price (ot6_dense.asm)
 .else
         ldx     w7e62ca
         lda     w7e892b,x
-.endif
         sta     w7e7ba6
         lda     #$80
         sta     w7e7ba5
+.endif
 @5942:  lda     w7e7ba6
         jsr     DrawRageListText
         jsr     _c15729
         bcc     @5957
+.if LANG_EN
+        lda     #$11            ; ot6: Lore's window with its side window
+.else                           ;   (was $13, the full-width list's)
         lda     #$13
+.endif
         sta     w7e7bf0
         lda     #$09
         jmp     _c15a2c
@@ -19971,8 +19988,13 @@ UpdateMenuState_16:
         sta     w7e7a84
         jmp     _c17795
 @82f8:  inc     $95         ; play cursor sound effect (select)
+.if LANG_EN
+@82fa:  jsl     Ot6SummonNeed ; ot6: the side window's price is the esper's
+        nop                 ;   (w7e6178), then `lda #$38 / sta w7e88e3+1`
+.else
 @82fa:  lda     #$38        ; set main cursor position
         sta     w7e88e3+1
+.endif
         lda     #$a8
         sta     w7e88e3+2
         inc     w7e88e3       ; activate main cursor
@@ -20319,6 +20341,48 @@ get_command_poi:
 ; [ update menu state $1e: rage ]
 
 UpdateMenuState_1e:
+.if LANG_EN
+; ot6: one rage per row in Lore's window, the side window's "8 MP Needed"
+; (the v0.63 World of Balance audit: no price, and the names grey with no
+; reason).  w7e892b is the list's scroll, w7e8933 the row, w7e892f held at 0:
+; the entry is scroll + row (Ot6RageMove, ot6_dense.asm), Dance's shape.
+@84c6:  stz     w7e88e3
+        stz     w7e88ef         ; the scroll bar, redrawn below
+        lda     w7e7bcb
+        beq     @84d7
+        lda     #$1d
+        sta     w7e7bc2
+        rts
+@84d7:  ldy     w7e62ca
+        jsl     Ot6RageCursorIn ; $36 = 0, $37 = the row, $39 = 0: one column
+        jsr     GetCursorInput
+        jsl     Ot6RageMove     ; scroll at an end, else store; clamped
+        lda     $09
+        bpl     @852a
+        inc     $96
+        jsr     CloseRageWindow
+        rts
+@852a:  lda     $04
+        bpl     @854a
+        jsl     Ot6RageEntryX   ; x = scroll + row (was _c18438: row*2 + col)
+        lda     $257e,x
+        cmp     #$ff
+        beq     @8548
+        ; ot6: the confirm refusal (a price the pool cannot pay), vanilla's
+        ; own "not available" buzz at @8548.  X is kept.
+        jsl     Ot6RageConfirmMP
+        bcc     @8548
+        inc     $96
+        lda     $257e,x
+        sta     w7e7a85
+        lda     #$02                    ; self-target
+        sta     w7e7a84
+        jmp     _c17795
+@8548:  inc     $95
+@854a:  jsl     Ot6RageCursorOut ; the cursor (Lore's x), the scroll bar and
+        rts                     ;   the side window's price
+        .res    94, $ea         ; (vanilla's two-column body's bytes)
+.else
 @84c6:  stz     w7e88e3
         stz     w7e88ef
         lda     w7e7bcb
@@ -20378,7 +20442,7 @@ UpdateMenuState_1e:
         lda     $257e,x
         cmp     #$ff
         beq     @8548
-        ; ot6: the rage window is greyed too (Ot6RageRowDecorate), so it gets
+        ; ot6: the rage window is greyed too (#225), so it gets
         ; the confirm refusal the dance window has at @85f0.  It lands on
         ; @8548, vanilla's own "this row is not available" buzz, which sits
         ; BEFORE the confirm sound -- magic's shape.  The call clobbers A and
@@ -20419,6 +20483,8 @@ UpdateMenuState_1e:
         rts
 
 ; ------------------------------------------------------------------------------
+
+.endif
 
 ; [  ]
 
@@ -39316,11 +39382,13 @@ _c2ab8a:
         lda     #BIT_7
         sta     hMDMAEN
 .if LANG_EN
-        ldx     #$6af7
+        jsl     Ot6NeedDest     ; ot6: $6af7, or under the summon window $6b37
+        nop2                    ;   (the line it leaves showing), and
+                                ;   "Needed" put back there in the Magic list
 .else
         ldx     #$6b37
-.endif
         stx     hVMADDL
+.endif
         sty     hDMA7::SIZE
         ldx     #w7e5d15+14
         stx     hDMA7::ADDR

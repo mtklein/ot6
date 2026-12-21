@@ -107,6 +107,7 @@ CODE_EXT_INC = 1
 .global Ot6LoreIsAuto            ;   the mode, RowCost reads the vanilla MagicProp
 .global Ot6LoreRowCost           ;   price for a lore row (per-row, un-gated:
                                  ;   lore MP is vanilla data, not an OT6 add)
+.global Ot6LoreLearned           ;   is a lore known (the page's Aqua Rake row)
 .global Ot6SkillIconGlyph        ; #53: attack id -> ELEMENT glyph, else its
                                  ;   break-class glyph, else $ff.  The rtl
                                  ;   wrapper over Ot6ElemGlyphFor, so the field
@@ -139,8 +140,6 @@ CODE_EXT_INC = 1
 .global Ot6RageConfirmMP         ;   rage (@852a) confirms ask these whether the
                                  ;   caster can pay the row, and buzz instead of
                                  ;   committing when they cannot
-.global Ot6RageRowDecorate       ; #225: DrawRageListText's grey for both
-                                 ;   columns (flat Ot6RageCost, no cost drawn)
 .global Ot6AbilityCost           ; v0.4 mp-cost hook
 .global Ot6CostFor               ; pure leaf: attack/tool id in A -> MP cost in A
                                  ;   (battle-object-internal)
@@ -160,6 +159,9 @@ CODE_EXT_INC = 1
 .global Ot6DanceRowBuild, Ot6DanceOpenTop, Ot6DanceCursorIn, Ot6DanceMove ; #573: the Dance
 .global Ot6DanceEntryX, Ot6DanceCursorOut ;   list in Lore's window (ot6_dense.asm)
 .global DrawDanceListText, _c18269, ListCursorYPosTbl
+.global Ot6RageRowBuild, Ot6RageOpenTop, Ot6RageCursorIn, Ot6RageMove ; the Rage list
+.global Ot6RageEntryX, Ot6RageCursorOut, DrawRageListText ;   in Lore's window too
+.global Ot6SummonNeed, Ot6NeedDest, CharSpellListPtrs ; the esper row's price
 .global Ot6RestageGate_ext, Ot6FramePost_ext, Ot6NmiScratchRestore_ext
 .global Ot6FontRestoreMark_ext
 .global Ot6DangerStep, Ot6MarkRandom, Ot6AllowSubBattle
@@ -217,7 +219,6 @@ CODE_EXT_INC = 1
 .global Ot6DenseMagicAtTop, Ot6DenseMagicStore, Ot6DenseMagicOpen, Ot6DenseMagicBar
 .global Ot6DenseMagicPre
 .global Ot6DenseLoreAtTop, Ot6DenseLoreStore, Ot6DenseLoreOpen, Ot6DenseLoreBar
-.global Ot6DenseRageAtTop, Ot6DenseRageStore, Ot6DenseRageOpen, Ot6DenseRageBar
 ; #541's sequel: Mog's Dance list and Locke's thief list packed
 .global Ot6DanceList, Ot6DenseDanceOpen, Ot6ToolsCursorStore
 

@@ -14,7 +14,9 @@
 --                first L or R, "Your choice" from then until Y, with nothing left
 --                of the longer word;
 --   RULE slot:   each slot's tech (Ot6LoadoutAutoTech's three: c = the highest
---                learned, b = max(0, c - 2), row s shows min(c, b + s - 1), or
+--                learned, b = max(0, c - 2), row s shows min(c, b + s - 1); with
+--                Cleave learned and his max MP at its price, Cleave on row 3 and
+--                b = max(0, c - 1) for the other two (Ot6CleaveReady); or
 --                $1e1d's when the set is his own), all of its field: the name's
 --                letters, its element's icon or else its weapon type's right
 --                after them, blanks to the price, "nn MP" from Ot6AbilityCostTbl
@@ -36,7 +38,8 @@
 -- Fixture: cyan_defence, a real Cyan, alone at Doma, with the two or three techs his
 -- level gives him (with two, 3 BP shows the second again).  Declared writes: the
 -- last phases have all eight learned ($1cf7 = $ff; tech 8 is level 68), and one, for the full
--- pool and the longest name beside a two-digit price.
+-- pool and the longest name beside a two-digit price; one of them has his max MP at 99, the
+-- price at which Cleave takes the 3 BP row.
 -- Mutants (configure.py): swdwords at RULE words, swdhelp at RULE help, swdicon
 -- at RULE slot, swddrawn at RULE drawn, pickswd (a tech in two rows) at RULE once, swdone (the button for one tech too) at RULE help.
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -99,10 +102,26 @@ local function learned()
   for k = 0, 7 do if H.readByte(LEARNED) >> k & 1 == 1 then t[#t + 1] = k end end
   return t
 end
+-- CYAN's max MP as the status screen shows it: his record's word, base | boost tier
+local function maxMP()
+  local w = H.readWord(0x1600 + 2 * 37 + 0x0F)
+  local b = w & 0x3FFF
+  return b + ({ [0] = 0, b >> 2, b >> 1, b >> 3 })[w >> 14]
+end
+-- Cleave on the 3 BP row: learned, and his max MP reaches its price (Ot6CleaveReady)
+local function cleaveReady()
+  return H.readByte(LEARNED) & 0x80 ~= 0 and maxMP() >= H.abilityCost(0x5C)
+end
 local function slots()
   local w = word()
   if w ~= 0 then return { w >> 3 & 7, w >> 6 & 7, w >> 9 & 7 } end
-  local c = #learned() - 1
+  local n = 0
+  for k = 0, 6 do n = n + (H.readByte(LEARNED) >> k & 1) end
+  local c = math.max(0, n - 1)                              -- the run's ceiling, Cleave apart
+  if cleaveReady() then
+    local b = math.max(0, c - 1)
+    return { math.min(c, b), math.min(c, b + 1), 7 }
+  end
   local b = math.max(0, c - 2)
   return { math.min(c, b), math.min(c, b + 1), math.min(c, b + 2) }
 end
@@ -249,8 +268,17 @@ local function walk()
   rule("title", run(BG3B, 23, 29, 5):gsub("<%x%x>", " "), "       ", "the title box's letters after B")
   H.writeByte(LEARNED, 0xFF)                               -- DECLARED: all eight learned
   press("a", 30)
+  H.assertEq(maxMP() < H.abilityCost(0x5C), true, string.format("control: his max MP here (%d) is short of "
+    .. "Cleave's %d, so the 3 BP row is no Cleave", maxMP(), H.abilityCost(0x5C)))
   look("all eight", "swdtech_page_full_pool")
   press("b", 60)
+  local mp = H.readWord(0x1600 + 2 * 37 + 0x0F)
+  H.writeWord(0x1600 + 2 * 37 + 0x0F, (mp & 0xC000) | 99)  -- DECLARED: his max MP at Cleave's price
+  H.assertEq(cleaveReady(), true, "control: max MP 99 (or more, with his tier) puts Cleave in reach")
+  press("a", 30)
+  look("all eight, max MP 99", "swdtech_page_full_cleave")
+  press("b", 60)
+  H.writeWord(0x1600 + 2 * 37 + 0x0F, mp)                  -- (put back)
   H.writeByte(LEARNED, 0x01)                               -- DECLARED: one tech
   press("a", 30)
   look("Dispatch alone", "swdtech_page_one")

@@ -587,9 +587,10 @@ Ot6RagePrev:                        ; L shoulder -> previous learned rage
 ; [ price a rage row ]
 ; The Ot6LoadoutCost shim, for the menu object: it tail-calls the one price
 ; authority.  Every row shows the same number by design, because the price is
-; flat, so the column also states the rule.  The battle window draws no
-; number at all and greys instead (Ot6RageRowDecorate, ot6_cmdmenu.asm),
-; off the same leaf, so the two surfaces cannot disagree.
+; flat, so the column also states the rule.  The battle list greys a row
+; and its side window says "8 MP Needed" (Ot6RageRowBuild and
+; Ot6RageNeedSet, ot6_dense.asm), off the same leaf, so the two surfaces
+; cannot disagree.
 ; out: A = MP cost.  rtl.
 .proc Ot6RageRowCost
         .a8

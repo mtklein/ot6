@@ -134,7 +134,7 @@ MENU_TEXT_INC = 1
 ; (ot6_rage_page.asm and ot6_lore_page.asm have the layouts).
 .define OT6_RAGE_LEARNED                BG1A, {3, 9},  {"Learned"}
 .define OT6_RAGE_EACH                   BG1A, {8, 11}, {"each"}
-.define OT6_LORE_LEARNED                BG1A, {3, 11}, {"Learned"}
+.define OT6_LORE_LEARNED                BG1A, {3, 13}, {"Learned"}
 
 ; ------------------------------------------------------------------------------
 
