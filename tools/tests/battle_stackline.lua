@@ -34,7 +34,11 @@
 --     while an attack's raster is up in the raster's own map, where the screen takes the line's row from;
 --     once the cursor is gone, within TARGET_BOUND HUD ticks the line is the front body's again.  The
 --     Fight's window is opened and its target confirmed while an enemy's attack has the raster up (the
---     cursor's move onto the stack and off it, both inside a raster: control asserts).
+--     cursor's move onto the stack and off it, both inside a raster: control asserts);
+--   RULE numswap (v0.65): the cursor moved on and off the stack while a hit's numeral stands on the body it moves
+--     onto, and the NMI come while the line is being handed to that body (DECLARED: the scanline Ot6StackSwap
+--     waits by; the note at NUM_WANT): on the frames after, the numeral in OAM is above the stack's line.  Up to
+--     v0.64 it stood on the line for a frame (wor_kt_poltergeist f208205).
 -- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
 -- screen check (M.hudScreenWatch) runs throughout, with its rule that a stack shows one line (#593).
 -- Screenshots: stackline_before (the stack, its front body standing), stackline_after (the next one's line
@@ -44,7 +48,8 @@
 -- standing when the next body's line comes up while a script runs), red at RULE death; stacklift (a stacked
 -- body's numeral left at vanilla's place, on the stack's line), red at the screen check; stackrthold (the
 -- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target;
--- stackvanish (the body in front chosen among bodies under Vanish too), red at RULE vanish.
+-- stackvanish (the body in front chosen among bodies under Vanish too), red at RULE vanish; numswap (the numeral's
+-- lift not told of a line being handed over, v0.64's), red at RULE numswap.
 -- @checkpoint wor-kt-atma-v1
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -167,6 +172,7 @@ end
 
 -- DECLARED: the party's HP and the monsters' held (the body in front's let go for its death)
 local hold, victim = false, nil
+local numHold = false   -- (RULE numswap: held at 30,000, so no hit of its Fights kills)
 emu.addEventCallback(function()
   if not hold or not H.battleActive() then return end
   for c = 0, 3 do
@@ -176,7 +182,8 @@ emu.addEventCallback(function()
   for m = 0, 5 do
     if m ~= victim then
       local hp, mx = H.readWord(0x3BFC + 2 * m), H.readWord(0x3C24 + 2 * m)
-      if hp > 0 and hp < mx then H.writeWord(0x3BFC + 2 * m, mx) end
+      if numHold and hp > 0 then H.writeWord(0x3BFC + 2 * m, 30000)
+      elseif hp > 0 and hp < mx then H.writeWord(0x3BFC + 2 * m, mx) end
     end
   end
 end, emu.eventType.startFrame)
@@ -311,6 +318,113 @@ local openRt = nil
 local function rasterFresh()
   openRt = openRt or H.frame
   return (not rasterClear() and rtRun >= 2 and rtRun <= 12) or H.frame - openRt > 30000
+end
+
+-- RULE numswap (v0.65): the target cursor moved on and off the stack while a hit's numeral stands on the body it
+-- moves onto, until the battle's NMI has come inside NUM_WANT of the hand-overs: the HUD tick has given that body
+-- the line (its bit of OT6_STACKHIDE gone) and has yet to move the line's anchor (Ot6StackSwap), and the numeral's
+-- lift (Ot6NumLift_ext) runs then.  It comes so when the tick reaches the move past scanline 192, where it waits
+-- for the next picture (@vclear); wor_kt_poltergeist's f208203 did, at scanline 200, and no draw promises it.  So
+-- DECLARED: with a numeral up on the body the line goes to, the scanline @vclear reads ($213D, outside the NMI) is
+-- 200 until that NMI has drawn its sprites.  N.gaps: each such lift whose numeral would be on the line at vanilla's place
+local NUM_WANT, NUM_FRAMES = 3, 20000
+local N = { on = false, gaps = {}, lifts = 0, swaps = 0 }
+local function numThreads(k)     -- the numeral threads live on body k
+  local t = {}
+  for i = 0, 3 do
+    if H.readByte(0x631a + i) & 0x7F ~= 0 and H.readByte(0x631e + i) == 4 + k then t[#t + 1] = i end
+  end
+  return t
+end
+local late, high = false, false     -- the scanline held; the next read of $213D is its bit 8
+local swapProc
+do
+  local ok, a = pcall(function() return H.sym("Ot6StackSwap") end)     -- (a ROM before v0.62 has none)
+  swapProc = ok and a or nil
+end
+if swapProc then
+  emu.addMemoryCallback(function()
+    if not N.on or not H.battleActive() then return end
+    local bits = H.readByte(H.sym("OT6_STACKSWAP") & 0xFFFF)
+    N.swaps = N.swaps + 1
+    for k = 0, 5 do if (bits >> k) & 1 == 1 and #numThreads(k) > 0 then late, high = true, false end end
+  end, emu.callbackType.exec, swapProc, swapProc)
+end
+emu.addMemoryCallback(function() if late and H.readByte(0x46) == 0 then high = false end end,
+  emu.callbackType.read, 0x213F, 0x213F)
+emu.addMemoryCallback(function()
+  if not late or H.readByte(0x46) ~= 0 then return end
+  high = not high
+  return high and 200 or 0
+end, emu.callbackType.read, 0x213D, 0x213D)
+-- (the NMI's sprites are drawn, the lifts run: whether or not the numeral was still up, the tick goes on)
+emu.addMemoryCallback(function() late = false end, emu.callbackType.exec, H.sym("Ot6FramePost_ext"),
+  H.sym("Ot6FramePost_ext"))
+emu.addMemoryCallback(function()
+  if not N.on or not H.battleActive() then return end
+  local k = H.readByte(0x3A) - 4
+  if k < 0 or k > 5 then return end
+  N.lifts = N.lifts + 1
+  if H.readWord(H.HUD_SHADOW + 14 * k) ~= 0 or (stackHide() >> k) & 1 == 1 then return end
+  for j = 0, 5 do
+    local at = H.readWord(H.HUD_SHADOW + 14 * j)
+    if j ~= k and at ~= 0 and H.hudLkPos(j) == H.hudLkPos(k) then
+      -- the digits' top sits no lower than eleven lines above the line's row (Ot6NumLift_ext)
+      local top = (((at - ((H.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) * 8 - 11
+      local y = H.readByte(0x38) - H.readByte(0x3C)
+      if y > top then
+        N.gaps[#N.gaps + 1] = { f = H.frame, k = k, top = top, threads = numThreads(k) }
+        H.log(string.format("[stackline] f%d the NMI inside a hand-over, body %d's line to body %d, whose numeral is "
+          .. "up: vanilla's place y %d, the line lets it no lower than %d", H.frame, j, k, y, top))
+      end
+      return
+    end
+  end
+end, emu.callbackType.exec, H.sym("Ot6NumLift_ext"), H.sym("Ot6NumLift_ext"))
+emu.addEventCallback(function()
+  local g = N.gaps[#N.gaps]
+  if not N.on or not g or H.frame > g.f + 2 then return end
+  local oam, tiles = emu.memType.snesSpriteRam, {}
+  for _, i in ipairs(g.threads) do
+    local T = H.readRomByte((H.sym("_c2e394") & 0x3FFFFF) + i)
+    tiles[T], tiles[T + 2] = true, true
+  end
+  for i = 0, 127 do
+    local y = emu.read(i * 4 + 1, oam)
+    if y < 224 and tiles[emu.read(i * 4 + 2, oam)] and emu.read(i * 4 + 3, oam) & 1 == 0 then
+      g.seen = true
+      if y > g.top and not N.bad then
+        N.bad = string.format("f%d body %d's numeral at y %d, its line lets it no lower than %d (the lift at f%d)",
+          H.frame, g.k, y, g.top, g.f)
+        H.log("[stackline] " .. N.bad)
+      end
+    end
+  end
+end, emu.eventType.endFrame)
+-- the menus for it, by the pad: whoever's window is up opens Fight, where the cursor is on the stack, and
+-- confirms it when no hit of the party's is on its way; else the cursor goes on and off (A, B).  The presses'
+-- period changes, so they meet every phase of the tick
+local fightAt, hit, beat, nextAt, press = nil, false, 0, 0, {}
+local function numeralUp()
+  for k = 0, 5 do if #numThreads(k) > 0 then return true end end
+  return false
+end
+local function onOff()
+  if H.frame < nextAt then return H.setPad(H.frame < nextAt - 4 and press or {}) end
+  local up = numeralUp()
+  if fightAt and ((hit and not up) or H.frame - fightAt > 1500) then fightAt, hit = nil, false end
+  if fightAt and up then hit = true end
+  press = {}
+  if H.readByte(0x7bca) ~= 0 then
+    local st = H.readByte(0x7bc2)
+    if st == 0x38 and not fightAt then press = { a = true }; fightAt = H.frame
+    elseif st == 0x38 then press = { b = true }
+    elseif st == 0x05 then press = { a = true }
+    elseif st ~= 0x01 then press = { b = true } end
+  end
+  beat = beat + 1
+  nextAt = H.frame + 7 + beat % 5
+  H.setPad(press)
 end
 
 local caster
@@ -469,6 +583,29 @@ H.run({ maxFrames = 400000 }, {
     H.assertEq(rtLeave, true, "control: on a rest the cursor left the stack while an attack's raster was up")
     H.assertEq(differs, true, "control: on a rest the body behind had other shields than the front one (the ice "
       .. "took one)")
+    H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+    R.target = nil     -- (its rests are judged; the cursor's quick turns below are not rests)
+    N.on, N.from, numHold = true, H.frame, true
+  end),
+  { tick = function()
+      if not H.battleActive() or (#N.gaps >= NUM_WANT and H.frame > N.gaps[#N.gaps].f + 4) or H.frame - N.from > NUM_FRAMES then
+        H.setPad({})
+        return "done"
+      end
+      onOff()
+      return "frame"
+    end },
+  H.call(function()
+    N.on = false
+    local seen = 0
+    for _, g in ipairs(N.gaps) do if g.seen then seen = seen + 1 end end
+    H.log(string.format("[stackline] the numerals under a hand-over: %d of %d monster lifts in %d frames (%d "
+      .. "hand-overs) came inside one with the numeral at its rest, %d seen in OAM", #N.gaps, N.lifts,
+      H.frame - N.from, N.swaps, seen))
+    H.assertEq(#N.gaps >= NUM_WANT and seen == #N.gaps, true, string.format("control: the NMI came inside %d "
+      .. "hand-overs of the line to a body with its numeral up", NUM_WANT))
+    H.assertEq(N.bad == nil, true, "RULE numswap: a body's numeral rests above the stack's line while the line is "
+      .. "being handed to it (" .. tostring(N.bad) .. ")")
     H.log(string.format("[stackline] %d frames of the stack recorded; the screen check: %d frames, %d with a "
       .. "violation", R.frames, H.hudScreen.frames, H.hudScreen.bad))
     H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")

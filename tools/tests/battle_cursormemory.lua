@@ -22,30 +22,36 @@
 --   RULE listed:   the entry under the cursor is a listed one (a kit cell not $FF; for Lore, Rage, Dance and
 --                  Magic an entry below the list's count), never an empty or hidden row;
 --   RULE scroll:   the list is scrolled no further than its last full window (no blank row at its foot);
+--                  (the kit window from its first frame, which shows the cursor the open drew the window with)
 -- and at the reopen:
 --   RULE memory:   the cursor is on the entry it was left on (the list's last), from the window's first frame;
 --   RULE boost:    a boost pressed and taken back with the list up leaves the cursor on that entry;
 --   RULE end:      Down at the last entry (pressed twice) leaves the cursor on it;
 --   RULE cross:    each of GOGO's kits opened on another's cursor rests on a listed entry, scrolled no further than
---                  its last window.  KNOWN FAULT (v0.65): the Tools and Blitz opens do not clamp the shared cursor
---                  (Ot6BlitzListOpen and OpenToolsWindow leave it as the last kit left it; only the thief, Setzer,
---                  Painter and Rune Knight lists run Ot6ThiefClamp), so after his Steal list's eighth entry his
---                  six Tools open scrolled to 4, two blank rows on the window and the cursor on one.  It happens
---                  within one command window whatever the Config says; Memory carries it to his next turn.
---                  CROSS_FAULT holds the rule to its reproduction until the fix;
+--                  its last window.  Fixed in v0.65 (wt/v065-cursor): v0.64's Tools, Blitz and SwdTech opens did
+--                  not clamp the shared cursor (only the thief, Setzer, Painter and Rune Knight lists ran
+--                  Ot6ThiefClamp), so after his Steal list's eighth entry his six Tools opened scrolled to 4, two
+--                  blank rows on the window and the cursor on one, within one command window whatever the Config
+--                  says, and Memory carried it to his next turn.  Every kit's open now clamps (Ot6KitOpenClamp,
+--                  MakeToolsList_04's first draw).  CROSS_FAULT = true held the old ROM;
 --   RULE short:    the rules above, on a Tools, Blitz or SwdTech list of fewer than four entries (CYAN's three
---                  SwdTech rows).  KNOWN FAULT (v0.65): Down from the last entry moves the cursor onto the window's
---                  empty fourth row (UpdateMenuState_30's store, Ot6ToolsCursorStore, clamps only the thief,
---                  Setzer, Painter and Rune Knight lists), and Memory reopens the list there.  An EDGAR with three
---                  tools or a SABIN with three blitzes, the opening hours, meets it.  SHORT_FAULT holds it.
+--                  SwdTech rows).  Fixed in v0.65 (wt/v065-cursor): v0.64's Down from the last entry moved the
+--                  cursor onto the window's empty fourth row (UpdateMenuState_30's store, Ot6ToolsCursorStore,
+--                  clamped only the thief, Setzer, Painter and Rune Knight lists), and Memory reopened the list
+--                  there; an EDGAR with three tools or a SABIN with three blitzes, the opening hours, met it.  The
+--                  store now keeps every kit's cursor on a listed row.  SHORT_FAULT = true held the old ROM.
+-- and at the end, RULE tested: every character's every list met RULE end and was reopened on an entry past the first,
+-- and each of GOGO's six crossings was opened from an entry past the first.  Entry 0 is where Reset puts the cursor
+-- too, so a check there tests nothing (v0.65's review: SETZER's was only ever on entry 0, and the suite passed).
 -- The battles are then fought out (H.fightBattleByMenu).  Nothing is written.
 -- Mutants (configure.py): memreset (the command window's open clears the cursor block whatever the Config says,
--- Reset's arm) red at RULE memory; nokitclamp (Ot6ThiefClamp returns at once) red at RULE listed through
--- GOGO's crossing into his thief list.
+-- Reset's arm) red at RULE memory; kitend (Down at a kit list's last entry scrolls on past it) red at RULE scroll;
+-- kitshort (the store clamps Tools, Blitz and SwdTech no more, v0.64's rule) red at RULE short; kitcross (the
+-- kit window's open clamps no more, v0.64's Tools, Blitz and SwdTech) red at RULE cross.
 local H = dofile("tools/tests/lib/ot6.lua")
 -- The fault this suite found (see RULE cross, the header): true while the ROM still has it.
-local CROSS_FAULT = true
-local SHORT_FAULT = true
+local CROSS_FAULT = false
+local SHORT_FAULT = false
 
 local TERRA, LOCKE, CYAN, EDGAR, SABIN, CELES, STRAGO, RELM, SETZER, MOG, GAU, GOGO =
   0x00, 0x01, 0x02, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C
@@ -129,6 +135,13 @@ end
 
 -- ---- the rules, every frame a list takes input -------------------------------------------------------------
 local bad = {}
+local tested = {}             -- RULE tested: what was checked where it could fail -> how many times (key: testKey)
+local needed = {}             -- the keys the seated parties owe, in order (party)
+local function testKey(what, ch, cmd, from)
+  return string.format("%s: %s's %s%s", what, NAMES[ch], CMDNAME[cmd],
+    from and " opened from his " .. CMDNAME[from] or "")
+end
+local function note(key) tested[key] = (tested[key] or 0) + 1 end
 local seen = { listed = 0, scroll = 0, memory = 0, boost = 0, cross = 0, ends = 0, short = 0 }
 local function wrong(rule, text)
   bad[rule] = (bad[rule] or 0) + 1
@@ -156,7 +169,9 @@ local function watch()
   stFrames = st == lastSt and stFrames + 1 or 0
   lastSt = st
   local k = SELECT[st]
-  if k == nil or stFrames < 1 then return end
+  -- (the kit window is judged from its first frame: the select state's update has not run yet, so the cursor reads
+  -- as the open drew the window with; a cursor set right only by the select's store would show the wrong rows)
+  if k == nil or (stFrames < 1 and k ~= KIND.kit) then return end
   local e, sc, top = k.entry(a), k.scroll(a), k.top(a)
   local tag = string.format("f%d %s's %s list", H.frame, who(a), CMDNAME[openCmd[a] or -1] or "?")
   -- (a list opened on another kit's cursor is GOGO's crossing, judged under its own rule: the fault below)
@@ -282,12 +297,21 @@ local function step()
       if w ~= nil then
         seen.memory = seen.memory + 1
         local expect = math.min(w, last or w)
+        if expect > 0 then note(testKey("memory", seatChar(a), o.cmd)) end
         if e ~= expect then
           wrong(ruleFor(k, a, "memory"), string.format("%s: reopened on entry %d, not the entry %d it was left on", tag, e, expect))
         end
       end
     end
     if o.cross then
+      -- the shared cursor as his last list left it, or this list's end when that is nearer
+      local w = want[seatChar(a)]
+      local expect = w and last and math.min(w, last)
+      if expect and expect > 0 then note(testKey("crossing", seatChar(a), o.cmd, o.cross)) end
+      if expect and k.listed(a, expect) and e ~= expect then
+        wrong("cross", string.format("%s: opened from his %s on entry %d, not %d (left on %d, last %d)", tag,
+          CMDNAME[o.cross], e, expect, w, last))
+      end
       notes[#notes + 1] = { who = who(a), from = CMDNAME[o.cross], to = CMDNAME[o.cmd], e = e, last = last,
         listed = last == nil or k.listed(a, e), scroll = k.scroll(a), top = k.top(a) }
     end
@@ -308,6 +332,7 @@ local function step()
   end
   if o.endAt ~= nil then
     seen.ends = seen.ends + 1
+    if o.endAt > 0 then note(testKey("end", seatChar(a), o.cmd)) end
     if k.entry(a) ~= o.endAt then
       wrong(ruleFor(k, a, "end"), string.format("%s: Down at the last entry moved the cursor from %d to %d", tag, o.endAt, k.entry(a)))
     end
@@ -449,6 +474,21 @@ local function gogoCommands(wantCmds, what)
   }, what), function() ph = 0 end)
 end
 
+-- A party that Defends through GOGO's four long turns can be worn down by what the landing deals (P3 wiped at
+-- shift 0 on the v0.65 ROM, Mantodea, Sprinter and two Spek Tors): once a standing seat falls below half its HP, or
+-- one falls, the planned turns stop and the fight driver (which cures) takes the battle; an unfinished plan is built
+-- anew for the next battle (step() strikes off a turn's go and ends as it plays them, and the next battle opens
+-- every list on entry 0), so every rule is still met in one battle's turns.
+local function hurt()
+  if not H.battleActive() then return false end
+  for a = 0, 3 do
+    local ch, present = H.readByte(0x3ED8 + a * 2), (H.readByte(0x3AA0 + a * 2) & 1) ~= 0
+    local hp, max = H.readWord(0x3BF4 + a * 2), H.readWord(0x3C1C + a * 2)
+    if ch < 16 and present and max > 0 and max < 10000 and hp * 2 < max then return true end
+  end
+  return false
+end
+
 local function party(tag, members, cmds, gogo)
   local list = {}
   list[#list + 1] = regroup(members)
@@ -460,7 +500,16 @@ local function party(tag, members, cmds, gogo)
     tag .. ": world control on the landing", 5)
   list[#list + 1] = H.call(function()
     plan, want, cur = {}, {}, {}
-    for _, ch in ipairs(members) do plan[ch] = turnsFor(ch, cmds[ch]) end
+    for _, ch in ipairs(members) do
+      plan[ch] = turnsFor(ch, cmds[ch])
+      for _, c in ipairs(cmds[ch]) do
+        needed[#needed + 1] = testKey("end", ch, c)
+        for _, d in ipairs(cmds[ch]) do
+          if d ~= c then needed[#needed + 1] = testKey("crossing", ch, d, c) end
+        end
+      end
+      needed[#needed + 1] = testKey("memory", ch, cmds[ch][#cmds[ch]])
+    end
     H.log(string.format("[cursormem] %s seated: %s", tag, H.partiesLine()))
   end)
   local battles = 0
@@ -474,14 +523,23 @@ local function party(tag, members, cmds, gogo)
     H.call(function()
       battles = battles + 1
       cur = {}
-      for ch, p in pairs(plan) do
-        -- a turn begun and not finished in an earlier battle is begun again
-        H.log(string.format("[cursormem] %s battle %d: %s has %d turn(s) planned", tag, battles, NAMES[ch], #p))
+      for _, ch in ipairs(members) do
+        if plan[ch] ~= nil then
+          -- whatever an earlier battle left unfinished begins again, whole
+          plan[ch], want[ch] = turnsFor(ch, cmds[ch]), nil
+          H.log(string.format("[cursormem] %s battle %d: %s has %d turn(s) planned", tag, battles, NAMES[ch], #plan[ch]))
+        end
       end
     end),
-    H.driveUntil(function() return not H.battleLoadStarted() or allDone(members) end, 60000, {
+    H.driveUntil(function() return not H.battleLoadStarted() or allDone(members) or hurt() end, 60000, {
       { tick = function() watch(); step(); return "frame" end, reset = function() end },
     }, tag .. ": the planned turns"),
+    H.call(function()
+      if H.battleLoadStarted() and not allDone(members) and hurt() then
+        H.log(string.format("[cursormem] f%d %s battle %d: a seat is below half its HP before the planned turns are "
+          .. "done; the fight driver takes the battle, and the turns begin again in the next", H.frame, tag, battles))
+      end
+    end),
     H.call(function()
       -- whoever finished drops out of the plan
       for a = 0, 3 do
@@ -555,6 +613,13 @@ H.run({ maxFrames = 2000000 }, {
     else
       H.assertEq(bad.short or 0, 0, "RULE short: no violation")
     end
+    local hollow = {}
+    for _, key in ipairs(needed) do if tested[key] == nil then hollow[#hollow + 1] = key end end
+    H.log(string.format("[cursormem] RULE tested: %d of %d checks met on an entry past the first%s", #needed - #hollow,
+      #needed, #hollow > 0 and "; never: " .. table.concat(hollow, "; ") or ""))
+    -- (the eleven others' end and memory; GOGO's three ends, six crossings and one memory)
+    H.assertEq(#needed, 32, "RULE tested: the checks the three parties owe")
+    H.assertEq(table.concat(hollow, "; "), "", "RULE tested: every check was met on an entry past the first (never:)")
     H.log("[cursormem] PASS")
   end),
 })

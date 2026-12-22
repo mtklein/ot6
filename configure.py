@@ -1454,6 +1454,9 @@ MUTANTS = {
     # (@skvisible's beq a bra)
     "stackrthold": ("@rtaimheld=80", None, None),
     "stackvanish": ("@skvisible=80", None, None),
+    # v0.65: the numeral's lift not told which body a stack's line is being
+    # handed to (@numswap's ora reads OT6_STACKHIDE again: v0.64's lift)
+    "numswap": ("@numswap+1=54", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1687,7 +1690,7 @@ MUTANTS = {
     "bluekeep1": ("Ot6FuseTbl..Ot6FuseLineTbl/52019e3701fbff00=52019e3701f9ff00", None, None),
     # the v0.63 World of Balance audit's fixes, each mutant the fix taken back:
     "cleavemp": ("@cleavemp=38ea", None, None),        # Cleave on the 3-BP row whatever his max MP
-    "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=ff", None, None),  # Setzer's table unclamped
+    "setzerclamp": ("@setzerclamp=eaeaeaea @setzerkit+1=04", None, None),  # Setzer's table unclamped
     "runicbounce": ("@bounce+3=00", None, None),       # Runic's line without the bounce's
     "runepageopen": ("@pageopen=18", None, None),      # Celes's page shut (the Skills row grey)
     "ragelist": ("@ragecost=a900eaea", None, None),    # the Rage list's side window priced 0
@@ -1711,9 +1714,17 @@ MUTANTS = {
     # #595: a boost the fight's end takes back leaves an open list as it was
     "listredraw": ("Ot6FightOverAll_ext@kept=80", None, None),
     # v0.65 systems coverage: Config's Cursor (battle_cursormemory): the command window's open clears the cursor
-    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it
+    # block whatever the Config says (Reset's arm); Down at a kit list's last entry scrolls on past it (and, since
+    # v0.65's store keeps every kit's cursor on a listed row, the store's clamp off for every kit, or it would pull
+    # the scroll back unseen while the window shows the blank row: @kitmode's cmp #$08 lets no kit through)
     "memreset": ("UpdateMenuState_04+7=00", None, None),
-    "kitend": ("Ot6KitScrollDown+6=eaeaeaea", None, None),
+    "kitend": ("Ot6KitScrollDown+6=eaeaeaea @kitmode+1=08", None, None),
+    # wt/v065-cursor: the cursor's store clamps Tools, Blitz and SwdTech no more (v0.64's rule: Down walks a short
+    # list's cursor onto its empty rows)
+    "kitshort": ("@kitmode+1=03", None, None),
+    # wt/v065-cursor: the kit window's open clamps the shared cursor no more (v0.64's Tools, Blitz and SwdTech:
+    # GOGO's Tools opened on his Steal list's cursor, scrolled past its end)
+    "kitcross": ("Ot6KitOpenClamp@openclamp=eaeaeaea", None, None),
     # selling (shop_sell): the sell price not halved (_c3bb65's lsr); the total drawn two cells left
     "sellfull": ("_c3bb65+20=ea", None, None),
     "selltotal": ("_c3bbd7+4=9d", None, None),
@@ -1721,6 +1732,8 @@ MUTANTS = {
     "noempty": ("MenuState_6e+3=eaeaea", None, None),
     # Controller Multiple (battle_multipad): the battle reads controller 1 whatever the Config says
     "multisingle": ("UpdateCtrlBattle+3=80", None, None),
+    # wt/v065-cursor: OT6's L and R read both pads again ($0A, z04: pad 1 | pad 2), v0.64's
+    "lrforeign": ("Ot6LrFrames+1=0a", None, None),
     # the Colosseum (battle_colosseumbets): the prize read from the record's second byte
     "colprize": ("LoadColosseumProp+19=01", None, None),
     # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
@@ -1968,6 +1981,7 @@ for tag, t, mutant, want in (
         ("stackline_stacklift", "battle_stackline", "stacklift", "the screen check: no violation"),
         ("stackline_stackrthold", "battle_stackline", "stackrthold", "RULE target:"),
         ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:"),
+        ("stackline_numswap", "battle_stackline", "numswap", "RULE numswap:"),
         # v0.64: the break flash's white, drawn in the sprite (battle_palpush), each mutant red at its own rule
         ("palpush_palnowhite", "battle_palpush", "palnowhite", "RULE flash:"),
         ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:"),
@@ -1981,11 +1995,14 @@ for tag, t, mutant, want in (
         # v0.65 systems coverage (build/attempts/wt/v065-systems/): each mutant red at its own rule
         ("cursormemory_memreset", "battle_cursormemory", "memreset", "RULE memory"),
         ("cursormemory_kitend", "battle_cursormemory", "kitend", "RULE scroll"),
+        ("cursormemory_kitshort", "battle_cursormemory", "kitshort", "RULE short"),
+        ("cursormemory_kitcross", "battle_cursormemory", "kitcross", "RULE cross"),
         ("shopsell_sellfull", "shop_sell", "sellfull", "RULE gil"),
         ("shopsell_selltotal", "shop_sell", "selltotal", "RULE window"),
         ("reequip_noempty", "field_reequip", "noempty", "RULE empty"),
         ("configspeed_hudstage", "battle_configspeed", "hudstage", "RULE hud"),
         ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
+        ("multipad_lrforeign", "battle_multipad", "lrforeign", "RULE foreign"),
         ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
         ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload"),
         # v0.65 abilities: Control's raised point charged

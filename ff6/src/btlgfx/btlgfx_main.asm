@@ -13228,8 +13228,13 @@ MakeToolsList_04:
 @58be:  lda     w7e7ba5
         bmi     @58d4
         jsr     _c15a17
+.if LANG_EN
+        jsl     Ot6KitOpenClamp ; ot6: the shared cursor on a listed row, then
+        nop2                    ;   x = the slot, a = its scroll (ot6_cmdmenu.asm)
+.else
         ldx     w7e62ca
         lda     w7e895f,x
+.endif
         sta     w7e7ba6
         lda     #$80
         sta     w7e7ba5
@@ -20891,8 +20896,8 @@ UpdateMenuState_30:
 
 ; no scroll
 .if LANG_EN
-@87eb:  jsl     Ot6ToolsCursorStore  ; ot6: store the cursor; in LOCKE's thief
-        nop6                    ;   list, kept on a listed row (ot6_thief.asm)
+@87eb:  jsl     Ot6ToolsCursorStore  ; ot6: store the cursor, kept on a listed
+        nop6                    ;   row in every kit's list (ot6_thief.asm)
 .else
 @87eb:  lda     $36
         sta     w7e8963,y

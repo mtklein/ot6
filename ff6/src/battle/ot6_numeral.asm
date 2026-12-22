@@ -390,8 +390,15 @@ Ot6NumMultiSlot:
         sec
         sbc     #$0004
         tax                     ; the slot
-        lda     f:Ot6ShownBitTbl,x
-        and     f:$7e0000+OT6_STACKHIDE
+        ; v0.65: and one the stack's line is being handed to: its bit of
+        ; OT6_STACKHIDE has gone and its anchor is to come (OT6_STACKSWAP,
+        ; Ot6StackSwap), and this NMI, inside that tick, finds the line still
+        ; on the old body's anchor.  Its numeral went to vanilla's place for
+        ; the one frame, on the line (wor_kt_poltergeist f208205, $10F)
+        lda     f:$7e0000+OT6_STACKHIDE
+@numswap:                       ; (mutant_rom.py's seam: the ora's address,
+        ora     f:$7e0000+OT6_STACKSWAP ;   +1, OT6_STACKHIDE's again)
+        and     f:Ot6ShownBitTbl,x
         and     #$00ff
 @numstack:                      ; (mutant_rom.py's seam: +0 the beq)
         beq     @nsalone

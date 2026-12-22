@@ -1339,9 +1339,8 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         lda     f:Ot6RasterBitTbl,x
         and     OT6_STACKSWAP
         jeq     @next
-        trb     OT6_STACKSWAP
         lda     OT6_LK_GR,y
-        jeq     @next           ; its line closed in the loop (its body gone)
+        jeq     @swapped        ; its line closed in the loop (its body gone)
         ldx     #$0000          ; the old one: hidden now, its line standing
 @old:   lda     f:Ot6RasterBitTbl,x
         and     OT6_STACKHIDE
@@ -1367,7 +1366,7 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         bcc     @old
         lda     #$09            ; (none: placed now, as any line coming up)
         tsb     OT6_LK_PLACE
-        jmp     @next
+        jmp     @swapped
 @found: .a16
         phy                     ; [3,s] the new body's slot offset
         phx                     ; [1,s] the old one's
@@ -1416,9 +1415,13 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         beq     :+
         lda     SW_BIT
         tsb     OT6_LK_ROWMOVED
-        bra     @next
+        bra     @swapped
 :       lda     SW_BIT
         trb     OT6_LK_ROWMOVED
+@swapped:                       ; its bit goes only now (v0.65): until the
+        tyx                     ;   anchor is over, its numeral rests above
+        lda     f:Ot6RasterBitTbl,x     ; the old one's line (Ot6NumLift_ext)
+        trb     OT6_STACKSWAP
 @next:  iny
         iny
         cpy     #$000c
@@ -3192,6 +3195,15 @@ OT6_RUN_JOIN   = 8
 ; OT6_LRPAIR and OT6_LASTLR (the buttons last seen) are this proc's alone.  The
 ; presses wait in OT6_LRQ; a ninth would be lost (the loop's longest gap holds
 ; five of a person's fastest).
+; The buttons are the window's own pad's, as every other menu button is: on
+; Controller Multiple the other player's R and L move nothing (v0.64 read $0A
+; alone, where UpdateCtrl leaves z04, pad 1 | pad 2; vanilla's L+R run still
+; reads that).  z06 is the window's pad as UpdateCtrlBattle read it for the
+; seat w0201 names, through FF6's button map, which makes Select an R as well
+; (w0223's low nibble 6: $0010); z04 is both pads raw.  Their AND is the
+; window's pad's own L and R: neither a Select (no pad's raw R) nor the other
+; player's R or L (not in z06).  It misses only the window's Select held while
+; the other player holds R.
 ; a8/i16, db=$7e, d=0.  Clobbers a; out a8, B = 0.
 OT6_LR_ALONE    = $00
 OT6_LR_NEAR     = $04
@@ -3201,7 +3213,8 @@ OT6_LR_BARE     = $80
 .proc Ot6LrFrames
         .a8
         .i16
-        lda     $0a
+        lda     $06             ; z06, the window's pad, mapped (mutant_rom.py's
+        and     $0a             ;   seam: +1 = $0a, v0.64's both pads)
         and     #$30
         bne     @down
         stz     OT6_RHELD

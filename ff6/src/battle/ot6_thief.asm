@@ -288,46 +288,42 @@ Ot6ThiefBanner:
         rtl
 .endproc
 
-; [ the thief list's cursor kept on a listed row ]
-; n = the listed entries (Ot6ThiefListOpen packs them, so any $ff is past the
-; last), one per row (#573), four rows shown.  The entry under the cursor is
-; scroll + row; one past the last moves back to the last.  And the scroll is
-; held to n - 4 at most (0 for a list of four or fewer): a list that shrank
-; between opens (another kit's longer list left the shared scroll, or a row
-; was taken back) would otherwise open scrolled past its end, its last rows
-; blank.  The cursor stays on its entry (or the last) as the scroll comes
-; back.  in: a8/i16, db = $7e, y = the slot.
-; Preserves a, x, y and P.  (Relm's and the Rune Knight's lists share it.)
+; [ the kit window's cursor kept on a listed row ]
+; Every list of the tools shell (Tools, Blitz, SwdTech, the thief's list,
+; Setzer's table, Relm's lists, the Rune Knight's) is up to eight entries,
+; one per row (#573), four rows shown.  Most are packed; SwdTech's can hold a
+; hole (Ot6BushidoWindow blanks an auto window's duplicate), and Setzer's
+; Jackpot cell stays empty until it is learned.  The entry under the cursor
+; is scroll + row; past the last listed entry it moves back to the last, and
+; on an empty entry it moves to the nearest listed one above (else below).
+; The scroll is held to last - 3 at most (0 for a list of four or fewer): a
+; list that shrank between opens (another kit's longer list left the shared
+; scroll, or a row was taken back) would otherwise open scrolled past its
+; end, its last rows blank.  The cursor stays on its entry as the scroll
+; comes back.  in: a8/i16, db = $7e, y = the slot.
+; Preserves a, x, y and P.  (Every kit's open runs it, Ot6KitOpenClamp, and
+; the cursor's store each frame, Ot6ToolsCursorStore.)
 .proc Ot6ThiefClamp
         .a8
         .i16
         php
         pha
         phx
-        ldx     #$0000
-        lda     #0
-@n:     pha
-        lda     a:$4005,x       ; wItemList::Index
-        cmp     #$ff
-        pla
-        bcs     :+              ; (carry from the compare: $ff only)
-        inc
-:       inx
-        inx
-        inx
-        cpx     #$0018          ; 8 entries * 3 bytes
-        bcc     @n
-        cmp     #0
-        beq     @done           ; nothing listed
-        dec                     ; the last entry
-        pha                     ; 1,s last
+        lda     #7              ; the last listed entry: the highest not $ff
+@n:     jsr     Ot6KitEmpty
+        bcc     @last
+        dec
+        bpl     @n
+        bra     @done           ; nothing listed
+@last:  pha                     ; 1,s last
         lda     $895f,y
         clc
         adc     $8967,y         ; the entry under the cursor
         cmp     1,s
         bcc     :+
         lda     1,s             ; past the last: the last
-:       pha                     ; 1,s entry, 2,s last
+:       jsr     Ot6KitNearListed ; an empty one: the nearest listed
+        pha                     ; 1,s entry, 2,s last
         lda     2,s
         sec
         sbc     #3              ; the furthest scroll: last - 3 (n - 4)
@@ -337,10 +333,21 @@ Ot6ThiefBanner:
         bcs     :+              ; the scroll is within it
 @clampscroll:                   ; (mutant_rom.py's seam: the scroll held)
         sta     $895f,y         ; scrolled past the end: pulled back
-:       pla                     ; the entry
+:       lda     1,s
+        cmp     $895f,y
+        bcs     :+
+        sta     $895f,y         ; the entry above the window: scrolled up to it
+:       sec
+        sbc     $895f,y         ; its row at this scroll
+        cmp     #4
+        bcc     :+
+        lda     1,s             ; below the window: scrolled down to it
         sec
-        sbc     $895f,y         ; its row at this scroll (0-3)
-        sta     $8967,y
+        sbc     #3
+        sta     $895f,y
+        lda     #3
+:       sta     $8967,y
+        pla                     ; drop entry
         pla                     ; drop last
 @done:  lda     #0
         sta     $8963,y         ; one column
@@ -350,30 +357,127 @@ Ot6ThiefBanner:
         rtl
 .endproc
 
+; [ is a kit window entry empty? ]
+; in: A = the entry (0-7).  out: carry set = its cell is $ff (empty), clear =
+; listed.  a8/i16, db = $7e.  Preserves a (both bytes), x and y.
+.proc Ot6KitEmpty
+        .a8
+        .i16
+        phx
+        pha                     ; kept
+        pha                     ; 1,s the count down
+        ldx     #$0000
+@step:  lda     1,s
+        beq     @at
+        dec
+        sta     1,s
+        inx
+        inx
+        inx
+        bra     @step
+@at:    lda     a:$4005,x       ; wItemList::Index
+        cmp     #$ff            ; carry set by $ff alone
+        pla
+        pla
+        plx
+        rts
+.endproc
+
+; [ the listed entry nearest an entry ]
+; in: A = an entry no later than the last listed one.  out: A = it when it is
+; listed, else the nearest listed one above it, else below.  Preserves x, y.
+.proc Ot6KitNearListed
+        .a8
+        .i16
+        pha                     ; 1,s the entry
+@up:    jsr     Ot6KitEmpty
+        bcc     @ok
+        dec
+        bpl     @up
+        lda     1,s             ; none above: below (the last is listed)
+@down:  inc
+        jsr     Ot6KitEmpty
+        bcs     @down
+@ok:    sta     1,s
+        pla
+        rts
+.endproc
+
 ; [ the tools shell's cursor store (UpdateMenuState_30 @87eb) ]
-; `lda $36 / sta w7e8963,y / lda $37 / sta w7e8967,y`, then, in the thief
-; list (w7e6168 = 3), the Rune Knight's (7), Setzer's (4) and Relm's (5),
-; the clamp: the shell's other kits keep vanilla's cursor.  y = the slot.  a8/i16, db = $7e.
+; `lda $36 / sta w7e8963,y / lda $37 / sta w7e8967,y`, then, in every kit's
+; list, the cursor kept on a listed row: a move onto an empty row goes on in
+; its direction to the next listed one in the window, or stays where it was
+; (Down at a short list's last entry: Edgar's three tools, Sabin's two or
+; three blitzes; v0.64 clamped only the thief's, Setzer's, Relm's and the Rune
+; Knight's lists), and Ot6ThiefClamp holds the rest.  y = the slot.  a8/i16,
+; db = $7e.
 .proc Ot6ToolsCursorStore
         .a8
         .i16
+        lda     $8967,y         ; the row before this frame's move
+        pha
         lda     $36
         sta     $8963,y
         lda     $37
         sta     $8967,y
-        lda     $6168
-        cmp     #$03
-        beq     :+
-        cmp     #$07            ; and the Rune Knight's (#563)
-        beq     :+
-@setzerkit:                     ; (mutant_rom.py's seam)
-        cmp     #$04            ; Setzer's: Jackpot's cell is empty until
-        beq     :+              ;   it is learned
-        cmp     #$05            ; Relm's list packs its rows too (#538)
-        bne     :++
-:       jsl     Ot6ThiefClamp
+        lda     $6168           ; the kit (0 Tools, 1 Blitz, 2 SwdTech, 3 the
+@kitmode:                       ;   thief's, 4 Setzer's, 5 and 6 Relm's, 7 the
+        cmp     #$00            ;   Rune Knight's).  (mutant_rom.py's seams:
+        bcc     @kept           ;   #$03 here unclamps Tools, Blitz and
+@setzerkit:                     ;   SwdTech, v0.64's rule; #$04 below,
+        cmp     #$ff            ;   Setzer's table.)  No kit is below 0 or
+        beq     @kept           ;   $ff: every one is clamped
+        pla
+        jsr     Ot6KitStep
+        jsl     Ot6ThiefClamp
+        bra     :+
+@kept:  pla
 :       lda     $37             ; a as the store left it
         rtl
+.endproc
+
+; [ a cursor move onto an empty row goes on past it ]
+; in: A = the row before the move; $8967,y the row after it, $895f,y the
+; scroll.  When the entry the move reached is empty, the cursor goes on in
+; the move's direction to the next listed entry in the window, or back to
+; the row it left when there is none.  y = the slot.  a8/i16, db = $7e.
+; Clobbers a.
+.proc Ot6KitStep
+        .a8
+        .i16
+        pha                     ; 1,s the row before
+        lda     $895f,y
+        clc
+        adc     $8967,y         ; the entry the move reached
+        jsr     Ot6KitEmpty
+        bcc     @done           ; listed
+        lda     $8967,y
+        cmp     1,s
+        beq     @done           ; no move (Ot6ThiefClamp sees to a rest)
+        bcc     @up
+@down:  inc
+        cmp     #4
+        bcs     @back           ; none below it in the window
+        pha
+        clc
+        adc     $895f,y
+        jsr     Ot6KitEmpty
+        pla
+        bcs     @down
+        bra     @put
+@up:    dec
+        bmi     @back           ; none above it
+        pha
+        clc
+        adc     $895f,y
+        jsr     Ot6KitEmpty
+        pla
+        bcs     @up
+        bra     @put
+@back:  lda     1,s
+@put:   sta     $8967,y
+@done:  pla
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------

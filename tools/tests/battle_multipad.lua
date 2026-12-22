@@ -14,12 +14,15 @@
 --   RULE owner:   the window answers its own pad: controller 2's Down moves seat 1's command cursor, controller 1's
 --                 does not; and the other way round for a seat on controller 1;
 --   RULE boost:   R on the owner's pad raises the seat's pending boost a point and L takes it back;
---   RULE foreign: R on the other pad leaves the seat's pending boost alone.  KNOWN FAULT (v0.65, FOREIGN_FAULT):
---                 Ot6LrFrames reads $0A, which UpdateCtrl fills with both pads' buttons (z04, pad 1 | pad 2: what
---                 vanilla's L+R run reads), so either player's R or L moves the boost of whoever's window is up;
---                 the menu's other buttons answer the owner's pad alone;
+--   RULE foreign: R on the other pad leaves the seat's pending boost alone.  Fixed in v0.65 (wt/v065-cursor):
+--                 v0.64's Ot6LrFrames read $0A, which UpdateCtrl fills with both pads' buttons (z04, pad 1 | pad 2:
+--                 what vanilla's L+R run reads, kept), so either player's R or L moved the boost of whoever's window
+--                 was up; it now reads z06, the window's own pad, as the menu's other buttons do.  FOREIGN_FAULT =
+--                 true held the old ROM;
 --   RULE back:    a list opened with the owner's A (Item) closes with the owner's B, not the other pad's.
 -- Every seat then Fights with its own pad until the battle ends.  Nothing is written.
+-- Mutants (configure.py): multisingle (the battle reads controller 1 whatever the Config says) red at RULE owner;
+-- lrforeign (Ot6LrFrames reads both pads again, v0.64's) red at RULE foreign.
 local H = dofile("tools/tests/lib/ot6.lua")
 local MENU, ACTOR, MSTATE = 0x7BCA, 0x62CA, 0x7BC2
 local ST_CMD, ST_DEF, ST_TGT = 0x05, 0x27, 0x38
@@ -28,7 +31,7 @@ local PAD2_SLOT = 1
 local LISTS = { [0x0A] = true, [0x0E] = true, [0x30] = true, [0x1B] = true, [0x1E] = true, [0x21] = true, [0x2D] = true,
   [0x2A] = true, [0x24] = true }
 -- The fault this suite found (v0.65): OT6's L and R reader takes both pads (FOREIGN_FAULT, RULE foreign)
-local FOREIGN_FAULT = true
+local FOREIGN_FAULT = false
 
 -- controller 2's buttons, pushed at every input poll (the lib's own callback pushes controller 1's)
 local pad2 = {}
