@@ -47,7 +47,8 @@ OT6_NUMMISS  = $bc00            ; $7f: "Miss", two tiles
 ; scripts' loops that move the target forth and back (command $87, a step to one
 ; side and the same step back) take steps of 1, 2 and 3, and two of a SwdTech's
 ; hits shook a body 4 off its place between them (Ot6NumLift_ext).  Bodies and
-; lines stand on fours: a numeral 4 clear of a line stays where it is
+; lines stand on fours: a numeral 4 clear of a line stays where it is, and one
+; whose edge just touches a line rests above it, shaken or not
 OT6_NUM_SWAY = 4
 
         .include "ot6_numeral_font.inc"
