@@ -257,7 +257,7 @@ OT6_STACKAIM         := OT6_RVPEND_CLS + 7
 OT6_STACKVIS         := OT6_RVPEND_CLS + 9
 ; and OT6_STACKSWAP the bodies to take a stack's line this tick, their anchor to
 ; come: where it stands (Ot6StackSwap), or placed anew when it was closed (the
-; body in front died).  Set and cleared in one tick by the main loop, cleared once
+; body in front died), with any whose own line was closed for it.  Set and cleared in one tick by the main loop, cleared once
 ; the tick's lines are placed; read by the numeral lift in the NMI, as
 ; OT6_STACKHIDE is, which rests such a body's numeral above the stack's line, or
 ; the row it will take.  The sixth odd byte, free as the others

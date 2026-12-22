@@ -1466,6 +1466,9 @@ MUTANTS = {
     # and a stacked numeral left at vanilla's place while no line of the stack
     # stands (@numown's bra falls through to the way out)
     "numgone": ("@numown+1=00", None, None),
+    # and the lift not told of a body whose own line was just closed for
+    # another's of its stack (@numgoing's ora reads SK_NEW again)
+    "numshut": ("@numgoing+1=b5", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -1992,6 +1995,7 @@ for tag, t, mutant, want in (
         ("stackline_stackvanish", "battle_stackline", "stackvanish", "RULE vanish:"),
         ("stackline_numswap", "battle_stackline", "numswap", "RULE numswap:"),
         ("stackline_numgone", "battle_stackline", "numgone", "RULE numgone:"),
+        ("stackline_numshut", "battle_stackline", "numshut", "RULE numshut:"),
         # v0.64: the break flash's white, drawn in the sprite (battle_palpush), each mutant red at its own rule
         ("palpush_palnowhite", "battle_palpush", "palnowhite", "RULE flash:"),
         ("palpush_palstuck", "battle_palpush", "palstuck", "RULE own:"),

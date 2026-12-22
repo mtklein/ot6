@@ -996,15 +996,20 @@ SK_KEEP = OT6_HUDSTAGE+24       ; bodies whose line goes, standing this tick
         and     OT6_STACKHIDE
         and     OT6_LK_SHOWN
         sta     SK_NEW
-        tsb     OT6_STACKSWAP   ; v0.65: their lines are to come this tick: an
-                                ;   nmi before they stand rests their numerals
-                                ;   above the row they will take
-                                ;   (Ot6NumLift_ext; until @placed)
         ; the bodies whose line goes: closed (as Ot6BgHud_ext's @close)
         lda     SK_HIDE
         eor     OT6_STACKHIDE
         and     SK_HIDE
         sta     SK_GRP
+        ; v0.65: an nmi before the stack's new line stands rests the numerals
+        ; of both above the row it will take (Ot6NumLift_ext, until @placed):
+        ; the bodies whose lines are to come this tick, and those whose line
+        ; goes, which has none from its closing on and is in OT6_STACKHIDE
+        ; only at @skhold (Ot6StackSwap passes over a body with no line)
+        lda     SK_NEW
+@numgoing:                      ; (mutant_rom.py's seam: +1 the ora's address,
+        ora     SK_GRP          ;   SK_NEW's again)
+        tsb     OT6_STACKSWAP
         ldy     #$0000
 @skshut:  lsr     SK_GRP
         bcc     @sksnext

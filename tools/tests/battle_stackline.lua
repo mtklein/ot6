@@ -42,7 +42,11 @@
 --   RULE numgone (v0.65): the body in front made to die by the AutoCrossbow again, the others' numerals at rest as
 --     it leaves, and the NMI come after the tick has closed its line and before it has placed the next one's
 --     (DECLARED: the tick held at Ot6HudPlace's first instruction, by a branch to itself, until that NMI has drawn
---     its sprites): on the frames after, the numerals in OAM are above the stack's line.
+--     its sprites): on the frames after, the numerals in OAM are above the stack's line;
+--   RULE numshut (v0.65): the cursor leaving a body whose numeral is at rest, that body's line one the tick will not
+--     hand over but closes (DECLARED: its OT6_LK_GR made OT6_LK_BLANK, a line blanked where it stands, which
+--     @skpairs refuses), and the NMI come right after the closing (DECLARED: the tick held at Ot6RasterStale, as
+--     above): on the frames after, the numeral in OAM is above the stack's line.
 -- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
 -- screen check (M.hudScreenWatch) runs throughout, with its rule that a stack shows one line (#593).
 -- Screenshots: stackline_before (the stack, its front body standing), stackline_after (the next one's line
@@ -54,7 +58,9 @@
 -- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target;
 -- stackvanish (the body in front chosen among bodies under Vanish too), red at RULE vanish; numswap (the numeral's
 -- lift not told of a line being handed over, v0.64's), red at RULE numswap; numgone (a stacked numeral at vanilla's
--- place while the stack has no line), red at RULE numgone.
+-- place while the stack has no line), red at RULE numgone; numshut (the lift not told of a body whose line was just
+-- closed for another's), red at RULE numshut.
+-- A lab's levers BURN1-BURN8 (OT6_LEVERS) use up as many encounters first (PACE_BURN).
 -- @checkpoint wor-kt-atma-v1
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -389,23 +395,49 @@ end, emu.callbackType.exec, H.sym("Ot6NumLift_ext"), H.sym("Ot6NumLift_ext"))
 -- RULE numgone: the tick held where it is to place the next body's line (Ot6HudPlace's first two bytes made a
 -- branch to itself in the emulated ROM), armed as each tick groups the bodies with the dead one gone, until the NMI
 -- has drawn its sprites; its lifts of the others' numerals, no line of the stack standing, are G.gaps
-local G = { gaps = {} }
-local placeAt, saved = H.sym("Ot6HudPlace") & 0x3FFFFF, nil
+-- RULE numshut, the same: S, armed as a tick groups the bodies with the cursor gone from body S.k, its line standing
+-- and its numeral at rest; the tick held at Ot6RasterStale, the end of that line's closing
+local G, S = { gaps = {} }, { gaps = {} }
+local saved = nil
+local function stall(sym)
+  local at = sym & 0x3FFFFF
+  saved = { at, H.readRomByte(at), H.readRomByte(at + 1) }
+  emu.write(at, 0x80, rom); emu.write(at + 1, 0xFE, rom)
+end
+local function lineTop(at)      -- the lowest a numeral's top may sit over the line at anchor at
+  return (((at - ((H.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) * 8 - 11
+end
+local BOUNCE_END = 38           -- a numeral's frames of bounce (DmgNumBounceTbl)
 if swapProc then
   local a = H.sym("Ot6StackHide")
   emu.addMemoryCallback(function()
-    if G.k and #G.gaps == 0 and not saved and H.battleActive() and not shown(G.k) then
-      saved = { H.readRomByte(placeAt), H.readRomByte(placeAt + 1) }
-      emu.write(placeAt, 0x80, rom); emu.write(placeAt + 1, 0xFE, rom)
+    if saved or not H.battleActive() then return end
+    if G.on and #G.gaps == 0 and not shown(G.k) then stall(H.sym("Ot6HudPlace")) end
+    if S.on and #S.gaps == 0 and not aiming() and rasterClear() then
+      local f = front(stack())
+      for k = 0, 5 do
+        local at, rest = H.readWord(H.HUD_SHADOW + 14 * k), false
+        for _, i in ipairs(numThreads(k)) do
+          local n = H.readByte(0x6322 + i)
+          rest = rest or (n > BOUNCE_END and n < 0x3C)
+        end
+        if f and k ~= f and at ~= 0 and rest and not saved then
+          S.k, S.top = k, lineTop(at)
+          H.writeByte(H.HUD_LK_GR + 2 * k, 2)
+          stall(H.sym("Ot6RasterStale"))
+        end
+      end
     end
   end, emu.callbackType.exec, a, a)
 end
 emu.addMemoryCallback(function()
-  if saved then emu.write(placeAt, saved[1], rom); emu.write(placeAt + 1, saved[2], rom); saved = nil end
+  if saved then emu.write(saved[1], saved[2], rom); emu.write(saved[1] + 1, saved[3], rom); saved = nil end
 end, emu.callbackType.exec, H.sym("Ot6FramePost_ext"), H.sym("Ot6FramePost_ext"))
 emu.addMemoryCallback(function()
   local k = H.readByte(0x3A) - 4
-  if not G.k or not saved or k < 0 or k > 5 or k == G.k then return end
+  if not saved or k < 0 or k > 5 then return end
+  local G = S.on and S or G
+  if not G.on or (G == S) ~= (k == G.k) then return end
   for j = 0, 5 do if H.readWord(H.HUD_SHADOW + 14 * j) ~= 0 then return end end
   local y = H.readByte(0x38) - H.readByte(0x3C)
   if y > G.top then
@@ -435,7 +467,8 @@ local function judge(N, g)
 end
 emu.addEventCallback(function()
   if N.on then judge(N, N.gaps[#N.gaps]) end
-  if G.k then for _, g in ipairs(G.gaps) do judge(G, g) end end
+  for _, g in ipairs(G.gaps) do judge(G, g) end
+  for _, g in ipairs(S.gaps) do judge(S, g) end
 end, emu.eventType.endFrame)
 -- the menus for it, by the pad: whoever's window is up opens Fight, where the cursor is on the stack, and
 -- confirms it when no hit of the party's is on its way; else the cursor goes on and off (A, B).  The presses'
@@ -462,6 +495,21 @@ local function onOff()
   nextAt = H.frame + 7 + beat % 5
   H.setPad(press)
 end
+
+-- the pad's part of a stage above over: any target cursor backed out of (B), so the kit's battle does not find one
+-- open and confirm it for its own (shift 20: EDGAR's Fight confirmed for his AutoCrossbow, no body killed)
+local function cursorOut()
+  local calm, at = 0, 0
+  return H.waitUntil(function()
+    calm = aiming() and 0 or calm + 1
+    if calm > 20 then H.setPad({}); return true end
+    at = at + 1
+    H.setPad(aiming() and at % 8 < 4 and { b = true } or {})
+    return false
+  end, 1200, "no target cursor up", 1)
+end
+
+for h = 1, 8 do if H.lever("BURN" .. h) then PACE_BURN = h end end
 
 local caster
 H.run({ maxFrames = 400000 }, {
@@ -643,14 +691,17 @@ H.run({ maxFrames = 400000 }, {
     H.assertEq(N.bad == nil, true, "RULE numswap: a body's numeral rests above the stack's line while the line is "
       .. "being handed to it (" .. tostring(N.bad) .. ")")
     H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+  end),
+  cursorOut(),
+  H.call(function()
     local set = stack()
     local k = front(set)
     H.assertEq(#set >= 2, true, "control: two or more bodies still stand on the spot")
     local at = 0
     for _, j in ipairs(set) do if at == 0 then at = drawnOf(j) end end
     H.assertEq(at ~= 0, true, "control: the stack's line stands")
-    G.top = (((at - ((H.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) * 8 - 11
-    G.k, victim = k, k
+    G.top = lineTop(at)
+    G.k, G.on, victim = k, true, k
     H.writeWord(0x3BFC + 2 * k, 1)
     H.log(string.format("[stackline] f%d body %d (in front) made to die: HP 1 (DECLARED)", H.frame, k))
   end),
@@ -666,6 +717,32 @@ H.run({ maxFrames = 400000 }, {
       .. "line closed, the next one's to come and a numeral at rest on the stack (%d, %d seen)", #G.gaps, seen))
     H.assertEq(G.bad == nil, true, "RULE numgone: the stack's numerals rest above the line to come while it has none "
       .. "(" .. tostring(G.bad) .. ")")
+    H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+    H.assertEq(#stack() >= 2, true, "control: two bodies still stand on the spot")
+    G.on, fightAt, hit = false, nil, false
+    S.on, S.from = true, H.frame
+  end),
+  { tick = function()
+      if not H.battleActive() or (#S.gaps > 0 and H.frame > S.gaps[1].f + 4) or H.frame - S.from > NUM_FRAMES then
+        H.setPad({})
+        return "done"
+      end
+      onOff()
+      return "frame"
+    end },
+  H.call(function()
+    S.on = false
+    H.assertEq(#S.gaps == 1 and S.gaps[1].seen == true, true, "control: the NMI came right after the closing of the "
+      .. "line of a body whose numeral is at rest")
+    H.assertEq(S.bad == nil, true, "RULE numshut: the numeral of a body whose line was just closed rests above the "
+      .. "line to come (" .. tostring(S.bad) .. ")")
+    -- the frame the tick is held on ends with the old line closed and the new one not placed: the screen check says
+    -- so, rightly, and it is this staging's doing.  That frame alone is taken out (it was clean before the stage)
+    local W = H.hudScreen
+    if W.bad == 1 and W.first == S.gaps[1].f - 1 and (W.firstWhy or ""):find("shown with a gauge, has no line", 1, true) then
+      H.log(string.format("[stackline] the screen check's f%d is the staged hold's own: %s", W.first, W.firstWhy))
+      W.bad, W.first, W.firstWhy = 0, nil, nil
+    end
     H.log(string.format("[stackline] %d frames of the stack recorded; the screen check: %d frames, %d with a "
       .. "violation", R.frames, H.hudScreen.frames, H.hudScreen.bad))
     H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
