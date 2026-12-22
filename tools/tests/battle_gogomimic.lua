@@ -58,6 +58,8 @@
 --       ExecCmd), TERRA's fourth fold, once she has rejoined (switch $00BF),
 --       on every standing enemy, though her Fire was aimed at one (v0.65),
 --       and at FF6's own number, unmultiplied (it was x8 for no MP);
+--     * ultimacopy: a copy of her own 3-BP Ultima at 3 is that Ultima, at FF6's
+--       number (it was x8), and his points, which buy nothing on it, go back;
 --     * study: a copy of STRAGO's 0-BP Scan at 3, GOGO carrying Lore, writes
 --       exactly the lores the present species could teach that STRAGO lacks
 --       (Ot6StudyOne's $3A84 writes).  The staging is battle_gogokits' (the
@@ -68,7 +70,9 @@
 --     * haste1: a copy of CELES's 0-BP Haste on one ally, with one of GOGO's
 --       points pending, runs as Haste2 ($27) on every standing ally, free (v0.65:
 --       the fold used to keep Haste's one body; Ot6TierSpreadQueued);
---     * haste0: a copy of it with none pending is Haste on that same ally.
+--     * haste0: a copy of it with none pending is Haste on that same ally;
+--     * haste2: a copy of her 1-BP Haste (Haste2) at 1 is Haste2, and his point,
+--       which folds nothing further, goes back.
 -- Each assertion has its mutant, the arm's Gogo compare in its leaf
 -- (build/attempts/wt/v051-tests/mutants/mutants.py): overclock
 -- (Ot6Overclocks), blade (Ot6BladeRaise), assassin (Ot6AssassinateGate),
@@ -76,7 +80,8 @@
 -- check.  Runs: build/attempts/wt/v051-tests/gogomimic/.  mimicdebil
 -- (configure.py: Ot6DebilSteps counts one whatever the boost) is red at debil;
 -- ultimaone (the spread leaves Ultima out) at ultima's bodies, mimicmark (the
--- copy's fold unmarked) at its number;
+-- copy's fold unmarked) at its number, mimicultima and mimicback at ultimacopy's
+-- number and points;
 -- tiermimic (the spread leaves Haste2 out) at haste1; mimicspread (every copy's
 -- targets widened, folded or not) at haste0.
 --
@@ -772,6 +777,21 @@ local ROUNDS = {
             .. "is (battle_gogokits): the boost bought the tier, no multiplier")
           H.assertEq(a.mp1, a.mp0, "M2: and it is free (his MP is unchanged)")
         end },
+      { tag = "ultimacopy", owner = TERRA, cmd = CMD.MAGIC, atk = ULTIMA,
+        src = { who = TERRA, cmd = CMD.MAGIC, spell = FIRE, boost = 3 },
+        counts = function(a) return a.mask ~= nil and a.num ~= nil end,
+        check = function(a)
+          local r = a.src[TERRA]
+          H.assertEq(r ~= nil and r.pend == 3 and r.atk == ULTIMA, true, "M2 precondition: TERRA's own Fire at 3 BP ran as "
+            .. "Ultima")
+          H.assertEq(a.atk, ULTIMA, "M2: GOGO's Mimic of TERRA's Ultima, copied at 3 of his points, is Ultima")
+          H.assertEq(a.mask, a.standingMon << 8, string.format("M2: a copied Ultima is on every standing enemy ($%02X)",
+            a.standingMon))
+          H.assertEq(a.num, a.vanilla, "M2: a copied Ultima's number is FF6's own for his level and Mag.Pwr, no multiplier")
+          H.assertEq(a.mp1, a.mp0, "M2: a copied Ultima is free (his MP is unchanged)")
+          H.assertEq(a.bank1 >= a.bank0, true, string.format("M2: and his three points go back (bank %d, then %d)",
+            a.bank0, a.bank1))
+        end },
       { tag = "study", owner = STRAGO, cmd = CMD.MAGIC, atk = SCAN,
         counts = function(a) return a.want ~= 0 end,
         src = { who = STRAGO, cmd = CMD.MAGIC, spell = SCAN, boost = 0 },
@@ -827,6 +847,19 @@ local ROUNDS = {
           H.assertEq(a.atk, HASTE, "M3: GOGO's Mimic of CELES's Haste with none of his points pending is Haste")
           H.assertEq(a.mask, r.mask, string.format("M3: on the ally CELES aimed at ($%X), and no other", r.mask))
           H.assertEq(a.mp1, a.mp0, "M3: free (his MP is unchanged)")
+        end },
+      { tag = "haste2", owner = CELES, cmd = CMD.MAGIC, atk = HASTE2, pend = 1,
+        prepare = function(arm)
+          if seatOf[TERRA] == nil or H.readWord(0x3BF4 + seatOf[TERRA] * 2) == 0 then return false end
+          arm.src = { who = CELES, cmd = CMD.MAGIC, spell = HASTE, boost = 1, allySeat = seatOf[TERRA] }
+          return true
+        end,
+        counts = function(a) return a.mask ~= nil end,
+        check = function(a)
+          H.assertEq(a.atk, HASTE2, "M3: GOGO's Mimic of CELES's Haste2, copied at one of his points, is Haste2")
+          H.assertEq(a.mask, a.standing, string.format("M3: a copied Haste2 is on every standing ally ($%X)", a.standing))
+          H.assertEq(a.bank1 >= a.bank0, true, string.format("M3: and his point goes back (bank %d, then %d)", a.bank0,
+            a.bank1))
         end },
     } },
 }

@@ -1428,12 +1428,15 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         ; MagicProp -> Ot6SpellMP -> Ot6BoostPriceFor.
         lda     $02,s           ; but a mimic's copy is free at every boost
         and     #$40            ;   (#260): its boost buys the multiplier and
-        bne     @keep           ;   GetMPCost's 0 stands
+        bne     @copy           ;   GetMPCost's 0 stands
         lda     $3a7b           ; the attack id again
         jsl     Ot6MagicPrice   ; Ot6SpellMP then Ot6BoostPriceFor, the price
                                 ;   authority the list stamps with (and
                                 ;   Strago's study at 99, #432)
         sta     $3620,y
+        bra     @keep
+@copy:  lda     $3a7b           ; a copied X-Magic's second spell: an Ultima
+        jsl     Ot6FoldMark     ;   takes no multiplier here either
 @keep:  pla
         plp
         rtl
@@ -1500,10 +1503,12 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         lda     $3421,y         ; the copied attack id
         jsl     Ot6FoldTier     ; a head folds; anything else comes back as is
         cmp     $3421,y
-        beq     @keep           ; no fold: the copy keeps its aim too
+        beq     @mark           ; no fold: the copy keeps its aim too
         sta     $3421,y
         jsl     Ot6TierSpreadQueued ; Haste2, Slow 2, Ultima: the whole side
-        jsl     Ot6FoldMark     ; and the copy's Ultima takes no multiplier
+@mark:  jsl     Ot6FoldMark     ; a copy's Ultima takes no multiplier, folded
+                                ;   here or copied as Ultima (a fold's of the
+                                ;   source's, or one off a Ragnarok's list)
 @keep:  pla
         plp
         rtl
@@ -2244,9 +2249,10 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
 ;     $0f is in the gate.  Setzer's kit rows (Coin Toss, Hired Help,
 ;     Jackpot) read the copier's boost when they run, and keep it.
 ;   * Magic, Lore and Summon ($02, $0c, $19) of a spell with no boost
-;     reward (Ot6SpellNoBoost, #463); a copied X-Magic (its first spell
-;     here as Magic, its second in $3f24 as $17, queued next) only when
-;     neither of its spells has one.
+;     reward (Ot6SpellNoBoost, #463), of an Ultima, and of a tier already
+;     folded (Ot6MimicNoBoost); a copied X-Magic (its first spell here as
+;     Magic, its second in $3f24 as $17, queued next) only when neither of
+;     its spells has one.
 ; A copied Filch or Bestow keeps it in Ot6Filch / Ot6Bestow, a copied Item
 ; that moves no number in Ot6ActionEnd: the places a direct one does.
 ; A copied Steal buys the roll's ladder (Ot6StealBoostLevel) when the body
@@ -2296,8 +2302,9 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         jsl     Ot6ToolNoBoost
         bcs     @drop
         bra     @out
-@spell: lda     $3421,y         ; the copied spell, lore or esper record
-        jsl     Ot6SpellNoBoost
+@spell: lda     $3f21           ; the copied spell, lore or esper record, as
+        jsl     Ot6MimicNoBoost ;   its caster ran it (Ot6MimicFold may have
+                                ;   folded the copy's own)
         bcc     @out            ; it buys
         lda     $3420,y
         cmp     #$02
@@ -2306,7 +2313,7 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         cmp     #$17            ;   mimicreplace queues next, shares the
         bne     @drop           ;   boost
         lda     $3f25
-        jsl     Ot6SpellNoBoost
+        jsl     Ot6MimicNoBoost
         bcc     @out            ; the second buys with it
 @drop:  jsl     Ot6KeepBoost
 @out:   plp

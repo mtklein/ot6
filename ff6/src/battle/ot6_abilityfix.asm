@@ -247,4 +247,43 @@
 @out:   rtl
 .endproc
 
+; [ does a Mimic's boost buy anything on the spell it copies? ]
+;
+; Ot6SpellNoBoost's question, asked of a copy (Ot6MimicKeep).  Two answers
+; differ from a direct cast's: Ultima takes no multiplier from a Mimic,
+; whichever Ultima it copies ("ultima should be ultima"), and a tier its
+; caster had already folded or cast as itself (Fire 3, Haste2) does not fold
+; again, as only a family's head does (Ot6FoldTier).
+;
+; in: A = the copied spell, as its caster ran it.  out: carry set = nothing.
+; a8, either index width; preserves X and Y, clobbers A.
+.proc Ot6MimicNoBoost
+        .a8
+        cmp     #OT6_ULTIMA_ID
+        beq     @none
+        php
+        longi
+        .i16
+        phx
+        ldx     #$0000
+@row:   cmp     f:Ot6FoldTbl,x
+        beq     @plain          ; a head: it folds
+        cmp     f:Ot6FoldTbl+1,x
+        beq     @tier
+        cmp     f:Ot6FoldTbl+2,x
+        beq     @tier
+        inx
+        inx
+        inx
+        cpx     #$0018          ; 8 families
+        bcc     @row
+@plain: plx
+        plp
+        jml     Ot6SpellNoBoost
+@tier:  plx
+        plp
+@none:  sec
+        rtl
+.endproc
+
 .segment "ot6_code"
