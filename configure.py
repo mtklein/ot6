@@ -1308,7 +1308,7 @@ MUTANTS = {
     # upper bound gone (a line runs past x=255, A6); an emptied party row's
     # blank word 0 (its pip stays in the band twin, A4)
     "hudscroll": ("@flushscroll=eaeaeaeaeaea", None, None),
-    "numline": ("@numline=80", None, None),
+    "numline": ("@numline=80 @numret+1=00", None, None),
     # v0.55 RC review: the mass-numeral path (a hit on five or more targets,
     # DrawDmgNumSprites) back to vanilla's y (lda $38 / sec / sbc $3c / sta
     # $38): those numerals land on the shield lines
@@ -1440,6 +1440,11 @@ MUTANTS = {
     # v0.59: a drawn line placed again while a damage numeral is up (the
     # numerals' test in Ot6BgHudTick @quiet masked to nothing)
     "numhold": ("@numhold+1=00", None, None),
+    # v0.65: a numeral whose body has no line left at vanilla's place (@numret's
+    # bra falls to the way out).  The mutants of the lift's other tests
+    # (numline, stacklift, numswap, numshut) carry it too: alone, each would
+    # leave its numeral to this rule, which rests it above the same row
+    "numreturn": ("@numret+1=00", None, None),
     # #593: a held line keeps its old place after its body moved to another
     # row, as up to v0.61 (@rowmoved's beq a bra)
     "numshift": ("@rowmoved=80", None, None),
@@ -1453,7 +1458,7 @@ MUTANTS = {
     "stackdead": ("@gonedead=80", None, None),
     # and a stacked body's numeral not lifted over the stack's line (the
     # lift's stack test a bra: vanilla's place, on the line's cells)
-    "stacklift": ("@numstack=80", None, None),
+    "stacklift": ("@numstack=80 @numret+1=00", None, None),
     # the review of the stacked line: the lines held for an attack's raster
     # whatever the target cursor did (v0.62's first cut: @rtaimheld's beq a
     # bra), and the body in front chosen among bodies under Vanish too
@@ -1462,13 +1467,13 @@ MUTANTS = {
     "stackvanish": ("@skvisible=80", None, None),
     # v0.65: the numeral's lift not told which body a stack's line is being
     # handed to (@numswap's ora reads OT6_STACKHIDE again: v0.64's lift)
-    "numswap": ("@numswap+1=54", None, None),
+    "numswap": ("@numswap+1=54 @numret+1=00", None, None),
     # and a stacked numeral left at vanilla's place while no line of the stack
     # stands (@numown's bra falls through to the way out)
     "numgone": ("@numown+1=00", None, None),
     # and the lift not told of a body whose own line was just closed for
     # another's of its stack (@numgoing's ora reads SK_NEW again)
-    "numshut": ("@numgoing+1=b5", None, None),
+    "numshut": ("@numgoing+1=b5 @numret+1=00", None, None),
     # the lines' rows keep the effect's bg3 colour math (each `and #$fb` of
     # Ot6RasterMath an `and #$ff`)
     "rastertint": ("Ot6RasterMath..Ot6RasterRows/29fb=29ff", None, None),
@@ -2153,6 +2158,7 @@ for tag, t, mutant, want in (
         ("effectlines_rasterslow", "battle_effectlines", "rasterslow", "RULE length:"),
         ("effectlines_rasterwide", "battle_effectlines", "rasterwide", "RULE width:"),
         ("numhold_numhold", "battle_numhold", "numhold", "RULE hold:"),
+        ("numhold_numreturn", "battle_numhold", "numreturn", "RULE return:"),
         ("numshift_numshift", "battle_numshift", "numshift", "RULE shift:"),
         ("effectlines_rastertint", "battle_effectlines", "rastertint", "RULE tint: Fire Beam"),
         ("effectlines_nogive", "battle_effectlines", "nogive", "RULE same: Fire Beam"),
