@@ -116,12 +116,15 @@
         cpx     #$0018
         bcc     @scan
         plx
-@plain: jsl     Ot6BoostLevel   ; the boost level: the pending boost, or a
-        bne     @mul0           ;   dance step's recorded tier (#294).  Asked
-        bra     done            ;   once, here, after the exemptions: the
-                                ;   dance tier made the old early `beq` on
-                                ;   the pending byte a wrong answer, and its
-                                ;   jsl put the gate's branches out of range
+@plain: jsl     Ot6BoostLevelKept ; the boost level: the pending boost, or
+        bne     @mul0           ;   a dance step's recorded tier (#294); 0 for
+        bra     done            ;   a number the attack's own effect writes
+                                ;   after this (F2, ot6_abilityfix.asm).
+                                ;   Asked once, here, after the exemptions:
+                                ;   the dance tier made the old early `beq`
+                                ;   on the pending byte a wrong answer, and
+                                ;   its jsl put the gate's branches out of
+                                ;   range
 @tier:  plx
         bra     done
 @mul0:

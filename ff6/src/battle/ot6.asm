@@ -185,6 +185,10 @@
 ; bank $f1 after the weakness banner's.
         .include "ot6_listover.asm"
 
+; v0.65: the faults the abilities coverage found, their code in bank $f1 after
+; the open list's.
+        .include "ot6_abilityfix.asm"
+
 ; v0.49 appended three modules here (the Painter page's leaf, the numerals,
 ; Leo's reveal); the bank's code is reached by jsl with 16-bit operands
 ; inside it, so all of it must stay in bank $f0.

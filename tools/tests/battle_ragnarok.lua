@@ -22,7 +22,9 @@
 --   2. the wearer's Ultima at 1 BP -- from Ragnarok's list: it holds no tier, so
 --      the boost buys the multiplier and prices it as any boosted spell
 --      (Ot6BoostPriceFor: 80 x 5 / 2 past the two-digit ceiling, 99); cast
---      as Ultima ($14), costs 99, and Ot6BoostDmg writes $11b0 for it.
+--      as Ultima ($14), costs 99, and Ot6BoostDmg writes $11b0 for it --
+--      with a fold's mark left on the wearer, as a fold that never ran leaves
+--      one (staged): the pick clears it (v0.65; mutant stalemark).
 -- Mutants (build/attempts/wt/v032-narshe-locke-3/lab/rk2_mut{A,B,C}, patched
 -- by mkmut.py beside them; the first round is build/attempts/wt/
 -- v032-narshe-locke/lab/rm_mut{A,B}, ROMs patched by hand): Ot6BoostLevel
@@ -206,7 +208,17 @@ H.run({ maxFrames = 600000 }, {
     end),
     H.cond(function() return mode == "fightout" end, { H.kitBattle({}, {}) }, {
       H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 60000,
-        onList = function() local c = CASTS[nDone + 1]; listCost[c.tag] = costOf(c.spell) end,
+        onList = function()
+          local c = CASTS[nDone + 1]
+          listCost[c.tag] = costOf(c.spell)
+          if nDone == 1 then
+            -- a folded Ultima's mark left on the wearer, as a fold queued and lost to a fall leaves one (OT6_ULTIMAFOLD;
+            -- a DECLARED write, tools/state_write_waivers.txt), set as the list is up (a Defend's end would clear it):
+            -- the pick clears it (Ot6FoldUnmark)
+            local at = 0x7E0000 | (H.sym("OT6_ULTIMAFOLD") & 0xFFFF)
+            H.writeByte(at, H.readByte(at) | H.readByte(0x3018 + seat * 2))
+          end
+        end,
         planDone = function() return close() end }),
       H.call(function()
         if #recs == nrec then H.log("[ragnarok] the battle ended before the cast resolved: not counted"); return end

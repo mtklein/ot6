@@ -765,6 +765,10 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
     "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # v0.65: a SwdTech picked in Retort's stance, CYAN's and GOGO's, beside the
+    # Falcon by Maranda
+    "battle_retort": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # gap 16: Battle Speed and Message Speed at their extremes, Gauge off, on the
     # world map by Figaro (the opening hours); Controller Multiple with a second
     # pad connected (OT6_PORT2, lib/pin_test_saves.py)
@@ -1174,6 +1178,32 @@ MUTANTS = {
     # (GetMPCost's `cmp #$17` made `cmp #$16`)
     "gemone": ("GetMPCost+25=16", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
+    # v0.65 ability fixes: Retort's riposte priced as the stance again
+    # (Ot6RiposteFree an rtl: battle_swdtech, battle_retort); any SwdTech
+    # queued in the stance free, the first cut's rule (@swdtech: pla / lda
+    # $3e4c,x / lsr / lda #0 / bcs / lda $3a7b / jsl Ot6CostFor / plp / rtl,
+    # over the Tools arm after it, which battle_retort never takes);
+    # a number the attack throws away multiplied again (Ot6CalcDiscarded
+    # answers "kept", `clc / rtl`: battle_lores); Haste2 and Slow 2 on the one
+    # body the head aimed at (Ot6TierSpread an rtl: battle_spells)
+    "ripostecost": ("Ot6RiposteFree=6b", None, None),
+    "stancefree": ("Ot6AbilityCost@swdtech=68bd4c3e4aa900b007ad7b3a22{Ot6CostFor}f0286b", None, None),
+    "calckept": ("Ot6CalcDiscarded=186b", None, None),
+    "tierone": ("Ot6TierSpread=6b", None, None),
+    # Haste2 left out of the spread (WholeSide's $27 made $ff: battle_gogomimic's
+    # boosted copy of Haste, its Ultima untouched); a Mimic's targets
+    # widened whether it folded or not (Ot6MimicFold's last two `beq @keep`
+    # made nops, WholeSide always yes: battle_gogomimic); and Ultima left
+    # out of the spread (WholeSide's $14 made $ff: battle_ultimafold,
+    # battle_gogomimic)
+    "tiermimic": ("WholeSide+1=ff", None, None),
+    "mimicspread": ("Ot6MimicFold+28=eaea Ot6MimicFold+40=eaea WholeSide=3860", None, None),
+    "ultimaone": ("WholeSide+9=ff", None, None),
+    # a Mimic's folded Ultima multiplied by the boost that bought it
+    # (Ot6MimicFold's jsl Ot6FoldMark made nops: battle_gogomimic); a mark left
+    # by a fold that never ran kept (Ot6FoldUnmark an rtl: battle_ragnarok)
+    "mimicmark": ("Ot6MimicFold+49=eaeaeaea", None, None),
+    "stalemark": ("Ot6FoldUnmark=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1974,7 +2004,20 @@ for tag, t, mutant, want in (
         ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
         ("gembox_gemone", "battle_gembox", "gemone", "RULE price"),
         # v0.65: the power-on RAM's button map left standing
-        ("ctrl_ctrlkeep", "ctrl_poweron", "ctrlkeep", "RULE map: power-on")):
+        ("ctrl_ctrlkeep", "ctrl_poweron", "ctrlkeep", "RULE map: power-on"),
+        # v0.65 ability fixes
+        ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte"),
+        ("retort_ripostecost", "battle_retort", "ripostecost", "RULE riposte"),
+        ("retort_stancefree", "battle_retort", "stancefree", "RULE pick"),
+        ("gogomimic_tiermimic", "battle_gogomimic", "tiermimic", "M3: on every standing ally"),
+        ("gogomimic_mimicspread", "battle_gogomimic", "mimicspread", "M3: on the ally CELES aimed at"),
+        ("ultimafold_ultimaone", "battle_ultimafold", "ultimaone",
+         "the folded Ultima strikes every standing enemy"),
+        ("gogomimic_ultimaone", "battle_gogomimic", "ultimaone", "M2: on every standing enemy"),
+        ("gogomimic_mimicmark", "battle_gogomimic", "mimicmark", "M2: its number is FF6's own"),
+        ("ragnarok_stalemark", "battle_ragnarok", "stalemark", "Ragnarok's Ultima takes the multiplier"),
+        ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
+        ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",

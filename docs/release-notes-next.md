@@ -6,6 +6,9 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
+- Haste and Slow with a point reach everyone on the side you aim at.
+- Terra's Ultima strikes every enemy.
+
 ## Saves
 
 Saves from v0.28 and later load in this release. A save from before v0.44

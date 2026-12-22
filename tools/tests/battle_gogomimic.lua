@@ -55,19 +55,30 @@
 --       (OT6_BREAKBLADE at his seat reads 3 after the copy), free.
 --   M2 (GOGO, TERRA, STRAGO, RELM; GOGO's commands Lore, Steal, Blitz)
 --     * ultima: a copy of TERRA's 0-BP Fire at 3 runs as Ultima ($14; $B6 at
---       ExecCmd), TERRA's fourth fold, once she has rejoined (switch $00BF);
+--       ExecCmd), TERRA's fourth fold, once she has rejoined (switch $00BF),
+--       on every standing enemy, though her Fire was aimed at one (v0.65),
+--       and at FF6's own number, unmultiplied (it was x8 for no MP);
 --     * study: a copy of STRAGO's 0-BP Scan at 3, GOGO carrying Lore, writes
 --       exactly the lores the present species could teach that STRAGO lacks
 --       (Ot6StudyOne's $3A84 writes).  The staging is battle_gogokits' (the
 --       battle_study expedient): STRAGO knows every lore this plain's
 --       casters cast, so those bits of $1D29 are cleared at the open of the
 --       battle the study is played in, and put back if no study taught them.
+--   M3 (GOGO, CELES, TERRA, STRAGO; GOGO's commands Steal, Blitz, Rage)
+--     * haste1: a copy of CELES's 0-BP Haste on one ally, with one of GOGO's
+--       points pending, runs as Haste2 ($27) on every standing ally, free (v0.65:
+--       the fold used to keep Haste's one body; Ot6TierSpreadQueued);
+--     * haste0: a copy of it with none pending is Haste on that same ally.
 -- Each assertion has its mutant, the arm's Gogo compare in its leaf
 -- (build/attempts/wt/v051-tests/mutants/mutants.py): overclock
 -- (Ot6Overclocks), blade (Ot6BladeRaise), assassin (Ot6AssassinateGate),
 -- ultima (Ot6FoldSteps), study (Ot6StudyCaster); each is red at its own
 -- check.  Runs: build/attempts/wt/v051-tests/gogomimic/.  mimicdebil
--- (configure.py: Ot6DebilSteps counts one whatever the boost) is red at debil.
+-- (configure.py: Ot6DebilSteps counts one whatever the boost) is red at debil;
+-- ultimaone (the spread leaves Ultima out) at ultima's bodies, mimicmark (the
+-- copy's fold unmarked) at its number;
+-- tiermimic (the spread leaves Haste2 out) at haste1; mimicspread (every copy's
+-- targets widened, folded or not) at haste0.
 --
 -- Lever, for evidence only (the suite runs BURN 0; a lab sets the global
 -- GOGOMIMIC_BURN ahead of the file): the walker fights that many encounters
@@ -83,6 +94,7 @@ local NAMES = { [TERRA] = "TERRA", [SHADOW] = "SHADOW", [EDGAR] = "EDGAR", [CELE
 local CMD = { MAGIC = 0x02, STEAL = 0x05, THROW = 0x08, TOOLS = 0x09, BLITZ = 0x0A, RUNIC = 0x0B, LORE = 0x0C,
   RAGE = 0x10, MIMIC = 0x12 }
 local FIRE, SCAN, ULTIMA = 0x00, 0x18, 0x14
+local HASTE, HASTE2 = 0x1F, 0x27
 local DEBIL, SHURIKEN = 0xA7, 0x41
 local BREAK_TICKS = 16                                     -- a staged break's length (OT6_BROKEN_TICKS)
 local RUNICBLADE = 0x7EEDD4                                -- OT6_RUNICBLADE (ot6_memory.inc)
@@ -183,6 +195,26 @@ local function findSeats()
 end
 local function gseat() return seatOf[GOGO] end
 local function mpOf(s) return H.readWord(0x3C08 + s * 2) end
+-- the allies a party-side cast can reach: present, and not fallen, Petrified
+-- or a Zombie (CheckTargetsPresent's test for a character)
+local function standingParty()
+  local m = 0
+  for s = 0, 3 do
+    if (H.readByte(0x3AA0 + s * 2) & 1) == 1 and H.readWord(0x3BF4 + s * 2) > 0
+       and (H.readByte(0x3EE4 + s * 2) & 0xC2) == 0 then m = m | (1 << s) end
+  end
+  return m
+end
+-- the enemies standing, and not Hidden
+local function standingMonsters()
+  local m = 0
+  for s = 0, 5 do
+    if (H.readByte(0x3AA8 + s * 2) & 1) == 1 and H.readWord(0x3BFC + s * 2) > 0
+       and (H.readByte(0x3EF9 + 8 + s * 2) & 0x20) == 0 then m = m | (1 << s) end
+  end
+  return m
+end
+local function bits(v) local n = 0 while v ~= 0 do n = n + (v & 1); v = v >> 1 end return n end
 local function present(m) return (H.readByte(0x3AA8 + m * 2) & 1) == 1 end
 local function species(m) return H.readWord(0x57C0 + m * 2) end
 local function lores() return H.readByte(0x1D29) | H.readByte(0x1D2A) << 8 | H.readByte(0x1D2B) << 16 end
@@ -423,6 +455,24 @@ local function install()
   emu.addMemoryCallback(function()
     if cur and not cur.ended and (cpu()["cpu.x"] & 0xFF) == cur.seat * 2 then cur.passes = cur.passes + 1 end
   end, emu.callbackType.exec, pt, pt)
+  -- the bodies an action strikes (Ot6Oblivion's entry, after ChooseTarget), and the allies standing then
+  local ob = H.sym("Ot6Oblivion")
+  emu.addMemoryCallback(function()
+    local x = cpu()["cpu.x"] & 0xFF
+    for _, a in ipairs({ cur or false, srcOpen or false }) do
+      if a and not a.ended and a.mask == nil and x == a.seat * 2 then
+        a.mask, a.standing, a.standingMon = H.readWord(0xB8), standingParty(), standingMonsters()
+      end
+    end
+  end, emu.callbackType.exec, ob, ob)
+  -- the magic formula's number, as Ot6BoostDmg hands it back (its one exit, the rtl before Ot6FoldCmdTbl), and
+  -- FF6's own for the attack loaded: 4 x power + power x Mag.Pwr x level / 32
+  local bx = H.sym("Ot6FoldCmdTbl") - 1
+  emu.addMemoryCallback(function()
+    if cur == nil or cur.ended or cur.num ~= nil or (cpu()["cpu.x"] & 0xFF) ~= cur.seat * 2 then return end
+    local p = H.readByte(0x11A6)
+    cur.num, cur.vanilla = H.readWord(0x11B0), 4 * p + p * H.readByte(0x11AE) * H.readByte(0x11AF) // 32
+  end, emu.callbackType.exec, bx, bx)
   -- a Debilitator's firing at a body (TargetEffect_56): the elements it has left to take as the firing begins (not
   -- weak to, not nulled for all by a ForceField), and those the firing adds (Ot6DebilReveal, A = the bit)
   local function debilAct()
@@ -519,6 +569,15 @@ local function throwSlot()
     if present(m) and H.readWord(0x3BF4 + e) > 0 and (H.readByte(0x3AA1 + e) & 0x04) == 0 then return m end
   end
   return nil
+end
+-- the slot of the standing monster with the most HP
+local function sturdiest()
+  local best, hp = nil, 0
+  for m = 0, 5 do
+    local h = H.readWord(0x3BFC + m * 2)
+    if present(m) and h > hp then best, hp = m, h end
+  end
+  return best
 end
 local function copyOf(arm, from)
   for i = #acts, from or 1, -1 do
@@ -690,7 +749,14 @@ local ROUNDS = {
   { tag = "M2", party = { GOGO, TERRA, STRAGO, RELM }, cmds = { { 1, CMD.LORE }, { 2, CMD.STEAL }, { 3, CMD.BLITZ } },
     arms = {
       { tag = "ultima", owner = TERRA, cmd = CMD.MAGIC, atk = FIRE,
-        src = { who = TERRA, cmd = CMD.MAGIC, spell = FIRE, boost = 0 },
+        -- (her Fire goes at the enemy with the most HP, and the copy counts only while that one still stands: at a
+        -- fallen body the engine aims a one-body Ultima anew, at the whole side, and the arm would prove nothing)
+        src = { who = TERRA, cmd = CMD.MAGIC, spell = FIRE, boost = 0, slotFn = sturdiest },
+        counts = function(a)
+          local r = a.src[TERRA]
+          return a.mask ~= nil and r ~= nil and r.mask ~= nil and ((a.standingMon << 8) & r.mask) == r.mask
+            and bits(a.standingMon) >= 2
+        end,
         pre = function()
           H.assertEq(sw(0xBF), 1, "M2 precondition: TERRA has rejoined in the World of Ruin (switch $00BF, "
             .. "gen_wor_terra)")
@@ -698,6 +764,13 @@ local ROUNDS = {
         check = function(a)
           H.assertEq(a.atk, ULTIMA, "M2: GOGO's Mimic of TERRA's 0-BP Fire, copied at 3 of his points, runs as "
             .. "Ultima ($14), TERRA's fourth fold")
+          local r = a.src[TERRA]
+          H.assertEq(r ~= nil and bits(r.mask or 0) == 1, true, "M2 precondition: TERRA's own Fire ran on one enemy")
+          H.assertEq(a.mask, a.standingMon << 8, string.format("M2: on every standing enemy ($%02X; TERRA aimed her "
+            .. "Fire at $%04X)", a.standingMon, r.mask))
+          H.assertEq(a.num, a.vanilla, "M2: its number is FF6's own for his level and Mag.Pwr, as his own 3-BP Fire's "
+            .. "is (battle_gogokits): the boost bought the tier, no multiplier")
+          H.assertEq(a.mp1, a.mp0, "M2: and it is free (his MP is unchanged)")
         end },
       { tag = "study", owner = STRAGO, cmd = CMD.MAGIC, atk = SCAN,
         counts = function(a) return a.want ~= 0 end,
@@ -711,6 +784,49 @@ local ROUNDS = {
           H.assertEq(a.studied, a.want, string.format("M2: GOGO's Mimic of STRAGO's 0-BP Scan, copied at 3 of his "
             .. "points with Lore carried, studies: it adds exactly the lores the present species could teach that "
             .. "STRAGO lacks (want $%06X, wrote $%06X)", a.want, a.studied))
+        end },
+    } },
+  -- CELES's Haste is aimed at TERRA; a copy counts while the ally it was aimed at stands.  (GOGO's commands differ
+  -- from M2's, so setting them opens the menu after the landing: the party cannot walk for some 110 frames once the
+  -- Falcon sets down, and a round that opened no menu there walked off its pace into Maranda, at seed shift 48:
+  -- build/attempts/wt/v065-abilityfix/run3/fix_gogomimic_s48.log.gz)
+  { tag = "M3", party = { GOGO, CELES, TERRA, STRAGO }, cmds = { { 1, CMD.STEAL }, { 2, CMD.BLITZ }, { 3, CMD.RAGE } },
+    arms = {
+      { tag = "haste1", owner = CELES, cmd = CMD.MAGIC, atk = HASTE, pend = 1,
+        prepare = function(arm)
+          if seatOf[TERRA] == nil or H.readWord(0x3BF4 + seatOf[TERRA] * 2) == 0 then return false end
+          arm.src = { who = CELES, cmd = CMD.MAGIC, spell = HASTE, boost = 0, allySeat = seatOf[TERRA] }
+          return true
+        end,
+        counts = function(a) return a.mask ~= nil and bits(a.standing) >= 2 end,
+        check = function(a)
+          local r = a.src[CELES]
+          H.assertEq(r ~= nil and r.pend == 0 and r.atk == HASTE and bits(r.mask or 0) == 1, true, string.format(
+            "M3 precondition: CELES's own Haste ran at 0 BP on one ally (mask $%04X)", r and r.mask or 0))
+          H.assertEq(a.atk, HASTE2, "M3: GOGO's Mimic of CELES's 0-BP Haste, copied with one of his points pending, "
+            .. "runs as Haste2 ($27)")
+          H.assertEq(a.mask, a.standing, string.format("M3: on every standing ally ($%X; CELES aimed hers at $%X)",
+            a.standing, r.mask))
+          H.assertEq(a.mp1, a.mp0, "M3: free (his MP is unchanged)")
+          H.assertEq(a.bank1, a.bank0 - 1, string.format("M3: and his point is spent (bank %d, then %d)", a.bank0,
+            a.bank1))
+        end },
+      { tag = "haste0", owner = CELES, cmd = CMD.MAGIC, atk = HASTE, pend = 0,
+        prepare = function(arm)
+          if seatOf[TERRA] == nil or H.readWord(0x3BF4 + seatOf[TERRA] * 2) == 0 then return false end
+          arm.src = { who = CELES, cmd = CMD.MAGIC, spell = HASTE, boost = 0, allySeat = seatOf[TERRA] }
+          return true
+        end,
+        counts = function(a)
+          local r = a.src[CELES]
+          return a.mask ~= nil and r ~= nil and r.mask ~= nil and (a.standing & r.mask) == r.mask and bits(a.standing) >= 2
+        end,
+        check = function(a)
+          local r = a.src[CELES]
+          H.assertEq(bits(r.mask), 1, "M3 precondition: CELES's own Haste ran on one ally")
+          H.assertEq(a.atk, HASTE, "M3: GOGO's Mimic of CELES's Haste with none of his points pending is Haste")
+          H.assertEq(a.mask, r.mask, string.format("M3: on the ally CELES aimed at ($%X), and no other", r.mask))
+          H.assertEq(a.mp1, a.mp0, "M3: free (his MP is unchanged)")
         end },
     } },
 }
@@ -765,7 +881,7 @@ end
 local skipStudy = false
 local function decide()
   battles, roundBattles = battles + 1, roundBattles + 1
-  H.assertEq(battles <= MAX_BATTLES, true, string.format("the two rounds within %d battles", MAX_BATTLES))
+  H.assertEq(battles <= MAX_BATTLES, true, string.format("the three rounds within %d battles", MAX_BATTLES))
   if roundBattles > ROUND_BATTLES then
     local left = {}
     for _, arm in ipairs(round.arms) do if not armDone(arm) then left[#left + 1] = arm.tag end end
@@ -1006,6 +1122,6 @@ body[#body + 1] = H.call(function()
   end
   H.log(string.format("[gogomimic] PASS: GOGO's 3-BP Mimic of Tools, Runic, Throw, Fire and Scan buys Overclock, "
     .. "RunicBlade, Assassinate, Ultima and Study, and his copy of a blade row or of Break Blade runs on his own "
-    .. "blade, in %d battles", battles))
+    .. "blade; his copy of Haste is Haste2 on every ally at one point, Haste on hers at none; in %d battles", battles))
 end)
 H.run({ maxFrames = 1500000 }, body)
