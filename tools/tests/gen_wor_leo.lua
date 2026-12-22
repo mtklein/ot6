@@ -129,7 +129,7 @@ local function shape(members, state)
       H.log(string.format("[leo] %s: GOGO in party 1 at position %d of %d", state,
         (H.readByte(0x1850 + GOGO) >> 3) & 3, #members))
     end),
-    H.saveState(state .. ".mss"),
+    H.saveState(state),
     H.navTo(22, 47, { maxFrames = 12000, playBattles = "tactical", fight = FIGHT }),
     outToWorld("down", "off Thamasa's edge: " .. state),
     H.worldNavTo(FALCON[1], FALCON[2], { maxFrames = 6000, playBattles = "tactical", fight = FIGHT,
@@ -178,10 +178,10 @@ H.run({ maxFrames = 600000 }, {
   -- @@stage shapes
   -- GOGO second, third and fourth in the order, and a party of two: each the cabin's own regroup, the flight
   -- down, Thamasa's street (a state), and back to the Falcon.  Nothing is examined here.
-  shape({ STRAGO, GOGO, RELM, TERRA }, "wor_leo_pre_slot2"),
-  shape({ STRAGO, RELM, GOGO, TERRA }, "wor_leo_pre_slot3"),
-  shape({ STRAGO, RELM, TERRA, GOGO }, "wor_leo_pre_slot4"),
-  shape({ RELM, GOGO }, "wor_leo_pre_two"),
+  shape({ STRAGO, GOGO, RELM, TERRA }, "wor_leo_pre_slot2.mss"),
+  shape({ STRAGO, RELM, GOGO, TERRA }, "wor_leo_pre_slot3.mss"),
+  shape({ STRAGO, RELM, TERRA, GOGO }, "wor_leo_pre_slot4.mss"),
+  shape({ RELM, GOGO }, "wor_leo_pre_two.mss"),
 
   -- ---- 2. with GOGO: the reveal ----------------------------------------------------------------------------
   -- @@stage reveal
