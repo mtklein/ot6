@@ -14,7 +14,7 @@
 -- L33; the factory long behind them), walk Darill's Tomb's east room into
 -- a random battle, and play through the real menu (H.kitBattle); everyone
 -- else Defends.  Nothing is written.  In one battle (one that ends before
--- all three is left, and the next starts them over, up to six):
+-- all three is left, and the next starts them over, up to BATTLES):
 --   1. CELES raises Runic at 2 BP; EDGAR casts Bolt at a monster: CELES
 --      absorbs it (RunicEffect enrols her: Ot6RunicBP runs for her) and
 --      nothing comes back;
@@ -32,10 +32,20 @@
 -- a third of max HP, the battle is handed to the route's fight driver,
 -- which fights it out, and the next battle starts the steps over
 -- (battle_overclock's hand-over, #468).
+-- So is a battle whose stance is over before EDGAR's Bolt: a Runic raised at
+-- N BP stands through N more turns of CELES's, and an EDGAR Imped, muted or
+-- asleep can be longer than that about his cast (battle 3 of shift 0, a 2-BP
+-- Runic: her turns at f14918, f18605 and f19563, his Bolt at f19908:
+-- build/attempts/wt/v065-runicblade/diag/red.log).  How long it should stand
+-- is counted here, from her own turns and her statuses (stanceWatch), not
+-- read from the ROM's count or its stance bit: a ROM that drops the stance
+-- early fails the step, it does not start it over.  The start-overs share
+-- BATTLES, and running out of battles is a failure.
 -- Recorded at every $3410 write (the spell an attack pass is using) with
 -- the command, the counter flag and the target mask, and the two MP pools
--- around each cast.  Old-ROM red and mutants:
--- build/attempts/wt/v027-kits/final-matrix/ (<rom>__battle_runicblade.out).
+-- around each cast.  Mutants, by tools/build/mutant_rom.py's edits, and the
+-- rule each is red at: build/attempts/wt/v065-runicblade/mutants.txt (the
+-- first matrix, build/attempts/wt/v027-kits/final-matrix/, is lost).
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
 
@@ -45,13 +55,58 @@ local RUNE = 0xED8F                  -- OT6_RUNE (ot6_memory.inc): a seat's rune
 local celes, edgar = nil, nil
 local casts = {}   -- every $3410 <- Bolt: { counter, b8, cmd, celesMp, f }
 local absorbs = 0  -- Ot6RunicBP entered for CELES: RunicEffect enrolled her as absorbing
-local absorbF = 0  -- the frame of the last such entry
+-- The stance as FF6's rules and the boost have it, whatever the ROM's own cells
+-- say: raised as CELES's Runic runs (Cmd_0b) with the points she had pending,
+-- it stands through that many of her turns (QueueAction) and is over at the
+-- next.  In its last turn it is vanilla's, over with the one spell it
+-- absorbs; and a runic-able spell that finds her asleep, stopped, frozen,
+-- hidden, fallen or petrified ends it unabsorbed, as in FF6 (RunicEffect).
+-- stance = { n, boost, left, turns, over = why it is over, or nil }
+local stance, raises = nil, 0
+local function cannotAbsorb()
+  local e = celes * 2
+  local s1, s2, s3, s4 = H.readByte(0x3EE4 + e), H.readByte(0x3EE5 + e), H.readByte(0x3EF8 + e), H.readByte(0x3EF9 + e)
+  if (s1 & 0xC0) ~= 0 or (s2 & 0x80) ~= 0 or (s3 & 0x10) ~= 0 or (s4 & 0x22) ~= 0 then
+    return string.format("CELES could not absorb (status %02X %02X %02X %02X)", s1, s2, s3, s4)
+  end
+end
+local function over(why)
+  stance.over = why
+  H.log(string.format("[blade] f%d the stance of Runic %d (%d BP) is over: %s (the ROM's: $3E4C $%02X, turns left %d)",
+    H.frame, stance.n, stance.boost, why, H.readByte(0x3E4C + celes * 2), H.readByte(0xED8E + celes * 2)))
+end
+local function stanceWatch()
+  local raise, turn, effect = H.sym("Cmd_0b"), H.sym("QueueAction"), H.sym("RunicEffect")
+  emu.addMemoryCallback(function()
+    if celes == nil or (emu.getState()["cpu.y"] & 0xff) ~= celes * 2 then return end
+    raises = raises + 1
+    local boost = H.readByte(0x3E9D + celes * 2)
+    stance = { n = raises, boost = boost, left = boost, turns = {} }
+    H.log(string.format("[blade] f%d CELES raises Runic %d at %d BP", H.frame, raises, boost))
+  end, emu.callbackType.exec, raise, raise)
+  emu.addMemoryCallback(function()
+    if celes == nil or stance == nil or stance.over or (emu.getState()["cpu.x"] & 0xff) ~= celes * 2 then return end
+    stance.turns[#stance.turns + 1] = "f" .. H.frame
+    if stance.left > 0 then stance.left = stance.left - 1; return end
+    over("her turns since the raise: " .. table.concat(stance.turns, ", "))
+  end, emu.callbackType.exec, turn, turn)
+  emu.addMemoryCallback(function()
+    if celes == nil or stance == nil or stance.over or (H.readByte(0x11A3) & 0x08) == 0 then return end
+    -- (a bounce of hers is no stance's to absorb: Ot6BladeNoRunic)
+    if (H.readByte(0xB1) & 1) == 1 and (emu.getState()["cpu.x"] & 0xff) == celes * 2 then return end
+    local why = cannotAbsorb()
+    if why then over(why)
+    elseif stance.left == 0 then over(string.format("spell $%02X spent its last turn", H.readByte(0xB6))) end
+  end, emu.callbackType.exec, effect, effect)
+end
 local function arm()
+  stanceWatch()
   local rb = H.sym("Ot6RunicBP")
   emu.addMemoryCallback(function()
     if celes ~= nil and (emu.getState()["cpu.y"] & 0xff) == celes * 2 then
-      absorbs, absorbF = absorbs + 1, H.frame
-      if casts[#casts] then casts[#casts].absorbed = true end
+      absorbs = absorbs + 1
+      local c = casts[#casts]
+      if c and H.readByte(0xB6) == BOLT then c.absorbed, c.absorbF = true, H.frame end
       H.log(string.format("[blade] f%d CELES absorbs (%d)", H.frame, absorbs))
     end
   end, emu.callbackType.exec, rb, rb)
@@ -70,7 +125,8 @@ local function arm()
     if v ~= BOLT or celes == nil or H.readByte(0x3A7C) ~= CMD_MAGIC then return end
     casts[#casts + 1] = { counter = (H.readByte(0xB1) & 1) == 1, b8 = H.readByte(0xB8), b9 = H.readByte(0xB9),
       cmd = H.readByte(0x3A7C), celesMp = H.readWord(0x3C08 + celes * 2), edgarMp = H.readWord(0x3C08 + edgar * 2),
-      edgarHp = H.readWord(0x3BF4 + edgar * 2), f = H.frame }
+      edgarHp = H.readWord(0x3BF4 + edgar * 2), f = H.frame, stance = stance,
+      lapsed = stance and stance.over or cannotAbsorb() }
     local c = casts[#casts]
     H.log(string.format("[blade] f%d Bolt: counter=%s targets chars $%02X mons $%02X, cmd $%02X, CELES MP %d, "
       .. "EDGAR MP %d", c.f, tostring(c.counter), c.b8, c.b9, c.cmd, c.celesMp, c.edgarMp))
@@ -154,6 +210,19 @@ local function ownBolt(from)
     if not c.counter and c.b9 ~= 0 and c.b8 == 0 then return c end
   end
 end
+-- why step n cannot be judged in this battle, or nil: its Bolt came, or can
+-- now only come, with the step's own Runic (step 3's is step 2's) not standing
+local function spoiled(n)
+  local c, own = ownBolt(mark[n].casts + 1), mark[n == 3 and 2 or n].raises + 1
+  if c ~= nil and (c.stance == nil or c.stance.n < own) then
+    return string.format("step %d: EDGAR's Bolt came before the step's Runic", n)
+  end
+  local why = c and c.lapsed
+  if c == nil and stance ~= nil and stance.n >= own then why = stance.over end
+  if why then
+    return string.format("step %d: the stance was over %s EDGAR's Bolt: %s", n, c and "at" or "before", why)
+  end
+end
 -- a step whose Bolt is never cast (EDGAR made an Imp or muted before his
 -- turn came) ends 1500 frames after its last pick; the battle is fought out
 -- and the next starts the steps over
@@ -199,14 +268,14 @@ end
 local function step(n, plan, doneFn)
   return {
     H.call(function()
-      mark[n] = { casts = #casts, absorbs = absorbs }
+      mark[n] = { casts = #casts, raises = raises }
     end),
     H.cond(function() return handed == nil and inBattle() end, {
       (function()
         local ended = false
         return H.withReset(H.driveUntil(function()
           if ended then return true end
-          handed = handed or danger()
+          handed = handed or danger() or spoiled(n)
           return handed ~= nil
         end, 70000, {
           H.kitBattle(plan, { untilPlanDone = true, idle = "defend", maxFrames = 60000, planDone = function()
@@ -263,7 +332,7 @@ local body = {
       H.assertEq(H.readWord(0x3BF4 + e2 * 2) > 0 and (H.readByte(0x3EE4 + e2 * 2) & 0xC2) == 0, true,
         string.format("seat %d stands (no Wound, Petrify or Zombie: the care before the walk saw to it)", e2))
     end
-    handed = nil
+    handed, stance = nil, nil
     H.log(string.format("[blade] battle %d: CELES seat %d (MP %d), EDGAR seat %d (MP %d)", battles, celes,
       H.readWord(0x3C08 + celes * 2), edgar, H.readWord(0x3C08 + edgar * 2)))
   end),
@@ -272,9 +341,11 @@ local function add(t) for _, s in ipairs(t) do body[#body + 1] = s end end
 -- a step's checks run only while the battle is up and CELES stands (a
 -- fallen CELES holds no stance: the step is not counted, and the battle is
 -- fought out and the next one taken)
-local function live(fn)
+local function live(n, fn)
   return H.call(function()
     if not inBattle() or handed ~= nil then return end
+    handed = spoiled(n)
+    if handed ~= nil then return end
     if H.readWord(0x3BF4 + celes * 2) == 0 then
       local e = celes * 2
       H.log(string.format("[blade] CELES has fallen: this step is not counted (f%d: HP %d/%d, status %02X %02X "
@@ -285,29 +356,38 @@ local function live(fn)
     fn()
   end)
 end
+-- a step can be judged once EDGAR's Bolt has been absorbed and its bounce has
+-- come or 900 frames have passed since the absorb (the bounce is CELES's
+-- counter, queued behind the turns already waiting: 556 frames after the
+-- absorb in one run); one never absorbed, 1500 frames after the cast.  Step 1
+-- waits as long for the bounce that must not come: judged 120 frames after
+-- the Bolt, it passed a ROM whose 2-BP Runic bounces, and step 2 counted that
+-- bounce for its own (build/attempts/wt/v065-runicblade/mut/, rb_blade2_main_8)
+local function judged(n)
+  return function()
+    local c = ownBolt(mark[n].casts + 1)
+    if c == nil then return false end
+    if not c.absorbed then return H.frame > c.f + 1500 end
+    return bounces(mark[n].casts + 1) >= 1 or H.frame > c.absorbF + 900
+  end
+end
 -- 1. the control: Runic at 2 BP absorbs and sends nothing back
 add(step(1, { { who = CELES, cmd = RUNIC, boost = 2, self = true }, { who = EDGAR, cmd = CMD_MAGIC, spell = BOLT } },
-  function() return ownBolt(mark[1].casts + 1) ~= nil and H.readByte(0x7BCA) ~= 0 end))
-add({ H.waitFrames(120), live(function()
+  judged(1)))
+add({ H.waitFrames(120), live(1, function()
   if ownBolt(mark[1].casts + 1) == nil then return end
-  H.assertEq(absorbs > mark[1].absorbs, true, "1. CELES absorbed it (RunicEffect enrolled her: Ot6RunicBP)")
+  H.assertEq(ownBolt(mark[1].casts + 1).stance.boost, 2, "1. the Runic was raised at 2 BP")
+  H.assertEq(ownBolt(mark[1].casts + 1).absorbed, true, "1. CELES absorbed it (RunicEffect enrolled her: Ot6RunicBP)")
   H.assertEq(bounces(mark[1].casts + 1), 0, "1. a Runic raised at 2 BP sends nothing back")
   mark.one = true
 end) })
 -- 2. the divine: Runic at 3 BP absorbs and sends the Bolt back at EDGAR
 add(step(2, { { who = CELES, cmd = RUNIC, boost = 3, self = true }, { who = EDGAR, cmd = CMD_MAGIC, spell = BOLT } },
-  function()
-    -- EDGAR's Bolt has been absorbed, and its bounce has come or 900
-    -- frames have passed since the absorb (the bounce is CELES's counter,
-    -- queued behind the turns already waiting: 556 frames after the absorb
-    -- in one run)
-    local c = ownBolt(mark[2].casts + 1)
-    if c ~= nil and absorbs == mark[2].absorbs then return H.frame > c.f + 1500 end   -- never absorbed
-    return c ~= nil and (bounces(mark[2].casts + 1) >= 1 or H.frame > absorbF + 900)
-  end))
-add({ H.waitFrames(120), live(function()
+  judged(2)))
+add({ H.waitFrames(120), live(2, function()
   if ownBolt(mark[2].casts + 1) == nil then return end
-  H.assertEq(absorbs > mark[2].absorbs, true, "2. CELES absorbed EDGAR's Bolt")
+  H.assertEq(ownBolt(mark[2].casts + 1).stance.boost, 3, "2. the Runic was raised at 3 BP")
+  H.assertEq(ownBolt(mark[2].casts + 1).absorbed, true, "2. CELES absorbed EDGAR's Bolt")
   H.assertEq(ownBolt(mark[2].casts + 1).rune, 0x04, "2. the absorbed Bolt armed CELES's blade with its element "
     .. "(OT6_RUNE at her seat = $04, bolt: #563, Ot6RuneAbsorb)")
   H.assertEq(bounces(mark[2].casts + 1), 1, "2. the 3-BP Runic (RunicBlade) sent EDGAR's Bolt back at him, as "
@@ -316,18 +396,10 @@ add({ H.waitFrames(120), live(function()
 end) })
 -- 3. again, inside the same stance
 add(step(3, { { who = EDGAR, cmd = CMD_MAGIC, spell = BOLT } },
-  function()
-    -- EDGAR's Bolt has been absorbed, and its bounce has come or 900
-    -- frames have passed since the absorb (the bounce is CELES's counter,
-    -- queued behind the turns already waiting: 556 frames after the absorb
-    -- in one run)
-    local c = ownBolt(mark[3].casts + 1)
-    if c ~= nil and absorbs == mark[3].absorbs then return H.frame > c.f + 1500 end   -- never absorbed
-    return c ~= nil and (bounces(mark[3].casts + 1) >= 1 or H.frame > absorbF + 900)
-  end))
-add({ H.waitFrames(120), live(function()
+  judged(3)))
+add({ H.waitFrames(120), live(3, function()
   if ownBolt(mark[3].casts + 1) == nil then return end
-  H.assertEq(absorbs > mark[3].absorbs, true, "3. CELES absorbed the second Bolt")
+  H.assertEq(ownBolt(mark[3].casts + 1).absorbed, true, "3. CELES absorbed the second Bolt")
   H.assertEq(bounces(mark[3].casts + 1), 1, "3. a second Bolt inside the stance went back too")
   if landed(mark[3].casts + 1) and mark.one and mark.two then ok = true end
 end) })
