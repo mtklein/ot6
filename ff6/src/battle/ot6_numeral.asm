@@ -379,7 +379,7 @@ Ot6NumMultiSlot:
         lda     f:$7e0000+OT6_SHADOW,x
 @numline:                       ; (mutant_rom.py's seam: the line test)
         beq     @noline         ; no line drawn: vanilla's place
-        bra     @lift
+        jmp     @lift
 @noline:
         ; #593: or a body stacked with others under one line (OT6_STACKHIDE,
         ; Ot6StackHide): that line, the one standing on the body's place
@@ -431,7 +431,35 @@ Ot6NumMultiSlot:
         ; on its ground, that row is clear
 @numown:                        ; (mutant_rom.py's seam: +1 the bra's offset)
         bra     @nsown
-@nsalone: jmp     @out
+        jmp     @out
+@nsalone:
+        ; v0.65: any other body with no line standing: one a script brought on,
+        ; its line to be placed on the first quiet tick (Ot6BgHud_ext @quiet: a
+        ; line coming up does not wait for the numerals).  Hit by the next
+        ; script, no quiet tick between, its numeral can be at rest by then, and
+        ; this NMI is the last before the line's first picture.  So a body with
+        ; a gauge (Ot6StackHide's test: the others never have a line) has its
+        ; numeral above the row its line takes first, its own, by where its
+        ; sprite stands now
+@numret:                        ; (mutant_rom.py's seam: +1 the bra's offset)
+        bra     :+
+        jmp     @out
+:       lda     $3a
+        and     #$00ff
+        sec
+        sbc     #$0004
+        asl
+        tax
+        lda     f:$7e0000+OT6_SHIELD_MAX+8,x
+        and     #$00ff
+        bne     :+
+        lda     f:$7e3ea4,x
+        and     #OT6_CLASSES
+        jeq     @out
+:       lda     f:$7e804b,x     ; the sprite's last row (Ot6BgHud_ext @pos)
+        sec
+        sbc     f:$7e8057,x
+        sta     f:$7e0000+OT6_NUMLIFT+1         ; (its low byte)
 @nsown: lda     f:$7e0000+OT6_NUMLIFT+1         ; the place's row byte
         and     #$00ff
         clc
