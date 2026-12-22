@@ -325,9 +325,23 @@ SixSign:                        ; (mutant_rom.py's seam: the page's new magic)
 ; stayed on the off-screen characters (gen_wob_airship_hunt under the
 ; all-ones fill: "party 1 ... at map 3 (255,255)").  The same zeroing as a
 ; New Game's; a Continue then loads the slot over all of it.
+;
+; And the controller configuration ($1d50-$1d54), which the reset path's
+; InitCtrl reads next: bit 6 of $1d54 picks the button map in $1d50-$1d53, so
+; junk there read the pad through a junk map until the load menu
+; (ctrl_poweron).  Not in Ot6NewGameZero's list: at New Game these bytes hold
+; the standard map InitSaveSlot has just set.  Nothing wants them kept over a
+; reset either: the load menu sets them (InitSaveSlot), then a Continue loads
+; the slot's.
+; in: db = $00.  a/x widths saved.
 .proc Ot6PowerOnClear
         php
         jsr     Ot6NewGameClear
+        stz     $1d50
+        stz     $1d51
+        stz     $1d52
+        stz     $1d53
+        stz     $1d54
         plp
         rtl
 .endproc

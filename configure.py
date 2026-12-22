@@ -418,6 +418,10 @@ HARNESS = ["tools/tests/run.sh", "tools/tests/lib/compose.py",
 TEST_ENV = {
     "battle_reveal_poweron": "OT6_RAM_POWERON=AllOnes "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
+    # v0.65: the button map from power-on, on an all-ones console, with a
+    # battery whose load menu lists slots
+    "ctrl_poweron": "OT6_RAM_POWERON=AllOnes "
+        "OT6_SRAM_CHECKPOINT=tools/tests/golden-saves/v0.44/wor-gau-v1",
     "battle_slotsboot":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
     "battle_slots":
@@ -1706,6 +1710,8 @@ MUTANTS = {
     "codex1": ("Ot6CodexSaveAs..Ot6SeedShields/9f106031=9f106431", None, None),
     "loadarm2": ("Ot6CodexLoaded..Ot6CodexSaveAs/a20004=a20000", None, None),
     "ngwipe": ("Ot6CodexNewGame..Ot6NewGameClear/9f106c31=eaeaeaea", None, None),
+    # ctrl_poweron: Ot6PowerOnClear leaves $1D50-$1D54 as the console powered on
+    "ctrlkeep": ("Ot6PowerOnClear..Ot6NewGameZero/9c501d9c511d9c521d9c531d9c541d=" + "ea" * 15, None, None),
     # coverage-v064's Hired Help arms: Interceptor never (Ot6ShadowFielded's
     # carry always clear); a pincer walked sideways (Ot6CoinAnim's arrangement
     # compare against 7, never true); SHADOW never hirable (the ghost)
@@ -1966,7 +1972,9 @@ for tag, t, mutant, want in (
         ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
         ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
         ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
-        ("gembox_gemone", "battle_gembox", "gemone", "RULE price")):
+        ("gembox_gemone", "battle_gembox", "gemone", "RULE price"),
+        # v0.65: the power-on RAM's button map left standing
+        ("ctrl_ctrlkeep", "ctrl_poweron", "ctrlkeep", "RULE map: power-on")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1975,7 +1983,10 @@ for tag, t, mutant, want in (
     # a suite that Continues a capture (#571's battle_laterhits) takes its
     # TEST_ENV and the capture's inputs, as its own edge does
     tenv = TEST_ENV.get(t, "")
-    if "OT6_SRAM_CHECKPOINT=" in tenv:
+    if "OT6_SRAM_CHECKPOINT=tools/tests/golden-saves/" in tenv:     # a golden save (ctrl_poweron): the tracked battery
+        gdir = tenv.split("OT6_SRAM_CHECKPOINT=")[1].split()[0]
+        deps += [f"{gdir}/manifest.json", f"{gdir}/battery.sram"]
+    elif "OT6_SRAM_CHECKPOINT=" in tenv:
         deps += sn.capture_inputs(ROOT, tenv.split(f"OT6_SRAM_CHECKPOINT={sn.CAPTURE_DIR}/")[1].split()[0])
     out = f"build/results/tagged/{tag}.ok"
     w.edge([out], "sh", implicit=deps,

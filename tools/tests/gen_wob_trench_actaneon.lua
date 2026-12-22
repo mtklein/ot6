@@ -4,15 +4,24 @@
 -- Mountain's door), walk gen_sabin_trench's Crescent Mountain route to the helmet scene, and dive.
 --
 -- The draw.  The dive's `battle 21, UNDERWATER` (event_main.asm, met twice on the LEFT-held mainline) is a VEHICLE
--- command, VehicleCmd_ca (world/event.asm): slot 2 when the game clock's frame of the second ($021e) is >= $2d as the
--- command runs, about 1 time in 4.  Nothing on the ride takes input but the arrows, and the clock runs through the
--- dive's earlier fights (battles 19 and 20), so the frame it lands on is set by when the player starts the scene and by
--- how those fights go.  The lever a player has is the first: linger a moment before talking to GAU at (25,18).  This
--- leg cuts a snapshot before the talk and tries the dive after a different wait each time (0, then 7, 13, ... frames,
--- the waits logged); a dive that reaches the second battle 21 on slot 1 both times, or loses, is restarted from the
--- snapshot (an experiment restarted, docs/TESTING.md), and the kept play is the first dive whose battle 21 deals
--- formation 67 and that wins it and lands in Nikeah.  How many dives that took, and every wait, are in the log
--- (`[trench67]`).  A battle-21 deal is read at the battle's load from $11E0 (the formation VehicleCmd_ca stored).
+-- command, VehicleCmd_ca (world/event.asm): slot 2 when the game clock's frame of the second ($021e, 1-60) is >= $2d as
+-- the command runs, 16 frames of 60.  Each battle 21 comes after a battle 20 and a fixed run of the script, on which
+-- nothing takes input but the arrows, so the frame it lands on is set by when battle 20 is left: by the A that closes
+-- its last victory message, which a player may press when they like.  So the wait is worked out, not guessed.  On the
+-- dive's victory messages the pad presses A at one value of the clock only (`aim`); the clock's advance from that press
+-- to the battle 21 command is measured the first time each of the two is reached, and from then on the battle before it
+-- is left at the value that lands the command mid-window (AIM_AT).  The first dive presses at clock 1 and
+-- measures both; the next one deals 67.  (Measured on b888cc46f's ROM at 12 arrival clocks: 15 or 16 to the first
+-- command and 50 to the second, so clock 1 already lands the second at 51 and the first dive deals 67 there;
+-- build/attempts/wt/v065-poweron/trench/.)  (Until v0.65 the leg tried twelve fixed waits before the scene, before the fights
+-- whose length scrambles them, and one line's twelve all dealt slot 1: 24 deals of 24,
+-- build/attempts/wt/v065-saves/gate2.log.)
+--
+-- A snapshot is cut before the talk to GAU at (25,18).  A dive that meets slot 1 at both battle 21s, or loses, is
+-- restarted from it (an experiment restarted, docs/TESTING.md), each after its own wait before the walk so that a lost
+-- fight is not replayed; the kept play is the first dive whose battle 21 deals formation 67 and that wins it and lands
+-- in Nikeah.  How many dives that took, and every wait, are in the log (`[trench67]`).  A battle-21 deal is read at the
+-- battle's load from $11E0 (the formation VehicleCmd_ca stored).
 --
 -- Leaves `wob_trench_actaneon` on the Nikeah dock (map 187).  Nothing boots it; gen_sabin_trench goes on from
 -- gau_joined.
@@ -57,6 +66,23 @@ local function settle(toMap, what, budget)
         H.fieldX(), H.fieldY()))
     end),
   }, {})
+end
+
+-- ---- leaving a dive's battle on a chosen frame of the clock --------------------------------------------------------
+-- The clock ($021e, 1-60) as VehicleCmd_ca reads it at each of the dive's two battle 21s: slot 2 from 45 to 60.
+local CLOCK, SLOT2_FROM, AIM_AT = 0x021E, 45, 53
+local gap = {}                      -- [1], [2]: clock from the leaving A to that battle 21's command, once measured
+local fight = { fought = false, press = nil }     -- the battle on screen, and the clock at its last A on the messages
+local n21cmd = 0                    -- battle 21 commands run this dive
+local function clockAfter(c, n) return (c + n - 1) % 60 + 1 end
+local function aim() return gap[n21cmd + 1] and clockAfter(AIM_AT, -gap[n21cmd + 1]) or 1 end
+-- once every monster is down and no menu is up, A only at `aim` (four frames), once a second
+local function leaveOnTime()
+  for s = 0, 5 do if H.monStanding(s) then fight.fought, fight.press = true, nil; return end end
+  if not fight.fought or H.readByte(0x7BCA) ~= 0 then return end
+  local late = (H.readByte(CLOCK) - aim()) % 60
+  if late == 0 then fight.press = H.readByte(CLOCK) end
+  H.setPad((fight.press and late < 4) and { a = true } or {})
 end
 
 -- ride driver with choice steering and trench battle handling: the
@@ -168,6 +194,7 @@ local function ride(dir, pred, what, budget, choiceWant)
         end
         battN = battN + 1
         F.frame()
+        if mapIdx() == 2 then leaveOnTime() end
         return
       end
       if battN > 0 then F.idle() end
@@ -214,6 +241,8 @@ end
 
 -- ---- the dive, tried after different waits until battle 21 deals formation 67 -------------------------------------
 local GROUP21_SLOT1, GROUP21_SLOT2 = 83, 67
+local GROUP21 = 21
+-- a different wait before the walk each dive, so that a dive lost in its fights is not the same dive again
 local WAITS = { 5, 11, 17, 23, 31, 37, 43, 53, 59, 71, 83, 97 }
 local diveBlob, diveDone = nil, false
 local deal = { n21 = 0, got67 = false, won67 = false, forms = {} }
@@ -221,9 +250,23 @@ local wasLoading = false
 -- every battle the dive deals, read as it loads ($11E0, the formation VehicleCmd_ca stored), and the end of a
 -- formation-67 fight with the party standing (read at the battle's close)
 local function dealWatch()
+  local ca = H.sym("VehicleCmd_ca")
+  emu.addMemoryCallback(function()
+    local bank, at = H.readWord(0xEA) | H.readByte(0xEC) << 16, H.readWord(0xED)
+    if mapIdx() ~= 2 or emu.read(bank + at, emu.memType.snesMemory) ~= GROUP21 then return end
+    n21cmd = n21cmd + 1
+    local now = H.readByte(CLOCK)
+    if fight.press == nil then return end
+    local g = (now - fight.press) % 60
+    H.log(string.format("[trench67] f%d battle 21 command %d at clock %d: the last battle was left at clock %d, %d before "
+      .. "(mod 60)%s", H.frame, n21cmd, now, fight.press, g,
+      gap[n21cmd] and string.format("; planned for clock %d", AIM_AT) or "; measured"))
+    gap[n21cmd] = g
+  end, emu.callbackType.exec, ca, ca)
   emu.addEventCallback(function()
     local loading = H.battleLoadStarted()
     if loading and not wasLoading then
+      fight.fought, fight.press = false, nil
       local f = H.readWord(0x11E0) & 0x1FF
       deal.forms[#deal.forms + 1] = f
       if f == GROUP21_SLOT1 or f == GROUP21_SLOT2 then
@@ -255,7 +298,8 @@ local function diveCheckpoint()
     H.call(function()
       H.checkReq(ckReq, "dive checkpoint")
       diveBlob = ckReq.blob
-      H.log(string.format("[trench67] dive snapshot cut before the (25,18) talk, f%d", H.frame))
+      H.log(string.format("[trench67] dive snapshot cut before the (25,18) talk, f%d, clock %d", H.frame,
+        H.readByte(CLOCK)))
     end),
   }, {})
 end
@@ -278,6 +322,7 @@ local function diveAttempt(n)
       rideLost, rideWipeN = nil, 0
       H.gameOverFired = 0
       deal.n21, deal.got67, deal.forms = 0, false, {}
+      n21cmd, fight.fought, fight.press = 0, false, nil
       H.log(string.format("[trench67] dive %d: the party waits %d frames before walking to GAU", n, WAITS[n]))
     end),
     H.waitFrames(WAITS[n]),

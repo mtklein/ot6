@@ -261,7 +261,10 @@ None is moved or re-encoded.
   (event variables 0-7) and `$1FD3-$1FF2` (the objects' saved positions).
   Each is zeroed at New Game, and at power-on before the field's first
   init (`Ot6PowerOnClear`); zero is the value vanilla assumes, and no
-  field's meaning changes. A save from an older release keeps what it
+  field's meaning changes. Power-on alone also zeroes the controller
+  configuration `$1D50-$1D54` (`ctrl_poweron`): the reset path reads it
+  before the load menu sets the standard button map (`InitSaveSlot`), which
+  a New Game keeps and a Continue loads over from its slot. A save from an older release keeps what it
   holds there.
   Nothing in the battery's slots is written. (Measured on an all-ones power-on
   fill: `GameLoadMenu`, `CheckSRAM`, `ClearSRAM` and `Ot6CodexNewGame` each
