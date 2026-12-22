@@ -45,8 +45,10 @@ OT6_NUMMISS  = $bc00            ; $7f: "Miss", two tiles
 
 ; how far an attack's animation shakes the body it hits, in pixels to a side: the
 ; scripts' loops that move the target forth and back (command $87, a step to one
-; side and the same step back) take steps of 1, 2 and 3 (Ot6NumLift_ext)
-OT6_NUM_SWAY = 3
+; side and the same step back) take steps of 1, 2 and 3, and two of a SwdTech's
+; hits shook a body 4 off its place between them (Ot6NumLift_ext).  Bodies and
+; lines stand on fours: a numeral 4 clear of a line stays where it is
+OT6_NUM_SWAY = 4
 
         .include "ot6_numeral_font.inc"
 

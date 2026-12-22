@@ -6714,7 +6714,7 @@ end
 -- M.numSteadyWatch(): RULE steady (v0.65, wt/v065-numflicker): a monster's damage
 -- numeral at rest keeps its row while nothing it stands clear of changes.
 -- Ot6NumLift_ext rests it above its own line and above any neighbour's its digits
--- would lie on.  An attack's animation shakes the body it hits, a step of 1 to 3
+-- would lie on.  An attack's animation shakes the body it hits, 1 to 4
 -- pixels to its side and back, the numeral of the hit before with it, and one beside a
 -- neighbour's line went in and out of that line's columns with every step, jumping 8 or
 -- 16 lines on every other frame.  Every numeral on a monster in
@@ -6728,7 +6728,7 @@ end
 -- A move is a violation of the screen check (M.hudScreen.bad).  M.hudScreen.steady:
 -- the numerals' frames at rest (rest), those with the body swayed (sway), those the
 -- rule judged (judged), the moves.
-M.NUM_REST, M.NUM_SWAY = 40, 3
+M.NUM_REST, M.NUM_SWAY = 40, 4
 -- one numeral's step: h its history (the oldest first, at most four frames), n this
 -- frame { y, key, near }.  Returns moved with nothing changed, and whether it was judged
 function M.numSteadyStep(h, n)
