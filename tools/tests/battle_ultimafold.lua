@@ -22,7 +22,17 @@
 --   2. CELES's Fire at 3 BP -- the control for the unlock: the list prices
 --      her Fire at Fire 3's 51, the cast is Fire 3 ($09) and costs 51;
 --   3. TERRA's Fire at 3 BP: the list prices Fire at Ultima's 80, the cast
---      is Ultima ($14) and costs 80, and Ot6BoostDmg writes no $11b0 for it.
+--      is Ultima ($14) and costs 80, and Ot6BoostDmg writes no $11b0 for it;
+--   4. the same with one enemy left standing (the others Fight the rest down).
+-- "Ultima should be ultima" (the owner, 2026-12-21): casts 3 and 4, aimed at one
+-- body, are FF6's own Ultima --
+--   it strikes every standing enemy (cast 3 counts with two or more standing);
+--   its number is vanilla's: 4 x 150 + 150 x Mag.Pwr x level / 32, then halved
+--     on two or more bodies and whole on one (CalcAttackEffect @337e; the
+--     record lacks the "never split" flag).  Cast in the unmodified ROM on the
+--     same monsters: 9975 at one, 4987 at four, and the same here
+--     (build/attempts/wt/v065-abilityfix/ultlab/).
+-- Red on v0.64 and on mutant ultimaone (the spread leaves Ultima out): one body.
 -- Old-ROM red and mutants: build/attempts/wt/v027-kits/final-matrix/
 -- (<rom>__battle_ultimafold.out, from the alcove), and for this boot
 -- build/attempts/wt/v031-cleanup/ (#424).
@@ -47,10 +57,45 @@ end
 -- the multiplier watch: $11b0 written from inside Ot6BoostDmg (its @store)
 local BD = H.sym("Ot6BoostDmg")
 local inBD = 0
+local aim = nil                    -- the bodies the pick was aimed at, as Ot6QueueFold meets them
+local function standingMonsters()
+  local m, n = 0, 0
+  for s = 0, 5 do
+    if (H.readByte(0x3AA8 + s * 2) & 1) == 1 and H.readWord(0x3BFC + s * 2) > 0
+       and (H.readByte(0x3EF9 + 8 + s * 2) & 0x20) == 0 then m, n = m | (1 << s), n + 1 end
+  end
+  return m, n
+end
+local caster = nil                 -- the entity whose Magic command is running (a monster's cast is not the pick's)
 local function arm()
+  local c2 = H.sym("Cmd_02")
+  emu.addMemoryCallback(function() caster = emu.getState()["cpu.y"] & 0xFF end, emu.callbackType.exec, c2, c2)
+  local qf, ob = H.sym("Ot6QueueFold"), H.sym("Ot6Oblivion")
+  emu.addMemoryCallback(function()
+    if seat == nil or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 or H.readByte(0x3A7A) ~= CMD_MAGIC then return end
+    aim = H.readWord(0xB8)
+  end, emu.callbackType.exec, qf, qf)
+  emu.addMemoryCallback(function()
+    if rec == nil or rec.mask ~= nil or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
+    rec.mask, rec.aim = H.readWord(0xB8), aim
+    rec.standing, rec.nStanding = standingMonsters()
+    rec.whole = H.readWord(0x11B0)            -- the number before the split
+  end, emu.callbackType.exec, ob, ob)
+  -- the magic formula's result, as Ot6BoostDmg meets it, with the level and Mag.Pwr it used
+  local bd = H.sym("Ot6BoostDmg")
+  emu.addMemoryCallback(function()
+    if rec == nil or rec.base ~= nil or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
+    rec.base, rec.power, rec.magpwr, rec.level = H.readWord(0x11B0), H.readByte(0x11A6), H.readByte(0x11AE), H.readByte(0x11AF)
+  end, emu.callbackType.exec, bd, bd)
+  -- and as the cast deals it: DoAttackerEffect's rts comes after the split
+  local aen = H.sym("AttackerEffectNone")
+  emu.addMemoryCallback(function()
+    if rec == nil or rec.ended or (emu.getState()["cpu.x"] & 0xFF) ~= seat * 2 then return end
+    rec.dealt = H.readWord(0x11B0)
+  end, emu.callbackType.exec, aen, aen)
   emu.addMemoryCallback(function(_, v)
     if seat == nil or rec ~= nil then return end
-    if H.readByte(0x3A7C) ~= CMD_MAGIC or H.readByte(0x3A7D) ~= v then return end
+    if H.readByte(0x3A7C) ~= CMD_MAGIC or H.readByte(0x3A7D) ~= v or caster ~= seat * 2 then return end
     local e = seat * 2
     if H.readByte(0x3ED8 + e) ~= who then return end
     rec = { spell = v, pend = H.readByte(0x3E9D + e), mp0 = mp(), f = H.frame }
@@ -132,6 +177,7 @@ local CASTS = {
   { who = TERRA, spell = DRAIN, boost = 1, tag = "drain" },
   { who = CELES, spell = FIRE, boost = 3, tag = "fire3" },
   { who = TERRA, spell = FIRE, boost = 3, tag = "ultima" },
+  { who = TERRA, spell = FIRE, boost = 3, tag = "ultima", lone = true },
 }
 local nDone, turns, mode, nrec = 0, 0, nil, 0
 local plan = {}
@@ -156,20 +202,28 @@ local function checkCast(i, r)
     H.assertEq(r.spell, ULTIMA, "TERRA's 3-BP Fire after the unlock casts Ultima ($14)")
     H.assertEq(r.mp0 - r.mp1, 80, "and costs Ultima's 80")
     H.assertEq(r.writes, 0, "the folded Ultima takes no damage multiplier (Ot6BoostDmg wrote no $11b0)")
+    H.log(string.format("[ultima] aimed at $%04X, struck $%04X, standing $%02X; power %d, Mag.Pwr %d, level %d: %d, with her "
+      .. "gear %d, dealt %d", r.aim, r.mask, r.standing, r.power, r.magpwr, r.level, r.base, r.whole, r.dealt))
+    H.assertEq(r.mask, r.standing << 8, string.format("the folded Ultima strikes every standing enemy (%d of them, $%02X; "
+      .. "her Fire was aimed at $%04X)", r.nStanding, r.standing, r.aim))
+    H.assertEq(r.base, 4 * 150 + 150 * r.magpwr * r.level // 32, "its number is FF6's formula at Ultima's power, 150")
+    H.assertEq(r.dealt, r.nStanding >= 2 and r.whole // 2 or r.whole, string.format("and vanilla's split: %s on %d",
+      r.nStanding >= 2 and "half" or "whole", r.nStanding))
   end
 end
 
-H.run({ maxFrames = 600000 }, {
+H.run({ maxFrames = 900000 }, {
   H.bootCheckpoint("wor-terra-v1"),
   H.call(function()
     arm()
     H.assertEq(H.readByte(SW) & SWBIT, SWBIT, "switch $00BF is set: the play brought TERRA back at Mobliz")
   end),
-  H.driveUntil(function() return nDone == #CASTS end, 500000, {
-    H.cond(function() return not H.battleLoadStarted() end, { worldBattle("ultima") }, {}),
+  H.driveUntil(function() return nDone == #CASTS end, 800000, {
+    H.cond(function() return not H.battleLoadStarted() end, { H.fieldCare({ tag = "ultima", mpBand = 0.9 }),
+      worldBattle("ultima") }, {}),
     H.call(function()
       turns = turns + 1
-      H.assertEq(turns <= 12, true, "the three casts within 12 tries")
+      H.assertEq(turns <= 30, true, "the four casts within 30 tries")
       local c = CASTS[nDone + 1]
       seat, who = nil, c.who
       for s = 0, 3 do if H.readByte(0x3ED8 + s * 2) == c.who then seat = s end end
@@ -186,6 +240,10 @@ H.run({ maxFrames = 600000 }, {
       plan = { { who = c.who, cmd = CMD_MAGIC, spell = c.spell, boost = c.boost } }
     end),
     H.cond(function() return mode == "fightout" end, { H.kitBattle({}, {}) }, {
+      -- the lone cast: the four Fight until one enemy is left, then Defend while she fills her bank
+      H.cond(function() return CASTS[nDone + 1].lone end, {
+        H.kitBattle({}, { maxFrames = 60000, giveUp = function() local _, n = standingMonsters(); return n <= 1 end }),
+      }, {}),
       H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 60000,
         onList = function() local c = CASTS[nDone + 1]; listCost[c.tag] = costOf(c.spell) end,
         planDone = function() return close() end }),
@@ -193,13 +251,19 @@ H.run({ maxFrames = 600000 }, {
         if #recs == nrec then H.log("[ultima] the battle ended before the cast resolved: not counted"); return end
         local r = recs[#recs]
         if r.mp0 == r.mp1 then H.log("[ultima] the cast charged no MP (it did not resolve): not counted"); return end
+        local n = nDone + 1
+        if r.mask == nil and n >= 3 or n == 3 and r.nStanding < 2 or n == 4 and r.nStanding ~= 1 then
+          H.log(string.format("[ultima] cast %d met %d monster(s) standing ($%02X): not counted, played again", n,
+            r.nStanding or 0, r.standing or 0))
+          return
+        end
         checkCast(nDone + 1, r)
         nDone = nDone + 1
       end),
     }),
-  }, "the three casts"),
+  }, "the four casts"),
   H.call(function()
     H.log("[ultima] PASS: with $00BF set by play, CELES's 3-BP Fire is Fire 3 and TERRA's is Ultima, priced 80, "
-      .. "unmultiplied")
+      .. "unmultiplied, on every enemy at FF6's own number")
   end),
 })

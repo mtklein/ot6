@@ -133,7 +133,7 @@ line each says, are listed in [Reference](#bosses-that-announce-a-move).
 | You boost | A point buys |
 |---|---|
 | Fight, Mug, Capture | one more hit per point, for no MP |
-| Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste, and Celes's blades of those elements | the next stronger spell: one point casts Fire 2, two points Fire 3. A third point adds nothing. You pay the MP of the spell you cast. |
+| Fire, Ice, Bolt, Poison, Cure, Life, Slow, Haste, and Celes's blades of those elements | the next stronger spell: one point casts Fire 2, two points Fire 3. A third point adds nothing. You pay the MP of the spell you cast. Haste and Slow with a point reach everyone on the side you aim at. |
 | An attack or cure with a number: Blitz, Tools, Lore, Dance, an Esper summon, Drain, Pearl, Quake, Merton, Ultima, a healing item | double the number for 1 point, 4x for 2, 8x for 3 |
 | Steal, Slot, Rage, the start of a Dance | better odds; the third point makes it certain |
 | Runic, Morph | a longer effect |
@@ -189,7 +189,7 @@ Fire 3, and Cure to cast Cure 2 or Cure 3.
 - **Ultimate: Trance.** Morph with 3 BP lasts until the battle ends or she
   reverts.
 - **Ultima.** After Terra rejoins you at Mobliz in the World of Ruin, Fire
-  with 3 BP casts Ultima, for 80 MP.
+  with 3 BP casts Ultima on every enemy, for 80 MP.
 - **Curved swords.** With one of the five curved swords, her Fight is
   Curved. The first, the RegalCutlass, is in South Figaro's weapon shop.
 - **Economizer.** You win it at the Colosseum with the Gem Box. Whoever

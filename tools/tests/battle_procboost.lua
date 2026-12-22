@@ -1332,7 +1332,10 @@ end
 -- the case gives up past the least N with q^N <= MEASURE_FAIL, naming the
 -- species that fell.  The run's frame cap allows FIGHT_BATTLES_CAP: N at
 -- the worst q short of 1, only the least likely formation in the pool
--- standing.
+-- standing.  A battle whose rolls all came up dry is no evidence about its
+-- bodies, so it takes nothing from N: DRY_BATTLES of those are allowed
+-- beside it, the least D with (3/4)^(FIGHT_TRIES * D) <= MEASURE_FAIL (a
+-- try makes a roll or more, each under $40 one time in four).
 local FIGHT_POOL = H.encounterPool(H.fieldEncounterGroup(394))
 local falls = {}
 local function fallsOdds()
@@ -1367,7 +1370,8 @@ local function fightTriesFrames(c)
   for n = 1, c.tries do f = f + 2 + 6000 + (n - 1) * ROUND_FRAMES + 6000 + 2 end
   return f
 end
-local fightN = 1
+local DRY_BATTLES = math.ceil(math.log(MEASURE_FAIL) / (FIGHT_TRIES * math.log(3 / 4)))
+local fightN, dryN = 1, 0
 local function fightBattles(c)
   local body = {}
   for n = 1, c.tries do
@@ -1381,7 +1385,7 @@ local function fightBattles(c)
     for _, v in ipairs(H.formationWords()) do
       if v ~= 0xFFFF then sp[#sp + 1] = v; names[#names + 1] = string.format("$%03X", v) end
     end
-    if c.unservable then for _, v in ipairs(sp) do falls[v] = true end end
+    if c.unservable then for _, v in ipairs(sp) do falls[v] = true end else dryN = dryN + 1 end
     local fell = {}
     for v in pairs(falls) do fell[#fell + 1] = string.format("$%03X", v) end
     table.sort(fell)
@@ -1390,7 +1394,7 @@ local function fightBattles(c)
     H.log(string.format("[procboost] fight: battle %d (formation %s) cannot serve the case: %s; species that fall to "
       .. "the first swing: %s, so an encounter is all of them at most %.4f of a draw, and %s battle(s) are allowed",
       serving.n, table.concat(names, " "), why, table.concat(fell, " "), q, tostring(allowed)))
-    if fightN >= allowed or fightN >= FIGHT_BATTLES_CAP then
+    if dryN >= DRY_BATTLES or fightN - dryN >= allowed or fightN >= FIGHT_BATTLES_CAP then
       error(string.format("precondition: the fight case found no battle in %d whose toughest body survives the "
         .. "fighter's first swing and rolls a cast (species that fall: %s; %.4f of 394's encounters are all of them; "
         .. "%s allowed, the run's cap %d); the last: %s", fightN, table.concat(fell, " "), q, tostring(allowed),

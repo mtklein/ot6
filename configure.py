@@ -418,6 +418,10 @@ HARNESS = ["tools/tests/run.sh", "tools/tests/lib/compose.py",
 TEST_ENV = {
     "battle_reveal_poweron": "OT6_RAM_POWERON=AllOnes "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
+    # v0.65: the button map from power-on, on an all-ones console, with a
+    # battery whose load menu lists slots
+    "ctrl_poweron": "OT6_RAM_POWERON=AllOnes "
+        "OT6_SRAM_CHECKPOINT=tools/tests/golden-saves/v0.44/wor-gau-v1",
     "battle_slotsboot":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/terra-returned-v1",
     "battle_slots":
@@ -515,6 +519,52 @@ TEST_ENV = {
     # random battle on the World of Ruin's map where the battle agrees
     "menu_painterpage_wor": "OT6_TIMEOUT=1800 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: RELM's Control with the Fake Mustache, on the World of
+    # Ruin's map past the Zone Eater; the relic put on, then one or two
+    # random battles
+    "battle_control": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: GAU's Leap on the Veldt (the Falcon flown there from
+    # Duncan's house), and his return; then his Rage at each tier in the
+    # Veldt cave's random battles
+    "battle_leap": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gau-v1",
+    "battle_ragetiers": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-veldt-cave-v1",
+    # v0.65 abilities: the Gold Hairpin (CELES's Ice at 0-2 points) and the
+    # DragoonBoots with the Dragon Horn (SHADOW's Jump at 0 and 1), put on
+    # through the Relic menu, on the World of Ruin's map by Maranda
+    "battle_relics": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Punisher (RELM) and the Rune Edge (TERRA) through
+    # the Equip menu, four Fights on the World of Ruin's map by Maranda
+    "battle_mpcrit": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
+    # v0.65 abilities: LOCKE's Steal at every tier, Filch, Bestow, the Sneak
+    # Ring and the ValiantKnife, beside the Falcon south of Narshe
+    "battle_lockewor": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ragnarok-v1",
+    # v0.65 abilities: every lore STRAGO's battle list offers, one a battle,
+    # on the World of Ruin's map past the Zone Eater
+    "battle_lores": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-gogo-v1",
+    # v0.65 abilities: five summons on SHADOW (Ifrit, Bismark, Sraphim, Siren,
+    # Golem), each stone put on through Skills > Espers, on the map by Maranda
+    "battle_summons": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: seven spells the line never casts, one a battle, on
+    # SHADOW with the stone that teaches each (Skills > Espers)
+    "battle_spells": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65 abilities: the Gem Box on CELES, one X Magic turn (Ice, Bolt), on
+    # the World of Ruin's map by Maranda
+    "battle_gembox": "OT6_TIMEOUT=1800 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-ancient-v1",
+    # v0.65 abilities: CYAN's eight SwdTechs, each from every row it can take
+    # (the loadout set in Skills > SwdTech before each round), on the World of
+    # Ruin's map by Maranda; eight rounds, about ten battles
+    "battle_swdtech": "OT6_TIMEOUT=7200 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # #382: LOCKE's Mug, Trickshot, Dismantle and Appraise, on the same plain
     # (four of his five later rows are learned there); the Continue, a walk
     # and seven or more battles of one scripted turn each
@@ -563,9 +613,20 @@ TEST_ENV = {
     # #552: the crew's third figure, the Imp, struck (monster HP staged)
     "battle_hireimp": "OT6_TIMEOUT=2400 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-tomb-v1",
+    # coverage-v064: Hired Help's Interceptor at 3 BP (SHADOW seated by the
+    # Tower's party menu) and its pincer walk with the fourth hire SHADOW
+    "battle_hiretower": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    "battle_hirepincer": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-kt-goddess-v1",
     # the Config screen's version tab, from the Narshe exit spawn
     "menu_configversion":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
+    # coverage-v064 risk 1: saves into slots 1 and 2, their Continues and
+    # the battles between (thamasa-done-v1: three of the party wear espers,
+    # and the battles outside Thamasa pay Magic Points)
+    "save_slots": "OT6_TIMEOUT=2400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/thamasa-done-v1",
     # walks from the Narshe exit spawn into the Beginner's House
     "school":
         "OT6_SRAM_CHECKPOINT=build/checkpoints/narshe-mission-v1",
@@ -704,6 +765,10 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
     "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # v0.65: a SwdTech picked in Retort's stance, CYAN's and GOGO's, beside the
+    # Falcon by Maranda
+    "battle_retort": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # gap 16: Battle Speed and Message Speed at their extremes, Gauge off, on the
     # world map by Figaro (the opening hours); Controller Multiple with a second
     # pad connected (OT6_PORT2, lib/pin_test_saves.py)
@@ -867,6 +932,9 @@ for f in glob("tools/tests/*.lua"):
         continue
     if attrs.split() == ["sixcodex"]:
         sixcodex_suite = f      # its own edges, below the golden saves
+        continue
+    if attrs.split() == ["newcart"]:
+        newcart_suite = f       # its own edges, below the golden saves
         continue
     # the emulator pin too: a test result is the emulator's as much as the
     # ROM's, so a new emulator re-runs every test, as it regenerates every state
@@ -1076,6 +1144,72 @@ MUTANTS = {
     "lrrest": ("@lrrest=eaea", None, None),     # rows not yet drawn as A picks one never are
     "lrcmd": ("@lrcmd=eaea", None, None),
     "lrstage": ("@lrstage=eaea", None, None),
+    # v0.65 abilities: a boost raised for Control, Leap, Row, Def. or Possess
+    # is charged (Ot6CmdNoBoost an rtl: battle_control, battle_leap)
+    "cmdnoboost": ("Ot6CmdNoBoost=6b", None, None),
+    # v0.65 abilities: a rage's possessed turns roll vanilla's coin whatever
+    # the tier (Ot6RageCoin an rtl: battle_ragetiers)
+    "ragecoin": ("Ot6RageCoin=6b", None, None),
+    # v0.65 abilities (battle_swdtech): a SwdTech multiplied by the points
+    # that bought it (Ot6BoostDmg's `cmp #$07` gate made `cmp #$fe`); a
+    # SwdTech charged as a Blitz is, x2.5 a point (@swdtech's jsl to
+    # Ot6BlitzPrice)
+    "swdmult": ("Ot6BoostDmg+25=fe", None, None),
+    # v0.65 abilities (battle_dances): RandDance reads the next dance's row
+    # (`lda f:DanceProp,x` made `DanceProp+4`)
+    "dancestep": ("RandDance+45=84", None, None),
+    # v0.65 abilities (battle_relics): the Gold Hairpin's (cost + 1) / 2 gone,
+    # its wearer charged the table cost whole
+    "hairhalf": ("Ot6SpellMP..Ot6MagicPrice/681a4a6b=68eaea6b", None, None),
+    # v0.65 abilities (battle_mpcrit): the MP critical's 12 made 13
+    "mpcrit": ("AttackerEffect_07+1=0d", None, None),
+    # v0.65 abilities (battle_lockewor): a 1-point Steal's +40 made +41
+    "stealtier": ("Ot6StealBoostLevel@b1+1=29", None, None),
+    # v0.65 abilities (battle_lores): Ot6BoostPriceFor's x5 made x3 (every
+    # boosted price, 1.5x a point instead of 2.5x)
+    "lorex3": ("Ot6BoostPriceFor@x5+3=ea", None, None),
+    # v0.65 abilities (battle_spells): a reach spell priced once, whatever its
+    # points (Ot6PerPointPrice's add a point made nops)
+    "reachprice": ("Ot6PerPointPrice@add+4=eaea", None, None),
+    # v0.65 abilities (battle_offering): a boosted Fight's swings never added
+    # (Ot6FightBoost an rtl)
+    "offerboost": ("Ot6FightBoost=6b", None, None),
+    # v0.65 abilities (battle_gembox): X Magic's second cast unpriced
+    # (GetMPCost's `cmp #$17` made `cmp #$16`)
+    "gemone": ("GetMPCost+25=16", None, None),
+    "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
+    # v0.65 ability fixes: Retort's riposte priced as the stance again
+    # (Ot6RiposteFree an rtl: battle_swdtech, battle_retort); any SwdTech
+    # queued in the stance free, the first cut's rule (@swdtech: pla / lda
+    # $3e4c,x / lsr / lda #0 / bcs / lda $3a7b / jsl Ot6CostFor / plp / rtl,
+    # over the Tools arm after it, which battle_retort never takes);
+    # a number the attack throws away multiplied again (Ot6CalcDiscarded
+    # answers "kept", `clc / rtl`: battle_lores); Haste2 and Slow 2 on the one
+    # body the head aimed at (Ot6TierSpread an rtl: battle_spells)
+    "ripostecost": ("Ot6RiposteFree=6b", None, None),
+    "stancefree": ("Ot6AbilityCost@swdtech=68bd4c3e4aa900b007ad7b3a22{Ot6CostFor}f0286b", None, None),
+    "calckept": ("Ot6CalcDiscarded=186b", None, None),
+    "tierone": ("Ot6TierSpread=6b", None, None),
+    # Haste2 left out of the spread (WholeSide's $27 made $ff: battle_gogomimic's
+    # boosted copy of Haste, its Ultima untouched); a Mimic's targets
+    # widened whether it folded or not (Ot6MimicFold's last two `beq @keep`
+    # made nops, WholeSide always yes: battle_gogomimic); and Ultima left
+    # out of the spread (WholeSide's $14 made $ff: battle_ultimafold,
+    # battle_gogomimic)
+    "tiermimic": ("WholeSide+1=ff", None, None),
+    "mimicspread": ("Ot6MimicFold+28=eaea Ot6MimicFold+40=eaea WholeSide=3860", None, None),
+    "ultimaone": ("WholeSide+9=ff", None, None),
+    # a Mimic's folded Ultima multiplied by the boost that bought it
+    # (Ot6MimicFold's jsl Ot6FoldMark made nops: battle_gogomimic); a mark left
+    # by a fold that never ran kept (Ot6FoldUnmark an rtl: battle_ragnarok)
+    "mimicmark": ("Ot6MimicFold+49=eaeaeaea", None, None),
+    # an Ultima copied as Ultima unmarked, and its points not handed back, so
+    # the boost multiplies it (Ot6MimicFold's `beq @mark` made `beq @keep`,
+    # Ot6MimicNoBoost's $14 made $ff); its points alone not handed back
+    # (battle_gogomimic)
+    "mimicultima": ("Ot6MimicFold+41=0b Ot6MimicNoBoost+1=ff", None, None),
+    "mimicback": ("Ot6MimicNoBoost+1=ff", None, None),
+    "stalemark": ("Ot6FoldUnmark=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1613,6 +1747,29 @@ MUTANTS = {
     "colprize": ("LoadColosseumProp+19=01", None, None),
     # the reload after a game over (battle_bossrematch): Ot6CodexLoaded returns at once
     "reloadcodex": ("Ot6CodexLoaded=6b", None, None),
+    # coverage-v064 risks 1 and 2 (save_slots, codex_saveas, save_newcart):
+    # a Continue of slot 2 copies slot 1's esper page live (Ot6EsperCopySlotToLive's
+    # slot 2 loop reads $317000), and of slot 1 slot 2's; a save into slot 2
+    # writes its esper counters over slot 1's page (Ot6EsperSaveAs's slot 2
+    # loop); a Save As into slot 1 copies the codex tables into slot 2's page
+    # (Ot6CodexSaveAs: every `sta f:$316010,x` a $316410); a load of slot 2
+    # ensures page 1 (Ot6CodexLoaded's `ldx #$0400` a #$0000); and a New Game's
+    # page signed without its tables zeroed (Ot6CodexNewGame's wipe store
+    # four nops)
+    "slot2load": ("Ot6EsperCopySlotToLive..Ot6EsperSaveAs/bf007431=bf007031", None, None),
+    "slot1load": ("Ot6EsperCopySlotToLive..Ot6EsperSaveAs/bf007031=bf007431", None, None),
+    "slot2save": ("Ot6EsperSaveAs..Ot6EsperEarn/9f007431=9f007031", None, None),
+    "codex1": ("Ot6CodexSaveAs..Ot6SeedShields/9f106031=9f106431", None, None),
+    "loadarm2": ("Ot6CodexLoaded..Ot6CodexSaveAs/a20004=a20000", None, None),
+    "ngwipe": ("Ot6CodexNewGame..Ot6NewGameClear/9f106c31=eaeaeaea", None, None),
+    # ctrl_poweron: Ot6PowerOnClear leaves $1D50-$1D54 as the console powered on
+    "ctrlkeep": ("Ot6PowerOnClear..Ot6NewGameZero/9c501d9c511d9c521d9c531d9c541d=" + "ea" * 15, None, None),
+    # coverage-v064's Hired Help arms: Interceptor never (Ot6ShadowFielded's
+    # carry always clear); a pincer walked sideways (Ot6CoinAnim's arrangement
+    # compare against 7, never true); SHADOW never hirable (the ghost)
+    "hirenofield": ("Ot6ShadowFielded..Ot6CoinAnim/28fa3860=28fa1860", None, None),
+    "hireside": ("Ot6CoinAnim..Ot6HireCoord/ad1f20c902=ad1f20c907", None, None),
+    "hireghost": ("Ot6ShadowHirable..Ot6HirePoseSave/3860=1860", None, None),
 }
 for name, (edit, fx, want) in MUTANTS.items():
     w.edge([f"build/mutants/{name}.sfc"], "sh",
@@ -1670,6 +1827,30 @@ for tag, fx, extra in (("newgame_gau", "v0.44/wor-gau-v1", ""),
     qual.append(out)
     golden_outs.append(out)
 
+# save_newcart (coverage-v064 risk 2): a new cartridge's first boot to its
+# first battle, on a zeroed console and an all-ones one (the battery too),
+# and on the mutant ngwipe, whose New Game signs its codex page without
+# zeroing it: red on the all-ones console.
+nc_common = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
+             copy_if_changed_from(newcart_suite), "tools/build/run_tagged_suite.sh"] + \
+    [copy_if_changed_from(h) for h in LIBS] + HARNESS
+for tag, fill, mutant, want in (
+        ("newcart_zero", "AllZeros", None, None),
+        ("newcart_ones", "AllOnes", None, None),
+        ("newcart_ngwipe", "AllOnes", "ngwipe", "the new game's codex page holds nothing")):
+    deps = list(nc_common)
+    env = f"OT6_RAM_POWERON={fill} OT6_ARTIFACT_DIR=build/results/tagged/{tag}"
+    tail = ""
+    if mutant:
+        deps.append(f"build/mutants/{mutant}.sfc")
+        env += f" OT6_ROM=build/mutants/{mutant}.sfc OT6_DBG=ff6/rom/ff6-en.dbg"
+        tail = f" red \"{want}\""
+    out = f"build/results/tagged/{tag}.ok"
+    w.edge([out], "sh", implicit=deps,
+           cmd=f"{env} nice tools/build/run_tagged_suite.sh {Path(newcart_suite).stem} {tag} {out}{tail}",
+           desc=f"suite {tag}" + (" (must go red)" if mutant else ""), pool="side")
+    qual.append(out)
+
 # battle_sixcodex (#566): a four-class save's revealed classes as the six
 # classes show them in battle.  On a release's Mt. Kolts save (revealed
 # weaknesses that kept their bit, and that moved); on that save with every
@@ -1712,6 +1893,16 @@ for tag, fx, mutant, want in (
 for tag, t, mutant, want in (
         ("sixhud_sixglyph", "battle_sixhud", "sixglyph", "the six classes draw six different tiles"),
         ("sixchip_sixmsg", "battle_sixchip", "sixmsg", "it is the class's"),
+        # coverage-v064 risk 1: save slots 1 and 2, each mutant red at its own read
+        ("saveslots_slot2load", "save_slots", "slot2load", "Continue slot 2: the live count"),
+        ("saveslots_slot1load", "save_slots", "slot1load", "Continue slot 1: the live count"),
+        ("saveslots_slot2save", "save_slots", "slot2save", "save 2 (1 -> 2): esper count"),
+        ("saveslots_codex1", "save_slots", "codex1", "save 1 (3 -> 1): the slot's codex page is slot 3's"),
+        ("saveslots_loadarm2", "save_slots", "loadarm2", "Continue slot 2: the load: Ot6CodexEnsure is handed slot 2's page"),
+        ("saveas_codex1", "codex_saveas", "codex1", "first save into slot 1: the first save carried"),
+        ("hiretower_hirenofield", "battle_hiretower", "hirenofield", "pass 4: the Interceptor comes"),
+        ("hirepincer_hireside", "battle_hirepincer", "hireside", "swap 1: the slot stands out of sight"),
+        ("hirepincer_hireghost", "battle_hirepincer", "hireghost", "pass 4: the Shadow comes"),
         # (his bare Fight's check or his raging one's, whichever the draw deals
         # first)
         ("sixgau_sixgau", "battle_sixgau", "sixgau", "RULE gau-blunt"),
@@ -1823,7 +2014,39 @@ for tag, t, mutant, want in (
         ("multipad_multisingle", "battle_multipad", "multisingle", "RULE owner"),
         ("multipad_lrforeign", "battle_multipad", "lrforeign", "RULE foreign"),
         ("colosseumbets_colprize", "battle_colosseumbets", "colprize", "RULE record"),
-        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload")):
+        ("bossrematch_reloadcodex", "battle_bossrematch", "reloadcodex", "RULE reload"),
+        # v0.65 abilities: Control's raised point charged
+        ("control_cmdnoboost", "battle_control", "cmdnoboost", "RULE noboost"),
+        ("leap_cmdnoboost", "battle_leap", "cmdnoboost", "RULE noboost"),
+        ("ragetiers_ragecoin", "battle_ragetiers", "ragecoin", "RULE coin"),
+        ("swdtech_swdmult", "battle_swdtech", "swdmult", "RULE nomult"),
+        ("swdtech_swdprice", "battle_swdtech", "swdprice", "RULE price"),
+        ("dances_dancestep", "battle_dances", "dancestep", "RULE steps"),
+        ("relics_hairhalf", "battle_relics", "hairhalf", "RULE hairpin"),
+        ("mpcrit_mpcrit", "battle_mpcrit", "mpcrit", "RULE price"),
+        ("lockewor_stealtier", "battle_lockewor", "stealtier", "RULE level"),
+        ("lores_lorex3", "battle_lores", "lorex3", "RULE price"),
+        ("summons_lorex3", "battle_summons", "lorex3", "RULE price"),
+        ("spells_reachprice", "battle_spells", "reachprice", "RULE price"),
+        ("offering_offerboost", "battle_offering", "offerboost", "RULE swings"),
+        ("gembox_gemone", "battle_gembox", "gemone", "RULE price"),
+        # v0.65: the power-on RAM's button map left standing
+        ("ctrl_ctrlkeep", "ctrl_poweron", "ctrlkeep", "RULE map: power-on"),
+        # v0.65 ability fixes
+        ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte"),
+        ("retort_ripostecost", "battle_retort", "ripostecost", "RULE riposte"),
+        ("retort_stancefree", "battle_retort", "stancefree", "RULE pick"),
+        ("gogomimic_tiermimic", "battle_gogomimic", "tiermimic", "M3: on every standing ally"),
+        ("gogomimic_mimicspread", "battle_gogomimic", "mimicspread", "M3: on the ally CELES aimed at"),
+        ("ultimafold_ultimaone", "battle_ultimafold", "ultimaone",
+         "the folded Ultima strikes every standing enemy"),
+        ("gogomimic_ultimaone", "battle_gogomimic", "ultimaone", "M2: on every standing enemy"),
+        ("gogomimic_mimicmark", "battle_gogomimic", "mimicmark", "M2: its number is FF6's own"),
+        ("gogomimic_mimicultima", "battle_gogomimic", "mimicultima", "M2: a copied Ultima's number is FF6's own"),
+        ("gogomimic_mimicback", "battle_gogomimic", "mimicback", "M2: and his three points go back"),
+        ("ragnarok_stalemark", "battle_ragnarok", "stalemark", "Ragnarok's Ultima takes the multiplier"),
+        ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
+        ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
     f = f"tools/tests/{t}.lua"
     deps = [copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR),
             copy_if_changed_from(f), "tools/build/run_tagged_suite.sh",
@@ -1832,7 +2055,10 @@ for tag, t, mutant, want in (
     # a suite that Continues a capture (#571's battle_laterhits) takes its
     # TEST_ENV and the capture's inputs, as its own edge does
     tenv = TEST_ENV.get(t, "")
-    if "OT6_SRAM_CHECKPOINT=" in tenv:
+    if "OT6_SRAM_CHECKPOINT=tools/tests/golden-saves/" in tenv:     # a golden save (ctrl_poweron): the tracked battery
+        gdir = tenv.split("OT6_SRAM_CHECKPOINT=")[1].split()[0]
+        deps += [f"{gdir}/manifest.json", f"{gdir}/battery.sram"]
+    elif "OT6_SRAM_CHECKPOINT=" in tenv:
         deps += sn.capture_inputs(ROOT, tenv.split(f"OT6_SRAM_CHECKPOINT={sn.CAPTURE_DIR}/")[1].split()[0])
     out = f"build/results/tagged/{tag}.ok"
     w.edge([out], "sh", implicit=deps,
@@ -2319,7 +2545,7 @@ check("break_reach", "python3 tools/check_break_reach.py --strict-holders",
 # and the replayed line's legs walked no ground and met no battle it lacks.
 check("leg_species", "python3 tools/six_classes/map_battles.py --selftest && python3 tools/six_classes/leg_species.py --check && "
       "python3 tools/six_classes/leg_species.py --covers build/states",
-      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", "tools/six_classes/stages.py",
+      ["tools/six_classes/leg_species.py", "tools/six_classes/leg_ground.txt", sn.GRAPH, "tools/six_classes/stages.py",
        "tools/six_classes/map_battles.py", "tools/tests/checkpoints/wor-island-v1/wor-island.sram",
        "ff6/src/event/event_main.asm", "ff6/src/event/npc_prop.asm", "ff6/src/event/event_trigger.asm",
        "ff6/src/event/map_init_event.asm", "ff6/src/field/init_npc_switch.dat", "ff6/src/world/ctrl.asm",
@@ -2624,6 +2850,14 @@ check("stall_negative", "nice sh tools/tests/lib/stall_negative.sh",
        copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR)]
       + [copy_if_changed_from(h) for h in LIBS]
       + sn.capture_inputs(ROOT, "wor-owzer-v1"))
+# OT6_COVERAGE (lib/ot6.lua coverageFlush): a coverage run writes its
+# executed-code bitmap, and the switch changes nothing the game sees
+check("coverage_selftest", "nice sh tools/tests/lib/coverage_selftest.sh",
+      ["tools/tests/lib/coverage_selftest.sh", "tools/tests/run.sh",
+       "tools/tests/lib/compose.py",
+       copy_if_changed_from("tools/tests/lib/coverage_selftest.lua"),
+       copy_if_changed_from("build/ot6.sfc"), copy_if_changed_from(sn.EMULATOR)]
+      + [copy_if_changed_from(h) for h in LIBS])
 check("callback_negative", "nice sh tools/tests/lib/callback_negative.sh",
       ["tools/tests/lib/callback_negative.sh", "tools/tests/run.sh",
        "tools/tests/lib/compose.py",

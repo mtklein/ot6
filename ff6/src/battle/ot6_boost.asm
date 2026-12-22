@@ -213,6 +213,12 @@
         inx
         cpx     #OT6_RT_FREE+1-OT6_RT_SCROLL
         bcc     @clr6
+        ldx     #$0000          ; #539: nor a held gauge or mark: Ot6BgHud reads
+@clr7:  sta     f:$7e0000+OT6_SHOWN,x ; every slot's mark while any is held,
+        inx                             ; and a slot with no monster never
+        inx                             ; writes its own.  Nothing is held yet:
+        cpx     #$000c                  ; OT6_HOLD went above, and each writer
+        bcc     @clr7                   ; (Ot6Hold, the script's events) goes by it
         sta     f:$7e0000+OT6_RT_NEW    ; (the bytes went with OT6_LK, and
         sta     f:$7e0000+OT6_RT_PIC    ;   _DIR3 and _DIR1 above)
         sta     f:$7e0000+OT6_RT_MODE   ; (0 is no mode: the first frame sets them)
@@ -1253,7 +1259,8 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         lsr                     ;   -> the pointer just queued
         cmp     $32cd,x         ; the actor's pending counterattack pointer
         jeq     @keep           ;   the same: this action IS the counter
-@cmd:   lda     $3a7a           ; command
+@cmd:   jsl     Ot6FoldUnmark   ; a mark left by a fold that never ran
+        lda     $3a7a           ; command
         ; #463: OT6_SPELLNONE belongs to a Magic, Lore or X-Magic turn, set
         ; at its queue and cleared at its Ot6ActionEnd.  An entry lost before
         ; it reached $3820 (a fall, a petrify, a sleep: no turn end ran)
@@ -1394,13 +1401,11 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
                                 ;   multiplier, so neither its id nor its price
                                 ;   moves
         sta     $3a7b           ; queue the folded tier
-        cmp     #OT6_ULTIMA_ID  ; Terra's fourth fold: mark it, so the
-        bne     :+              ;   boost that bought the tier does not also
-        lda     $3018,x         ;   buy Ot6BoostDmg's multiplier
-        ora     f:$7e0000+OT6_ULTIMAFOLD
-        sta     f:$7e0000+OT6_ULTIMAFOLD
-        lda     #OT6_ULTIMA_ID
-:       xba                     ; (park it: the mimic test needs A)
+        jsl     Ot6TierSpread   ; Haste2, Slow 2: on the whole side aimed at
+        jsl     Ot6FoldMark     ; Terra's fourth fold: mark it, so the
+                                ;   boost that bought the tier does not also
+                                ;   buy Ot6BoostDmg's multiplier
+        xba                     ; (park it: the mimic test needs A)
         lda     $02,s           ; the caller's P, pushed by the php above
         and     #$40            ;   V: a mimic's copy (CreateAction, #260)
         bne     @keep           ;   buys the tier and keeps GetMPCost's 0
@@ -1423,12 +1428,15 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         ; MagicProp -> Ot6SpellMP -> Ot6BoostPriceFor.
         lda     $02,s           ; but a mimic's copy is free at every boost
         and     #$40            ;   (#260): its boost buys the multiplier and
-        bne     @keep           ;   GetMPCost's 0 stands
+        bne     @copy           ;   GetMPCost's 0 stands
         lda     $3a7b           ; the attack id again
         jsl     Ot6MagicPrice   ; Ot6SpellMP then Ot6BoostPriceFor, the price
                                 ;   authority the list stamps with (and
                                 ;   Strago's study at 99, #432)
         sta     $3620,y
+        bra     @keep
+@copy:  lda     $3a7b           ; a copied X-Magic's second spell: an Ultima
+        jsl     Ot6FoldMark     ;   takes no multiplier here either
 @keep:  pla
         plp
         rtl
@@ -1494,7 +1502,13 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         beq     @keep           ; unboosted: the copy stands
         lda     $3421,y         ; the copied attack id
         jsl     Ot6FoldTier     ; a head folds; anything else comes back as is
+        cmp     $3421,y
+        beq     @mark           ; no fold: the copy keeps its aim too
         sta     $3421,y
+        jsl     Ot6TierSpreadQueued ; Haste2, Slow 2, Ultima: the whole side
+@mark:  jsl     Ot6FoldMark     ; a copy's Ultima takes no multiplier, folded
+                                ;   here or copied as Ultima (a fold's of the
+                                ;   source's, or one off a Ragnarok's list)
 @keep:  pla
         plp
         rtl
@@ -1765,18 +1779,9 @@ Ot6SceneEndsEnd:
         lda     f:MagicProp+6,x
         beq     @none           ; no power: no number
         lda     f:MagicProp+9,x ; an attacker special effect that sets the
-        cmp     #$19            ;   number itself, after CalcDmg's multiplier
-        beq     @none           ;   (DoAttackerEffect overwrites $11b0):
-        cmp     #$1a            ;   $19 Exploder (the caster's HP), $1a Blow
-        beq     @none           ;   Fish (1000), $1b Pearl Wind (the caster's
-        cmp     #$1b            ;   max HP), $1e Step Mine (the play clock),
-        beq     @none           ;   $3d Revenge (max HP less HP)
-        cmp     #$1e
-        beq     @none
-        cmp     #$3d
-        beq     @none
-        cmp     #$15            ; $15 Mantra (the caster's HP over the
-        beq     @none           ;   bodies it heals, AttackerEffect_15)
+        jsl     Ot6OwnNumber    ;   number itself, after CalcDmg's multiplier
+        bcs     @none           ;   (Exploder, Blow Fish, Pearl Wind, Step
+                                ;   Mine, Revenge, Mantra: ot6_abilityfix.asm)
 @buys:  plx
         pla
         plp
@@ -2244,9 +2249,10 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
 ;     $0f is in the gate.  Setzer's kit rows (Coin Toss, Hired Help,
 ;     Jackpot) read the copier's boost when they run, and keep it.
 ;   * Magic, Lore and Summon ($02, $0c, $19) of a spell with no boost
-;     reward (Ot6SpellNoBoost, #463); a copied X-Magic (its first spell
-;     here as Magic, its second in $3f24 as $17, queued next) only when
-;     neither of its spells has one.
+;     reward (Ot6SpellNoBoost, #463), of an Ultima, and of a tier already
+;     folded (Ot6MimicNoBoost); a copied X-Magic (its first spell here as
+;     Magic, its second in $3f24 as $17, queued next) only when neither of
+;     its spells has one.
 ; A copied Filch or Bestow keeps it in Ot6Filch / Ot6Bestow, a copied Item
 ; that moves no number in Ot6ActionEnd: the places a direct one does.
 ; A copied Steal buys the roll's ladder (Ot6StealBoostLevel) when the body
@@ -2296,8 +2302,9 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         jsl     Ot6ToolNoBoost
         bcs     @drop
         bra     @out
-@spell: lda     $3421,y         ; the copied spell, lore or esper record
-        jsl     Ot6SpellNoBoost
+@spell: lda     $3f21           ; the copied spell, lore or esper record, as
+        jsl     Ot6MimicNoBoost ;   its caster ran it (Ot6MimicFold may have
+                                ;   folded the copy's own)
         bcc     @out            ; it buys
         lda     $3420,y
         cmp     #$02
@@ -2306,7 +2313,7 @@ OT6_MENU_FLAGS  = $7a84         ; w7e7a84: the pick's targeting flags
         cmp     #$17            ;   mimicreplace queues next, shares the
         bne     @drop           ;   boost
         lda     $3f25
-        jsl     Ot6SpellNoBoost
+        jsl     Ot6MimicNoBoost
         bcc     @out            ; the second buys with it
 @drop:  jsl     Ot6KeepBoost
 @out:   plp
@@ -3391,6 +3398,8 @@ OT6_LIFE3_ID = $35
         ; what should be charged.  So no escalation here -- BP buys the tier,
         ; MP prices the cast, and the ladder is already monotonic in the tech
         ; index (#219: "unchanged, already escalating by tier").
+        ; (Retort's riposte passes here too, priced as the stance;
+        ; CheckRetal's @4cc3 then takes that price off, Ot6RiposteFree)
         pla                     ; drop the parked cost (it is 0 for these)
         lda     $3a7b           ; the resolved attack id
         jsl     Ot6CostFor      ; pure table scan: id -> cost in A

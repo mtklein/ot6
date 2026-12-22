@@ -3220,6 +3220,74 @@ function M.bootCheckpoint(key, opts)
   })
 end
 
+-- From the title (a power-on, or the caller's console Reset, which is its
+-- own declared write: a person's button the pad cannot carry), Continue
+-- save slot `slot` (1-3) through the load menu: Start until the load
+-- menu's slot list (menu state $21) is up, the cursor ($4B) walked to the
+-- slot, A, and Yes on "This data?" (state $23, $4B = 0), until the
+-- title's Continue hook (Ot6EsperContinue) has run with the slot; then
+-- control wherever the save stands, lit.  bootCheckpoint Continues the
+-- slot the load menu's cursor starts on (the one last saved); this names
+-- the slot.  opts.tag.
+function M.continueSlot(slot, opts)
+  opts = opts or {}
+  local tag = opts.tag or ("Continue slot " .. slot)
+  local ZMENUSTATE, ZCURSOR = 0x26, 0x4B
+  local seen = { menu = 0, continue = 0 }
+  local ph = 0
+  local function control()
+    if M.worldMode() then return M.worldHasControl() end
+    return M.hasControl() and M.tileAligned()
+  end
+  return M.seqStep({
+    M.call(function()
+      if not M.continueSlotHooked then
+        M.continueSlotHooked = {}
+        local g, c = M.sym("GameLoadMenu"), M.sym("Ot6EsperContinue")
+        emu.addMemoryCallback(function()
+          local s = M.continueSlotHooked.seen
+          if s then s.menu = s.menu + 1 end
+        end, emu.callbackType.exec, g, g)
+        emu.addMemoryCallback(function()
+          local s = M.continueSlotHooked.seen
+          if s then s.continue = s.continue + 1; s.slot = emu.getState()["cpu.a"] & 0xFF end
+        end, emu.callbackType.exec, c, c)
+      end
+      seen.menu, seen.continue, seen.slot = 0, 0, nil
+      M.continueSlotHooked.seen = seen
+    end),
+    M.waitFrames(350),
+    -- the title takes Start or A (battle_newgameloadouts); once the load
+    -- menu has started, nothing more is pressed until its slot list is up
+    M.driveUntil(function() return seen.menu > 0 end, 3000, {
+      M.pressButtons({ "start" }, 6), M.waitFrames(14), M.pressButtons({ "a" }, 6), M.waitFrames(14),
+    }, tag .. ": the load menu (GameLoadMenu)"),
+    M.release(),
+    M.waitUntil(function() return M.readByte(ZMENUSTATE) == 0x21 end, 1200,
+      tag .. ": the load menu's slot list", 1),
+    M.withReset(M.driveUntil(function() return seen.continue > 0 end, 2400, {
+      M.call(function()
+        ph = (ph + 1) % 24
+        local st, cur = M.readByte(ZMENUSTATE), M.readByte(ZCURSOR)
+        local want
+        if st == 0x21 then
+          want = cur == slot and "a" or (cur < slot and "down" or "up")
+        elseif st == 0x23 then
+          want = cur == 0 and "a" or "up"           -- "This data?": Yes
+        end
+        M.setPad((want and ph < 6) and { [want] = true } or {})
+      end),
+    }, tag .. ": the slot chosen and confirmed"), function() ph = 0 end),
+    M.release(),
+    M.call(function()
+      M.assertEq(seen.slot, slot, tag .. ": the title's Continue loaded the slot")
+    end),
+    M.waitUntil(function() return control() and bright() >= 15 end, 1800,
+      tag .. ": control after the load", 1),
+    M.waitFrames(30),
+  })
+end
+
 -- The world-save form: the map word reads the world (0 the World of
 -- Balance, the default; `world` = 1 the World of Ruin) and the tile lives
 -- in $1F60/$1F61.

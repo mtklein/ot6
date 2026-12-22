@@ -67,18 +67,30 @@ gen_wob_airship_hunt: world=60 world=116 world=117 world=124 world=125
 gen_wob_auction: world=40 world=128
 gen_wob_base_guards: world=208 world=210 world=212 event=39 event=40
 gen_wob_base_treasure: world=172 world=204 world=208 world=210 world=212
+gen_wob_camp_dobermans: event=12 event=16 event=42 event=46
 gen_wob_camp_telstar: event=32
+gen_wob_doma_grunts: world=84 world=86 event=13 event=14 event=44
 gen_wob_esper_mtn_hunt: map=374 map=375
 gen_wob_fc_gigantos: map=394 event=37
 gen_wob_forest_hunt: map=132 map=133 map=134 world=84 world=85 world=86
 gen_wob_kohlingen: map=100 world=32 world=34
+gen_wob_lete_pterodon: world=76 event=7 event=8 event=103
+gen_wob_minecart_roaders: map=240 event=41 event=73 event=144
+gen_wob_moogle_lost: event=5
+gen_wob_narshe_alts: event=22 event=23
+gen_wob_narshe_lost: map=50 event=22
+gen_wob_narshe_school: event=0
 gen_wob_south_hunt: world=204 world=205 world=208 world=210
 gen_wob_train_hunt: map=141 map=151
 gen_wob_train_specter: map=141 map=151 event=34
+gen_wob_trench_actaneon: world=152
+gen_wob_vector_guardian: event=28 event=29 event=75
+gen_wob_vector_megaarmor: world=168 world=172 world=200 world=232 event=26
 gen_wor_ancient: map=401 map=406 map=407 map=408 world=292 world=294 world=295 event=137
 gen_wor_ancient_boxes: map=401 map=406 map=407 event=95 event=113
 gen_wor_ancient_hunt: map=406 map=407
 gen_wor_belly: map=276 world=316 sky=1
+gen_wor_cid_dies: world=491
 gen_wor_colosseum: world=260 world=263 world=295 world=340 world=343 world=384 world=385 world=387 world=389 world=424 world=427
 gen_wor_cyan: map=176 map=177 map=178 map=179 map=221 map=225 world=388 world=391 world=424 world=425 world=427 sky=1
 gen_wor_desert: world=295 world=424 world=426 world=427

@@ -99,6 +99,8 @@ weapon with that element and swings it once at the body hers was aimed at,
 of her Break Blade starts his own and swings, #563, #582), of Shadow's Throw assassinates, of Terra's
 Fire is Ultima, and (when he carries Lore) of Strago's Scan studies, each
 free as every copy is.  Under three of his points each is its plain self.
+A Mimic's Ultima is never multiplied, whichever Ultima it copies, and points
+raised on a copy that they buy nothing on (it, a Fire 3, a Haste2) go back.
 A Mimic of a Dance copies the step that was danced and rolls none of its
 own, so the opener ladder (kits.md, Mog) belongs to a Dance pick, his or
 Mog's, and not to a copy (`battle_danceopener`).

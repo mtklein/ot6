@@ -22553,7 +22553,20 @@ end
 --     confirmWhen = fn at the monster target select, the cursor on the
 --                      target, wait (no input) until fn() is true
 --     openWhen = fn    on the command window, the cursor on the command,
---                      wait (no input) until fn() is true }
+--                      wait (no input) until fn() is true
+--     rage = id        GAU's Rage list ($1E): the entry holding rage id; the
+--                      target select after it confirmed where it stands
+--     dance = id       MOG's Dance list ($21): the same, for dance id
+--     cont = true      the entry picks from a list its member's previous
+--                      entry left open (X Magic's second spell), instead of
+--                      backing out of it as a window it did not open
+--     lore = n         STRAGO's Lore list ($1B): the row holding lore index
+--                      n (0-23; its attack is $8B + n); its target select
+--                      confirmed where it stands
+--     ctlRow = r       (RELM controlling a monster) row r of the control
+--                      window, the monster's attacks, instead of p.cmd's row;
+--                      a window that is not the control window ends the
+--                      entry unplayed (refusedSeen) }
 -- The bank is filled to the entry's boost by real Defends first, then R
 -- raises and L lowers the pending boost to exactly it.  Everyone else
 -- Defends while the plan has entries (opts.others = "fight": Fights a live
@@ -23026,7 +23039,22 @@ function M.kitBattle(plan, opts)
     -- Magic row for 20,000 frames while the others Defended until they fell,
     -- build/attempts/wt/v028-cyan-route/ultimafold/): the plan cannot be
     -- played in this battle, so the party fights it out
-    if p.cmd ~= nil and p.refused == nil and not p.opened and cmdGreyed(a, p.cmd) then
+    -- p.ctlRow (RELM controlling a monster): her window is the control window
+    -- (btlgfx w7e62cc set), whose rows are the monster's attacks ($205E + a*12,
+    -- SetControlCmd), and the entry takes row p.ctlRow of it.  A window that is
+    -- not the control window (the control broke first) cannot play it: the
+    -- entry is done unplayed (recorded refusedSeen) and the caller judges
+    if p.ctlRow ~= nil and st == 0x05 and not p.opened and M.readByte(0x62CC + a) == 0 then
+      M.log(string.format("[kit] f%d entry %d: char $%02X's window is not the control window (the control "
+        .. "ended): not played (status 4 $%02X, $32B8 $%02X)", M.frame, p.kitIndex or k, p.who,
+        M.readByte(0x3EF9 + a * 2), M.readByte(0x32B8 + a * 2)))
+      done(p, a, true)
+      M.setPad({})
+      return
+    end
+    -- (a negative p.ctlRow: the caller has not chosen the row yet; nothing is pressed)
+    if p.ctlRow ~= nil and p.ctlRow < 0 and st == 0x05 then M.setPad({}); return end
+    if p.cmd ~= nil and p.ctlRow == nil and p.refused == nil and not p.opened and cmdGreyed(a, p.cmd) then
       if not p.greyLogged then
         p.greyLogged = true
         M.log(string.format("[kit] f%d char $%02X's command $%02X is greyed (status %02X %02X): the battle is "
@@ -23048,7 +23076,7 @@ function M.kitBattle(plan, opts)
       local want = math.min(p.boost or 0, 3)
       if M.readByte(0x3E9D + e) < want then pulse("r"); return end
       if M.readByte(0x3E9D + e) > want then pulse("l"); return end
-      local row = cmdRowOf(a, p.cmd)
+      local row = p.ctlRow or cmdRowOf(a, p.cmd)
       if row == nil then
         M.assertEq(false, true, string.format("char $%02X's command list holds command $%02X", p.who, p.cmd))
       end
@@ -23072,7 +23100,7 @@ function M.kitBattle(plan, opts)
       if p.openWhen ~= nil and not p.openWhen() then M.setPad({}); return end
       if cool == 0 then p.opened, p.seat = true, a end
       pulse("a")
-    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened then
+    elseif (st == 0x0E or st == 0x30 or st == 0x2D) and not p.opened and not p.cont then
       pulse("b")   -- a window this entry did not open (an earlier entry's, closing)
     elseif st == 0x24 then
       -- the Row window, which no entry opens: a LEFT read at the command
@@ -23196,6 +23224,39 @@ function M.kitBattle(plan, opts)
         return
       end
       if p.direct and cool == 0 then done(p, a) end
+      pulse("a")
+    elseif st == 0x1B and p.lore ~= nil then
+      -- STRAGO's Lore list ($1B, one lore a row): row i's lore index (0-23)
+      -- at $216A + seat*$13C + i*4 (battle_lrpick's reading), the cursor scroll
+      -- ($891F) + row ($8927); A on it, then its target select is confirmed
+      -- where it stands (a self entry), as a Rage's
+      local want
+      for i = 0, 23 do
+        if want == nil and M.readByte(0x216A + a * 0x13C + i * 4) == p.lore then want = i end
+      end
+      if want == nil then M.assertEq(false, true, string.format("the Lore list holds $%02X", p.lore)) end
+      local cur = M.readByte(0x891F + a) + M.readByte(0x8927 + a)
+      if cur ~= want then pulse(cur < want and "down" or "up"); return end
+      if opts.onList and cool == 0 then opts.onList(p, a) end
+      if cool == 0 then p.self, p.opened, p.seat = true, true, a end
+      pulse("a")
+    elseif (st == 0x1E and p.rage ~= nil) or (st == 0x21 and p.dance ~= nil) then
+      -- GAU's Rage list ($1E) or MOG's Dance list ($21), Lore's window since
+      -- #573: one entry a row, the battle's flat list at $257E (rages) or
+      -- $267E (dances).  A takes the entry under the cursor; a target select
+      -- may follow (Rage's does), confirmed where its cursor stands, and a
+      -- window that closes on the list's own A is done as a self entry's
+      local rage = st == 0x1E
+      local id, base, n = rage and p.rage or p.dance, rage and 0x257E or 0x267E, rage and 64 or 8
+      local want
+      for i = 0, n - 1 do if M.readByte(base + i) == id then want = i; break end end
+      if want == nil then
+        M.assertEq(false, true, string.format("the %s list holds $%02X", rage and "Rage" or "Dance", id))
+      end
+      local cur = rage and M.rageEntry(a) or M.danceEntry(a)
+      if cur ~= want then pulse(cur < want and "down" or "up"); return end
+      if opts.onList and cool == 0 then opts.onList(p, a) end
+      if cool == 0 then p.self, p.opened, p.seat = true, true, a end
       pulse("a")
     elseif st == 0x38 then
       if p.refused ~= nil then
@@ -28694,28 +28755,30 @@ local function traceFlush()
 end
 
 -- ---- CDL code coverage --------------------------------------------------
--- When OT6_COVERAGE is set, dump the "touched" bitmap for the OT6 code
--- ranges at run teardown.  emu.getCdlData(prgRom) returns one CdlFlags
--- byte per PRG-ROM offset, with 0x01 (Code) set once fetched as an opcode
--- and 0x02 (Data) set once read as data; we record 0x03 (either), so a
--- data table exercised by the run counts as touched.  The CDL is
--- per-process and starts empty each boot; lib/coverage_report.py unions
--- the per-test bitmaps and maps set bits back to routine names.
--- Read-only: nothing written.
+-- When OT6_COVERAGE is set, dump which PRG-ROM bytes the CPU executed, at
+-- run teardown, as one bitmap over the whole PRG ROM: bit (off % 8) of byte
+-- floor(off / 8) is set when emu.getCdlData(snesPrgRom)[off] has the Code
+-- flag (0x01, set once the byte is fetched as an opcode or operand).  Data
+-- reads (0x02) are left out: the measure is execution.  The bitmap is
+-- emitted as the `<script>.coverage.cdl` blob, which run.sh decodes into
+-- the run's shots/ (build/states/shots/, or OT6_ARTIFACT_DIR's own shots/
+-- for a caller that keeps each run apart); lib/coverage_report.py maps it
+-- to OT6's routines through ff6/rom/ff6-en.map (ff6-en.dbg maps it to
+-- source lines and instructions).  Covering the whole ROM keeps the
+-- format free of the segment layout (the old fixed ot6_code range went
+-- stale as the segment grew), and it carries the patch sites in vanilla
+-- banks too.
 --
--- The ranges track ff6/rom/ff6-en.map's ot6_code and ot6_c1 segments,
--- expressed as PRG-ROM offsets (CPU addr & 0x3FFFFF); coverage_report.py
--- carries the same {base,len} pairs in the same order and unpacks the
--- concatenated bitmap against them, so the two lists must stay in
--- lockstep.  emu.getCdlData returns a 0-indexed array, so read
--- cdl[offset] directly.
+-- The code/data log is per process and starts empty at boot, so a leg's
+-- bitmap also holds what the boot ran before its state load, and a retried
+-- run's holds every attempt.  Read-only: nothing in the game is written.
 --
 -- The on/off switch is the global OT6_COVERAGE, not an env var: Mesen's
 -- Lua sandbox blocks os.getenv, so lib/compose.py injects
 -- OT6_COVERAGE=true into the composed preamble when its own environment
 -- has OT6_COVERAGE set.  Undefined for a normal run, so the
--- `not OT6_COVERAGE` guard makes this a no-op.
-local COVERAGE_RANGES = { { 0x300000, 0x2C5C }, { 0x01FFE8, 0x0D } }
+-- `not OT6_COVERAGE` guards make all of this a no-op
+-- (tools/tests/lib/coverage_selftest.sh).
 local coverageDone = false
 local function coverageFlush()
   if coverageDone or not OT6_COVERAGE then return end
@@ -28727,46 +28790,51 @@ local function coverageFlush()
     M.log("coverage: getCdlData unavailable (" .. tostring(cdl) .. ")")
     return
   end
+  local size = emu.getMemorySize(emu.memType.snesPrgRom)
   -- A run that executed code has a full code/data log: 600 frames from
   -- power-on mark 135167 PRG-ROM bytes.  A script-only Mesen
   -- (tools/mesen/README.md) keeps none -- the same 600 frames leave one
   -- byte, the reset entry point -- and run.sh leaves MESEN_SCRIPT_ONLY off
   -- for coverage runs, so this is the second guard.  Emitting that log
-  -- would report every routine uncovered, so refuse it.
+  -- would report every routine unexecuted, so refuse it.
   local CDL_FLOOR = 256
   local marked = 0
-  for off = 0, #cdl do
-    if (cdl[off] or 0) ~= 0 then
+  for off = 0, size - 1 do
+    if ((cdl[off] or 0) & 0x01) ~= 0 then
       marked = marked + 1
       if marked >= CDL_FLOOR then break end
     end
   end
   if marked < CDL_FLOOR then
     M.log(string.format("coverage: REFUSED -- the code/data log marks only "
-      .. "%d PRG-ROM byte(s), so this emulator kept none (a script-only "
-      .. "Mesen with MESEN_SCRIPT_ONLY=1?); no coverage.cdl emitted", marked))
+      .. "%d PRG-ROM byte(s) as code after %d frame(s): a run that played "
+      .. "nothing, or an emulator that kept no log (a script-only Mesen with "
+      .. "MESEN_SCRIPT_ONLY=1?); no coverage bitmap emitted", marked, M.frame or 0))
     return
   end
-  local total = 0
-  for _, r in ipairs(COVERAGE_RANGES) do total = total + r[2] end
-  local nbytes = math.floor((total + 7) / 8)
-  local bytes = {}
-  for i = 1, nbytes do bytes[i] = 0 end
-  local bit = 0
-  for _, r in ipairs(COVERAGE_RANGES) do
-    local base, len = r[1], r[2]
-    for off = 0, len - 1 do
-      local flag = cdl[base + off] or 0
-      if (flag & 0x03) ~= 0 then
-        local idx = math.floor(bit / 8) + 1
-        bytes[idx] = bytes[idx] | (1 << (bit % 8))
+  local chars, executed = {}, 0
+  for i = 0, size // 8 - 1 do
+    local byte, base = 0, i * 8
+    for k = 0, 7 do
+      if ((cdl[base + k] or 0) & 0x01) ~= 0 then
+        byte = byte | (1 << k)
+        executed = executed + 1
       end
-      bit = bit + 1
     end
+    chars[i + 1] = string.char(byte)
   end
-  local chars = {}
-  for i = 1, nbytes do chars[i] = string.char(bytes[i]) end
-  M.emitBlob("coverage.cdl", table.concat(chars))
+  M.log(string.format("coverage: %d of %d PRG-ROM bytes executed", executed, size))
+  M.emitBlob((OT6_SCRIPT or "run") .. ".coverage.cdl", table.concat(chars))
+end
+-- A script that ends with emu.stop of its own, outside the segment runner
+-- (a suite reading ROM bytes, a selftest), flushes on the way out too.  Only
+-- under OT6_COVERAGE: a normal run's emu.stop is Mesen's own.
+if OT6_COVERAGE then
+  local realStop = emu.stop
+  emu.stop = function(...)
+    pcall(coverageFlush)
+    return realStop(...)
+  end
 end
 
 -- A state load is not play: the frames the restore takes read half-written

@@ -570,7 +570,11 @@ nowhere else. The World of Ruin adds Phoenix's Life (magicite.md, #327).
   Fire's row to Ultima on it). It does not appear in her list until the
   fold preview renders it. The fold is the boost's purchase, as every
   fold's is: the cast is priced as Ultima (its own 80 MP) and takes no
-  damage multiplier (`Ot6QueueFold` marks it, `OT6_ULTIMAFOLD`). Before the
+  damage multiplier (`Ot6QueueFold` marks it, `OT6_ULTIMAFOLD`). It is
+  FF6's Ultima in everything else ("ultima should be ultima", the owner,
+  2026-12-21): the fold casts it on the whole side her Fire was aimed at
+  (`Ot6TierSpread`), as the list does, by vanilla's unchanged record, so it
+  ignores defense and Reflect and deals half on two or more bodies. Before the
   unlock, and for everyone else, Fire at 3 BP is Fire 3. Everyone else gets
   Ultima by equipping Ragnarok, and that Ultima is a multiplier spell like
   any other. `battle_ultimafold`.
