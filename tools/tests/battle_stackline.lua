@@ -326,7 +326,7 @@ end
 -- lift (Ot6NumLift_ext) runs then.  It comes so when the tick reaches the move past scanline 192, where it waits
 -- for the next picture (@vclear); wor_kt_poltergeist's f208203 did, at scanline 200, and no draw promises it.  So
 -- DECLARED: with a numeral up on the body the line goes to, the scanline @vclear reads ($213D, outside the NMI) is
--- 200 until that NMI's lift has run.  N.gaps: each such lift whose numeral would be on the line at vanilla's place
+-- 200 until that NMI has drawn its sprites.  N.gaps: each such lift whose numeral would be on the line at vanilla's place
 local NUM_WANT, NUM_FRAMES = 3, 20000
 local N = { on = false, gaps = {}, lifts = 0, swaps = 0 }
 local function numThreads(k)     -- the numeral threads live on body k
@@ -357,11 +357,13 @@ emu.addMemoryCallback(function()
   high = not high
   return high and 200 or 0
 end, emu.callbackType.read, 0x213D, 0x213D)
+-- (the NMI's sprites are drawn, the lifts run: whether or not the numeral was still up, the tick goes on)
+emu.addMemoryCallback(function() late = false end, emu.callbackType.exec, H.sym("Ot6FramePost_ext"),
+  H.sym("Ot6FramePost_ext"))
 emu.addMemoryCallback(function()
   if not N.on or not H.battleActive() then return end
   local k = H.readByte(0x3A) - 4
   if k < 0 or k > 5 then return end
-  late = false
   N.lifts = N.lifts + 1
   if H.readWord(H.HUD_SHADOW + 14 * k) ~= 0 or (stackHide() >> k) & 1 == 1 then return end
   for j = 0, 5 do
@@ -582,6 +584,7 @@ H.run({ maxFrames = 400000 }, {
     H.assertEq(differs, true, "control: on a rest the body behind had other shields than the front one (the ice "
       .. "took one)")
     H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+    R.target = nil     -- (its rests are judged; the cursor's quick turns below are not rests)
     N.on, N.from, numHold = true, H.frame, true
   end),
   { tick = function()
