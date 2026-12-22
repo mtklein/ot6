@@ -145,6 +145,7 @@ local function runTry(t)
       H.rearmInputInjection()
       mf, tapNo = 0, -1
       t.sent, t.endF, t.drawn, t.after, t.void = false, nil, nil, false, nil
+      t.rAt = nil
       armed = t
     end),
     H.driveUntil(function() return (t.endF ~= nil and H.frame >= t.endF + 120) or t.void ~= nil end, 14000, {
@@ -206,7 +207,11 @@ local function runTry(t)
               elseif st == ST_LIST or st == 0x2E or st == 0x2F then
                 held = nil       -- the list opening or closing: wait
               elseif st == ST_CMD then
-                if pend(relmS) < 1 then held = "r"
+                if pend(relmS) < 1 then
+                  -- one press, then a wait for it: a press made while the main loop is busy is kept and counted when
+                  -- the loop comes round (try 2 of wt/v065-linereturn's ROM: pressed f8938, counted f8950, and a second
+                  -- press at f8950 made it 2 BP)
+                  if t.rAt == nil or H.frame - t.rAt >= 60 then held, t.rAt = "r", H.frame end
                 else
                   local want, cur = cmdRow(relmS, CMD_SKETCH), H.readByte(CMDROW + relmS) & 3
                   if cur ~= want then held = cur < want and "down" or "up"
