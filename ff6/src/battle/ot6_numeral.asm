@@ -424,7 +424,29 @@ Ot6NumMultiSlot:
         dex
         dex
         bpl     @nsstk
+        ; v0.65: the stack has no line standing: this NMI came inside the tick
+        ; that closed it (the body in front died) and has yet to place the next
+        ; one's, which the next picture shows.  It takes the place's own row
+        ; first (Ot6HudPlace, whose sum and bounds these are); the stack alone
+        ; on its ground, that row is clear
+@numown:                        ; (mutant_rom.py's seam: +1 the bra's offset)
+        bra     @nsown
 @nsalone: jmp     @out
+@nsown: lda     f:$7e0000+OT6_NUMLIFT+1         ; the place's row byte
+        and     #$00ff
+        clc
+        adc     #$0007
+        and     #$00f8          ; (a byte's sum)
+        cmp     #OT6_FIELD_ROWS*8
+        bcc     :+
+        lda     #(OT6_FIELD_ROWS-1)*8
+:       cmp     #OT6_FIELD_TOP*8
+        bcs     :+
+        lda     #OT6_FIELD_TOP*8
+:       lsr
+        lsr
+        lsr
+        bra     @rowof
 @lift:
         ; (this runs inside the battle NMI, BattleNMI -> UpdateSprites ->
         ; DrawDmgNumSprites, and so can land in the middle of the main
@@ -440,7 +462,7 @@ Ot6NumMultiSlot:
         lsr
         lsr
         and     #$001f          ; the line's map row
-        sta     f:$7e0000+OT6_NUMLIFT+0           ; R
+@rowof: sta     f:$7e0000+OT6_NUMLIFT+0           ; R
         asl
         asl
         asl                     ; its top scanline

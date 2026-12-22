@@ -577,6 +577,7 @@
         and     #$04
         sta     OT6_LK_PLACE    ; a line held: placed again without numerals
 @placed:
+        stz     OT6_STACKSWAP   ; v0.65: the stacks' new lines stand
         lda     OT6_RT_STATE    ; #590: the lines while an attack plays, their
         bne     :+              ;   places changed
         jsr     Ot6RasterTick
@@ -1000,6 +1001,15 @@ SK_KEEP = OT6_HUDSTAGE+24       ; bodies whose line goes, standing this tick
         eor     OT6_STACKHIDE
         and     SK_HIDE
         sta     SK_GRP
+        ; v0.65: an nmi before the stack's new line stands rests the numerals
+        ; of both above the row it will take (Ot6NumLift_ext, until @placed):
+        ; the bodies whose lines are to come this tick, and those whose line
+        ; goes, which has none from its closing on and is in OT6_STACKHIDE
+        ; only at @skhold (Ot6StackSwap passes over a body with no line)
+        lda     SK_NEW
+@numgoing:                      ; (mutant_rom.py's seam: +1 the ora's address,
+        ora     SK_GRP          ;   SK_NEW's again)
+        tsb     OT6_STACKSWAP
         ldy     #$0000
 @skshut:  lsr     SK_GRP
         bcc     @sksnext
@@ -1326,8 +1336,10 @@ SK_KEEP = OT6_HUDSTAGE+24       ; bodies whose line goes, standing this tick
 ; blanks the cells, and the new line's slot drawn before it shows none.  Then
 ; its copy into the raster's map (OT6_RT_COPY), the mark the flush drew before
 ; the old line (OT6_MARKSHOWN: the new one's to keep or blank) and whether the
-; numeral hold may let it go (OT6_LK_ROWMOVED).  A body whose old line is not
-; found (never: the same tick paired them) has its line placed as a new one.
+; numeral hold may let it go (OT6_LK_ROWMOVED).  A body with no old line
+; standing (it was closed this tick, @skreopen) has its line placed as a new one.
+; The bits of OT6_STACKSWAP stay until the tick has placed its lines (@placed,
+; v0.65): the numeral lift goes by them.
 ; a8/i16, db = $7e, from Ot6BgHud_ext after the slot loop.  Clobbers a/x/y;
 ; returns a8, b = 0.
 SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
@@ -1340,7 +1352,7 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         and     OT6_STACKSWAP
         jeq     @next
         lda     OT6_LK_GR,y
-        jeq     @swapped        ; its line closed in the loop (its body gone)
+        jeq     @next           ; its line closed in the loop (its body gone)
         ldx     #$0000          ; the old one: hidden now, its line standing
 @old:   lda     f:Ot6RasterBitTbl,x
         and     OT6_STACKHIDE
@@ -1364,9 +1376,13 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         inx
         cpx     #$000c
         bcc     @old
-        lda     #$09            ; (none: placed now, as any line coming up)
+        longa                   ; none: a line come back for one closed this
+        lda     OT6_LK_POS,y    ;   tick (@skreopen), placed now, as any line
+        shorta                  ;   coming up (its place never seen quiet: by
+        beq     :+              ;   the next quiet tick)
+        lda     #$09
         tsb     OT6_LK_PLACE
-        jmp     @swapped
+:       jmp     @next
 @found: .a16
         phy                     ; [3,s] the new body's slot offset
         phx                     ; [1,s] the old one's
@@ -1415,13 +1431,9 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         beq     :+
         lda     SW_BIT
         tsb     OT6_LK_ROWMOVED
-        bra     @swapped
+        bra     @next
 :       lda     SW_BIT
         trb     OT6_LK_ROWMOVED
-@swapped:                       ; its bit goes only now (v0.65): until the
-        tyx                     ;   anchor is over, its numeral rests above
-        lda     f:Ot6RasterBitTbl,x     ; the old one's line (Ot6NumLift_ext)
-        trb     OT6_STACKSWAP
 @next:  iny
         iny
         cpy     #$000c
