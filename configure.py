@@ -750,6 +750,10 @@ TEST_ENV = {
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # coverage-v064 gap 16: Config's Reequip on Empty, CYAN's Genji Glove off
     "field_reequip": "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
+    # v0.65: a SwdTech picked in Retort's stance, CYAN's and GOGO's, beside the
+    # Falcon by Maranda
+    "battle_retort": "OT6_TIMEOUT=5400 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-colosseum-v1",
     # gap 16: Battle Speed and Message Speed at their extremes, Gauge off, on the
     # world map by Figaro (the opening hours); Controller Multiple with a second
     # pad connected (OT6_PORT2, lib/pin_test_saves.py)
@@ -1157,11 +1161,15 @@ MUTANTS = {
     "gemone": ("GetMPCost+25=16", None, None),
     "swdprice": ("Ot6AbilityCost@swdtech+5={Ot6BlitzPrice}", None, None),
     # v0.65 ability fixes: Retort's riposte priced as the stance again
-    # (Ot6SwdTechCost's stance test, `bcc @priced`, made `bra`: battle_swdtech);
+    # (Ot6RiposteFree an rtl: battle_swdtech, battle_retort); any SwdTech
+    # queued in the stance free, the first cut's rule (@swdtech: pla / lda
+    # $3e4c,x / lsr / lda #0 / bcs / lda $3a7b / jsl Ot6CostFor / plp / rtl,
+    # over the Tools arm after it, which battle_retort never takes);
     # a number the attack throws away multiplied again (Ot6CalcDiscarded
     # answers "kept", `clc / rtl`: battle_lores); Haste2 and Slow 2 on the one
     # body the head aimed at (Ot6TierSpread an rtl: battle_spells)
-    "ripostecost": ("Ot6SwdTechCost+6=80", None, None),
+    "ripostecost": ("Ot6RiposteFree=6b", None, None),
+    "stancefree": ("Ot6AbilityCost@swdtech=68bd4c3e4aa900b007ad7b3a22{Ot6CostFor}f0286b", None, None),
     "calckept": ("Ot6CalcDiscarded=186b", None, None),
     "tierone": ("Ot6TierSpread=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
@@ -1908,6 +1916,8 @@ for tag, t, mutant, want in (
         ("gembox_gemone", "battle_gembox", "gemone", "RULE price"),
         # v0.65 ability fixes
         ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte"),
+        ("retort_ripostecost", "battle_retort", "ripostecost", "RULE riposte"),
+        ("retort_stancefree", "battle_retort", "stancefree", "RULE pick"),
         ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
         ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
     f = f"tools/tests/{t}.lua"

@@ -6,7 +6,6 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- Retort's counters cost no MP; only taking the stance does.
 - Haste and Slow with a point cast Haste2 and Slow 2 on everyone on that side.
 
 ## Saves

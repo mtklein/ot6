@@ -6,32 +6,58 @@
 
 .segment "ot6_code_f1"          ; bank $f1: ot6_code's bank is full (cfg)
 
-; [ SwdTech's charge at the queue, Retort's riposte free ]
+; [ Retort's riposte is queued, and is free ]
 ;
-; Ot6AbilityCost's @swdtech arm.  Taking Retort's stance costs its 10 MP; the
-; counter the stance answers a hit with is queued by CheckRetal (@4cc3:
-; command $07, attack $56) through the same CreateAction, and was charged the
-; 10 MP again each time (F1).  The riposte is the stance's own answer, paid
-; for when the stance was taken, so it is free.  The test is the stance bit
-; ($3e4c.0): QueueAction clears it when his gauge fills, before any command
-; he picks is queued, so the riposte is the one SwdTech ever queued with it
-; set (its Cmd_07 toggles the bit back off).
+; F1.  Taking Retort's stance costs its 10 MP; the counter the stance answers a
+; hit with (CheckRetal's @4cc3: command $07, attack $56) is queued through the
+; same CreateAction, whose Ot6AbilityCost charged it the 10 MP again each time.
+; So @4cc3 takes the price off the entry it has just queued, and nothing else
+; is touched: a tech picked from the menu is always paid for.
 ;
-; in: A = the resolved attack id ($3a7b), x = the attacker.  a8/i16, db=$7e.
-; out: A = the cost.  Preserves x and y.
-.proc Ot6SwdTechCost
+; The stance bit ($3e4c.0) cannot tell the two apart.  The menu opens at a full
+; gauge and the pick is priced as it is queued, while the stance still stands;
+; QueueAction clears the bit only when that entry comes up.  (The first cut
+; read the bit, and any tech picked on the turn after Retort was free.)  Nor
+; can "the actor's counter pointer is this entry" ($32cd,x, Ot6QueueFold's
+; test): with a counter already pending the riposte is appended after it, and
+; the pointer names the other.
+;
+; Ot6RiposteSet: the two stores @4cc3 made itself, here for the bytes.
+; Ot6RiposteFree: x = the character whose counter CreateRetalAction has just
+; queued.  CreateAction links a new entry at the end of the actor's chain (the
+; last entry points at itself), so that is the riposte.
+; a8/i8, db=$7e.  Preserves x and y; clobbers a.
+.proc Ot6RiposteSet
         .a8
-        .i16
-        pha
-        lda     $3e4c,x
-        lsr                     ; carry = in Retort's stance
-        pla
-        bcc     @priced
-        lda     #$00            ; the riposte: free
+        .i8
+        lda     #$07
+        sta     $3a7a
+        lda     #$56
+        sta     $3a7b
         rtl
-@priced:
-        jml     Ot6CostFor      ; the tech's own price (ot6_boost.asm)
 .endproc
+
+.proc Ot6RiposteFree
+        .a8
+        .i8
+        phy
+        ldy     $32cd,x         ; the first of his pending counters
+@next:  tya
+        cmp     $3184,y
+        beq     @last           ; the last points at itself
+        lda     $3184,y
+        tay
+        bra     @next
+@last:  asl
+        tay
+        lda     #$00
+        sta     $3620,y         ; its mp cost, as InitPlayerAction reads it
+        ply
+        rtl
+.endproc
+
+.a8
+.i16
 
 ; [ does an attacker special effect write the number itself? ]
 ;

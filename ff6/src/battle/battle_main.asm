@@ -13139,11 +13139,11 @@ CheckRetal:
 @4cc3:  lda     $3e4c,x     ; branch if retort flag is not set ($3e4c.0)
         lsr
         bcc     @4cd6
-        lda     #$07
-        sta     $3a7a
-        lda     #$56
-        sta     $3a7b
-        jmp     CreateRetalAction
+        jsl     Ot6RiposteSet   ; ot6: command $07, attack $56, as vanilla; and
+        jsr     CreateRetalAction
+        jsl     Ot6RiposteFree  ;   the stance paid for it, so it costs no MP
+        rts                     ;   (ot6_abilityfix.asm)
+        nop                     ; (vanilla's 13 bytes)
 @4cd6:  lda     $b9         ; return if attacker was a character
         beq     @4cc2
         cpx     $3416       ; branch if target is not protected by interceptor

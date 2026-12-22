@@ -39,11 +39,13 @@
 --   RULE riposte: the counter it answers with ($B1 bit 0, Cmd_07 $B6 $56) is
 --     charged nothing: the stance paid for it (F1 in
 --     build/attempts/wt/v065-abilities/HANDOVER.md, fixed in v0.65:
---     Ot6SwdTechCost).  Whether a hit comes before his next turn ends the
---     stance is the draw's; the count is logged at the end.
+--     Ot6RiposteFree).  Whether a hit comes before his next turn ends the
+--     stance is the draw's; the count is logged at the end.  He Defends
+--     between his techs here; a tech picked while the stance stands is
+--     battle_retort's.
 -- Mutant swdmult (SwdTech multiplied: Ot6BoostDmg's gate loses command $07) is
 -- red at "RULE nomult"; mutant swdprice (the row priced as escalated) is red
--- at "RULE price"; mutant ripostecost (the stance test dropped) is red at
+-- at "RULE price"; mutant ripostecost (Ot6RiposteFree an rtl) is red at
 -- "RULE riposte".
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
