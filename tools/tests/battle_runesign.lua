@@ -15,7 +15,15 @@
 -- Played, no writes: from tunnelarmr_entry LOCKE and CELES step onto the
 -- trigger into TunnelArmr, whose rotation casts Bolt, Fire and Poison (the
 -- draw picks; the battle's opening lesson has CELES raise Runic first).
--- CELES raises Runic each turn (her list's first row), LOCKE Defends.  Each
+-- CELES raises Runic each turn (her list's first row), LOCKE Defends, or
+-- gives an item (a Fenix Down to a fallen member, a Potion to one under
+-- three quarters of their HP).  The fight has to outlast its draw: a stance
+-- is down from the start of her turn until she raises it again, and a spell
+-- cast in that gap is not absorbed.  On the battle key be14-g01B4 TunnelArmr
+-- opens with two physical turns and lands TekLaser, Bolt and Fire in the
+-- gaps; a party that only Defended was dead at f6466 with no absorb, and the
+-- first red was the Def. window's control
+-- (build/attempts/wt/v065-poweron/runesign/).  Each
 -- time the live rune changes to a new element (an arm), the suite follows
 -- the frames: the arm, the first write of the attack-name scratch ($57D5,
 -- the name box's text: GfxCmd_01/11) after it, and the first frame a damage
@@ -248,8 +256,8 @@ end
 -- $30 for a frame and then the menus' shared idle $01, so $7BC2 alone
 -- reads the open list as the command window (the v0.56 line's red: every
 -- A went to the list's cursor, which stood on Runic).  The blade is tried
--- on at most BLADE_TURNS of her turns.  Everyone else: Defend (Right turns
--- Fight into Def., A takes it).
+-- on at most BLADE_TURNS of her turns.  Everyone else: an item when one is
+-- due (carePlan), else Defend (Right turns Fight into Def., A takes it).
 local RUNIC_CMD, ROW_RUNIC = 0x0B, 0xD0
 local BLADE_TURNS = 4
 local bladeTurns = 0
@@ -287,18 +295,71 @@ local function celesPress(a)
   if cur ~= row then return { cur < row and "down" or "up" } end
   return { "a" }
 end
+-- LOCKE's items: a Fenix Down for a fallen member, else the first of these
+-- the bag holds for the member lowest under three quarters of their HP
+-- (TekLaser takes 231 of about 310 from a member who is not Defending)
+local BAG, FENIX, HEALS = 0x2686, 0xF0, { 0xE9, 0xEA, 0xE8 }      -- Potion, X-Potion, Tonic
+local CMD_ITEM, ST_CMD, ST_ITEM, ST_TGT = 0x01, 0x05, 0x0A, 0x38
+local cares, plan, planner = 0, nil, nil
+local function bagRow(id)
+  for i = 0, 251 do
+    if H.readByte(BAG + i * 5) == id and H.readByte(BAG + i * 5 + 3) > 0 then return i end
+  end
+end
+local function carePlan()
+  local worst, low = nil, 3 / 4
+  for s = 0, 3 do
+    local hp, max = H.readWord(0x3BF4 + 2 * s), H.readWord(0x3C1C + 2 * s)
+    if H.readByte(CHID + 2 * s) ~= 0xFF and max > 0 then
+      if hp == 0 and bagRow(FENIX) then return { item = FENIX, target = s } end
+      if hp > 0 and hp / max < low then worst, low = s, hp / max end
+    end
+  end
+  for _, id in ipairs(worst and HEALS or {}) do
+    if bagRow(id) then return { item = id, target = worst } end
+  end
+end
+-- the item's row, then its target, one press at a time from what the menus show
+local function carePress(a)
+  local st = H.readByte(0x7BC2)
+  if st == ST_CMD then
+    local row
+    for r = 0, 3 do if H.readByte(0x202E + a * 12 + r * 3) == CMD_ITEM then row = r end end
+    H.assertEq(row ~= nil, true, "the healer's command list holds Item")
+    local cur = H.readByte(0x890F + a) & 3
+    if cur ~= row then return { cur < row and "down" or "up" } end
+    return { "a" }
+  elseif st == ST_ITEM then
+    local want, cur = bagRow(plan.item), H.readByte(0x8947 + a) + H.readByte(0x894F + a)
+    if want == nil then plan = nil; return { "b" } end
+    if cur ~= want then return { cur < want and "down" or "up" } end
+    return { "a" }
+  elseif st == ST_TGT then
+    local at = lowBit(H.readByte(0x7B7D))
+    if at == nil then return { "right" } end                     -- on the monsters' side
+    if at ~= plan.target then return { at < plan.target and "down" or "up" } end
+    cares = cares + 1
+    H.log(string.format("[runesign] f%d item $%02X on member %d (%d HP)", H.frame, plan.item, plan.target,
+      H.readWord(0x3BF4 + 2 * plan.target)))
+    plan = nil
+    return { "a" }
+  end
+  return {}
+end
 local function pulse()
   -- no menu: A on every other pulse pages the battle's dialogue (the Runic
   -- lesson, "TunnelArmr!!")
   if H.readByte(MENU) == 0 then
-    streak, seqn, idx, idle = 0, nil, 1, idle + 1
+    streak, seqn, idx, idle, planner = 0, nil, 1, idle + 1, nil
     return idle % 2 == 0 and { "a" } or {}
   end
   idle = 0
   streak = streak + 1
   if streak < 4 then return {} end
   local a = H.readByte(ACTOR)
-  if H.readByte(CHID + a * 2) == CELES then return celesPress(a) end
+  if H.readByte(CHID + a * 2) == CELES then planner = nil; return celesPress(a) end
+  if planner ~= a then planner, plan, seqn = a, carePlan(), nil end
+  if plan then return carePress(a) end
   if seqn == nil then seqn, idx = { "right", "a" }, 1 end
   if idx <= #seqn then idx = idx + 1; return { seqn[idx - 1] } end
   seqn = nil
@@ -337,9 +398,11 @@ H.run({ maxFrames = 60000 }, {
     H.log(string.format("[runesign] %d arm(s) followed to their sign, %d violation(s)", #arms, bad + badBlade))
     H.assertEq(bad, 0, "RULE early/late/order: the sign appears as the absorb lands")
     H.assertEq(badBlade, 0, "RULE blade: a blade row's sign appears as its swing is drawn, before the hit")
+    H.log(string.format("[runesign] %d item(s) given; the fight followed to f%d", cares, H.frame))
     H.log(string.format("[runesign] the Def. window's band held a sign on %d frame(s); %d cell(s) in a wrong colour",
       defSeen, badColour))
     H.assertEq(badColour, 0, "RULE colour: a sign is always in its element's colour")
+    H.assertEq(H.partyWipedInBattle(), false, "control: the party stood until the signs were followed")
     H.assertEq(defSeen > 0, true, "control: the Def. window's band held a sign")
     H.assertEq(defSent >= 4, true, "control: the Def. window opened four times or more with a sign up")
     H.assertEq(have(), true, "control: a Runic absorb was followed to its sign")
