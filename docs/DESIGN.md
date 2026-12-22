@@ -262,7 +262,8 @@ GfxCmd_11 and `_c19917` write $16, not $12); a single line goes on its own
 only with its monster. A line is held to the screen's columns 2-27 (column
 1's cell would sit under the battle screen's masked left edge), so a monster
 at an edge keeps all six cells; a damage numeral on a monster rests just
-above that monster's line (`Ot6NumLift_ext`) rather than on it. The
+above that monster's line (`Ot6NumLift_ext`) rather than on it, and on one
+row while an attack shakes the monster under it. The
 opening's legs hold every battle frame to this on the screen itself
 (`H.hudScreenWatch`, tools/tests/README.md).
 What is rebuilt when (#583). The battle loop must finish its work between
