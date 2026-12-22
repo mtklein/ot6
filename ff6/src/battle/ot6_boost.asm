@@ -213,6 +213,12 @@
         inx
         cpx     #OT6_RT_FREE+1-OT6_RT_SCROLL
         bcc     @clr6
+        ldx     #$0000          ; #539: nor a held gauge or mark: Ot6BgHud reads
+@clr7:  sta     f:$7e0000+OT6_SHOWN,x ; every slot's mark while any is held,
+        inx                             ; and a slot with no monster never
+        inx                             ; writes its own.  Nothing is held yet:
+        cpx     #$000c                  ; OT6_HOLD went above, and each writer
+        bcc     @clr7                   ; (Ot6Hold, the script's events) goes by it
         sta     f:$7e0000+OT6_RT_NEW    ; (the bytes went with OT6_LK, and
         sta     f:$7e0000+OT6_RT_PIC    ;   _DIR3 and _DIR1 above)
         sta     f:$7e0000+OT6_RT_MODE   ; (0 is no mode: the first frame sets them)
