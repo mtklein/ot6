@@ -1172,6 +1172,14 @@ MUTANTS = {
     "stancefree": ("Ot6AbilityCost@swdtech=68bd4c3e4aa900b007ad7b3a22{Ot6CostFor}f0286b", None, None),
     "calckept": ("Ot6CalcDiscarded=186b", None, None),
     "tierone": ("Ot6TierSpread=6b", None, None),
+    # the same for a boosted Mimic's fold (battle_gogomimic); a Mimic's targets
+    # widened whether it folded or not (Ot6MimicFold's last two `beq @keep`
+    # made nops, WholeSide always yes: battle_gogomimic); and Ultima left
+    # out of the spread (WholeSide's $14 made $ff: battle_ultimafold,
+    # battle_gogomimic)
+    "tiermimic": ("Ot6TierSpreadQueued=6b", None, None),
+    "mimicspread": ("Ot6MimicFold+28=eaea Ot6MimicFold+40=eaea WholeSide=3860", None, None),
+    "ultimaone": ("WholeSide+9=ff", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1918,6 +1926,11 @@ for tag, t, mutant, want in (
         ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte"),
         ("retort_ripostecost", "battle_retort", "ripostecost", "RULE riposte"),
         ("retort_stancefree", "battle_retort", "stancefree", "RULE pick"),
+        ("gogomimic_tiermimic", "battle_gogomimic", "tiermimic", "M3: on every standing ally"),
+        ("gogomimic_mimicspread", "battle_gogomimic", "mimicspread", "M3: on the ally CELES aimed at"),
+        ("ultimafold_ultimaone", "battle_ultimafold", "ultimaone",
+         "the folded Ultima strikes every standing enemy"),
+        ("gogomimic_ultimaone", "battle_gogomimic", "ultimaone", "M2: on every standing enemy"),
         ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
         ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
     f = f"tools/tests/{t}.lua"

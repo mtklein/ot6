@@ -132,32 +132,31 @@
         rtl
 .endproc
 
-; [ a tier that strikes a whole side is cast on the whole side ]
+; [ Haste2, Slow 2 and Ultima are cast on the whole side ]
 ;
-; F3.  Haste folds to Haste2 and Slow to Slow 2 (Ot6FoldTbl), at Haste2's
-; and Slow 2's price, but the fold kept the one body the head's cursor aimed
-; at, so Haste2 hasted one ally of four.  Those two are the tiers whose own
-; record targets a whole side (MagicProp +0 bit $08: Haste2 $29, Slow 2 $69,
-; where Haste and Slow are single, $01 and $41), vanilla's own second tier of
-; a single-target status, "the same status on every body"
-; (docs/design/boost-rewards.md).  So the fold casts it on every body of the
-; side aimed at; the cast's own targeting drops the absent and fallen
-; (ChooseTarget, CheckTargetsPresent), as for a Haste2 cast from the list.
-; Every other tier keeps its head's aim: Fire 2, Bio, Cure 2 and Life 2 take
-; one body or many as their heads do.
+; F3.  Haste folds to Haste2, Slow to Slow 2 (Ot6FoldTbl) and TERRA's Fire at
+; three points to Ultima (Ot6FoldTier), each at that spell's price, but the
+; fold kept the one body the head's cursor aimed at: Haste2 hasted one ally of
+; four, and Ultima, which FF6 only ever casts on a whole side, struck one
+; enemy.  Vanilla's second tier of a single-target status is "the same status
+; on every body" (docs/design/boost-rewards.md), and "ultima should be ultima"
+; (the owner, 2026-12-21).  So the fold casts these three, by name, on every
+; body of the side aimed at.  Every other fold keeps its head's aim: Fire 2,
+; Bio, Cure 2 and Life 2 take one body or many as their heads do.
+;
+; Only the targets are set here.  From there each is the spell a cast from the
+; list is, by its own unchanged record: Ultima ignores defense and Reflect,
+; and vanilla's rule halves it on two or more bodies (CalcAttackEffect @337e;
+; its record lacks the "never split" flag, $11a2 bit 6).
 ;
 ; Ot6TierSpread: in A = the tier just folded; widens the queue's targets in
 ; $b8/$b9 (Ot6QueueFold, before CreateAction stores them).
 ; Ot6TierSpreadQueued: the same on queue slot y's targets, $3520,y (Ot6MimicFold:
-; mimicreplace has already copied them).
+; mimicreplace has already copied them), called only when the copy folded.
 ; a8, either index width; db=$7e.  Preserves A, X and Y.
 .proc Ot6TierSpread
         .a8
-        php
-        longi
-        .i16
         pha
-        phx
         jsr     WholeSide
         bcc     @out
         lda     $b8
@@ -169,19 +168,13 @@
         beq     @out
         lda     #$3f            ; the six monsters
         sta     $b9
-@out:   plx
-        pla
-        plp
+@out:   pla
         rtl
 .endproc
 
 .proc Ot6TierSpreadQueued
         .a8
-        php
-        longi
-        .i16
         pha
-        phx
         jsr     WholeSide
         bcc     @out
         lda     $3520,y
@@ -191,35 +184,23 @@
         bra     @out
 @mon:   lda     $3521,y
         beq     @out
-        lda     #$3f
+        lda     #$3f            ; the six monsters
         sta     $3521,y
-@out:   plx
-        pla
-        plp
+@out:   pla
         rtl
 .endproc
 
-; in: A = a spell id; a8/i16.  out: carry set = its record targets a whole
-; side (MagicProp +0 bit $08).  Clobbers A and X.
+; in: A = a folded tier's id.  out: carry set = one of the three.  a8.
 .proc WholeSide
         .a8
-        .i16
-        longa
-        and     #$00ff
-        pha
-        asl
-        asl
-        asl                     ; id * 8
-        sec
-        sbc     $01,s           ; id * 7
-        asl                     ; id * 14, MagicProp's stride
-        tax
-        pla
-        shorta0
-        lda     f:MagicProp,x
-        and     #$08
-        cmp     #$08            ; carry = bit $08
-        rts
+        cmp     #$27            ; Haste2
+        beq     @out
+        cmp     #$28            ; Slow 2
+        beq     @out
+        cmp     #OT6_ULTIMA_ID
+        beq     @out
+        clc
+@out:   rts                     ; (an equal cmp leaves the carry set)
 .endproc
 
 .segment "ot6_code"

@@ -6,7 +6,8 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- Haste and Slow with a point cast Haste2 and Slow 2 on everyone on that side.
+- Haste and Slow with a point reach everyone on the side you aim at.
+- Terra's Ultima strikes every enemy.
 
 ## Saves
 

@@ -1495,6 +1495,8 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         beq     @keep           ; unboosted: the copy stands
         lda     $3421,y         ; the copied attack id
         jsl     Ot6FoldTier     ; a head folds; anything else comes back as is
+        cmp     $3421,y
+        beq     @keep           ; no fold: the copy keeps its aim too
         sta     $3421,y
         jsl     Ot6TierSpreadQueued ; Haste2, Slow 2: the whole side (F3)
 @keep:  pla

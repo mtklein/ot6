@@ -32,7 +32,7 @@
 --     * Slot opens SETZER's table (w7e6168 = 4): Slot, Coin Toss, Hired Help
 --       and Jackpot, learned (switch $00CA);
 --     * Fire at 3 BP is Ultima (TERRA's fourth fold, switch $00BF), priced
---       as Ultima;
+--       as Ultima, on every standing enemy;
 --     * Jackpot at 3 BP throws two rolls for 99 MP; the third staging
 --       raises every present monster's HP to 30,000 as the Jackpot begins
 --       (battle_hireimp's expedient): a roll lands at most 9,999, so the
@@ -454,6 +454,18 @@ local function install()
       cur.fire3, cur.ultima0 = H.battleSpellPrice(s, FIRE, 3), H.battleSpellPrice(s, ULTIMA, 0)
     end
   end, emu.callbackType.exec, H.sym("ExecCmd@battle_code"), H.sym("ExecCmd@battle_code"))
+  -- the bodies a cast strikes (Ot6Oblivion's entry, after ChooseTarget), and the enemies standing then
+  local ob = H.sym("Ot6Oblivion")
+  emu.addMemoryCallback(function()
+    if cur == nil or cur.ended or cur.mask ~= nil or (cpu()["cpu.x"] & 0xFF) ~= gseat() * 2 then return end
+    cur.mask, cur.standing = H.readWord(0xB8), 0
+    for m = 0, 5 do
+      local e = 8 + m * 2
+      if present(m) and H.readWord(0x3BF4 + e) > 0 and (H.readByte(0x3EF9 + e) & 0x20) == 0 then
+        cur.standing = cur.standing | (1 << m)
+      end
+    end
+  end, emu.callbackType.exec, ob, ob)
   local pt = H.sym("Ot6PassTargeted")
   emu.addMemoryCallback(function()
     if cur and not cur.ended and (cpu()["cpu.x"] & 0xFF) == gseat() * 2 then cur.passes = cur.passes + 1 end
@@ -663,6 +675,7 @@ local ROUNDS = {
         H.assertEq(a.atk, ULTIMA, "R1: GOGO's Fire at 3 BP folds into Ultima ($14), TERRA's fourth fold")
         H.assertEq(a.mp0 - a.mp1, a.ultima0, "R1: and costs Ultima's own price")
         H.assertEq(a.fire3, a.ultima0, "R1: as the driver's model prices GOGO's 3-BP Fire")
+        H.assertEq(a.mask, a.standing << 8, string.format("R1: on every standing enemy ($%02X)", a.standing))
       end },
     { tag = "jackpot", e = { cmd = CMD.SLOT, row = JACKPOT, boost = 3 },
       done = function() return lastAct(CMD.SLOT, JACKPOT, 3) ~= nil end, check = function()
