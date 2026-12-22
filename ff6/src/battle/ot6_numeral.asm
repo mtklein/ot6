@@ -43,6 +43,13 @@ OT6_NUM_MISS = $f000
 OT6_NUMGLYPH = $bc40            ; $7f: vanilla's ten digit glyphs, 32 bytes each
 OT6_NUMMISS  = $bc00            ; $7f: "Miss", two tiles
 
+; how far an attack's animation shakes the body it hits, in pixels to a side: the
+; scripts' loops that move the target forth and back (command $87, a step to one
+; side and the same step back) take steps of 1, 2 and 3, and two of a SwdTech's
+; hits shook a body 4 off its place between them (Ot6NumLift_ext).  Bodies and
+; lines stand on fours: a numeral 4 clear of a line stays where it is
+OT6_NUM_SWAY = 4
+
         .include "ot6_numeral_font.inc"
 
 ; vanilla's multi-target slots in the $7f:e400 buffer (btlgfx _c1a749, copied:
@@ -497,13 +504,48 @@ Ot6NumMultiSlot:
         sec
         sbc     #$000b          ; the lowest the digits' top may sit
         sta     f:$7e0000+OT6_NUMLIFT+2           ; t
+        ; v0.65: the digits' place across, for the test below.  An attack's
+        ; animation shakes the body it hits, a step to its side and back on
+        ; every other frame, and a numeral still at rest over that body from
+        ; the hit before goes with it (vanilla's: $36 is taken from the body's
+        ; centre).  One standing just off a neighbour's line went in and out of
+        ; it with every step, its row changing by 8 or 16 lines each time.  So
+        ; the test takes the digits where they are with the body on its place
+        ; (OT6_LK_POS, where it last stood quiet) while the body is within
+        ; OT6_NUM_SWAY of it, and OT6_NUM_SWAY wider on each side: the row they
+        ; rest on is one for the whole shake, and clear at both its ends.  A
+        ; body further off is being carried: where it is.  $40, the caller's
+        ; half width, is spent by now
+        lda     $3a
+        and     #$00ff
+        sec
+        sbc     #$0004
+        asl
+        tax
+        lda     $36
+        sta     $40
+        lda     OT6_LK_POS,x
+        beq     @cross          ; never seen quiet
+        sec
+        sbc     $800f,x         ; (w7e800f, the centre; the low bytes)
+        clc
+        adc     #OT6_NUM_SWAY
+        and     #$00ff
+        cmp     #2*OT6_NUM_SWAY+1
+@numsway:                       ; (mutant_rom.py's seam: +0 the bcs)
+        bcs     @cross
+        adc     $36             ; (carry 0)
+        sec
+        sbc     #OT6_NUM_SWAY
+        sta     $40
+@cross:
         ; v0.56: the clear-row search (Ot6BgHudLine @try) staggers the
         ; lines of close-standing monsters, so a line one to three rows
         ; above this one can lie under the digits (South Figaro's three
         ; Commanders: the middle line a row down, its numeral on its
         ; neighbours' lines).  Each such line, nearest row first, holds the
         ; digits above it by the same rule as the numeral's own line; the
-        ; digits are taken as 32 px wide from their left edge ($36)
+        ; digits are taken as 32 px wide from their left edge ($40)
         lda     f:$7e0000+OT6_NUMLIFT+0
         dec     a
 @row:   jmi     @have           ; r = R - 1, R - 2, R - 3
@@ -543,10 +585,12 @@ Ot6NumMultiSlot:
         clc
         adc     #$0100-8        ; the mark cell's left edge, +$100
         sta     f:$7e0000+OT6_NUMLIFT+6
-        lda     $36
+        lda     $40
         and     #$01ff
         clc
-        adc     #$0100+32-1     ; the digits' right edge, +$100 (9-bit x)
+@numswayr:                      ; (mutant_rom.py's seam: +1 the sum)
+        adc     #$0100+32-1+OT6_NUM_SWAY        ; the digits' right edge, +$100
+                                                ;   (9-bit x)
         cmp     f:$7e0000+OT6_NUMLIFT+6
         bcc     @lnext          ; the line starts past the digits
         txa                     ; its width (#572): four pixels a byte of map
@@ -565,10 +609,11 @@ Ot6NumMultiSlot:
         txa
         lsr
         tax
-        lda     $36
+        lda     $40
         and     #$01ff
         clc
-        adc     #$0100          ; the digits' left edge
+@numswayl:                      ; (mutant_rom.py's seam: +1 the sum)
+        adc     #$0100-OT6_NUM_SWAY     ; the digits' left edge
         cmp     f:$7e0000+OT6_NUMLIFT+6
         beq     :+
         bcs     @lnext          ; the digits start past the line

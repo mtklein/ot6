@@ -565,6 +565,10 @@ TEST_ENV = {
     # Ruin's map by Maranda; eight rounds, about ten battles
     "battle_swdtech": "OT6_TIMEOUT=7200 "
         "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
+    # v0.65: a numeral at rest beside a neighbour's line, its monster shaken by
+    # the next swing: random battles by Maranda until one deals the case
+    "battle_numsteady": "OT6_TIMEOUT=3600 "
+        "OT6_SRAM_CHECKPOINT=build/checkpoints/wor-desert-v1",
     # #382: LOCKE's Mug, Trickshot, Dismantle and Appraise, on the same plain
     # (four of his five later rows are learned there); the Continue, a walk
     # and seven or more battles of one scripted turn each
@@ -1445,6 +1449,9 @@ MUTANTS = {
     # (numline, stacklift, numswap, numshut) carry it too: alone, each would
     # leave its numeral to this rule, which rests it above the same row
     "numreturn": ("@numret+1=00", None, None),
+    # v0.65: a numeral's lift that looks where its digits stand, shaken with the
+    # monster (@numsway's bcs a bra, the shake's margin off both edges): v0.64's
+    "numsway": ("@numsway=80 @numswayr+1=1f01 @numswayl+1=0001", None, None),
     # #593: a held line keeps its old place after its body moved to another
     # row, as up to v0.61 (@rowmoved's beq a bra)
     "numshift": ("@rowmoved=80", None, None),
@@ -2043,6 +2050,7 @@ for tag, t, mutant, want in (
         ("ctrl_ctrlkeep", "ctrl_poweron", "ctrlkeep", "RULE map: power-on"),
         # v0.65 ability fixes
         ("swdtech_ripostecost", "battle_swdtech", "ripostecost", "RULE riposte"),
+        ("numsteady_numsway", "battle_numsteady", "numsway", "RULE steady:"),
         ("retort_ripostecost", "battle_retort", "ripostecost", "RULE riposte"),
         ("retort_stancefree", "battle_retort", "stancefree", "RULE pick"),
         ("gogomimic_tiermimic", "battle_gogomimic", "tiermimic", "M3: on every standing ally"),

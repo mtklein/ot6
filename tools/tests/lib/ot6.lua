@@ -6711,6 +6711,106 @@ function M.nmiSpanSelftest()
   end
 end
 
+-- M.numSteadyWatch(): RULE steady (v0.65, wt/v065-numflicker): a monster's damage
+-- numeral at rest keeps its row while nothing it stands clear of changes.
+-- Ot6NumLift_ext rests it above its own line and above any neighbour's its digits
+-- would lie on.  An attack's animation shakes the body it hits, 1 to 4
+-- pixels to its side and back, the numeral of the hit before with it, and one beside a
+-- neighbour's line went in and out of that line's columns with every step, jumping 8 or
+-- 16 lines on every other frame.  Every numeral on a monster in
+-- every battle is read in OAM on every frame: the four threads' (w7e631a on, its frame
+-- counter w7e6322) and the mass numerals' (w7e7b3e, w7e7b3f on, w7e7b49).  At rest: the
+-- bounce over (DmgNumBounceTbl is 0 from frame 39 on).  A move counts only if on the
+-- three frames before and on this one all six lines have the same anchors and widths,
+-- the body's place (OT6_LK_POS), its height (w7e8027, vanilla's row for the numeral)
+-- and the bodies shown are the same, and the body stands within M.NUM_SWAY of its
+-- place.  The numeral's x is vanilla's, and sways with the body.
+-- A move is a violation of the screen check (M.hudScreen.bad).  M.hudScreen.steady:
+-- the numerals' frames at rest (rest), those with the body swayed (sway), those the
+-- rule judged (judged), the moves.
+M.NUM_REST, M.NUM_SWAY = 40, 4
+-- one numeral's step: h its history (the oldest first, at most four frames), n this
+-- frame { y, key, near }.  Returns moved with nothing changed, and whether it was judged
+function M.numSteadyStep(h, n)
+  local last = h[#h]
+  h[#h + 1] = n
+  if #h > 4 then table.remove(h, 1) end
+  if #h < 4 then return false, false end
+  for _, q in ipairs(h) do
+    if q.key ~= n.key or not q.near then return false, false end
+  end
+  return last.y ~= n.y, true
+end
+function M.numSteadySelftest()
+  local function run(list)
+    local h, moves = {}, 0
+    for _, q in ipairs(list) do if M.numSteadyStep(h, q) then moves = moves + 1 end end
+    return moves
+  end
+  local function q(y, key, near) return { y = y, key = key or "a", near = near ~= false } end
+  assert(run({ q(85), q(85), q(85), q(85), q(85) }) == 0, "M.numSteadySelftest: a still numeral is no move")
+  assert(run({ q(85), q(85), q(85), q(77), q(85) }) == 2, "M.numSteadySelftest: up and back, nothing changed")
+  assert(run({ q(85), q(85), q(85, "b"), q(77, "b"), q(77, "b") }) == 0, "M.numSteadySelftest: a line changed")
+  assert(run({ q(85), q(85), q(85, "a", false), q(77) }) == 0, "M.numSteadySelftest: its body carried off its place")
+end
+function M.numSteadyWatch()
+  local S = M.hudScreen
+  if S.steady then return end
+  M.numSteadySelftest()
+  local T = { rest = 0, sway = 0, judged = 0, moves = 0 }
+  S.steady = T
+  local one, mass = M.sym("_c2e394") & 0x3FFFFF, M.sym("_c2e398") & 0x3FFFFF
+  local wide, oam = M.sym("OT6_WIDE") & 0xFFFF, emu.memType.snesSpriteRam
+  local hist = {}
+  local function judge(id, k, tile, n)
+    local y
+    if n >= M.NUM_REST then
+      for i = 0, 127 do
+        if emu.read(i * 4 + 2, oam) == tile and emu.read(i * 4 + 3, oam) & 1 == 0 and emu.read(i * 4 + 1, oam) < 224 then
+          y = emu.read(i * 4 + 1, oam); break
+        end
+      end
+    end
+    if not y then hist[id] = nil; return end
+    local h = hist[id]
+    if not h or h.k ~= k or h.f ~= M.frame - 1 then h = { k = k }; hist[id] = h end
+    h.f = M.frame
+    local place = M.hudLkPos(k)
+    local key = { place, M.readByte(0x8027 + 2 * k), M.readByte(0x61ab) }
+    for j = 0, 5 do key[#key + 1] = M.hudAt(j); key[#key + 1] = M.readWord(wide + 2 * j) end
+    local off = (M.readByte(0x800f + 2 * k) - (place & 0xFF) + 128) % 256 - 128
+    T.rest = T.rest + 1
+    if off ~= 0 and math.abs(off) <= M.NUM_SWAY then T.sway = T.sway + 1 end
+    local was = h[#h] and h[#h].y
+    local moved, judged = M.numSteadyStep(h, { y = y, key = table.concat(key, " "), near = math.abs(off) <= M.NUM_SWAY })
+    if judged then T.judged = T.judged + 1 end
+    if moved then
+      T.moves = T.moves + 1
+      S.bad = S.bad + 1
+      local why = string.format("RULE steady: monster %d's damage numeral at rest moved from y %d to y %d, the lines "
+        .. "and its body's place the same (its body %d px off that place now)", k, was, y, off)
+      T.first = T.first or string.format("f%d %s", M.frame, why)
+      if not S.first then S.first, S.firstWhy = M.frame, why end
+      if T.moves <= 200 then print(string.format("[hudscreen] f%d $%03X %s", M.frame, S.form or 0, why)) end
+    end
+  end
+  emu.addEventCallback(function()
+    if not M.battleActive() then hist = {}; return end
+    if M.readByte(0x7b3e) ~= 0 then
+      for tg = 4, 9 do
+        if M.readByte(0x7b3f + tg) & 0x7F ~= 0 then judge(tg, tg - 4, M.readRomByte(mass + tg), M.readByte(0x7b49 + tg))
+        else hist[tg] = nil end
+      end
+    end
+    for t = 0, 3 do
+      local tg = M.readByte(0x631e + t)
+      if M.readByte(0x631a + t) & 0x7F ~= 0 and tg >= 4 and tg < 10 then
+        judge(-1 - t, tg - 4, M.readRomByte(one + t), M.readByte(0x6322 + t))
+      else hist[-1 - t] = nil end
+    end
+  end, emu.eventType.endFrame)
+end
+
 -- Run M.hudScreenCheck on every drawn frame of every battle from here on
 -- (render on demand asks for each one).  Each violation is logged once per
 -- (frame, text) as "[hudscreen] f<frame> <text>", and counted; the caller
@@ -6720,6 +6820,7 @@ M.hudScreen = { frames = 0, bad = 0, first = nil, lines = 0, shown = 0, scrolled
 function M.hudScreenWatch()
   if M.hudScreen.on then return end
   M.hudScreen.on = true
+  M.numSteadyWatch()
   local shots = OT6_HUDSCREEN_SHOTS == true
   -- v0.59 (wt/v059-numeral): no drawn line moves while a damage numeral is
   -- up, unless its body moved (OT6_LK_POS, the place it is placed from), it
@@ -30838,6 +30939,10 @@ function M.run(opts, steps)
           .. "%d with the field's bg3 scrolled under a live line, %d with a numeral on a monster "
           .. "(%d with its digits drawn by a shown line)",
           S.frames, S.bad, S.first and (" (first f" .. S.first .. ")") or "", S.scrolled, S.numerals or 0, S.numDrawn or 0))
+        if S.steady and S.steady.rest > 0 then
+          M.log(string.format("[hudscreen] run total: a monster's numeral at rest %d frames (%d with its body swayed), "
+            .. "%d judged by RULE steady, %d moves", S.steady.rest, S.steady.sway, S.steady.judged, S.steady.moves))
+        end
         if (S.massFrames or 0) > 0 then
           M.log(string.format("[hudscreen] run total: %d frames with a hit on five or more targets' numerals up "
             .. "(%d with one drawn by its monster's shown line; at most %d monsters at once)", S.massFrames,
