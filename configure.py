@@ -1172,14 +1172,20 @@ MUTANTS = {
     "stancefree": ("Ot6AbilityCost@swdtech=68bd4c3e4aa900b007ad7b3a22{Ot6CostFor}f0286b", None, None),
     "calckept": ("Ot6CalcDiscarded=186b", None, None),
     "tierone": ("Ot6TierSpread=6b", None, None),
-    # the same for a boosted Mimic's fold (battle_gogomimic); a Mimic's targets
+    # Haste2 left out of the spread (WholeSide's $27 made $ff: battle_gogomimic's
+    # boosted copy of Haste, its Ultima untouched); a Mimic's targets
     # widened whether it folded or not (Ot6MimicFold's last two `beq @keep`
     # made nops, WholeSide always yes: battle_gogomimic); and Ultima left
     # out of the spread (WholeSide's $14 made $ff: battle_ultimafold,
     # battle_gogomimic)
-    "tiermimic": ("Ot6TierSpreadQueued=6b", None, None),
+    "tiermimic": ("WholeSide+1=ff", None, None),
     "mimicspread": ("Ot6MimicFold+28=eaea Ot6MimicFold+40=eaea WholeSide=3860", None, None),
     "ultimaone": ("WholeSide+9=ff", None, None),
+    # a Mimic's folded Ultima multiplied by the boost that bought it
+    # (Ot6MimicFold's jsl Ot6FoldMark made nops: battle_gogomimic); a mark left
+    # by a fold that never ran kept (Ot6FoldUnmark an rtl: battle_ragnarok)
+    "mimicmark": ("Ot6MimicFold+49=eaeaeaea", None, None),
+    "stalemark": ("Ot6FoldUnmark=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
     # #579: a list's re-draw on map lines 0-3, whatever it has scrolled
@@ -1931,6 +1937,8 @@ for tag, t, mutant, want in (
         ("ultimafold_ultimaone", "battle_ultimafold", "ultimaone",
          "the folded Ultima strikes every standing enemy"),
         ("gogomimic_ultimaone", "battle_gogomimic", "ultimaone", "M2: on every standing enemy"),
+        ("gogomimic_mimicmark", "battle_gogomimic", "mimicmark", "M2: its number is FF6's own"),
+        ("ragnarok_stalemark", "battle_ragnarok", "stalemark", "Ragnarok's Ultima takes the multiplier"),
         ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
         ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
     f = f"tools/tests/{t}.lua"

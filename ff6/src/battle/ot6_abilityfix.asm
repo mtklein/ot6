@@ -203,4 +203,48 @@
 @out:   rts                     ; (an equal cmp leaves the carry set)
 .endproc
 
+; [ a folded Ultima is marked: its boost bought the tier, not a multiplier ]
+;
+; OT6_ULTIMAFOLD, a bit a character, is what Ot6BoostLevel tells a fold's
+; Ultima from one cast off a Ragnarok's list by.  Both folds set it here:
+; Ot6QueueFold as the cast is queued, Ot6MimicFold as the copy runs (it did
+; not, and a 3-point Mimic of a plain Fire dealt x8, capped, for no MP).
+; Ot6ActionEnd clears it when the action that cast it is over.
+;
+; in: A = the tier just folded, x = the character.  a8, either index width.
+; Preserves A, X and Y.
+.proc Ot6FoldMark
+        .a8
+        cmp     #OT6_ULTIMA_ID
+        bne     @out
+        lda     $3018,x
+        ora     f:$7e0000+OT6_ULTIMAFOLD
+        sta     f:$7e0000+OT6_ULTIMAFOLD
+        lda     #OT6_ULTIMA_ID
+@out:   rtl
+.endproc
+
+; A cast lost between its queue and its run (the caster falls) never reaches
+; Ot6ActionEnd, and its mark would take the multiplier from the next Ultima
+; she casts off a list.  So a character's next command clears it: any she
+; picks ($3a7a under $1e), but an X-Magic's second spell ($17), which shares
+; the first's turn.  jsl from Ot6QueueFold, past its counter test.
+; a8, either index width; db=$7e.  Clobbers A.
+.proc Ot6FoldUnmark
+        .a8
+        txa                     ; width-neutral character test
+        cmp     #$08
+        bcs     @out
+        lda     $3a7a
+        cmp     #$1e
+        bcs     @out
+        cmp     #$17
+        beq     @out
+        lda     $3018,x
+        eor     #$ff
+        and     f:$7e0000+OT6_ULTIMAFOLD
+        sta     f:$7e0000+OT6_ULTIMAFOLD
+@out:   rtl
+.endproc
+
 .segment "ot6_code"

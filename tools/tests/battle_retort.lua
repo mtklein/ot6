@@ -28,7 +28,8 @@
 --   RULE pick: every SwdTech picked from a window is queued at its own price;
 --   RULE pay: and the second tech of a pair, queued with the stance standing,
 --     takes that MP from the pool (Cleave 99, Retort 10);
---   RULE riposte: every counter is queued free.
+--   RULE riposte: every counter is queued free, and at least one is seen (the
+--     pairs go round again until an enemy's hit has drawn it).
 -- v0.64's ROM is red at "RULE riposte" (10 MP each), v0.65's first cut
 -- (96854cedd) at "RULE pick" (0 MP).  Mutant stancefree (the SwdTech arm prices
 -- by the stance bit, that cut's rule) is red at "RULE pick"; mutant ripostecost
@@ -204,9 +205,12 @@ local CASES = {
   { who = GOGO, first = RETORT, second = RETORT },
 }
 local case, tries, battles, seat, watching = 1, 0, 0, nil, false
+local passed = 0
 local queued, judged, acts = {}, 0, {}     -- every SwdTech a character queues; every one picked that ran
 local lastPick = {}                        -- seat -> his last pick's queue record
 local counts = { pick = 0, instance = 0, riposte = 0, beside = 0 }
+-- the four pairs, and a counter seen at least once (the pairs go round again until one is)
+local function finished() return passed >= #CASES and counts.riposte >= 1 end
 local plan = {}
 local proxy = setmetatable({}, { __index = function(_, i) return plan[i] end, __len = function() return #plan end })
 local function seatOf(ch) for s = 0, 3 do if H.readByte(0x3ED8 + s * 2) == ch then return s end end end
@@ -351,7 +355,8 @@ local function judgePair()
   H.assertEq(b.mp0 - b.mp1, PRICE[c.second], string.format("RULE pay: %s's %s on the turn after Retort takes its %d MP",
     NAMES[c.who], TECH[c.second], PRICE[c.second]))
   H.log(string.format("[retort] PASSED pair %d", case))
-  case = case + 1
+  passed = passed + 1
+  case = case % #CASES + 1
 end
 
 local A, B = nil, nil
@@ -408,14 +413,14 @@ H.run({ maxFrames = 1500000 }, {
   gogoCommands({ { 1, CMD.SWDTECH }, { 2, CMD.STEAL }, { 3, CMD.BLITZ } }, "GOGO's commands"),
   H.waitUntil(function() return H.worldSettled() and H.worldHasControl() end, 1800, "back on the map", 5),
   configure(),
-  H.driveUntil(function() return case > #CASES end, 1400000, {
+  H.driveUntil(finished, 1400000, {
     H.fieldCare({ tag = "retort", threshold = 0.95, mpBand = 0.95 }),
     worldBattle("retort"),
     H.call(function()
       battles, handed, watching = battles + 1, nil, true
       H.assertEq(battles <= MAX_BATTLES, true, string.format("the four pairs within %d battles", MAX_BATTLES))
     end),
-    H.driveUntil(function() return case > #CASES or handed ~= nil or not H.battleLoadStarted() end, 200000, {
+    H.driveUntil(function() return finished() or handed ~= nil or not H.battleLoadStarted() end, 200000, {
       H.call(decide),
       H.cond(function() return handed == nil end, {
         H.kitBattle(proxy, { untilPlanDone = true, idle = "defend", maxFrames = 60000, planDone = secondRun,
@@ -430,6 +435,7 @@ H.run({ maxFrames = 1500000 }, {
     H.call(function() watching = false; judgeQueue() end),
   }, "the four pairs"),
   H.call(function()
+    H.assertEq(counts.riposte >= 1, true, string.format("RULE riposte: a counter was seen, and free (%d)", counts.riposte))
     H.log(string.format("[retort] PASS: in %d battles %d techs picked, %d of them in Retort's stance (%d with a counter of "
       .. "his pending), each at its own price; %d counters, each free", battles, counts.pick, counts.instance,
       counts.beside, counts.riposte))

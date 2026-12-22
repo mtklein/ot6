@@ -56,7 +56,8 @@
 --   M2 (GOGO, TERRA, STRAGO, RELM; GOGO's commands Lore, Steal, Blitz)
 --     * ultima: a copy of TERRA's 0-BP Fire at 3 runs as Ultima ($14; $B6 at
 --       ExecCmd), TERRA's fourth fold, once she has rejoined (switch $00BF),
---       on every standing enemy, though her Fire was aimed at one (v0.65);
+--       on every standing enemy, though her Fire was aimed at one (v0.65),
+--       and at FF6's own number, unmultiplied (it was x8 for no MP);
 --     * study: a copy of STRAGO's 0-BP Scan at 3, GOGO carrying Lore, writes
 --       exactly the lores the present species could teach that STRAGO lacks
 --       (Ot6StudyOne's $3A84 writes).  The staging is battle_gogokits' (the
@@ -74,8 +75,9 @@
 -- ultima (Ot6FoldSteps), study (Ot6StudyCaster); each is red at its own
 -- check.  Runs: build/attempts/wt/v051-tests/gogomimic/.  mimicdebil
 -- (configure.py: Ot6DebilSteps counts one whatever the boost) is red at debil;
--- ultimaone (the spread leaves Ultima out) at ultima's bodies;
--- tiermimic (Ot6TierSpreadQueued an rtl) at haste1; mimicspread (every copy's
+-- ultimaone (the spread leaves Ultima out) at ultima's bodies, mimicmark (the
+-- copy's fold unmarked) at its number;
+-- tiermimic (the spread leaves Haste2 out) at haste1; mimicspread (every copy's
 -- targets widened, folded or not) at haste0.
 --
 -- Lever, for evidence only (the suite runs BURN 0; a lab sets the global
@@ -463,6 +465,14 @@ local function install()
       end
     end
   end, emu.callbackType.exec, ob, ob)
+  -- the magic formula's number, as Ot6BoostDmg hands it back (its one exit, the rtl before Ot6FoldCmdTbl), and
+  -- FF6's own for the attack loaded: 4 x power + power x Mag.Pwr x level / 32
+  local bx = H.sym("Ot6FoldCmdTbl") - 1
+  emu.addMemoryCallback(function()
+    if cur == nil or cur.ended or cur.num ~= nil or (cpu()["cpu.x"] & 0xFF) ~= cur.seat * 2 then return end
+    local p = H.readByte(0x11A6)
+    cur.num, cur.vanilla = H.readWord(0x11B0), 4 * p + p * H.readByte(0x11AE) * H.readByte(0x11AF) // 32
+  end, emu.callbackType.exec, bx, bx)
   -- a Debilitator's firing at a body (TargetEffect_56): the elements it has left to take as the firing begins (not
   -- weak to, not nulled for all by a ForceField), and those the firing adds (Ot6DebilReveal, A = the bit)
   local function debilAct()
@@ -559,6 +569,15 @@ local function throwSlot()
     if present(m) and H.readWord(0x3BF4 + e) > 0 and (H.readByte(0x3AA1 + e) & 0x04) == 0 then return m end
   end
   return nil
+end
+-- the slot of the standing monster with the most HP
+local function sturdiest()
+  local best, hp = nil, 0
+  for m = 0, 5 do
+    local h = H.readWord(0x3BFC + m * 2)
+    if present(m) and h > hp then best, hp = m, h end
+  end
+  return best
 end
 local function copyOf(arm, from)
   for i = #acts, from or 1, -1 do
@@ -730,8 +749,14 @@ local ROUNDS = {
   { tag = "M2", party = { GOGO, TERRA, STRAGO, RELM }, cmds = { { 1, CMD.LORE }, { 2, CMD.STEAL }, { 3, CMD.BLITZ } },
     arms = {
       { tag = "ultima", owner = TERRA, cmd = CMD.MAGIC, atk = FIRE,
-        src = { who = TERRA, cmd = CMD.MAGIC, spell = FIRE, boost = 0 },
-        counts = function(a) return a.mask ~= nil and bits(a.standingMon) >= 2 end,
+        -- (her Fire goes at the enemy with the most HP, and the copy counts only while that one still stands: at a
+        -- fallen body the engine aims a one-body Ultima anew, at the whole side, and the arm would prove nothing)
+        src = { who = TERRA, cmd = CMD.MAGIC, spell = FIRE, boost = 0, slotFn = sturdiest },
+        counts = function(a)
+          local r = a.src[TERRA]
+          return a.mask ~= nil and r ~= nil and r.mask ~= nil and ((a.standingMon << 8) & r.mask) == r.mask
+            and bits(a.standingMon) >= 2
+        end,
         pre = function()
           H.assertEq(sw(0xBF), 1, "M2 precondition: TERRA has rejoined in the World of Ruin (switch $00BF, "
             .. "gen_wor_terra)")
@@ -743,6 +768,8 @@ local ROUNDS = {
           H.assertEq(r ~= nil and bits(r.mask or 0) == 1, true, "M2 precondition: TERRA's own Fire ran on one enemy")
           H.assertEq(a.mask, a.standingMon << 8, string.format("M2: on every standing enemy ($%02X; TERRA aimed her "
             .. "Fire at $%04X)", a.standingMon, r.mask))
+          H.assertEq(a.num, a.vanilla, "M2: its number is FF6's own for his level and Mag.Pwr, as his own 3-BP Fire's "
+            .. "is (battle_gogokits): the boost bought the tier, no multiplier")
           H.assertEq(a.mp1, a.mp0, "M2: and it is free (his MP is unchanged)")
         end },
       { tag = "study", owner = STRAGO, cmd = CMD.MAGIC, atk = SCAN,

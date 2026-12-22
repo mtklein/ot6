@@ -466,6 +466,14 @@ local function install()
       end
     end
   end, emu.callbackType.exec, ob, ob)
+  -- the magic formula's number, as Ot6BoostDmg hands it back (its one exit, the rtl before Ot6FoldCmdTbl), and
+  -- FF6's own for the attack loaded: 4 x power + power x Mag.Pwr x level / 32
+  local bx = H.sym("Ot6FoldCmdTbl") - 1
+  emu.addMemoryCallback(function()
+    if cur == nil or cur.ended or cur.num ~= nil or (cpu()["cpu.x"] & 0xFF) ~= gseat() * 2 then return end
+    local p = H.readByte(0x11A6)
+    cur.num, cur.vanilla = H.readWord(0x11B0), 4 * p + p * H.readByte(0x11AE) * H.readByte(0x11AF) // 32
+  end, emu.callbackType.exec, bx, bx)
   local pt = H.sym("Ot6PassTargeted")
   emu.addMemoryCallback(function()
     if cur and not cur.ended and (cpu()["cpu.x"] & 0xFF) == gseat() * 2 then cur.passes = cur.passes + 1 end
@@ -676,6 +684,7 @@ local ROUNDS = {
         H.assertEq(a.mp0 - a.mp1, a.ultima0, "R1: and costs Ultima's own price")
         H.assertEq(a.fire3, a.ultima0, "R1: as the driver's model prices GOGO's 3-BP Fire")
         H.assertEq(a.mask, a.standing << 8, string.format("R1: on every standing enemy ($%02X)", a.standing))
+        H.assertEq(a.num, a.vanilla, "R1: at FF6's own number for his level and Mag.Pwr, unmultiplied")
       end },
     { tag = "jackpot", e = { cmd = CMD.SLOT, row = JACKPOT, boost = 3 },
       done = function() return lastAct(CMD.SLOT, JACKPOT, 3) ~= nil end, check = function()

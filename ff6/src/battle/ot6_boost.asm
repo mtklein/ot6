@@ -1253,7 +1253,8 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         lsr                     ;   -> the pointer just queued
         cmp     $32cd,x         ; the actor's pending counterattack pointer
         jeq     @keep           ;   the same: this action IS the counter
-@cmd:   lda     $3a7a           ; command
+@cmd:   jsl     Ot6FoldUnmark   ; a mark left by a fold that never ran
+        lda     $3a7a           ; command
         ; #463: OT6_SPELLNONE belongs to a Magic, Lore or X-Magic turn, set
         ; at its queue and cleared at its Ot6ActionEnd.  An entry lost before
         ; it reached $3820 (a fall, a petrify, a sleep: no turn end ran)
@@ -1395,13 +1396,10 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
                                 ;   moves
         sta     $3a7b           ; queue the folded tier
         jsl     Ot6TierSpread   ; Haste2, Slow 2: on the whole side aimed at
-        cmp     #OT6_ULTIMA_ID  ; Terra's fourth fold: mark it, so the
-        bne     :+              ;   boost that bought the tier does not also
-        lda     $3018,x         ;   buy Ot6BoostDmg's multiplier
-        ora     f:$7e0000+OT6_ULTIMAFOLD
-        sta     f:$7e0000+OT6_ULTIMAFOLD
-        lda     #OT6_ULTIMA_ID
-:       xba                     ; (park it: the mimic test needs A)
+        jsl     Ot6FoldMark     ; Terra's fourth fold: mark it, so the
+                                ;   boost that bought the tier does not also
+                                ;   buy Ot6BoostDmg's multiplier
+        xba                     ; (park it: the mimic test needs A)
         lda     $02,s           ; the caller's P, pushed by the php above
         and     #$40            ;   V: a mimic's copy (CreateAction, #260)
         bne     @keep           ;   buys the tier and keeps GetMPCost's 0
@@ -1498,7 +1496,8 @@ OT6_VANISH_SPELL = $26          ; ATTACK::VANISH (#469: reach on the party only)
         cmp     $3421,y
         beq     @keep           ; no fold: the copy keeps its aim too
         sta     $3421,y
-        jsl     Ot6TierSpreadQueued ; Haste2, Slow 2: the whole side (F3)
+        jsl     Ot6TierSpreadQueued ; Haste2, Slow 2, Ultima: the whole side
+        jsl     Ot6FoldMark     ; and the copy's Ultima takes no multiplier
 @keep:  pla
         plp
         rtl
