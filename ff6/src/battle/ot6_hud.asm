@@ -1339,9 +1339,8 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         lda     f:Ot6RasterBitTbl,x
         and     OT6_STACKSWAP
         jeq     @next
-        trb     OT6_STACKSWAP
         lda     OT6_LK_GR,y
-        jeq     @next           ; its line closed in the loop (its body gone)
+        jeq     @swapped        ; its line closed in the loop (its body gone)
         ldx     #$0000          ; the old one: hidden now, its line standing
 @old:   lda     f:Ot6RasterBitTbl,x
         and     OT6_STACKHIDE
@@ -1367,7 +1366,7 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         bcc     @old
         lda     #$09            ; (none: placed now, as any line coming up)
         tsb     OT6_LK_PLACE
-        jmp     @next
+        jmp     @swapped
 @found: .a16
         phy                     ; [3,s] the new body's slot offset
         phx                     ; [1,s] the old one's
@@ -1416,9 +1415,13 @@ SW_BIT  = OT6_HUDSTAGE+0        ; the new body's bit (the stage is free here)
         beq     :+
         lda     SW_BIT
         tsb     OT6_LK_ROWMOVED
-        bra     @next
+        bra     @swapped
 :       lda     SW_BIT
         trb     OT6_LK_ROWMOVED
+@swapped:                       ; its bit goes only now (v0.65): until the
+        tyx                     ;   anchor is over, its numeral rests above
+        lda     f:Ot6RasterBitTbl,x     ; the old one's line (Ot6NumLift_ext)
+        trb     OT6_STACKSWAP
 @next:  iny
         iny
         cpy     #$000c
