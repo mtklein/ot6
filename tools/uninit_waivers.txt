@@ -23,8 +23,7 @@
 # (v0.46 zeroed every read this section then listed -- Ot6NewGameClear and
 # Ot6PowerOnClear, InitBP, InitBattleGfx, InitWaterGfx; #543 removed
 # OT6_GREYLIVE; v0.65's Ot6PowerOnClear zeroes the controller configuration,
-# $1D50-$1D54)
-unread wram EE42-EE4C the held marks, OT6_SHOWN's odd bytes (the even ones are the held gauges), of the monster slots a battle did not fill: Ot6BgHud ORs all six into OT6_LK_MARKS while any body is held (ot6_hud.asm:284-289, #539), InitBP does not clear them and a slot with no monster never writes its own, so junk sends the builder down the longer path that stages marks. Nothing wrong is drawn; it costs time. Filled alone (OT6_POWERON_FILL=ones@wram:EE41-EE4C) whelk_entry parts at formation $029's fight (one frame fewer with the field's bg3 scrolled under a line), and in the ones line arvis_wake's first battle comes 3 frames later; with them left out both ones and rand:65 play whelk_entry as zero does; it was hidden behind $1D54 until v0.65 (build/attempts/wt/v065-poweron/poweron/fills/). Fix: InitBP zeroes OT6_SHOWN with the hold and the ring.
+# $1D50-$1D54, and InitBP the held gauges and marks, OT6_SHOWN.  None left.)
 
 # ----------------------------------------------------------- NO PLAY EFFECT
 unread wram 1A6D the active party number, read by the field's object init at boot (field/obj.asm:3184-3932) before a New Game or a Continue sets it; vanilla. Same play filled alone (build/attempts/wt/v046-fills/regions/gen_whelk_poweron_ones_wram_1A6D.log, airship/b3/1A6D.log).
