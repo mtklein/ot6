@@ -20,13 +20,13 @@
 # detector lists only what is new.
 
 # ---------------------------------------------------------------- TO FIX
-# (none: v0.46 zeroes every read this section listed -- Ot6NewGameClear and
+# (v0.46 zeroed every read this section then listed -- Ot6NewGameClear and
 # Ot6PowerOnClear, InitBP, InitBattleGfx, InitWaterGfx; #543 removed
 # OT6_GREYLIVE)
+unread wram 1D54 the controller configuration, read by InitCtrl at boot (menu/ctrl.asm:28) and again as the load menu opens (GameLoadMenu, before a Continue loads it) while it still holds the power-on fill: bit 6 picks a custom button map from $1D50-$1D53, so a console that powers on with it set reads the title's and the load menu's buttons through junk; vanilla. It moves the play: filled alone (OT6_POWERON_FILL=ones@wram:1D54) the harness's Start presses at the title land a frame apart, the game clock at the first battle is one frame on ($021E $14 -> $15, f16526) and its seed differs, and with the SPC and DSP also filled the first battle comes 31 frames later (f16557, vanilla's timing on either fill), build/attempts/wt/v065-saves/HANDOVER.md "The title's button map". At v0.46 it played the same (regions/gen_whelk_poweron_ones_wram_1D54.log). Fix: Ot6PowerOnClear zeroes $1D50-$1D54 (the standard map) before the reset path's InitCtrl; a New Game and a Continue each set them after.
 
 # ----------------------------------------------------------- NO PLAY EFFECT
 unread wram 1A6D the active party number, read by the field's object init at boot (field/obj.asm:3184-3932) before a New Game or a Continue sets it; vanilla. Same play filled alone (build/attempts/wt/v046-fills/regions/gen_whelk_poweron_ones_wram_1A6D.log, airship/b3/1A6D.log).
-unread wram 1D54 the controller configuration, read by InitCtrl at boot (menu/ctrl.asm:28) before a New Game or a Continue sets it (bit 6 picks a custom button map from $1D50-$1D53); vanilla. Same play filled alone (regions/gen_whelk_poweron_ones_wram_1D54.log, airship/b3/1D54.log).
 read src/menu/save.asm:591 wram PushSRAM copies $1600-$1FFF to $7EAC8D as the load menu opens, whatever it holds; a copy, which the load overwrites; vanilla.
 unread wram 7BF7-7E6B event, HDMA and reset buffers read at boot before their first fill (field/event.asm:3895, hdma.asm:348, reset.asm:778); vanilla. Same play filled alone (regions/gen_whelk_poweron_ones_wram_7B00-7FFF.log).
 unread wram 8049-9848 field object and menu buffers read before their first write (menu_common.asm:2620, field/map.asm, obj.asm, window.asm); vanilla. Same play with $8000-$B85F filled (fire/b2/8000-B85F+B862-BFFF.log) and $8000-$B7FF in 2 KiB parts (airship/b2/).
