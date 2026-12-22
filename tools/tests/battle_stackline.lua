@@ -38,7 +38,11 @@
 --   RULE numswap (v0.65): the cursor moved on and off the stack while a hit's numeral stands on the body it moves
 --     onto, and the NMI come while the line is being handed to that body (DECLARED: the scanline Ot6StackSwap
 --     waits by; the note at NUM_WANT): on the frames after, the numeral in OAM is above the stack's line.  Up to
---     v0.64 it stood on the line for a frame (wor_kt_poltergeist f208205).
+--     v0.64 it stood on the line for a frame (wor_kt_poltergeist f208205);
+--   RULE numgone (v0.65): the body in front made to die by the AutoCrossbow again, the others' numerals at rest as
+--     it leaves, and the NMI come after the tick has closed its line and before it has placed the next one's
+--     (DECLARED: the tick held at Ot6HudPlace's first instruction, by a branch to itself, until that NMI has drawn
+--     its sprites): on the frames after, the numerals in OAM are above the stack's line.
 -- The party's HP and every other monster's are held (DECLARED), so no draw ends the battle or a case.  The
 -- screen check (M.hudScreenWatch) runs throughout, with its rule that a stack shows one line (#593).
 -- Screenshots: stackline_before (the stack, its front body standing), stackline_after (the next one's line
@@ -49,7 +53,8 @@
 -- body's numeral left at vanilla's place, on the stack's line), red at the screen check; stackrthold (the
 -- lines held for an attack's raster whatever the cursor did, v0.62's first cut), red at RULE target;
 -- stackvanish (the body in front chosen among bodies under Vanish too), red at RULE vanish; numswap (the numeral's
--- lift not told of a line being handed over, v0.64's), red at RULE numswap.
+-- lift not told of a line being handed over, v0.64's), red at RULE numswap; numgone (a stacked numeral at vanilla's
+-- place while the stack has no line), red at RULE numgone.
 -- @checkpoint wor-kt-atma-v1
 -- OT6_CHECKPOINT_LAYOUT: ot6-codex-o8-v1
 local H = dofile("tools/tests/lib/ot6.lua")
@@ -381,9 +386,36 @@ emu.addMemoryCallback(function()
     end
   end
 end, emu.callbackType.exec, H.sym("Ot6NumLift_ext"), H.sym("Ot6NumLift_ext"))
-emu.addEventCallback(function()
-  local g = N.gaps[#N.gaps]
-  if not N.on or not g or H.frame > g.f + 2 then return end
+-- RULE numgone: the tick held where it is to place the next body's line (Ot6HudPlace's first two bytes made a
+-- branch to itself in the emulated ROM), armed as each tick groups the bodies with the dead one gone, until the NMI
+-- has drawn its sprites; its lifts of the others' numerals, no line of the stack standing, are G.gaps
+local G = { gaps = {} }
+local placeAt, saved = H.sym("Ot6HudPlace") & 0x3FFFFF, nil
+if swapProc then
+  local a = H.sym("Ot6StackHide")
+  emu.addMemoryCallback(function()
+    if G.k and #G.gaps == 0 and not saved and H.battleActive() and not shown(G.k) then
+      saved = { H.readRomByte(placeAt), H.readRomByte(placeAt + 1) }
+      emu.write(placeAt, 0x80, rom); emu.write(placeAt + 1, 0xFE, rom)
+    end
+  end, emu.callbackType.exec, a, a)
+end
+emu.addMemoryCallback(function()
+  if saved then emu.write(placeAt, saved[1], rom); emu.write(placeAt + 1, saved[2], rom); saved = nil end
+end, emu.callbackType.exec, H.sym("Ot6FramePost_ext"), H.sym("Ot6FramePost_ext"))
+emu.addMemoryCallback(function()
+  local k = H.readByte(0x3A) - 4
+  if not G.k or not saved or k < 0 or k > 5 or k == G.k then return end
+  for j = 0, 5 do if H.readWord(H.HUD_SHADOW + 14 * j) ~= 0 then return end end
+  local y = H.readByte(0x38) - H.readByte(0x3C)
+  if y > G.top then
+    G.gaps[#G.gaps + 1] = { f = H.frame, k = k, top = G.top, threads = numThreads(k) }
+    H.log(string.format("[stackline] f%d the NMI with no line of the stack standing, body %d's numeral up: vanilla's "
+      .. "place y %d, the line to come lets it no lower than %d", H.frame, k, y, G.top))
+  end
+end, emu.callbackType.exec, H.sym("Ot6NumLift_ext"), H.sym("Ot6NumLift_ext"))
+local function judge(N, g)
+  if not g or H.frame > g.f + 2 then return end
   local oam, tiles = emu.memType.snesSpriteRam, {}
   for _, i in ipairs(g.threads) do
     local T = H.readRomByte((H.sym("_c2e394") & 0x3FFFFF) + i)
@@ -400,6 +432,10 @@ emu.addEventCallback(function()
       end
     end
   end
+end
+emu.addEventCallback(function()
+  if N.on then judge(N, N.gaps[#N.gaps]) end
+  if G.k then for _, g in ipairs(G.gaps) do judge(G, g) end end
 end, emu.eventType.endFrame)
 -- the menus for it, by the pad: whoever's window is up opens Fight, where the cursor is on the stack, and
 -- confirms it when no hit of the party's is on its way; else the cursor goes on and off (A, B).  The presses'
@@ -606,6 +642,30 @@ H.run({ maxFrames = 400000 }, {
       .. "hand-overs of the line to a body with its numeral up", NUM_WANT))
     H.assertEq(N.bad == nil, true, "RULE numswap: a body's numeral rests above the stack's line while the line is "
       .. "being handed to it (" .. tostring(N.bad) .. ")")
+    H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")
+    local set = stack()
+    local k = front(set)
+    H.assertEq(#set >= 2, true, "control: two or more bodies still stand on the spot")
+    local at = 0
+    for _, j in ipairs(set) do if at == 0 then at = drawnOf(j) end end
+    H.assertEq(at ~= 0, true, "control: the stack's line stands")
+    G.top = (((at - ((H.readByte(0x897b) & 0xFC) << 8)) >> 5) & 31) * 8 - 11
+    G.k, victim = k, k
+    H.writeWord(0x3BFC + 2 * k, 1)
+    H.log(string.format("[stackline] f%d body %d (in front) made to die: HP 1 (DECLARED)", H.frame, k))
+  end),
+  H.waitFrames(4),
+  H.kitBattle({ { who = EDGAR, cmd = 0x09, row = AUTOCROSSBOW, boost = 0 } },
+    { idle = "defend", care = false, maxFrames = 12000, untilPlanDone = true }),
+  H.waitUntil(function() return not shown(G.k) end, 3000, "the front body gone", 1),
+  H.waitFrames(8),
+  H.call(function()
+    local seen = 0
+    for _, g in ipairs(G.gaps) do if g.seen then seen = seen + 1 end end
+    H.assertEq(#G.gaps >= 1 and seen == #G.gaps, true, string.format("control: the NMI came with the front body's "
+      .. "line closed, the next one's to come and a numeral at rest on the stack (%d, %d seen)", #G.gaps, seen))
+    H.assertEq(G.bad == nil, true, "RULE numgone: the stack's numerals rest above the line to come while it has none "
+      .. "(" .. tostring(G.bad) .. ")")
     H.log(string.format("[stackline] %d frames of the stack recorded; the screen check: %d frames, %d with a "
       .. "violation", R.frames, H.hudScreen.frames, H.hudScreen.bad))
     H.assertEq(H.hudScreen.bad, 0, "the screen check: no violation")

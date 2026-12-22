@@ -255,11 +255,12 @@ OT6_STACKAIM         := OT6_RVPEND_CLS + 7
 ; the one in front is the first of those).  The fifth odd byte, free as the
 ; others (the review of the stacked line, build/attempts/review-v062-stack/)
 OT6_STACKVIS         := OT6_RVPEND_CLS + 9
-; and OT6_STACKSWAP the bodies to take a stack's line where it stands, their
-; cells built this tick and their anchor to come (Ot6StackSwap): set and
-; cleared in one tick by the main loop, each bit only once its anchor stands;
-; read by the numeral lift in the NMI, as OT6_STACKHIDE is, which rests such a
-; body's numeral above the old line.  The sixth odd byte, free as the others
+; and OT6_STACKSWAP the bodies to take a stack's line this tick, their anchor to
+; come: where it stands (Ot6StackSwap), or placed anew when it was closed (the
+; body in front died).  Set and cleared in one tick by the main loop, cleared once
+; the tick's lines are placed; read by the numeral lift in the NMI, as
+; OT6_STACKHIDE is, which rests such a body's numeral above the stack's line, or
+; the row it will take.  The sixth odd byte, free as the others
 OT6_STACKSWAP        := OT6_RVPEND_CLS + 11
 .assert (OT6_STACKSWAP - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKSWAP < OT6_RVPEND_CLS + 12 && OT6_STACKSWAP < OT6_SHADOW + $70, error, "the stack's hand-overs must sit in the class stride's odd bytes, inside InitBP's shadow clear"
 .assert (OT6_STACKSEEN - OT6_RVPEND_CLS) & 1 = 1 && (OT6_STACKAIM - OT6_RVPEND_CLS) & 1 = 1 && OT6_STACKAIM < OT6_RVPEND_CLS + 12, error, "the stack's keys must sit in the class stride's odd bytes"
