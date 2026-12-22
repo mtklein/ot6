@@ -1203,6 +1203,12 @@ MUTANTS = {
     # (Ot6MimicFold's jsl Ot6FoldMark made nops: battle_gogomimic); a mark left
     # by a fold that never ran kept (Ot6FoldUnmark an rtl: battle_ragnarok)
     "mimicmark": ("Ot6MimicFold+49=eaeaeaea", None, None),
+    # an Ultima copied as Ultima unmarked, and its points not handed back, so
+    # the boost multiplies it (Ot6MimicFold's `beq @mark` made `beq @keep`,
+    # Ot6MimicNoBoost's $14 made $ff); its points alone not handed back
+    # (battle_gogomimic)
+    "mimicultima": ("Ot6MimicFold+41=0b Ot6MimicNoBoost+1=ff", None, None),
+    "mimicback": ("Ot6MimicNoBoost+1=ff", None, None),
     "stalemark": ("Ot6FoldUnmark=6b", None, None),
     # #560: a Debilitator adds one weakness whatever the boost
     "mimicdebil": ("Ot6DebilSteps+13=a900ea", None, None),
@@ -2015,6 +2021,8 @@ for tag, t, mutant, want in (
          "the folded Ultima strikes every standing enemy"),
         ("gogomimic_ultimaone", "battle_gogomimic", "ultimaone", "M2: on every standing enemy"),
         ("gogomimic_mimicmark", "battle_gogomimic", "mimicmark", "M2: its number is FF6's own"),
+        ("gogomimic_mimicultima", "battle_gogomimic", "mimicultima", "M2: a copied Ultima's number is FF6's own"),
+        ("gogomimic_mimicback", "battle_gogomimic", "mimicback", "M2: and his three points go back"),
         ("ragnarok_stalemark", "battle_ragnarok", "stalemark", "Ragnarok's Ultima takes the multiplier"),
         ("lores_calckept", "battle_lores", "calckept", "RULE boost"),
         ("spells_tierone", "battle_spells", "tierone", "RULE tier")):
