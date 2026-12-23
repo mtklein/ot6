@@ -28,8 +28,8 @@ end
 local t = 0
 H.run({ maxFrames = 40000 }, {
   H.loadState("build/states/vargas_won.mss.lua"),
-  H.waitFrames(55),     -- this wait draws a normal formation and a quiet moment, the glow bright at screen_1 (v0.64: at 43 a
-                        -- blow lands on LOCKE in screen_1; v0.61: at 47 EDGAR was hit); 30 draws a back attack
+  H.waitFrames(51),     -- picked by eye on each release's line: a normal formation, nobody being hit, the glow bright at
+                        -- screen_1 (v0.65: 55 and 57 draw a back attack; 40, a blow on LOCKE)
   H.paceToEncounter("manual", 0),
   H.waitUntil(function() return H.battleActive() end, 900, "battle armed", 5),
   H.call(function()
