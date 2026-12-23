@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "b8344b49cb9bbad491cad7bb42e0740a91de916c46bcc0f1be02242cc3693a8d",
-  "generator_sig": "2bd8ef9607285e82e1859c2e7de7ddf36ca284eb483cbe7b1214c7793e2f66c7 gen_wor_tritoch build/checkpoints/wor-narshe-cliffs-v1/manifest.json build/checkpoints/wor-narshe-cliffs-v1/wor-narshe-cliffs.sram",
+  "payload_sha256": "5f89cd39d1f6fcc34178475be2fbb83d2c79771f689af19b01f16f7d06b5a40c",
+  "generator_sig": "ab3811f3273642b58ccd2da4dd656fcdc82766fbed8ffa3f1ebe7c4c3869060a gen_wor_tritoch build/checkpoints/wor-narshe-cliffs-v1/manifest.json build/checkpoints/wor-narshe-cliffs-v1/wor-narshe-cliffs.sram",
   "ancestors": [
     {
       "path": "build/checkpoints/wor-narshe-cliffs-v1/manifest.json",
-      "sha256": "2433a91286d9b19c1876552133dac126957c2198890363a046f92029a828a8fb"
+      "sha256": "dd9e141cff998366768b235ed67b8602600ee3e5321b3917cf6563a1166a8a15"
     }
   ]
 }

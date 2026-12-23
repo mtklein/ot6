@@ -1,11 +1,11 @@
 {
   "format": "ot6-provenance/v2",
-  "payload_sha256": "ba88543521755d380da24fa10ca86974c073ea75da3b067fd7ca8720f76209c3",
-  "generator_sig": "b533570fe97b13b35ec96cf76e5f4e92e66289d57469c23b0a52afd54e563b6a gen_sabin_trench",
+  "payload_sha256": "3fa26088866460d20b84074bff06216f7fce9e2311bef3196994a77e1a01ff87",
+  "generator_sig": "62766ebf78afb78abf08703a8d68c9f4ffddda501620fb8e6405e72da22df007 gen_sabin_trench",
   "ancestors": [
     {
       "path": "build/states/gau_joined.stamp",
-      "sha256": "b8e8453c23c0c53e60a8b183730e56d4cc615ffb518d89ff62d8f4e9d275059a"
+      "sha256": "fa889d6f90b796d553ff449e6bbeb88700108e480f319267ffa4c2c164b7e5f9"
     }
   ]
 }
