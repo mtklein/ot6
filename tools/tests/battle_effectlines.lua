@@ -109,6 +109,7 @@ at(H.sym("InitAnimType"), function() if trial and trial.live then trial.f0 = tri
 at(H.sym("_c1b085"), function() if trial and trial.live then trial.f1 = #trial.fr end end)
 
 -- the twin: no row is its line's (and its colour math the effect's)
+local back = {}                                             -- the $2131 bytes it changed, as the nmi had left them
 at(H.sym("Ot6RasterDone"), function()
   if not trial or not trial.live or trial.pass ~= 2 then return end
   for r = 0, H.readByte(H.HUD_RT_ROWS) - 1 do
@@ -118,11 +119,22 @@ at(H.sym("Ot6RasterDone"), function()
     local v0 = H.readByte(0x8995)                             --   #4's $2131 on the row as on line 0
     for i = (H.HUD_FIELD_TOP + n) * 8 - 1, (H.HUD_FIELD_TOP + n) * 8 + 6 do
       local a = 0x8993 + 4 * i + 2
-      if H.readByte(a) | 4 == v0 then H.writeByte(a, v0) end
+      if H.readByte(a) | 4 == v0 then
+        if H.readByte(a) ~= v0 then back[a] = H.readByte(a) end
+        H.writeByte(a, v0)
+      end
     end
   end
   H.writeByte(0x2124, H.readByte(W34))
 end)
+-- once the beam has passed, the nmi's next look at those bytes finds what the attack's finds, but where the game has
+-- written them since: a row already clear is passed over, and the twin's, never clear, cost each of its nmis two rows'
+-- clearing (v0.65's replay: Ice Beam's twin missed a frame the attack made, 633 frames for 631)
+at(H.sym("Ot6RasterMath"), function()
+  for a, v in pairs(back) do H.writeByte(a, v) end
+  back = {}
+end)
+emu.addMemoryCallback(function(a) back[a & 0xFFFF] = nil end, emu.callbackType.write, 0x7E8993, 0x7E8BFF)
 
 -- RULE redo, staged (DECLARED): on every eighth frame of the animation, once the
 -- nmi has cleared the lines' rows' bit, the effect's $2131 is written back over
