@@ -382,6 +382,12 @@ local function install()
     H.log(string.format("[gogomimic] f%d GOGO's Mimic copies cmd $%02X atk $%02X with %d BP pending", H.frame,
       copyAt.cmd, copyAt.atk, copyAt.pend))
   end, emu.callbackType.exec, mr, mr)
+  -- the queue slot's targets, right after Ot6MimicFold: a one-target spell with several queued is dealt one of them at
+  -- random, the ally aimed at among them (v0.65's replay: mimicspread's copy landed on her, and passed)
+  local mk = H.sym("Ot6MimicKeep")
+  emu.addMemoryCallback(function()
+    if copyAt and copyAt.queued == nil then copyAt.queued = H.readWord(0x3520 + (cpu()["cpu.y"] & 0xFF)) end
+  end, emu.callbackType.exec, mk, mk)
   emu.addMemoryCallback(function()
     local x = cpu()["cpu.x"] & 0xFF
     if x >= 8 or (H.readByte(0xB1) & 1) == 1 then return end
@@ -845,6 +851,8 @@ local ROUNDS = {
           local r = a.src[CELES]
           H.assertEq(bits(r.mask), 1, "M3 precondition: CELES's own Haste ran on one ally")
           H.assertEq(a.atk, HASTE, "M3: GOGO's Mimic of CELES's Haste with none of his points pending is Haste")
+          H.assertEq(a.copy.queued, r.mask, string.format("M3: on the ally CELES aimed at ($%X), and no other: the queued "
+            .. "targets", r.mask))
           H.assertEq(a.mask, r.mask, string.format("M3: on the ally CELES aimed at ($%X), and no other", r.mask))
           H.assertEq(a.mp1, a.mp0, "M3: free (his MP is unchanged)")
         end },
