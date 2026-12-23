@@ -76,7 +76,11 @@ def main(argv):
         if not m:
             print(f"mutant_rom: no symbol {p} in {dbg}")
             return 1
-        off = (int(m.group(1), 16) & 0x3FFFFF) + off
+        base = int(m.group(1), 16) & 0x3FFFFF
+        if base >> 16 != (base + off) >> 16:
+            print(f"mutant_rom: {e.partition('=')[0]} is in the next bank from {p}")
+            return 1
+        off = base + off
 
         def addr(g):
             t = re.search(r'\bname="%s",[^\n]*\bval=0x([0-9A-Fa-f]+)' % re.escape(g.group(1)), text)
@@ -89,6 +93,9 @@ def main(argv):
         hx = re.sub(r"\{(\w+)(?:\+(\$?[0-9A-Fa-f]+))?\}", addr, hx)
         new = bytes.fromhex(hx) if hx else b"\x60"
         print(f"mutant_rom: {e.partition('=')[0]} at ROM ${off:06X}: {rom[off:off + len(new)].hex()} -> {new.hex()}")
+        if off >> 16 != (off + len(new) - 1) >> 16:
+            print(f"mutant_rom: {e.partition('=')[0]}: ${off:06X} + {len(new)} bytes runs into the next bank")
+            return 1
         rom[off:off + len(new)] = new
     open(out, "wb").write(rom)
     return 0

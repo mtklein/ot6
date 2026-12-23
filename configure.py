@@ -1538,8 +1538,9 @@ MUTANTS = {
     # Smoke.  Its line reads "Missiles lack on!".  Its Ot6FuseTbl row names
     # $0148, or keeps monster switch 0 ($FF for $FE).  Ot6FuseCancel snuffs an
     # unlit fuse (its bcc gone); any break snuffs every lit fuse on the field
-    # (its first load a jsr to a loop over the monsters in the free bytes
-    # past Ot6SplashMapAddr); Ot6FusePoll reads a dead or absent body's fuse
+    # (its first load a jsr to a loop over the monsters, written over the title
+    # splash's Ot6EraseSplashVersion, which no battle runs: bank $F0 has five
+    # bytes free); Ot6FusePoll reads a dead or absent body's fuse
     "bayonce": ("Ot6FuseMissileBay..Ot6FuseChadarnook/feddff=fecdff", None, None),
     "baygate": ("Ot6FuseMissileBay..Ot6FuseChadarnook/fc06360c=fc06361c", None, None),
     "bayhigh": ("Ot6FuseMissileBay..Ot6FuseChadarnook/feddff=fed7ff", None, None),
@@ -1549,7 +1550,7 @@ MUTANTS = {
     "bayrow": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4801c83301feff00", None, None),
     "baykeep": ("Ot6FuseTbl..Ot6FuseLineTbl/4701c83301feff00=4701c83301ffff00", None, None),
     "snuffunlit": ("Ot6FuseCancel+12=eaea", None, None),
-    "bodysnuff": ("Ot6FuseCancel=20{Ot6SplashMapAddr+32} Ot6SplashMapAddr+32=08c2105adaa00800b93eed100820{Ot6FuseLit}"
+    "bodysnuff": ("Ot6FuseCancel=20{Ot6EraseSplashVersion} Ot6EraseSplashVersion=08c2105adaa00800b93eed100820{Ot6FuseLit}"
                   "900320{Ot6FuseSnuff}c8c8c0140090ecfa7a28b93eed60", None, None),
     "deadlit": ("Ot6FusePoll+42=eaea Ot6FusePoll+49=eaea", None, None),
     "immunelift": ("MonsterProp+8406=00", None, None),
