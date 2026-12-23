@@ -6,7 +6,7 @@ has never seen an earlier version (see the audience rule in
 
 ## What's changed
 
-- Haste and Slow with a point reach everyone on the side you aim at.
+- Boosted Haste and Slow reach everyone on the side you aim at.
 - Terra's Ultima strikes every enemy.
 
 ## Saves

@@ -458,8 +458,9 @@ Blizzard Orb. He uses no MP and cannot equip Espers.
 
 ### Gogo, Mime
 
-Gogo joins in the Zone Eater's belly. Mimic copies the last action and its
-boost without paying points or MP. Gogo cannot equip Espers.
+Gogo joins in the Zone Eater's belly. Mimic copies the last action for no
+MP. To boost the copy, put Gogo's own points on Mimic. Gogo cannot equip
+Espers.
 
 Give Gogo another character's command and Gogo gets that character's whole
 list of skills, as far as its owner has learned it, the ultimate included.
