@@ -500,8 +500,12 @@ H.run({ maxFrames = 60000 }, {
     H.vars.mark = #covers; H.vars.coversF0 = H.frame
     vblank.on = true                    -- the frame-budget canary starts here
   end),
-  H.driveUntil(function() return coversSince(H.vars.mark) >= 2 end, 30000, DRIVE,
-    "two more covers in the same round (the knight never acted)"),
+  -- (and until the frame-budget canary has its sample: two quick covers ended the phase in 183 frames, 160
+  -- intervals, on v0.65's replay.  The knight is held throughout, so it is one round however long it runs)
+  H.driveUntil(function()
+    return coversSince(H.vars.mark) >= 2 and vblank.loop >= VBLANK_MIN_N
+  end, 30000, DRIVE,
+    "two more covers in the same round (the knight never acted), and the canary's sample"),
   H.call(function()
     H.log(string.format("covers so far: %d; bank %d; bank writes %d",
       #covers, bp(knight), #bpWrites))
